@@ -3,7 +3,6 @@ package me.blockcraft.api.world;
 import org.bukkit.Bukkit;
 import org.bukkit.NamespacedKey;
 import org.bukkit.World;
-import org.bukkit.WorldCreator;
 import org.bukkit.generator.ChunkGenerator;
 
 import java.nio.file.Path;
@@ -107,9 +106,7 @@ public final class TemplateDimensions {
         }
         try {
             return loaded(name).orElseGet(() -> {
-                var world = WorldCreator.ofKey(key(name))
-                        .generator(new ChunkGenerator() { })
-                        .createWorld();
+                var world = Worlds.creator(key(name), new ChunkGenerator() { }).createWorld();
                 if (world == null) {
                     throw new IllegalStateException("Could not load the world " + name);
                 }
