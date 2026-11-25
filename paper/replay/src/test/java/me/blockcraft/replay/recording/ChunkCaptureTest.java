@@ -6,7 +6,9 @@ import org.bukkit.block.data.BlockData;
 import org.junit.Test;
 
 import java.lang.reflect.Proxy;
+import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.Assert.assertEquals;
 
@@ -19,12 +21,7 @@ public class ChunkCaptureTest {
                 new Class<?>[]{ChunkSnapshot.class}, (proxy, method, arguments) -> {
                     if (method.getName().equals("getBlockType")) { return Material.STONE; }
                     if (!method.getName().equals("getBlockData")) { throw new AssertionError(method); }
-                    String data = arguments[0] + ":" + arguments[1] + ":" + arguments[2];
-                    return Proxy.newProxyInstance(BlockData.class.getClassLoader(), new Class<?>[]{BlockData.class},
-                            (block, accessor, values) -> {
-                                if (accessor.getName().equals("getAsString")) { return data; }
-                                throw new AssertionError(accessor);
-                            });
+                    return state(arguments[0] + ":" + arguments[1] + ":" + arguments[2], new AtomicInteger());
                 });
 
         var chunk = MatchRecorder.chunk(7, new MatchRecorder.ChunkKey(world, -2, 3), snapshot, -64, 2);
@@ -48,8 +45,38 @@ public class ChunkCaptureTest {
 
         var chunk = MatchRecorder.chunk(0, new MatchRecorder.ChunkKey(UUID.randomUUID(), 0, 0), snapshot, -64, 384);
 
-        assertEquals(java.util.List.of("minecraft:air"), chunk.palette());
+        assertEquals(List.of("minecraft:air"), chunk.palette());
         assertEquals(384 * 256, chunk.blocks().length);
         assertEquals(0, chunk.blocks()[chunk.blocks().length - 1]);
+    }
+
+    @Test
+    public void repeatedStateIsWrittenOutOnce() {
+        var written = new AtomicInteger();
+        var snapshot = (ChunkSnapshot) Proxy.newProxyInstance(ChunkSnapshot.class.getClassLoader(),
+                new Class<?>[]{ChunkSnapshot.class}, (proxy, method, arguments) -> {
+                    if (method.getName().equals("getBlockType")) { return Material.STONE; }
+                    return state("minecraft:stone", written);
+                });
+
+        var chunk = MatchRecorder.chunk(0, new MatchRecorder.ChunkKey(UUID.randomUUID(), 0, 0), snapshot, 0, 4);
+
+        assertEquals(List.of("minecraft:stone"), chunk.palette());
+        assertEquals(1, written.get());
+    }
+
+    private static BlockData state(String data, AtomicInteger written) {
+        return (BlockData) Proxy.newProxyInstance(BlockData.class.getClassLoader(), new Class<?>[]{BlockData.class},
+                (block, accessor, values) -> switch (accessor.getName()) {
+                    case "getAsString" -> {
+                        written.incrementAndGet();
+                        yield data;
+                    }
+                    case "hashCode" -> data.hashCode();
+                    case "equals" -> values[0] instanceof BlockData other && Proxy.isProxyClass(other.getClass())
+                            && data.equals(other.toString());
+                    case "toString" -> data;
+                    default -> throw new AssertionError(accessor);
+                });
     }
 }

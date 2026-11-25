@@ -18,6 +18,7 @@ import org.bukkit.ChunkSnapshot;
 import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
+import org.bukkit.block.data.BlockData;
 import org.bukkit.entity.BlockDisplay;
 import org.bukkit.entity.Display;
 import org.bukkit.entity.Entity;
@@ -310,15 +311,16 @@ public final class MatchRecorder implements Listener, AutoCloseable, ReplayRecor
 
     static ReplayEvent.Chunk chunk(int tick, ChunkKey key, ChunkSnapshot snapshot, int minY, int height) {
         var palette = new LinkedHashMap<String, Integer>();
+        var indices = new HashMap<BlockData, Integer>();
         var blocks = new int[height * 256];
         for (int y = 0; y < height; y++) {
             for (int z = 0; z < 16; z++) {
                 for (int x = 0; x < 16; x++) {
-                    String data = switch (snapshot.getBlockType(x, y + minY, z)) {
-                        case AIR, CAVE_AIR, VOID_AIR -> "minecraft:air";
-                        default -> snapshot.getBlockData(x, y + minY, z).getAsString();
+                    blocks[(y * 16 + z) * 16 + x] = switch (snapshot.getBlockType(x, y + minY, z)) {
+                        case AIR, CAVE_AIR, VOID_AIR -> palette.computeIfAbsent("minecraft:air", ignored -> palette.size());
+                        default -> indices.computeIfAbsent(snapshot.getBlockData(x, y + minY, z),
+                                state -> palette.computeIfAbsent(state.getAsString(), ignored -> palette.size()));
                     };
-                    blocks[(y * 16 + z) * 16 + x] = palette.computeIfAbsent(data, ignored -> palette.size());
                 }
             }
         }
