@@ -252,8 +252,9 @@ public final class ArenaMap {
             block.setBlockData(windowData, false);
             originals.add(block.getState());
         }));
-        rooms.values().stream().flatMap(room -> room.bounds().blocks(world).stream())
-                .filter(block -> block.getBlockData() instanceof CopperBulb).forEach(block -> {
+        rooms.values().stream()
+                .flatMap(room -> room.bounds().find(world, type -> type.createBlockData() instanceof CopperBulb).stream())
+                .forEach(block -> {
                     lit(block, false);
                     originals.add(block.getState());
                     lights.add(block);
