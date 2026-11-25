@@ -11,6 +11,7 @@ import org.bukkit.Location;
 import org.bukkit.NamespacedKey;
 import org.bukkit.World;
 import org.bukkit.WorldCreator;
+import org.bukkit.WorldType;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.Plugin;
 
@@ -71,8 +72,10 @@ final class PlaybackSession {
         hud.show();
         hud.update(state());
         timeline.terrain().forEach((source, recorded) -> {
+            // The normal type would sample overworld noise for every biome cell and place strongholds, which filled the
+            // replay server's heap while the terrain only comes from the recording.
             var world = Worlds.createArena(WorldCreator.ofKey(new NamespacedKey("replay", session + "_" + source))
-                    .generator(recorded));
+                    .type(WorldType.FLAT).generateStructures(false).generator(recorded));
             worlds.put(source, world);
             // Monsters cannot even be created in Peaceful; the recorded ones are frozen copies that hurt nobody.
             world.setDifficulty(Difficulty.EASY);
