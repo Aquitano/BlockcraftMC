@@ -36,9 +36,9 @@ public final class Worlds {
     }
 
     /**
-     * The world {@code key} with only {@code generator}'s terrain and plains wherever the generator sets no biome. With
-     * the normal type, Paper would still compute overworld noise for every chunk and place strongholds, then throw the
-     * work away.
+     * The world {@code key} with only {@code generator}'s terrain, and the void biome wherever the generator sets none.
+     * With the normal type, Paper would still compute overworld noise for every chunk and place strongholds, then throw
+     * the work away.
      */
     public static WorldCreator creator(NamespacedKey key, ChunkGenerator generator) {
         return WorldCreator.ofKey(key).type(WorldType.FLAT).generateStructures(false).generator(generator);
