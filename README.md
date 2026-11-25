@@ -177,15 +177,21 @@ The [pack rollout guide](resourcepack/SPLIT_PACK.md#production-rollout) describe
 
 ```sh
 git pull
-./gradlew stagePlugins
-docker compose up -d     # applies Compose changes
-docker compose restart velocity lobby replay bedwars mlgrush duell zombies endergames ttt ttt2 emeraldrush archive quicksg cores sternenfront skywars knockbackffa
+BLOCKCRAFT_BUILD=$(git rev-parse --short HEAD) ./gradlew stagePlugins
+docker compose exec -T lobby rcon-cli list     # who the restart disconnects
+docker compose up --build --no-start           # recreates every changed service, starts none
+docker compose up -d mariadb waker
+docker compose up -d --no-deps --force-recreate velocity lobby replay
 ```
 
-- Add `waker` to the restart when on-demand runs. Both commands start every game again, and the proxy stops each after
-  `idle-stop-minutes`.
-- `up -d` rebuilds [the Paper image](#the-paper-image) and recreates the servers whose image changed, such as after a
-  Paper bump; a `restart` alone keeps the image a container was created with.
+- With [game servers on demand](#game-servers-on-demand), a sleeping game starts with the new jars and image the next
+  time a player wakes it. A plain `docker compose up -d` would start all of them at once instead, which froze the lobby
+  for 7.6 s on 2026-11-23.
+- `--no-start` still stops a running game whose service changed, round and all.
+- Without on-demand, every game runs around the clock, so add the games to the last command.
+- `BLOCKCRAFT_BUILD` puts the commit into the plugin versions, which is how the logs tell which build runs.
+- `--build` rebuilds [the Paper image](#the-paper-image) after a Paper bump. A `restart` alone keeps the image a
+  container was created with.
 - New and changed plugin defaults arrive with the jar. A renamed key needs its local override renamed by hand.
 - A changed `luckperms/ranks.json` reaches the network only through [the rank import](#importing-the-ranks).
   `stagePlugins` already put the new `ranks.json.gz` next to LuckPerms.

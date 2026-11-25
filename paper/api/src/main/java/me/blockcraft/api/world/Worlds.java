@@ -6,6 +6,7 @@ import org.bukkit.GameRules;
 import org.bukkit.NamespacedKey;
 import org.bukkit.World;
 import org.bukkit.WorldCreator;
+import org.bukkit.WorldType;
 import org.bukkit.entity.AreaEffectCloud;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.ExperienceOrb;
@@ -31,7 +32,16 @@ public final class Worlds {
     }
 
     public static World createArena(NamespacedKey key) {
-        return createArena(WorldCreator.ofKey(key).generator(new ChunkGenerator() { }));
+        return createArena(creator(key, new ChunkGenerator() { }));
+    }
+
+    /**
+     * The world {@code key} with only {@code generator}'s terrain and plains wherever the generator sets no biome. With
+     * the normal type, Paper would still compute overworld noise for every chunk and place strongholds, then throw the
+     * work away.
+     */
+    public static WorldCreator creator(NamespacedKey key, ChunkGenerator generator) {
+        return WorldCreator.ofKey(key).type(WorldType.FLAT).generateStructures(false).generator(generator);
     }
 
     /** An arena from {@code creator}, whose generator decides the terrain; time, weather and mobs stand still. */

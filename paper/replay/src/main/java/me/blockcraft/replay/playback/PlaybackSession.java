@@ -10,7 +10,6 @@ import org.bukkit.GameRules;
 import org.bukkit.Location;
 import org.bukkit.NamespacedKey;
 import org.bukkit.World;
-import org.bukkit.WorldCreator;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.Plugin;
 
@@ -71,8 +70,7 @@ final class PlaybackSession {
         hud.show();
         hud.update(state());
         timeline.terrain().forEach((source, recorded) -> {
-            var world = Worlds.createArena(WorldCreator.ofKey(new NamespacedKey("replay", session + "_" + source))
-                    .generator(recorded));
+            var world = Worlds.createArena(Worlds.creator(new NamespacedKey("replay", session + "_" + source), recorded));
             worlds.put(source, world);
             // Monsters cannot even be created in Peaceful; the recorded ones are frozen copies that hurt nobody.
             world.setDifficulty(Difficulty.EASY);
