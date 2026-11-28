@@ -24,6 +24,7 @@ vote:
     - "<prefix><muted>Gespielt wird <accent><map><muted>."
 guide:
   item: "<arrow><zombies>Spielanleitung"
+  notes: "<arrow><zombies>Gefundene Notizen"
   title: "<arrow><zombies>Zombies <dark>· <muted>Spielanleitung"
   body:
     - "<zombies>Ein bis vier Spieler verteidigen den Außenposten. Die Gegnerzahl wächst mit eurem Team."
@@ -35,13 +36,110 @@ guide:
     - "<muted>Im Solo-Spiel rettet dich der Perk Schnelle Wiederbelebung einmal vor dem Tod und wird dabei verbraucht."
     - "<muted>Nach <heal-delay> Sekunden ohne Schaden heilst du dich langsam. Gold und Ausrüstung gelten nur für diese Runde. Netzwerk-Coins und Stats bleiben erhalten."
     - "<muted>Eine neue Gegnerart stellt sich im Chat vor, sobald sie zum ersten Mal auftaucht. Und wer zu lange an einer Stelle steht, weckt etwas unter dem Boden."
-    - "<muted>Im Außenposten liegen Notizen auf Lesepulten. Sie erzählen, was hier passiert ist. Jede Notiz, die du zum ersten Mal liest, bringt Netzwerk-Coins."
+    - "<muted>Vor der Runde stimmt ihr über die Schwierigkeit ab. Jede Runde bringt außerdem eine Lage, die die Regeln verändert. Nach jeder fünften Welle wählst du einen von drei Vorteilen, die bis zum Ende bleiben."
+    - "<muted>Das Power-up Granaten legt dir Granaten in den vierten Slot. Mit Rechtsklick wirfst du sie."
+    - "<muted>Auf Lesepulten liegen Notizen. Sie erzählen, was hier passiert ist. Während einer Welle steckst du sie nur ein und liest sie danach hier. Jede Notiz, die du zum ersten Mal findest, bringt Netzwerk-Coins."
 game:
   enemy-name: "Die Horde"
   started: "<prefix><muted>Ihr startet mit <accent><players> <muted>Spielern. Überlebt <accent><waves> <muted>Wellen!"
   powered: "<prefix><success>Der Strom ist an! Perks, Verbesserungen und die Team-Station sind bereit."
   won: "<prefix><success>Alle Wellen überlebt! Der Außenposten ist gesichert."
   lost: "<prefix><error>Das Team ist gefallen. Ihr habt Welle <accent><wave> <error>erreicht."
+boon:
+  title: "<arrow><zombies>Wähle einen Vorteil"
+  choice: "<zombies><boon> <dark>· <muted><line>"
+  later: "Später"
+  reopen: "<prefix><click>Vorteil wählen <dark>· <muted>Wer bis zur nächsten Welle nicht wählt, bekommt einen zufälligen."
+  picked: "<prefix><accent><player> <muted>wählt <zombies><boon><muted>."
+  marksman:
+    name: "Scharfschütze"
+    line: "Deine Waffen treffen 20% härter."
+  headhunter:
+    name: "Kopfjäger"
+    line: "Kopftreffer richten noch mehr Schaden an."
+  rapid_fire:
+    name: "Schnelle Hände"
+    line: "Du schießt schneller."
+  scavenger:
+    name: "Plünderer"
+    line: "Jeder Kill füllt zwei Schuss in die Reserve deiner Waffe."
+  tough:
+    name: "Zäh"
+    line: "Drei Herzen mehr."
+  second_wind:
+    name: "Zweiter Atem"
+    line: "Deine Gesundheit erholt sich viel früher."
+  greedy:
+    name: "Goldgier"
+    line: "Kills bringen 30% mehr Gold."
+  blade:
+    name: "Klingenmeister"
+    line: "Dein Messer trifft dreimal so hart."
+difficulty:
+  item: "<arrow><zombies>Schwierigkeit wählen"
+  title: "<arrow><zombies>Zombies <dark>· <muted>Schwierigkeit"
+  normal:
+    name: "<success>Normal"
+    short: "<success>Normal"
+    lore:
+      - "<muted>Die Horde, wie sie ist."
+  hard:
+    name: "<accent>Schwer"
+    short: "<accent>Schwer"
+    lore:
+      - "<muted>Zähere, härtere und schnellere Gegner."
+      - "<muted>Besondere Gegner kommen zwei Wellen früher, Ereignisse öfter."
+      - "<accent>1,5x Coins"
+  nightmare:
+    name: "<error>Albtraum"
+    short: "<error>Albtraum"
+    lore:
+      - "<muted>Viel zähere, härtere und schnellere Gegner."
+      - "<muted>Besondere Gegner kommen vier Wellen früher, Ereignisse öfter, halb so viele Power-ups."
+      - "<accent>2,5x Coins"
+situation:
+  announce:
+    - "<prefix><muted>Schwierigkeit <dark>· <difficulty> <dark>| <muted>Lage <dark>· <zombies><situation>"
+  unstable_grid:
+    name: "Instabiles Stromnetz"
+    short: "Stromnetz"
+    lore:
+      - "<muted>Ereignisse sind meist Stromausfälle, und mehr Kabelratten suchen den Generator. <accent>+15% Kill-Gold"
+  pack_hunt:
+    name: "Rudeljagd"
+    short: "Rudeljagd"
+    lore:
+      - "<muted>Höllenhunde laufen ab ihrer ersten Welle in jeder Welle mit. <accent>+15% Kill-Gold"
+  early_brood:
+    name: "Frühe Brut"
+    short: "Frühe Brut"
+    lore:
+      - "<muted>Jede Gegnerart taucht drei Wellen früher auf. <accent>+20% Kill-Gold"
+  short_supply:
+    name: "Knappe Munition"
+    short: "Munition knapp"
+    lore:
+      - "<muted>Jede Waffe trägt halb so viel Reserve, dafür fallen doppelt so oft Power-ups. <accent>+10% Kill-Gold"
+  blood_season:
+    name: "Blutmondzeit"
+    short: "Blutmondzeit"
+    lore:
+      - "<muted>Ereignisse sind meist Blutmonde. <accent>+10% Kill-Gold"
+  armored:
+    name: "Gepanzerte Horde"
+    short: "Gepanzert"
+    lore:
+      - "<muted>Mehr Panzer, Schildträger und Rammböcke. <accent>+15% Kill-Gold"
+  bounty_hunt:
+    name: "Kopfgeldjagd"
+    short: "Kopfgeldjagd"
+    lore:
+      - "<muted>Fast jedes Ereignis ist ein Kopfgeld."
+  toxic_air:
+    name: "Giftige Luft"
+    short: "Giftige Luft"
+    lore:
+      - "<muted>Ereignisse sind meist Giftnebel, und mehr giftige Gegner kommen. <accent>+15% Kill-Gold"
 wave:
   title: "<zombies>Welle <wave>"
   boss-title: "<error>Bosswelle <wave>"
@@ -94,6 +192,8 @@ weapon:
   shotgun: "Schrotflinte"
   sniper: "Scharfschützengewehr"
   flamethrower: "Flammenwerfer"
+  grenade: "<error>Granate"
+  grenade-lore: "<right>Werfen <dark>· <muted>Explodiert beim Aufprall"
   card:
     sniper: "Scharfschützen-Gewehr"
   knife: "<primary>Messer"
@@ -265,6 +365,7 @@ note:
   title: "<arrow><zombies>Notiz <dark>· <muted><note>"
   found-title: "<zombies>Notiz gefunden"
   found-subtitle: "<accent>+<coins> Coins <dark>· <muted><found>/<total> Notizen"
+  filed: "<muted>Notiz <zombies><note> <muted>eingesteckt <dark>· <muted>Lesen nach der Welle mit <accent>/zombies"
   found: "<prefix><muted>Du hast <zombies><note> <muted>gelesen. <accent>+<coins> Coins <dark>· <muted><found>/<total> Notizen gefunden"
   yard:
     name: "Wachbuch"
@@ -355,6 +456,7 @@ powerup:
   max_ammo: "<success>Volle Munition"
   double_gold: "<accent>Doppeltes Gold"
   instant_kill: "<error>Sofort-Kill"
+  grenades: "<error>Granaten"
   collected: "<prefix><powerup> <muted>für das ganze Team!"
 scoreboard:
   title: "<zombies><bold>Zombies"
@@ -363,6 +465,7 @@ scoreboard:
   event: "<muted><icon:time> EREIGNIS"
   wave: "<arrow><muted>Welle <primary><wave>/<total>"
   enemies: "<arrow><muted>Gegner <primary><enemies>"
+  run: "<arrow><difficulty> <dark>· <muted><situation>"
   gold: "<arrow><accent><gold> Gold"
   state:
     fighting: "<arrow><success>Im Einsatz"

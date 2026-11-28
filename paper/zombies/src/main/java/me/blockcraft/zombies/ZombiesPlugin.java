@@ -114,7 +114,8 @@ public final class ZombiesPlugin extends JavaPlugin {
             commands.register(setup.build());
             commands.register(Commands.literal("zombies").requires(source -> source.getSender() instanceof Player)
                     .executes(context -> {
-                        new GuideDialog(messages).show(context.getSource().getPlayerOrThrow());
+                        var player = context.getSource().getPlayerOrThrow();
+                        new GuideDialog(messages).show(player, host.current().notes().pages(player));
                         return Command.SINGLE_SUCCESS;
                     }).build());
         });

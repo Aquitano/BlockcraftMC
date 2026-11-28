@@ -17,30 +17,82 @@ global-stats-head: Kevos
 # Every player beyond the first adds extra-player to the horde, health-per-extra-player to every enemy's health and
 # takes spawn-ticks-per-extra-player off the pause between spawns, from the first wave on.
 waves:
-  total: 30
-  base-enemies: 6
-  enemies-per-wave: 2
+  total: 20
+  base-enemies: 8
+  enemies-per-wave: 3
   extra-player: 0.6
   health-per-extra-player: 0.15
   spawn-ticks-per-extra-player: 1.5
-  health-per-wave: 0.07
-  damage-per-wave: 0.04
-  spawn-ticks: 20
-  spawn-ticks-per-wave: 0.5
+  health-per-wave: 0.10
+  damage-per-wave: 0.06
+  spawn-ticks: 18
+  spawn-ticks-per-wave: 0.6
   minimum-spawn-ticks: 7
   max-alive: 32
   boss-every: 10
   late:
-    from: 10
-    health-per-wave: 0.10
+    from: 8
+    health-per-wave: 0.12
     health-per-extra-player: 0.05
     spawn-ticks-per-wave: 0.5
   hounds:
     first: 7
     every: 10
     share: 0.75
+  # However a difficulty and a situation add up, enemy kinds come no more than this many waves early.
+  max-specials-earlier: 4
   stragglers: 3
   straggler-speed: 0.30
+# The lobby votes on the difficulty; a lobby that does not vote plays normal. Every run also draws one situation.
+# Both take the same keys, each optional: health, damage and spawn-ticks multiply every wave's plan; specials-earlier
+# brings every enemy kind that many waves forward; event-chance multiplies events.chance and events the weight of each
+# event; kinds adds weight to an enemy kind once it has joined, even one that otherwise comes only in its own waves;
+# reserve multiplies every gun's reserve, drop-chance the power-up chance, gold the kill gold and coins the network
+# coins for waves and the win.
+difficulties:
+  normal: {}
+  hard: {health: 1.25, damage: 1.2, spawn-ticks: 0.85, specials-earlier: 2, event-chance: 1.2, drop-chance: 0.75, coins: 1.5}
+  nightmare: {health: 1.5, damage: 1.4, spawn-ticks: 0.7, specials-earlier: 4, event-chance: 1.4, drop-chance: 0.5, coins: 2.5}
+situations:
+  unstable_grid: {events: {power_outage: 4}, kinds: {scavenger: 1}, gold: 1.15}
+  pack_hunt: {kinds: {hellhound: 2}, gold: 1.15}
+  early_brood: {specials-earlier: 3, gold: 1.2}
+  short_supply: {reserve: 0.5, drop-chance: 2, gold: 1.1}
+  blood_season: {events: {blood_moon: 5}, gold: 1.1}
+  armored: {kinds: {tank: 3, shield_bearer: 2, ram: 1}, gold: 1.15}
+  bounty_hunt: {events: {bounty: 5}}
+  toxic_air: {events: {toxic_fog: 4}, kinds: {toxic: 2}, gold: 1.15}
+# A wave comes in surges: the horde in that many parts, each spawning surge-speed times the usual pause apart, with
+# breather-seconds without spawns between them. A breather ends early once every enemy on the field is dead.
+pacing:
+  surges: 3
+  surge-speed: 0.6
+  breather-seconds: 6
+# The grenade power-up gives every fighter per-drop grenades, up to max, in the fourth slot. One deals damage times
+# the wave's enemy health multiplier at the centre and half that at radius blocks; speed is its throw in blocks a tick.
+grenades:
+  per-drop: 2
+  max: 4
+  damage: 60
+  radius: 4
+  speed: 1.3
+# After every every-th wave but the last, each fighter picks one of choices boons they do not have yet; whoever has not
+# picked when the next wave starts gets one of them by chance. marksman multiplies gun damage, headhunter adds to the
+# headshot multiplier, rapid_fire multiplies the pause between shots, scavenger is the rounds a kill puts back into the
+# held gun's reserve, tough the extra health points, second_wind multiplies the delay before health regenerates, greedy
+# multiplies kill gold and blade the knife's damage.
+boons:
+  every: 5
+  choices: 3
+  values:
+    marksman: 1.2
+    headhunter: 0.75
+    rapid_fire: 0.8
+    scavenger: 2
+    tough: 6
+    second_wind: 0.4
+    greedy: 1.3
+    blade: 3
 gold:
   start: 300
   hit: 5
@@ -86,10 +138,13 @@ prices:
   mystery: 750
   power: 1000
   team-revive: 1200
+# A kill drops a power-up with drop-chance, at most max-per-wave a wave and min-gap-seconds after the last. The kinds
+# come from a shuffled bag, so none repeats before every other has dropped.
 powerups:
   drop-chance: 0.03
   seconds: 20
   max-per-wave: 2
+  min-gap-seconds: 25
 # After a purchase at the mystery box a gun rises rise-height blocks out of it over rise-ticks and changes, slower and
 # slower, for roll-seconds. The buyer has take-seconds to click the box for the gun it stops on; then it sinks back
 # over sink-ticks and is gone without a refund. scale sizes the gun.
@@ -127,25 +182,25 @@ weapons:
 # while the mob beneath keeps a size that fits through the windows.
 enemies:
   walker: {first-wave: 1, health: 20, damage: 4, speed: 0.23, weight: 12, late-weight: 5}
-  runner: {first-wave: 4, health: 16, damage: 3, speed: 0.30, weight: 3, late-weight: 6}
-  tank: {first-wave: 6, health: 65, damage: 6, speed: 0.17, weight: 2, late-weight: 5}
-  exploder: {first-wave: 9, health: 24, damage: 10, speed: 0.25, weight: 2, late-weight: 4}
-  toxic: {first-wave: 12, health: 30, damage: 4, speed: 0.22, weight: 2, late-weight: 4, slow-seconds: 3}
+  runner: {first-wave: 2, health: 16, damage: 3, speed: 0.30, weight: 3, late-weight: 6}
+  tank: {first-wave: 4, health: 65, damage: 6, speed: 0.17, weight: 2, late-weight: 5}
+  exploder: {first-wave: 5, health: 24, damage: 10, speed: 0.25, weight: 2, late-weight: 4}
+  toxic: {first-wave: 7, health: 30, damage: 4, speed: 0.22, weight: 2, late-weight: 4, slow-seconds: 3}
   hellhound: {first-wave: 7, health: 16, damage: 3, speed: 0.32, weight: 0, scale: 0.75}
   inferno: {first-wave: 10, health: 300, damage: 8, speed: 0.20, weight: 0}
-  crawler: {first-wave: 8, health: 8, damage: 2, speed: 0.33, weight: 1, late-weight: 2, scale: 0.5}
-  shield_bearer: {first-wave: 11, health: 40, damage: 5, speed: 0.20, weight: 1.5, late-weight: 3}
-  frost: {first-wave: 13, health: 30, damage: 4, speed: 0.23, weight: 1.5, late-weight: 3, slow-seconds: 2}
-  arsonist: {first-wave: 15, health: 24, damage: 2, speed: 0.25, weight: 1, late-weight: 2.5}
-  electric: {first-wave: 18, health: 32, damage: 5, speed: 0.23, weight: 1, late-weight: 2.5}
+  crawler: {first-wave: 6, health: 8, damage: 2, speed: 0.33, weight: 1, late-weight: 2, scale: 0.5}
+  shield_bearer: {first-wave: 8, health: 40, damage: 5, speed: 0.20, weight: 1.5, late-weight: 3}
+  frost: {first-wave: 10, health: 30, damage: 4, speed: 0.23, weight: 1.5, late-weight: 3, slow-seconds: 2}
+  arsonist: {first-wave: 12, health: 24, damage: 2, speed: 0.25, weight: 1, late-weight: 2.5}
+  electric: {first-wave: 14, health: 32, damage: 5, speed: 0.23, weight: 1, late-weight: 2.5}
   # A zombie taller than scale 1.02 no longer fits through the arena's two-block windows.
-  breeder: {first-wave: 21, health: 120, damage: 7, speed: 0.15, weight: 0.8, late-weight: 2}
-  shadow: {first-wave: 23, health: 36, damage: 6, speed: 0.36, weight: 1, late-weight: 2.5}
+  breeder: {first-wave: 16, health: 120, damage: 7, speed: 0.15, weight: 0.8, late-weight: 2}
+  shadow: {first-wave: 18, health: 36, damage: 6, speed: 0.36, weight: 1, late-weight: 2.5}
   # Only while the power is on, since cutting it is all it does.
-  scavenger: {first-wave: 9, health: 10, damage: 2, speed: 0.31, weight: 0.25, late-weight: 0.5}
+  scavenger: {first-wave: 6, health: 10, damage: 2, speed: 0.31, weight: 0.25, late-weight: 0.5}
   # Its damage is what a pinned fighter takes every pulse.
-  pouncer: {first-wave: 14, health: 70, damage: 3, speed: 0.24, weight: 0.8, late-weight: 2, scale: 0.45}
-  ram: {first-wave: 16, health: 110, damage: 9, speed: 0.19, weight: 0.6, late-weight: 1.8, scale: 0.6}
+  pouncer: {first-wave: 9, health: 70, damage: 3, speed: 0.24, weight: 0.8, late-weight: 2, scale: 0.45}
+  ram: {first-wave: 11, health: 110, damage: 9, speed: 0.19, weight: 0.6, late-weight: 1.8, scale: 0.6}
 # An exploder within trigger-range blocks of a player lights its fuse, hisses, glows and rushes; after fuse-ticks it
 # blasts everyone in sight within radius for up to its damage, less towards the edge, and throws them back. Shooting
 # it while the fuse burns kills it before it goes off.
@@ -163,8 +218,8 @@ inferno:
 # The blood moon is decided as the wave starts; the others strike once a random share between earliest-share and
 # latest-share of the wave has spawned. The power outage needs bought power, the toxic fog a second open room.
 events:
-  from-wave: 4
-  chance: 0.35
+  from-wave: 3
+  chance: 0.25
   earliest-share: 0.2
   latest-share: 0.6
   blood_moon: {weight: 1, speed-multiplier: 1.25, gold-multiplier: 2}
@@ -247,7 +302,7 @@ abilities:
 # rumble-seconds; at strike-seconds its head breaks out there, at scale times the model's size, and bites everyone
 # within reach for damage. Then it rests for rest-seconds.
 burrower:
-  from-wave: 5
+  from-wave: 4
   radius: 3
   rumble-seconds: 6
   strike-seconds: 9

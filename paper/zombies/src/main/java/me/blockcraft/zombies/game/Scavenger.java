@@ -49,8 +49,7 @@ final class Scavenger implements Ability {
             return false;
         }
         if (navigate) {
-            enemy.mob.setTarget(null);
-            enemy.mob.getPathfinder().moveTo(generator.get(), 1.0);
+            enemies.approach(enemy, generator.get(), Optional.empty(), 1.0);
         }
         return true;
     }

@@ -1,10 +1,13 @@
 package me.blockcraft.zombies.game;
 
+import io.papermc.paper.registry.data.dialog.body.DialogBody;
 import me.blockcraft.api.BlockcraftApi;
+import me.blockcraft.api.dialog.Dialogs;
 import me.blockcraft.api.sound.Sounds;
 import me.blockcraft.common.message.Messages;
 import me.blockcraft.common.shop.UnlockRewards;
 import me.blockcraft.zombies.arena.ArenaMap;
+import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.tag.resolver.Formatter;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
@@ -14,15 +17,19 @@ import org.bukkit.entity.Player;
 import java.time.Duration;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.OptionalLong;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Supplier;
+import java.util.stream.Stream;
 
 /**
- * The outpost's story, one note per room, read in chat under its title. The first read of each note is a secret: an
- * unlock that pays coins.
+ * The map's story, one note per room. Between waves a note opens to be read; during a wave it is only filed, for the
+ * guide to show later, since nobody can read while fighting. The first read of each note is a secret: an unlock that
+ * pays coins.
  */
 public final class Notes {
 
@@ -40,12 +47,15 @@ public final class Notes {
         this.rewards = new UnlockRewards(BlockcraftApi.get().database());
     }
 
-    public void read(Player player, ArenaMap.Note note) {
-        var prefix = "note." + note.id() + ".";
-        player.sendMessage(messages.get("note.title", Placeholder.component("note", messages.get(prefix + "name"))));
-        messages.getLines(prefix + "body").forEach(player::sendMessage);
+    public void read(Player player, ArenaMap.Note note, boolean inWave) {
+        if (inWave) {
+            BlockcraftApi.get().notifications().feedback(player, messages.get("note.filed", Placeholder.component("note", name(note.id()))));
+        } else {
+            Dialogs.show(player, Dialogs.create(title(note.id()), page(note.id()).toList(), List.of(),
+                    Dialogs.actions(List.of(), Dialogs.button(BlockcraftApi.get().messages().get("menu.close")))));
+        }
         var uuid = player.getUniqueId();
-        if (!read.computeIfAbsent(uuid, ignored -> new HashSet<>()).add(note.id())) {
+        if (!read.computeIfAbsent(uuid, ignored -> new LinkedHashSet<>()).add(note.id())) {
             return;
         }
         var api = BlockcraftApi.get();
@@ -57,6 +67,24 @@ public final class Notes {
             var owned = api.unlocks().owned(uuid, ArenaMap.Note.ITEM_PREFIX);
             return OptionalLong.of(arena.get().notes().stream().filter(each -> owned.contains(each.item())).count());
         }, found -> found.ifPresent(count -> celebrate(player, note, count)), failed -> forget(failed, note));
+    }
+
+    /** Every note {@code player} has read, in the order found, each under its title. */
+    public List<DialogBody> pages(Player player) {
+        return read.getOrDefault(player.getUniqueId(), Set.of()).stream()
+                .flatMap(id -> Stream.concat(Stream.of(DialogBody.plainMessage(title(id))), page(id))).toList();
+    }
+
+    private Component name(String id) {
+        return messages.get("note." + id + ".name");
+    }
+
+    private Component title(String id) {
+        return messages.get("note.title", Placeholder.component("note", name(id)));
+    }
+
+    private Stream<DialogBody> page(String id) {
+        return messages.getLines("note." + id + ".body").stream().map(DialogBody::plainMessage);
     }
 
     public void forget(Player player) {

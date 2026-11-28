@@ -23,6 +23,17 @@ public class AmmoTest {
     }
 
     @Test
+    public void restockFillsTheReserveNoFurtherThanItHolds() {
+        var ammo = new Ammo(3, 4);
+        ammo.shoot(0, 1);
+        ammo.reload(1, 1);
+        ammo.tick(2);
+        assertEquals(3, ammo.reserve());
+        ammo.restock(5);
+        assertEquals(4, ammo.reserve());
+    }
+
+    @Test
     public void reloadedCountsFromTheReloadsStartToItsEnd() {
         var ammo = new Ammo(3, 9);
         assertEquals(0, ammo.reloaded(5), 0);

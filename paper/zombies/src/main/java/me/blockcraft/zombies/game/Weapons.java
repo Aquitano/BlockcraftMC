@@ -58,7 +58,7 @@ public final class Weapons {
     public void give(Player player, Weapon weapon, Weapon replaced) {
         var stats = game.config().guns().get(weapon);
         var owned = game.survivor(player).weapons();
-        var ammo = new Ammo(stats.clip(), stats.reserve());
+        var ammo = new Ammo(stats.clip(), Math.max(stats.clip(), (int) Math.round(stats.reserve() * game.rules().reserve())));
         if (!owned.containsKey(weapon) && owned.size() == MAX_WEAPONS && owned.containsKey(replaced)) {
             var kept = new LinkedHashMap<>(owned);
             owned.clear();
@@ -99,6 +99,7 @@ public final class Weapons {
         }
         player.getInventory().setItem(2, Items.of(Material.IRON_SWORD).name(game.messages().get("weapon.knife"))
                 .lore(game.messages().get("weapon.knife-lore")).hideAttributes().edit(meta -> meta.setUnbreakable(true)).build());
+        game.grenades().render(player);
     }
 
     private void renderGun(Player player, int slot, Weapon weapon, Ammo ammo) {
@@ -143,7 +144,7 @@ public final class Weapons {
         var survivor = game.survivor(player);
         var ammo = survivor.weapons().get(weapon);
         var stats = game.config().guns().get(weapon);
-        if (!ammo.shoot(tick, stats.cooldownTicks())) {
+        if (!ammo.shoot(tick, Math.max(1, (int) Math.round(stats.cooldownTicks() * game.boon(player, Boon.RAPID_FIRE, 1))))) {
             if (ammo.clip() == 0 && !ammo.reloading()) {
                 reload(player, tick);
                 if (ammo.reserve() == 0) {
@@ -156,8 +157,9 @@ public final class Weapons {
         var eye = player.getEyeLocation();
         eye.getWorld().playSound(eye, weapon == Weapon.FLAMETHROWER ? Sound.ITEM_FIRECHARGE_USE : Sound.ENTITY_FIREWORK_ROCKET_BLAST,
                 0.35f, weapon == Weapon.SNIPER ? 0.7f : 1.7f);
-        double multiplier = ammo.upgraded() ? stats.upgradeMultiplier() : 1;
-        var volley = weapon == Weapon.FLAMETHROWER ? spray(eye, stats, multiplier) : fire(eye, stats, multiplier);
+        double multiplier = (ammo.upgraded() ? stats.upgradeMultiplier() : 1) * game.boon(player, Boon.MARKSMAN, 1);
+        double headshot = game.config().headshotMultiplier() + game.boon(player, Boon.HEADHUNTER, 0);
+        var volley = weapon == Weapon.FLAMETHROWER ? spray(eye, stats, multiplier) : fire(eye, stats, multiplier, headshot);
         for (var entry : volley.hits().entrySet()) {
             var mob = entry.getKey();
             var hit = entry.getValue();
@@ -193,7 +195,7 @@ public final class Weapons {
     private record Volley(Map<Mob, Hit> hits) {
     }
 
-    private Volley fire(Location eye, ZombiesConfig.Gun stats, double multiplier) {
+    private Volley fire(Location eye, ZombiesConfig.Gun stats, double multiplier, double headshot) {
         var world = eye.getWorld();
         var hits = new LinkedHashMap<Mob, Hit>();
         for (int pellet = 0; pellet < stats.pellets(); pellet++) {
@@ -212,7 +214,7 @@ public final class Weapons {
             }
             shot.ifPresent(hit -> {
                 double damage = stats.damage() * multiplier;
-                hits.merge(hit.mob(), hit.head() ? new Hit(0, damage * game.config().headshotMultiplier()) : new Hit(damage, 0), Hit::plus);
+                hits.merge(hit.mob(), hit.head() ? new Hit(0, damage * headshot) : new Hit(damage, 0), Hit::plus);
             });
         }
         return new Volley(hits);

@@ -9,6 +9,8 @@ import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.ProjectileHitEvent;
 
 /** Hands the world's events to the enemies' abilities: a landing Molotov, an attack that reached a fighter. */
+import java.util.Optional;
+
 public final class AbilityListener implements Listener {
 
     private final ZombiesGame game;
@@ -20,6 +22,7 @@ public final class AbilityListener implements Listener {
     @EventHandler
     public void onLand(ProjectileHitEvent event) {
         game.enemies().abilities().landed(event.getEntity());
+        game.grenades().landed(event.getEntity(), Optional.ofNullable(event.getHitBlockFace()));
     }
 
     /** Before {@link GameListener} cancels the hit and routes its damage through the game. */

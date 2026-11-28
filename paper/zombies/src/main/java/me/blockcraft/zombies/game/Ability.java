@@ -4,6 +4,7 @@ import org.bukkit.block.Block;
 import org.bukkit.entity.Mob;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.EntityEquipment;
+import org.bukkit.util.Vector;
 
 import java.util.List;
 
@@ -34,8 +35,8 @@ interface Ability {
         return false;
     }
 
-    /** The damage a fighter's hit deals to it, to the head or to the body. */
-    default double shot(Enemies.Enemy enemy, Player shooter, double damage, boolean head) {
+    /** The damage a fighter's hit from {@code from}, their gun or their grenade's burst, deals to it, to the head or to the body. */
+    default double shot(Enemies.Enemy enemy, Player shooter, Vector from, double damage, boolean head) {
         return damage;
     }
 

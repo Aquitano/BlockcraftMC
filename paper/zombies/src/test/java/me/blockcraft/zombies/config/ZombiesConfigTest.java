@@ -30,7 +30,7 @@ public class ZombiesConfigTest {
         assertEquals(Perk.values().length, config.perks().size());
         assertEquals(EnemyKind.values().length, config.enemies().size());
         assertEquals(WaveEvent.Kind.values().length, config.events().weights().size());
-        assertEquals(30, config.waves().total());
+        assertEquals(20, config.waves().total());
         assertTrue(config.bleedTicks() > config.reviveTicks());
     }
 
