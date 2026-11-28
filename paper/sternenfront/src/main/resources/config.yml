@@ -508,10 +508,11 @@ career:
 # spread. The client narrows the view only from a slower walking speed and only with FOV effects on, so the walk slows
 # to 2 * zoom - 1 of its normal pace while the view narrows to zoom of its width. A long rifle aims through its scope:
 # the reticle covers the screen, the walk slows to scoped-walk of its normal pace, and the view narrows to scope-zoom
-# of its width at full FOV effects, from 0.1 to 0.45. Lower FOV effects zoom proportionally less.
+# of its width at full FOV effects, from 0.1 to 0.45. Lower FOV effects zoom proportionally less. The mouse turns the
+# view as far at any zoom, so a stronger zoom makes the scope twitchier.
 aim:
   zoom: 0.92
-  scope-zoom: 0.25
+  scope-zoom: 0.4
   scoped-walk: 0.3
 
 outlines: {enabled: true, range: 64, allies: false}
