@@ -225,7 +225,7 @@ drops every click while an item is in use, so it could fire only when right clic
 helmet carries the reticle, `blockcraft:misc/long_rifle_scope`, as its `equippable` camera overlay, which only the
 wearer sees. The client draws `(movement speed / walking speed + 1) / 2` of its field of view and reads the abilities'
 walking speed for nothing else, so the scope tells it a negative walking speed that leaves `aim.scope-zoom` of the view:
-0.25, a fourfold zoom at full FOV effects. Paper's `setWalkSpeed` also sets the movement speed's base, which the scope
+0.4, a 2.5-fold zoom at full FOV effects. Paper's `setWalkSpeed` also sets the movement speed's base, which the scope
 puts back at once. The walking speed reaches the client at once, while the server sends the movement speed with the
 player's entity data every other tick, so the scope flips the silent flag there and back to send both in one tick;
 otherwise the zoom would jump or stall when the scoped walk slows or frees the player. The client keeps at least a tenth
