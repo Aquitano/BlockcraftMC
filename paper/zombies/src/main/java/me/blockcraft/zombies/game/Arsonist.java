@@ -1,10 +1,8 @@
 package me.blockcraft.zombies.game;
 
-import com.destroystokyo.paper.entity.ai.GoalType;
 import me.blockcraft.api.item.Items;
 import me.blockcraft.api.pack.PackModel;
 import me.blockcraft.zombies.config.ZombiesConfig;
-import org.bukkit.Bukkit;
 import org.bukkit.Color;
 import org.bukkit.FluidCollisionMode;
 import org.bukkit.Location;
@@ -18,6 +16,7 @@ import org.bukkit.entity.Snowball;
 import org.bukkit.inventory.EntityEquipment;
 import org.bukkit.util.Vector;
 
+import java.util.Optional;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -53,8 +52,6 @@ final class Arsonist implements Ability {
         equipment.setChestplate(Enemies.gear(Items.of(Material.LEATHER_CHESTPLATE).color(SOOT)));
         equipment.setLeggings(Enemies.gear(Items.of(Material.LEATHER_LEGGINGS).color(SOOT)));
         equipment.setItemInMainHand(PackModel.ZOMBIES_MOLOTOV.item().build());
-        // A zombie that picks its own target runs at it, which would undo the distance it keeps.
-        Bukkit.getMobGoals().removeAllGoals(mob, GoalType.TARGET);
     }
 
     @Override
@@ -69,7 +66,7 @@ final class Arsonist implements Ability {
             if (distance < config.keepDistance()) {
                 retreat(mob, target, distance);
             } else if (distance > config.throwRange() - 1 || !sight || !inside) {
-                mob.getPathfinder().moveTo(target, 1.0);
+                game.enemies().approach(enemy, target.getLocation(), Optional.empty(), 1.0);
             } else {
                 mob.getPathfinder().stopPathfinding();
             }

@@ -77,8 +77,7 @@ final class Pouncer implements Ability {
             return true;
         }
         if (navigate) {
-            mob.setTarget(target);
-            mob.getPathfinder().moveTo(target, 1.0);
+            enemies.approach(enemy, target.getLocation(), Optional.of(target), 1.0);
         }
         return true;
     }
@@ -167,7 +166,7 @@ final class Pouncer implements Ability {
     }
 
     @Override
-    public double shot(Enemies.Enemy enemy, Player shooter, double damage, boolean head) {
+    public double shot(Enemies.Enemy enemy, Player shooter, Vector from, double damage, boolean head) {
         var attack = attacks.get(enemy);
         if (attack != null && attack.stage == Stage.PIN && !attack.prey.equals(shooter.getUniqueId())) {
             var prey = Bukkit.getPlayer(attack.prey);

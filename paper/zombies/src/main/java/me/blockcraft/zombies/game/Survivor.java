@@ -17,8 +17,10 @@ public final class Survivor {
     private int reviveProgress;
     private int revives;
     private int armor;
+    private int grenades;
     private final Map<Weapon, Ammo> weapons = new LinkedHashMap<>();
     private final Set<Perk> perks = EnumSet.noneOf(Perk.class);
+    private final Set<Boon> boons = EnumSet.noneOf(Boon.class);
 
     public Survivor(int gold) { this.gold = gold; }
     public Life life() { return life; }
@@ -30,6 +32,17 @@ public final class Survivor {
     public boolean armorMaxed() { return armor >= MAX_ARMOR; }
     public Map<Weapon, Ammo> weapons() { return weapons; }
     public Set<Perk> perks() { return perks; }
+    public Set<Boon> boons() { return boons; }
+    public int grenades() { return grenades; }
+    public void addGrenades(int count, int max) { grenades = Math.min(max, grenades + count); }
+
+    public boolean useGrenade() {
+        if (grenades == 0) {
+            return false;
+        }
+        grenades--;
+        return true;
+    }
     public boolean fighting() { return life == Life.FIGHTING; }
     public void addGold(int amount) { gold += amount; }
     public void helped() { revives++; }

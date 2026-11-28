@@ -26,6 +26,7 @@ import me.blockcraft.common.message.Messages;
 import me.blockcraft.zombies.arena.ArenaChoice;
 import me.blockcraft.zombies.arena.ArenaMap;
 import me.blockcraft.zombies.arena.StationKind;
+import me.blockcraft.zombies.config.RunRules;
 import me.blockcraft.zombies.config.ZombiesConfig;
 import me.blockcraft.zombies.menu.GuideDialog;
 import me.blockcraft.zombies.menu.StationMenu;
@@ -57,6 +58,9 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.ArrayDeque;
+import java.util.Collections;
+import java.util.Deque;
 import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.Map;
@@ -69,7 +73,7 @@ import java.util.concurrent.ThreadLocalRandom;
 public final class ZombiesGame implements RoundHost.Game {
 
     private enum Phase { LOBBY, WAVE, INTERMISSION, ENDING }
-    public enum Powerup { MAX_AMMO, DOUBLE_GOLD, INSTANT_KILL }
+    public enum Powerup { MAX_AMMO, DOUBLE_GOLD, INSTANT_KILL, GRENADES }
     private record Drop(Item item, Powerup kind, int expires) { }
 
     private static final BlockData CEILING = Material.BARRIER.createBlockData();
@@ -95,6 +99,9 @@ public final class ZombiesGame implements RoundHost.Game {
     private final MysteryBox mysteryBox;
     private final WeaponRacks racks;
     private final Burrower burrower;
+    private final DifficultyVote difficultyVote;
+    private final BoonPicks boonPicks = new BoonPicks(this);
+    private final Grenades grenades = new Grenades(this);
     private final Map<UUID, Survivor> survivors = new LinkedHashMap<>();
     private final Map<UUID, Location> downed = new HashMap<>();
     private final Map<UUID, TextDisplay> corpses = new HashMap<>();
@@ -113,8 +120,13 @@ public final class ZombiesGame implements RoundHost.Game {
     private int waveTotal;
     private int doubleGoldUntil;
     private int powerupsThisWave;
+    private int nextDropTick;
+    private final Deque<Powerup> powerupBag = new ArrayDeque<>();
     private int instantKillUntil;
     private boolean powered;
+    private Difficulty difficulty = Difficulty.NORMAL;
+    private String situation = "";
+    private RunRules rules = RunRules.NONE;
 
     /** The round's map loads {@code voteClosesAt} seconds before the start, when the vote among several closes. */
     public ZombiesGame(Plugin plugin, GameConfig gameConfig, ZombiesConfig config, Messages messages,
@@ -129,9 +141,11 @@ public final class ZombiesGame implements RoundHost.Game {
         this.round = new Round(plugin, new Arena(messages, Sounds.JOIN), summary, config.maxPlayers(), gameConfig);
         round.playArea(arena.world(), arena.bounds());
         this.lobbyCountdown = new LobbyCountdown(plugin, round, gameConfig, 1, this::lobbySecond, this::begin);
+        this.notes = new Notes(messages, this::arena, config.noteCoins());
+        this.difficultyVote = new DifficultyVote(messages);
         this.lobbyHotbar = new LobbyHotbar(plugin,
-                List.of(new LobbyHotbar.Choice(MenuIcon.ZOMBIES, messages.get("guide.item"), player -> new GuideDialog(messages).show(player)),
-                        maps.vote().hotbarChoice(this::isLobby)),
+                List.of(new LobbyHotbar.Choice(MenuIcon.ZOMBIES, messages.get("guide.item"), player -> new GuideDialog(messages).show(player, notes.pages(player))),
+                        maps.vote().hotbarChoice(this::isLobby), difficultyVote.hotbarChoice(this::isLobby)),
                 statsMenus, lobbyCountdown);
         this.entrance = new LobbyEntrance(round, lobbyCountdown, lobbyHotbar, () -> Optional.of(lobbySpawn()),
                 () -> Optional.of(isLobby() ? lobbySpawn() : arena.point("spectator")), OptionalInt.empty(), player -> { });
@@ -140,7 +154,6 @@ public final class ZombiesGame implements RoundHost.Game {
         this.enemies = new Enemies(this);
         this.effects = new ArenaEffects(plugin, this::arena);
         this.presentation = new ZombiesPresentation(this, plugin, config.presentation());
-        this.notes = new Notes(messages, this::arena, config.noteCoins());
         this.events = new WaveEvents(this, effects, config.events());
         this.mysteryBox = new MysteryBox(this);
         this.racks = new WeaponRacks(this::arena, config.armory(), config.forSale());
@@ -150,6 +163,8 @@ public final class ZombiesGame implements RoundHost.Game {
     }
 
     public ZombiesConfig config() { return config; }
+    public RunRules rules() { return rules; }
+    public Grenades grenades() { return grenades; }
     public Messages messages() { return messages; }
     public ArenaMap arena() { return arena; }
     public Location lobbySpawn() {
@@ -218,6 +233,8 @@ public final class ZombiesGame implements RoundHost.Game {
     public void quit(Player player) {
         presentation.forget(player);
         maps.vote().withdraw(player);
+        difficultyVote.withdraw(player);
+        boonPicks.forget(player);
         var survivor = survivors.remove(player.getUniqueId());
         boolean participated = survivor != null;
         notes.forget(player);
@@ -259,6 +276,10 @@ public final class ZombiesGame implements RoundHost.Game {
             return;
         }
         play(maps.prepared());
+        difficulty = difficultyVote.decide();
+        var situations = List.copyOf(config.situations().keySet());
+        situation = situations.get(ThreadLocalRandom.current().nextInt(situations.size()));
+        rules = config.difficulties().get(difficulty).and(config.situations().get(situation));
         round.enter(GamePhase.INGAME);
         phase = Phase.INTERMISSION;
         teamSize = round.playerCount();
@@ -274,6 +295,10 @@ public final class ZombiesGame implements RoundHost.Game {
         racks.show(tick);
         mysteryBox.showFrames();
         broadcast("game.started", Formatter.number("players", teamSize), Formatter.number("waves", config.waves().total()));
+        var run = TagResolver.resolver(Placeholder.component("difficulty", messages.get("difficulty." + difficulty.key() + ".name")),
+                Placeholder.component("situation", messages.get("situation." + situation + ".name")));
+        messages.getLines("situation.announce", run).forEach(Bukkit::broadcast);
+        messages.getLines("situation." + situation + ".lore").forEach(Bukkit::broadcast);
         intermission();
     }
 
@@ -293,9 +318,11 @@ public final class ZombiesGame implements RoundHost.Game {
         }
         phase = Phase.WAVE;
         wave++;
+        round.players().forEach(Player::closeDialog);
+        boonPicks.settle();
         repaired.clear();
         teamSize = round.playerCount();
-        var plan = WavePlan.forSquad(wave, teamSize, config.waves());
+        var plan = rules.adjust(WavePlan.forSquad(wave, teamSize, config.waves()), config.waves().minimumSpawnTicks());
         waveTotal = plan.enemies();
         powerupsThisWave = 0;
         enemies.begin(plan);
@@ -321,12 +348,15 @@ public final class ZombiesGame implements RoundHost.Game {
         phase = Phase.INTERMISSION;
         for (var player : round.players()) {
             addGold(player, config.clearGold());
-            summary.awardCoins(player, config.waveCoins());
+            summary.awardCoins(player, coins(wave * config.waveCoins()) - coins((wave - 1) * config.waveCoins()));
             if (!survivor(player).fighting()) {
                 recover(player, true);
             }
         }
         broadcast("wave.cleared", Formatter.number("wave", wave), Formatter.number("gold", config.clearGold()));
+        if (wave % config.boons().every() == 0 && wave < config.waves().total()) {
+            round.players().stream().filter(player -> survivor(player) != null).forEach(boonPicks::offer);
+        }
         if (wave >= config.waves().total()) {
             finish(true);
         } else {
@@ -358,6 +388,7 @@ public final class ZombiesGame implements RoundHost.Game {
         }
         round.players().forEach(player -> weapons.tick(player, tick));
         mysteryBox.tick(tick);
+        grenades.tick();
         racks.tick(tick);
         if (inWave()) {
             weapons.burn(tick);
@@ -387,7 +418,7 @@ public final class ZombiesGame implements RoundHost.Game {
         }
         if (tick % 20 == 0) {
             for (var player : fighters()) {
-                if (tick - lastHurt.getOrDefault(player.getUniqueId(), 0) >= config.healthRegenTicks()) {
+                if (tick - lastHurt.getOrDefault(player.getUniqueId(), 0) >= config.healthRegenTicks() * boon(player, Boon.SECOND_WIND, 1)) {
                     player.setHealth(Math.min(maxHealth(player), player.getHealth() + 1));
                 }
             }
@@ -574,15 +605,24 @@ public final class ZombiesGame implements RoundHost.Game {
             return;
         }
         summary.awardMobKill(player);
-        addGold(player, events.killGold(config.killGold()));
+        addGold(player, events.killGold((int) Math.round(config.killGold() * rules.gold() * boon(player, Boon.GREEDY, 1))));
+        if (survivor(player).boons().contains(Boon.SCAVENGER)) {
+            weapons.held(player).ifPresent(gun -> {
+                survivor(player).weapons().get(gun).restock((int) config.boons().value(Boon.SCAVENGER));
+                weapons.render(player);
+            });
+        }
         Sounds.KILL.play(player);
-        if (powerupsThisWave < config.powerupsPerWave() && ThreadLocalRandom.current().nextDouble() < config.dropChance()) {
+        if (powerupsThisWave < config.powerupsPerWave() && tick >= nextDropTick
+                && ThreadLocalRandom.current().nextDouble() < config.dropChance() * rules.dropChance()) {
             powerupsThisWave++;
-            var kind = Powerup.values()[ThreadLocalRandom.current().nextInt(Powerup.values().length)];
+            nextDropTick = tick + config.powerupGapTicks();
+            var kind = nextPowerup();
             var item = arena.world().dropItem(location, ItemStack.of(switch (kind) {
                 case MAX_AMMO -> Material.FIREWORK_STAR;
                 case DOUBLE_GOLD -> Material.GOLD_INGOT;
                 case INSTANT_KILL -> Material.SKELETON_SKULL;
+                case GRENADES -> Material.FIRE_CHARGE;
             }));
             item.customName(messages.get("powerup." + kind.name().toLowerCase(java.util.Locale.ROOT)));
             item.setCustomNameVisible(true);
@@ -591,6 +631,15 @@ public final class ZombiesGame implements RoundHost.Game {
             item.setVelocity(new org.bukkit.util.Vector());
             drops.put(item.getUniqueId(), new Drop(item, kind, tick + config.powerupTicks()));
         }
+    }
+
+    private Powerup nextPowerup() {
+        if (powerupBag.isEmpty()) {
+            var kinds = new ArrayList<>(List.of(Powerup.values()));
+            Collections.shuffle(kinds);
+            powerupBag.addAll(kinds);
+        }
+        return powerupBag.poll();
     }
 
     public boolean collect(Player player, Item item) {
@@ -608,6 +657,7 @@ public final class ZombiesGame implements RoundHost.Game {
                 });
                 case DOUBLE_GOLD -> doubleGoldUntil = tick + config.powerupTicks();
                 case INSTANT_KILL -> instantKillUntil = tick + config.powerupTicks();
+                case GRENADES -> fighters().forEach(fighter -> grenades.give(fighter, config.grenades().perDrop()));
             }
             broadcast("powerup.collected", Placeholder.component("powerup", messages.get("powerup." + drop.kind().name().toLowerCase(java.util.Locale.ROOT))));
             Sounds.PURCHASE.playToAll();
@@ -703,7 +753,7 @@ public final class ZombiesGame implements RoundHost.Game {
 
     public void applyHealth(Player player) {
         Objects.requireNonNull(player.getAttribute(Attribute.MAX_HEALTH)).setBaseValue(
-                20 + (survivor(player).perks().contains(Perk.EXTRA_HEALTH) ? config.extraHealth() : 0));
+                20 + (survivor(player).perks().contains(Perk.EXTRA_HEALTH) ? config.extraHealth() : 0) + boon(player, Boon.TOUGH, 0));
         player.setHealth(Math.min(player.getHealth(), maxHealth(player)));
     }
 
@@ -789,6 +839,8 @@ public final class ZombiesGame implements RoundHost.Game {
                 var values = new ArrayList<Component>();
                 values.add(messages.get("scoreboard.wave", Formatter.number("wave", wave), Formatter.number("total", config.waves().total())));
                 values.add(messages.get("scoreboard.enemies", Formatter.number("enemies", enemies.remaining())));
+                values.add(messages.get("scoreboard.run", Placeholder.component("difficulty", messages.get("difficulty." + difficulty.key() + ".short")),
+                        Placeholder.component("situation", messages.get("situation." + situation + ".short"))));
                 var survivor = survivor(player);
                 if (survivor != null) {
                     values.add(messages.get("scoreboard.gold", Formatter.number("gold", survivor.gold())));
@@ -825,6 +877,7 @@ public final class ZombiesGame implements RoundHost.Game {
             summary.note(player, messages.get("summary.revives", Formatter.number("revives", survivor(player).revives())));
             if (won) {
                 summary.awardWin(player);
+                summary.awardCoins(player, Math.max(0, coins(config.winCoins()) - config.winCoins()));
             }
             removeCorpse(player.getUniqueId());
             PlayerReset.reset(player, GameMode.ADVENTURE);
@@ -863,6 +916,16 @@ public final class ZombiesGame implements RoundHost.Game {
         round.stop();
         clearArena();
         List.copyOf(corpses.keySet()).forEach(this::removeCorpse);
+    }
+
+    /** The value of {@code boon} if the player has it, else {@code without}. */
+    public double boon(Player player, Boon boon, double without) {
+        var survivor = survivor(player);
+        return survivor != null && survivor.boons().contains(boon) ? config.boons().value(boon) : without;
+    }
+
+    private int coins(int coins) {
+        return (int) Math.round(coins * rules.coins());
     }
 
     void broadcast(String key, TagResolver... tags) {

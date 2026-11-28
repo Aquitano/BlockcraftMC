@@ -69,6 +69,10 @@ public final class Ammo {
         reloadAt = 0;
     }
 
+    public void restock(int rounds) {
+        reserve = Math.min(reserveCapacity, reserve + rounds);
+    }
+
     public void upgrade() {
         upgraded = true;
         refill();

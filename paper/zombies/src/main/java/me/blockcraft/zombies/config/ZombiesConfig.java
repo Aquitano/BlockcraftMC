@@ -1,6 +1,8 @@
 package me.blockcraft.zombies.config;
 
 import me.blockcraft.api.config.BundledDefaults;
+import me.blockcraft.zombies.game.Boon;
+import me.blockcraft.zombies.game.Difficulty;
 import me.blockcraft.zombies.game.Perk;
 import me.blockcraft.zombies.game.EnemyKind;
 import me.blockcraft.zombies.game.WaveEvent;
@@ -10,8 +12,10 @@ import me.blockcraft.common.config.StrictConfig;
 import org.bukkit.configuration.ConfigurationSection;
 
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.EnumMap;
 import java.util.List;
+import java.util.TreeMap;
 import java.util.Map;
 
 public record ZombiesConfig(int maxPlayers, int startingGold, int intermissionSeconds, int waveSeconds,
@@ -19,12 +23,31 @@ public record ZombiesConfig(int maxPlayers, int startingGold, int intermissionSe
                             int hitGold, int killGold, int repairGold, int repairLimit, int clearGold,
                             int repairTicks, int breakTicks, int killCoins, int waveCoins, int winCoins,
                             int ammoPrice, int armorPrice, int upgradePrice, int mysteryPrice,
-                            int powerPrice, int teamRevivePrice, double dropChance, int powerupTicks, int powerupsPerWave,
+                            int powerPrice, int teamRevivePrice, double dropChance, int powerupTicks, int powerupsPerWave, int powerupGapTicks,
                             int noteCoins, int healthRegenTicks, double extraHealth, double headshotMultiplier, double knifeDamage, int knifeCooldownTicks, int damageImmunityTicks,
                             double burnDamage, int burnTicks,
                             Waves waves, Map<Weapon, Gun> guns, Map<Perk, Integer> perks, Map<EnemyKind, Enemy> enemies, Exploder exploder,
                             Inferno inferno,
-                            Events events, Abilities abilities, Burrower burrower, Mystery mystery, Armory armory, Presentation presentation) {
+                            Events events, Abilities abilities, Burrower burrower, Mystery mystery, Armory armory, Presentation presentation,
+                            Map<Difficulty, RunRules> difficulties, Map<String, RunRules> situations, Pacing pacing, Boons boons,
+                            Grenades grenades, int maxSpecialsEarlier) {
+
+    /**
+     * A wave comes in {@code surges} parts, each spawned {@code surgeSpeed} times the plan's spawn pause apart, with
+     * {@code breatherTicks} between parts that end early once the field is clear.
+     */
+    public record Pacing(int surges, double surgeSpeed, int breatherTicks) { }
+
+    /** {@code perDrop} for every fighter from the power-up, up to {@code max}; {@code damage} at the centre, scaled by the wave. */
+    public record Grenades(int perDrop, int max, double damage, double radius, double speed) { }
+
+    /** After every {@code every}th wave each fighter picks one of {@code choices} boons they lack. */
+    public record Boons(int every, int choices, Map<Boon, Double> values) {
+
+        public double value(Boon boon) {
+            return values.get(boon);
+        }
+    }
 
     /** The last {@code stragglers} enemies of a wave move at least at {@code stragglerSpeed}. */
     public record Waves(int total, int baseEnemies, int enemiesPerWave, double extraPlayer, double healthPerExtraPlayer,
@@ -70,10 +93,17 @@ public record ZombiesConfig(int maxPlayers, int startingGold, int intermissionSe
 
     /** Each kind's weight in a mixed wave; the boss comes only on boss waves. */
     public Map<EnemyKind, Double> mix(int wave) {
+        return mix(wave, RunRules.NONE);
+    }
+
+    /** The mix as {@code rules} bend it: kinds join earlier, and a kind that has joined gets the added weight. */
+    public Map<EnemyKind, Double> mix(int wave, RunRules rules) {
+        int shifted = wave + Math.min(rules.specialsEarlier(), maxSpecialsEarlier);
         var weights = new EnumMap<EnemyKind, Double>(EnemyKind.class);
         enemies.forEach((kind, enemy) -> {
             if (kind != EnemyKind.INFERNO) {
-                weights.put(kind, enemy.weightAt(wave, waves.total()));
+                double weight = enemy.weightAt(shifted, waves.total());
+                weights.put(kind, shifted >= enemy.firstWave() ? weight + rules.kinds().getOrDefault(kind, 0.0) : weight);
             }
         });
         return weights;
@@ -250,6 +280,7 @@ public record ZombiesConfig(int maxPlayers, int startingGold, int intermissionSe
                 positive(yaml, "prices.ammo"), positive(yaml, "prices.armor"), positive(yaml, "prices.upgrade"),
                 positive(yaml, "prices.mystery"), positive(yaml, "prices.power"), positive(yaml, "prices.team-revive"),
                 Math.clamp(yaml.decimal("powerups.drop-chance"), 0, 1), positive(yaml, "powerups.seconds") * 20, positive(yaml, "powerups.max-per-wave"),
+                Math.max(0, yaml.integer("powerups.min-gap-seconds")) * 20,
                 Math.max(0, yaml.integer("rewards.note")), positive(yaml, "regeneration.delay-seconds") * 20, Math.max(0, yaml.decimal("perks.extra-health-bonus")),
                 Math.max(1, yaml.decimal("combat.headshot-multiplier")), Math.max(1, yaml.decimal("combat.knife-damage")), Math.max(1, yaml.integer("combat.knife-cooldown-ticks")),
                 positive(yaml, "combat.damage-immunity-ticks"),
@@ -276,7 +307,41 @@ public record ZombiesConfig(int maxPlayers, int startingGold, int intermissionSe
                         (float) Math.clamp(yaml.decimal("presentation.outage-ambient-volume"), 0, 1),
                         Math.clamp(yaml.integer("presentation.recovery-ticks"), 0, 60),
                         Math.clamp(yaml.integer("presentation.ring-points"), 8, 32),
-                        Math.clamp(yaml.decimal("presentation.revive-radius"), 0.3, 1.5)));
+                        Math.clamp(yaml.decimal("presentation.revive-radius"), 0.3, 1.5)),
+                difficulties(yaml), situations(yaml),
+                new Pacing(Math.clamp(yaml.integer("pacing.surges"), 1, 10), Math.clamp(yaml.decimal("pacing.surge-speed"), 0.2, 1),
+                        Math.max(0, yaml.integer("pacing.breather-seconds")) * 20),
+                boons(yaml),
+                new Grenades(positive(yaml, "grenades.per-drop"), positive(yaml, "grenades.max"), Math.max(1, yaml.decimal("grenades.damage")),
+                        Math.clamp(yaml.decimal("grenades.radius"), 1, 10), Math.clamp(yaml.decimal("grenades.speed"), 0.3, 3)),
+                Math.max(0, yaml.integer("waves.max-specials-earlier")));
+    }
+
+    private static Boons boons(StrictConfig yaml) {
+        var values = new EnumMap<Boon, Double>(Boon.class);
+        for (var boon : Boon.values()) {
+            values.put(boon, Math.max(0, yaml.decimal("boons.values." + boon.key())));
+        }
+        return new Boons(positive(yaml, "boons.every"), Math.clamp(yaml.integer("boons.choices"), 1, Boon.values().length), Map.copyOf(values));
+    }
+
+    private static Map<Difficulty, RunRules> difficulties(StrictConfig yaml) {
+        var difficulties = new EnumMap<Difficulty, RunRules>(Difficulty.class);
+        for (var difficulty : Difficulty.values()) {
+            difficulties.put(difficulty, RunRules.from(yaml.section("difficulties").section(difficulty.key())));
+        }
+        return Map.copyOf(difficulties);
+    }
+
+    /** Each run draws one; an operator's file adds situations to the bundled ones. */
+    private static Map<String, RunRules> situations(StrictConfig yaml) {
+        var section = yaml.section("situations");
+        var situations = new TreeMap<String, RunRules>();
+        section.keys().forEach(key -> situations.put(key, RunRules.from(section.section(key))));
+        if (situations.isEmpty()) {
+            throw new IllegalArgumentException("Zombies needs at least one situation under 'situations'");
+        }
+        return Collections.unmodifiableMap(situations);
     }
 
     private static Abilities abilities(StrictConfig yaml) {

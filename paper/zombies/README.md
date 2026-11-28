@@ -9,9 +9,18 @@ Four kinds wear creature models through BetterModel, and each asks the team for 
 Nexus. The Lauerer leaps on a fighter with no teammate close, and holds them so they cannot shoot until a teammate hits
 it. The Rammbock paws the ground and charges in a straight line: a fighter who steps aside sends it into a wall, where
 it stands stunned and takes double damage; outside a window its charge smashes every board at once. Kabelratten run for
-the generator while the power is on and cut it as the outage event does. From wave 5 something lives under the floor:
+the generator while the power is on and cut it as the outage event does. From wave 4 something lives under the floor:
 whoever stays near one spot hears it rumble and is bitten if they stay. Sneaking at a window, a revive or the generator
 does not count. Each new kind explains itself in chat the first time it appears.
+
+A run lasts 20 waves. The lobby votes Normal, Schwer or Albtraum with the hotbar's difficulty item, and a lobby
+that does not vote plays Normal. Every run also draws one situation, such as an unstable power grid or an armored
+horde, and names both at the start and in the sidebar. Each comes from `difficulties` and `situations` in
+`config.yml`, where an operator's file can add situations of its own, each with its `situation.<key>` texts in
+`messages.yml`. A wave spawns in surges with short breathers
+between them (`pacing`). After every fifth wave each player picks one of three boons that last the run, such as more
+damage or rounds back per kill (`boons`); whoever has not picked when the next wave starts gets one by chance. The
+grenade power-up puts grenades in the fourth slot, thrown with a right click (`grenades`).
 
 `/zombies` opens the player guide. Right-click fires, left-click reloads, and the third slot holds the knife. Sneak near
 a broken window to repair it or near a downed teammate to revive them.
@@ -87,7 +96,9 @@ Edit `rooms`, `windows`, `stations`, and `notes` in the map-owned file to change
 - The `yard` room starts unlocked. Each other room has a gold price and a door box, or is reached through `doors`.
 - An entry in `doors` names two `rooms`, a `price` and a door `box`. Buying it opens that door and unlocks whichever of
   the two rooms was still closed, so several doors can lead into one room and rooms can form loops. Its label names
-  both rooms.
+  both rooms. Enemies reach a fighter in another room door by door, so each side of a door needs open floor within
+  four blocks of it, up to three blocks lower for stairs. An enemy stuck far from every fighter climbs back in at a
+  window nobody sees.
 - Keep at least one window in `yard`, so the first wave can spawn before players buy a door.
 - Door and window block data define the blocks the plugin resets at startup and shutdown.
 - A `PERKS` station with a `perk` sells that one; without one it sells them all. A station added to the file after the
@@ -98,8 +109,9 @@ Edit `rooms`, `windows`, `stations`, and `notes` in the map-owned file to change
   fence.
 - Every waxed copper bulb inside a room is a power light. The plugin switches them off at startup, and they light up in
   order of distance from the power station when the power is bought.
-- Each note is a lectern with its text in `messages.yml` under `note.<id>`. The first read unlocks `zombies.note.<id>`
-  and pays `rewards.note` network coins.
+- Each note is a lectern with its text in `messages.yml` under `note.<id>`. Between waves a click opens it; during a
+  wave the click only files it, and `/zombies` shows every filed note under the rules. The first read unlocks
+  `zombies.note.<id>` and pays `rewards.note` network coins.
 
 Use `/setup lobby`, `/setup spawn`, and `/setup spectator` while standing at each desired position.
 Run `/setup check` to check the layout and spawn, then `/map save` to publish the map template.

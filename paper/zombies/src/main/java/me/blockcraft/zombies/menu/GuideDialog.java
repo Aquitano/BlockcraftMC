@@ -6,6 +6,7 @@ import me.blockcraft.api.dialog.Dialogs;
 import me.blockcraft.common.message.Messages;
 import org.bukkit.entity.Player;
 
+import java.util.ArrayList;
 import java.util.List;
 
 public final class GuideDialog {
@@ -16,8 +17,13 @@ public final class GuideDialog {
         this.messages = messages;
     }
 
-    public void show(Player player) {
-        var body = messages.getLines("guide.body").stream().map(DialogBody::plainMessage).toList();
+    /** The rules, then the {@code notes} the player has found. */
+    public void show(Player player, List<DialogBody> notes) {
+        var body = new ArrayList<DialogBody>(messages.getLines("guide.body").stream().map(DialogBody::plainMessage).toList());
+        if (!notes.isEmpty()) {
+            body.add(DialogBody.plainMessage(messages.get("guide.notes")));
+            body.addAll(notes);
+        }
         Dialogs.show(player, Dialogs.create(messages.get("guide.title"), body, List.of(),
                 Dialogs.actions(List.of(), Dialogs.button(BlockcraftApi.get().messages().get("menu.close")))));
     }

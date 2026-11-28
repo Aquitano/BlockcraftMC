@@ -5,6 +5,7 @@ import io.papermc.paper.event.player.PrePlayerAttackEntityEvent;
 import me.blockcraft.api.BlockcraftApi;
 import me.blockcraft.api.task.Tasks;
 import me.blockcraft.api.world.MapSaveEvent;
+import me.blockcraft.zombies.game.Boon;
 import me.blockcraft.zombies.game.Survivor;
 import me.blockcraft.zombies.game.ZombiesGame;
 import org.bukkit.GameMode;
@@ -46,6 +47,12 @@ import java.util.UUID;
 
 public final class GameListener implements Listener {
 
+    /**
+     * How far above their feet a player's place is judged: a dirt path or a slab in a room's floor lowers the feet below
+     * the room, and judging the feet there would hold the player in place for good.
+     */
+    private static final double BODY_HEIGHT = 0.5;
+
     private final Plugin plugin;
     private final ZombiesGame game;
     private final Map<UUID, Integer> knifeReady = new HashMap<>();
@@ -70,7 +77,7 @@ public final class GameListener implements Listener {
         }
         game.arena().noteAt(block).ifPresent(note -> {
             event.setCancelled(true);
-            game.notes().read(player, note);
+            game.notes().read(player, note, game.inWave());
         });
     }
 
@@ -101,6 +108,10 @@ public final class GameListener implements Listener {
                     return;
                 }
             }
+            if (game.grenades().holding(player)) {
+                game.grenades().toss(player);
+                return;
+            }
             game.weapons().shoot(player, game.tickNumber());
         } else if (event.getAction().isLeftClick()) {
             game.weapons().reload(player, game.tickNumber());
@@ -127,7 +138,7 @@ public final class GameListener implements Listener {
             if (game.fighting(player) && player.getInventory().getItemInMainHand().getType() == Material.IRON_SWORD
                     && event.getEntity() instanceof Mob mob && game.tickNumber() >= knifeReady.getOrDefault(player.getUniqueId(), 0)) {
                 knifeReady.put(player.getUniqueId(), game.tickNumber() + game.config().knifeCooldownTicks());
-                game.enemies().hit(player, mob, game.config().knifeDamage());
+                game.enemies().hit(player, mob, game.config().knifeDamage() * game.boon(player, Boon.BLADE, 1));
             }
         } else {
             event.setCancelled(true);
@@ -208,7 +219,7 @@ public final class GameListener implements Listener {
         if (survivor == null || survivor.life() == Survivor.Life.OUT) {
             return;
         }
-        if (game.downed(player) || !game.arena().enterable(event.getTo())) {
+        if (game.downed(player) || !game.arena().enterable(event.getTo().clone().add(0, BODY_HEIGHT, 0))) {
             var to = event.getFrom().clone();
             to.setYaw(event.getTo().getYaw());
             to.setPitch(event.getTo().getPitch());
@@ -219,7 +230,7 @@ public final class GameListener implements Listener {
     @EventHandler(ignoreCancelled = true)
     public void onTeleport(PlayerTeleportEvent event) {
         if (game.running() && game.survivor(event.getPlayer()) != null && event.getCause() != PlayerTeleportEvent.TeleportCause.PLUGIN
-                && !game.arena().enterable(event.getTo())) {
+                && !game.arena().enterable(event.getTo().clone().add(0, BODY_HEIGHT, 0))) {
             event.setCancelled(true);
         }
     }

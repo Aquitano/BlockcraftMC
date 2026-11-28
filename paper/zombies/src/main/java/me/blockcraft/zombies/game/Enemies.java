@@ -9,6 +9,10 @@ import me.blockcraft.zombies.arena.ArenaMap;
 import me.blockcraft.zombies.config.ZombiesConfig;
 import org.bukkit.Color;
 import org.bukkit.Location;
+import me.blockcraft.zombies.arena.RoomRoutes;
+import org.bukkit.FluidCollisionMode;
+import com.destroystokyo.paper.entity.ai.GoalType;
+import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.Particle;
 import org.bukkit.Sound;
@@ -28,6 +32,7 @@ import org.bukkit.util.RayTraceResult;
 import org.bukkit.util.Vector;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.EnumSet;
 import java.util.HashMap;
@@ -42,6 +47,12 @@ import java.util.concurrent.ThreadLocalRandom;
 public final class Enemies {
 
     private static final int HUNT_INTERVAL = 10;
+    /** How often a chasing enemy is checked for being stuck, and after how many still checks it moves to a window. */
+    private static final int STUCK_INTERVAL = 40;
+    private static final int STUCK_CHECKS = 4;
+    private static final double STUCK_DISTANCE = 1;
+    private static final double REACH = 3;
+    private static final double CROWD = 1.5;
     private static final Set<EnemyKind> HUNT_ABILITIES = EnumSet.of(EnemyKind.EXPLODER, EnemyKind.TOXIC, EnemyKind.INFERNO,
             EnemyKind.FROST, EnemyKind.ARSONIST, EnemyKind.ELECTRIC, EnemyKind.SHADOW, EnemyKind.POUNCER, EnemyKind.RAM);
     private static final String OWNER_TAG = "blockcraft_zombies_enemy";
@@ -53,6 +64,7 @@ public final class Enemies {
     private static final Set<EnemyKind> EXPLAINED = EnumSet.of(EnemyKind.POUNCER, EnemyKind.RAM, EnemyKind.SCAVENGER);
     private final ZombiesGame game;
     private final Abilities abilities;
+    private final RoomRoutes routes;
     private final Bodies bodies = Bodies.forServer();
     private final Set<EnemyKind> introduced = EnumSet.noneOf(EnemyKind.class);
     private final Map<UUID, Enemy> enemies = new LinkedHashMap<>();
@@ -61,6 +73,7 @@ public final class Enemies {
     private int nextNavigationSlot;
     private int nextSpawn;
     private int unspawned;
+    private int surgeLeft;
     private WavePlan plan;
     private boolean applyingDamage;
 
@@ -77,6 +90,11 @@ public final class Enemies {
         UUID attacker;
         int specialAt;
         int fuseAt;
+        boolean chasing;
+        Location lastPlace;
+        int stillChecks;
+        Location waypoint;
+        int repathAt;
 
         /** {@code toughness} divides every hit, standing in for the health above the server's limit. */
         Enemy(Mob mob, EnemyKind kind, ArenaMap.Window window, double toughness, Optional<CreatureBody> body, double scale) {
@@ -104,6 +122,7 @@ public final class Enemies {
     public Enemies(ZombiesGame game) {
         this.game = game;
         this.abilities = new Abilities(game, this);
+        this.routes = new RoomRoutes(game::arena);
         game.arena().world().getEntities().stream().filter(entity -> entity.getScoreboardTags().contains(OWNER_TAG)).forEach(Entity::remove);
     }
 
@@ -111,9 +130,15 @@ public final class Enemies {
         this.plan = plan;
         this.unspawned = plan.enemies();
         this.nextSpawn = 0;
+        this.surgeLeft = surgeSize();
+    }
+
+    private int surgeSize() {
+        return (int) Math.ceil(plan.enemies() / (double) game.config().pacing().surges());
     }
 
     public int remaining() { return unspawned + enemies.size(); }
+    public double healthMultiplier() { return plan == null ? 1 : plan.healthMultiplier(); }
     public double spawnedShare() { return plan == null ? 0 : 1 - unspawned / (double) plan.enemies(); }
     public List<Mob> living() { return enemies.values().stream().map(enemy -> enemy.mob).filter(Mob::isValid).toList(); }
     public boolean contains(Entity entity) { return enemies.containsKey(entity.getUniqueId()); }
@@ -132,8 +157,16 @@ public final class Enemies {
         if (unspawned > 0 && (tick >= nextSpawn || enemies.isEmpty()) && enemies.size() < waves.maxAlive()) {
             var windows = game.arena().activeWindows();
             if (!windows.isEmpty()) {
+                int before = unspawned;
                 spawn(windows.get(ThreadLocalRandom.current().nextInt(windows.size())));
-                nextSpawn = tick + plan.spawnTicks();
+                surgeLeft -= before - unspawned;
+                var pacing = game.config().pacing();
+                if (surgeLeft <= 0) {
+                    surgeLeft = surgeSize();
+                    nextSpawn = tick + pacing.breatherTicks();
+                } else {
+                    nextSpawn = tick + Math.max(waves.minimumSpawnTicks(), (int) Math.round(plan.spawnTicks() * pacing.surgeSpeed()));
+                }
             }
         }
         boards.clear();
@@ -164,6 +197,8 @@ public final class Enemies {
             if (!enemy.breached) {
                 breach(enemy, tick);
             } else {
+                repath(enemy, tick);
+                unstick(enemy, tick);
                 boolean navigate = navigates(enemy, tick);
                 boolean useAbility = tick % HUNT_INTERVAL == 0 && HUNT_ABILITIES.contains(enemy.kind);
                 if (navigate || useAbility) {
@@ -200,6 +235,10 @@ public final class Enemies {
         mob.setPersistenceRequired(true);
         mob.setCanPickupItems(false);
         mob.setAI(true);
+        var goals = Bukkit.getMobGoals();
+        goals.removeAllGoals(mob, GoalType.TARGET);
+        goals.getAllGoals(mob).stream().filter(goal -> goal.getKey().getNamespacedKey().getKey().contains("random_stroll")).toList()
+                .forEach(goal -> goals.removeGoal(mob, goal));
         mob.setSilent(false);
         mob.customName(game.messages().get("enemy." + kind.key()));
         if (mob instanceof Zombie zombie) {
@@ -236,7 +275,7 @@ public final class Enemies {
     }
 
     private EnemyKind choose() {
-        var weights = game.config().mix(plan.wave());
+        var weights = game.config().mix(plan.wave(), game.rules());
         if (!game.powered()) {
             weights.remove(EnemyKind.SCAVENGER);
         }
@@ -284,6 +323,71 @@ public final class Enemies {
         return stack;
     }
 
+    /**
+     * Walks towards {@code goal}, through the doors on the way when it lies in another room. Only within the goal's room
+     * does the enemy take {@code target}, since vanilla's attack would otherwise path straight at it across the map.
+     */
+    void approach(Enemy enemy, Location goal, Optional<Player> target, double speed) {
+        var step = routes.next(enemy.mob.getLocation(), goal);
+        if (step.isPresent() && enemy.mob.getTarget() != null) {
+            enemy.waypoint = step.get();
+            enemy.repathAt = game.tickNumber() + 1;
+        }
+        enemy.mob.setTarget(step.isEmpty() ? target.orElse(null) : null);
+        enemy.mob.getPathfinder().moveTo(step.orElse(goal), speed);
+        enemy.chasing = true;
+    }
+
+    /** Dropping a target stops vanilla's attack on the mob's next tick, and with it the way just set; this sets it again. */
+    private void repath(Enemy enemy, int tick) {
+        if (enemy.waypoint != null && tick >= enemy.repathAt) {
+            enemy.mob.getPathfinder().moveTo(enemy.waypoint, 1.0);
+            enemy.waypoint = null;
+        }
+    }
+
+    /** A chaser that has barely moved for a while, far from every fighter and not held still on purpose, climbs back in at a window nobody sees. */
+    private void unstick(Enemy enemy, int tick) {
+        if (tick % STUCK_INTERVAL != enemy.navigationSlot) {
+            return;
+        }
+        var here = enemy.mob.getLocation();
+        boolean still = enemy.chasing && enemy.mob.isAware() && enemy.lastPlace != null && enemy.lastPlace.getWorld().equals(here.getWorld())
+                && enemy.lastPlace.distance(here) < STUCK_DISTANCE && !crowded(enemy.mob)
+                && game.fighters().stream().noneMatch(player -> player.getWorld().equals(here.getWorld()) && flatDistance(player.getLocation(), here) <= REACH);
+        enemy.lastPlace = here;
+        enemy.stillChecks = still ? enemy.stillChecks + 1 : 0;
+        if (enemy.stillChecks < STUCK_CHECKS) {
+            return;
+        }
+        enemy.stillChecks = 0;
+        var windows = new ArrayList<>(game.arena().activeWindows());
+        Collections.shuffle(windows);
+        var fighters = game.fighters();
+        windows.stream().filter(window -> fighters.stream().noneMatch(player -> sees(player, window.entry()))).findFirst()
+                .ifPresent(window -> enemy.mob.teleport(window.entry()));
+    }
+
+    /** Pressed into a crowd of the horde, where standing still is only waiting its turn. */
+    private boolean crowded(Mob mob) {
+        return mob.getNearbyEntities(CROWD, CROWD, CROWD).stream().anyMatch(this::contains);
+    }
+
+    /** Ignores height, so an enemy under a fighter on a perch it cannot climb counts as close. */
+    private static double flatDistance(Location a, Location b) {
+        return Math.hypot(a.getX() - b.getX(), a.getZ() - b.getZ());
+    }
+
+    private static boolean sees(Player player, Location place) {
+        var eye = player.getEyeLocation();
+        if (!eye.getWorld().equals(place.getWorld())) {
+            return false;
+        }
+        var toward = place.clone().add(0, 1, 0).toVector().subtract(eye.toVector());
+        return toward.lengthSquared() == 0
+                || eye.getWorld().rayTraceBlocks(eye, toward, toward.length(), FluidCollisionMode.NEVER, true) == null;
+    }
+
     private static void hurry(Mob mob, double speed) {
         var movement = mob.getAttribute(Attribute.MOVEMENT_SPEED);
         if (movement != null && movement.getBaseValue() < speed) {
@@ -326,17 +430,19 @@ public final class Enemies {
 
     private void hunt(Enemy enemy, int tick, boolean navigate, boolean useAbility) {
         var at = enemy.mob.getLocation();
-        var target = game.fighters().stream().min(Comparator.comparingDouble(player -> player.getLocation().distanceSquared(at)));
+        var target = game.fighters().stream().min(Comparator.comparingDouble(player -> routes.length(at, player.getLocation())));
         if (target.isEmpty()) {
             return;
         }
         Player player = target.get();
+        if (navigate) {
+            enemy.chasing = false;
+        }
         if (abilities.of(enemy.kind).hunt(enemy, player, tick, navigate, useAbility)) {
             return;
         }
         if (navigate) {
-            enemy.mob.setTarget(player);
-            enemy.mob.getPathfinder().moveTo(player, 1.0);
+            approach(enemy, player.getLocation(), Optional.of(player), 1.0);
         }
         if (!useAbility || tick < enemy.specialAt) {
             return;
@@ -441,6 +547,18 @@ public final class Enemies {
     }
 
     public void hit(Player player, Mob mob, double bodyDamage, double headDamage) {
+        strike(player, mob, player.getLocation().toVector(), bodyDamage, headDamage);
+    }
+
+    /** A burst at {@code center} that the boss shrugs off, as it does an instant kill. */
+    public void blast(Player player, Mob mob, Vector center, double damage) {
+        var enemy = enemies.get(mob.getUniqueId());
+        if (enemy != null && enemy.kind != EnemyKind.INFERNO) {
+            strike(player, mob, center, damage, 0);
+        }
+    }
+
+    private void strike(Player player, Mob mob, Vector from, double bodyDamage, double headDamage) {
         var enemy = enemies.get(mob.getUniqueId());
         if (enemy == null || !game.fighting(player) || mob.isDead()) {
             return;
@@ -448,8 +566,8 @@ public final class Enemies {
         enemy.attacker = player.getUniqueId();
         mob.setNoDamageTicks(0);
         var ability = abilities.of(enemy.kind);
-        double dealt = (bodyDamage > 0 ? ability.shot(enemy, player, bodyDamage, false) : 0)
-                + (headDamage > 0 ? ability.shot(enemy, player, headDamage, true) : 0);
+        double dealt = (bodyDamage > 0 ? ability.shot(enemy, player, from, bodyDamage, false) : 0)
+                + (headDamage > 0 ? ability.shot(enemy, player, from, headDamage, true) : 0);
         applyingDamage = true;
         try {
             mob.damage(game.instantKill() && enemy.kind != EnemyKind.INFERNO ? mob.getHealth() * 100 : dealt / enemy.toughness, player);

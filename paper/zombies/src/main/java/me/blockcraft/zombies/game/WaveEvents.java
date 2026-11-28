@@ -30,8 +30,11 @@ final class WaveEvents {
         end();
         var random = ThreadLocalRandom.current();
         int openRooms = (int) game.arena().rooms().stream().filter(room -> game.arena().unlocked(room.id())).count();
+        var rules = game.rules();
         var choices = config.choices(plan, game.powered(), openRooms);
-        if (choices.isEmpty() || random.nextDouble() >= config.chance()) {
+        choices.replaceAll((kind, weight) -> weight * rules.eventWeight(kind));
+        choices.values().removeIf(weight -> weight <= 0);
+        if (choices.isEmpty() || random.nextDouble() >= config.chance() * rules.eventChance()) {
             return;
         }
         var kind = pick(choices);

@@ -39,11 +39,11 @@ final class ShieldBearer implements Ability {
     }
 
     @Override
-    public double shot(Enemies.Enemy enemy, Player shooter, double damage, boolean head) {
+    public double shot(Enemies.Enemy enemy, Player shooter, Vector from, double damage, boolean head) {
         var mob = enemy.mob;
         double yaw = Math.toRadians(mob.getBodyYaw());
         var facing = new Vector(-Math.sin(yaw), 0, Math.cos(yaw));
-        if (head || !blocks(facing, shooter.getLocation().toVector().subtract(mob.getLocation().toVector()), config.frontAngle())) {
+        if (head || !blocks(facing, from.clone().subtract(mob.getLocation().toVector()), config.frontAngle())) {
             return damage;
         }
         mob.getWorld().playSound(mob.getLocation(), Sound.ITEM_SHIELD_BLOCK, 1, 1);
