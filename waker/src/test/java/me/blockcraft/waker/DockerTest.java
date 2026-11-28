@@ -2,7 +2,13 @@ package me.blockcraft.waker;
 
 import org.junit.Test;
 
+import java.io.IOException;
+import java.net.StandardProtocolFamily;
+import java.net.UnixDomainSocketAddress;
+import java.nio.channels.ServerSocketChannel;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
@@ -35,5 +41,18 @@ public class DockerTest {
         assertTrue(container.id().startsWith("0123456789abcdef"));
         assertEquals("exited", container.state());
         assertTrue(Docker.find("[]").isEmpty());
+    }
+
+    @Test
+    public void reportsASocketNobodyListensOn() throws IOException {
+        var socket = Files.createTempDirectory("waker").resolve("docker.sock");
+        try (var server = ServerSocketChannel.open(StandardProtocolFamily.UNIX)) {
+            server.bind(UnixDomainSocketAddress.of(socket));
+        }
+        var refused = new AtomicBoolean();
+
+        new Docker(socket, "blockcraftmc", 60, () -> refused.set(true)).start("bedwars");
+
+        assertTrue(refused.get());
     }
 }

@@ -51,12 +51,18 @@ public final class Waker {
         }
         var config = settings.get();
         var requests = new Requests(config.token(), config.services(),
-                new Docker(config.socket(), config.project(), config.stopSeconds()));
+                new Docker(config.socket(), config.project(), config.stopSeconds(), Waker::exitForFreshSocket));
         var server = HttpServer.create(new InetSocketAddress(config.port()), 0);
         server.createContext("/", exchange -> answer(exchange, requests));
         server.setExecutor(Executors.newVirtualThreadPerTaskExecutor());
         server.start();
         System.out.println("Waker for " + config.project() + " listens on " + config.port() + ": " + config.services());
+    }
+
+    /** Compose restarts the waker, which mounts the socket file the daemon listens on now. */
+    private static void exitForFreshSocket() {
+        System.err.println("The Docker socket refuses connections, so the daemon restarted; exiting to mount the new one");
+        System.exit(1);
     }
 
     private static void answer(HttpExchange exchange, Requests requests) throws IOException {

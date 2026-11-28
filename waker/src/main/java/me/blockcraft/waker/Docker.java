@@ -2,6 +2,7 @@ package me.blockcraft.waker;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.net.ConnectException;
 import java.net.URLEncoder;
 import java.net.UnixDomainSocketAddress;
 import java.nio.ByteBuffer;
@@ -60,11 +61,17 @@ final class Docker implements Containers {
     private final Path socket;
     private final String project;
     private final int stopSeconds;
+    private final Runnable onRefused;
 
-    Docker(Path socket, String project, int stopSeconds) {
+    /**
+     * {@code onRefused} runs when the socket refuses connections. A Docker restart replaces the host's socket file, and
+     * with live restore the waker keeps running on a bind mount of the old one, which nothing listens on any more.
+     */
+    Docker(Path socket, String project, int stopSeconds, Runnable onRefused) {
         this.socket = socket;
         this.project = project;
         this.stopSeconds = stopSeconds;
+        this.onRefused = onRefused;
     }
 
     @Override
@@ -127,7 +134,14 @@ final class Docker implements Containers {
     }
 
     private Response request(String method, String target) throws IOException {
-        try (var channel = SocketChannel.open(UnixDomainSocketAddress.of(socket))) {
+        SocketChannel opened;
+        try {
+            opened = SocketChannel.open(UnixDomainSocketAddress.of(socket));
+        } catch (ConnectException e) {
+            onRefused.run();
+            throw e;
+        }
+        try (var channel = opened) {
             String request = method + " " + target + " HTTP/1.1\r\nHost: docker\r\nConnection: close\r\nContent-Length: 0\r\n\r\n";
             channel.write(ByteBuffer.wrap(request.getBytes(StandardCharsets.US_ASCII)));
             var raw = new ByteArrayOutputStream();
