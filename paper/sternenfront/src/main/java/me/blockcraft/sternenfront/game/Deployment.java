@@ -35,7 +35,6 @@ public final class Deployment {
 
     private static final long TICKS_PER_SECOND = 20;
     private static final int DEPLOY_SLOT = 4;
-    private static final long KILLER_FOCUS_TICKS = 2;
     /**
      * The keys a role's first and second ability sit on, as the HUD and the deploy screen draw them. Their widths are
      * counted, so they cannot name the player's own binding the way chat does with {@link #CONTROL_BINDINGS}.
@@ -87,7 +86,10 @@ public final class Deployment {
 
     /**
      * The kill cam: the dead player first sees the round through their killer's eyes for a moment, already choosing,
-     * so the wait for their next deploy runs meanwhile.
+     * so the wait for their next deploy runs meanwhile. A client ignores a camera on an entity it has not been sent,
+     * which after the respawn waits on the killer's chunk, so the camera waits for that. Meanwhile the player flies
+     * where the killer stands: a spectator who cannot fly sinks below the death height, and the overview teleport that
+     * answers it, acknowledged while the server holds them at the killer, fails the movement check every round trip.
      */
     private void watchKiller(Player player, Player killer) {
         if (!player.isOnline() || game.phase() != GamePhase.INGAME || !game.isPlaying(player)) {
@@ -96,13 +98,18 @@ public final class Deployment {
         var fighter = game.fighter(player);
         fighter.choosing(Optional.of(newChoosing()));
         PlayerReset.reset(player, GameMode.SPECTATOR);
+        player.setAllowFlight(true);
+        player.setFlying(true);
         player.teleport(killer.getLocation());
         BlockcraftApi.get().notifications().status(player, game.messages().get("killcam.watching", Placeholder.unparsed("killer", killer.getName())));
-        Tasks.later(game.plugin(), KILLER_FOCUS_TICKS, () -> {
-            if (player.getGameMode() == GameMode.SPECTATOR && killer.isValid()) {
+        Bukkit.getScheduler().runTaskTimer(game.plugin(), focus -> {
+            if (!player.isOnline() || player.getGameMode() != GameMode.SPECTATOR || !game.choosing(player) || !game.onField(killer)) {
+                focus.cancel();
+            } else if (killer.isTrackedBy(player)) {
                 player.setSpectatorTarget(killer);
+                focus.cancel();
             }
-        });
+        }, 1, 1);
         Tasks.later(game.plugin(), feel.killCamTicks(), () -> {
             if (player.isOnline() && player.getGameMode() == GameMode.SPECTATOR && game.choosing(player)) {
                 player.setSpectatorTarget(null);
