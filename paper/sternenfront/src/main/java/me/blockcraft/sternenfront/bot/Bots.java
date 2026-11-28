@@ -84,6 +84,11 @@ public final class Bots implements Listener {
     private static final int IDENTITY_AFTER_DEATH_TICKS = 200;
     /** Inside the head and arm reach BetterModel gives a body, about 75 degrees either side, with room to spare. */
     private static final double FIRE_ARC_DEGREES = 60;
+    /**
+     * How far off the aim a bot's head, which its arms and gun follow, may still look when a bolt leaves. With the
+     * body's arc it keeps the head inside the 75 degrees BetterModel lets it turn from the body, so the gun is drawn there.
+     */
+    private static final double GUN_ON_AIM_DEGREES = 15;
     private static final float TURN_TO_FIRE_DEGREES = 20;
     /** How far off its target a bot's aim may still be when it pulls the trigger. */
     private static final double ON_TARGET_DEGREES = 8;
@@ -1215,6 +1220,9 @@ public final class Bots implements Listener {
         } else {
             soldier.life.pressUntil = 0;
         }
+        if (KEEP_RUNNING.contains(activity) && !KEEP_RUNNING.contains(soldier.life.activity)) {
+            soldier.life.volley.clear();
+        }
         soldier.life.activity = activity;
         soldier.life.destination = destination == null ? null : destination.clone();
         soldier.life.navigatedAt = tick;
@@ -1463,6 +1471,9 @@ public final class Bots implements Listener {
         }
         if (!BotAim.covers(soldier.body.getBodyYaw(), soldier.life.aim, FIRE_ARC_DEGREES)) {
             turnToFire(soldier);
+            return;
+        }
+        if (!BotAim.covers(soldier.body.getYaw(), soldier.life.aim, GUN_ON_AIM_DEGREES)) {
             return;
         }
         while (soldier.life.volley.next(tick)) {

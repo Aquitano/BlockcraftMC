@@ -17,6 +17,7 @@ import java.util.Collection;
 import java.util.EnumMap;
 import java.util.EnumSet;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -177,6 +178,10 @@ final class AnimatedBodies implements AutoCloseable {
         }
     }
 
+    /**
+     * A model's body turns with the bot's own body yaw rather than with BetterModel's guess at it, which would hold still
+     * for half a second after the bot stops walking while Bots turns it round to fire.
+     */
     private Trackers spawn(LivingEntity actor, RigBody body, Insignia insignia) {
         var entity = BukkitAdapter.adapt(actor);
         var plain = BetterModel.model(body.family()).orElseThrow().getOrCreate(entity);
@@ -184,8 +189,10 @@ final class AnimatedBodies implements AutoCloseable {
             tracker.update(TrackerUpdateAction.glow(true));
             tracker.update(TrackerUpdateAction.glowColor(ENEMY_OUTLINE));
         });
-        plain.damageTintValue(hurtTint);
-        glowing.damageTintValue(hurtTint);
+        for (var tracker : List.of(plain, glowing)) {
+            tracker.damageTintValue(hurtTint);
+            tracker.bodyRotator().setValue(rotation -> rotation.setPlayerMode(true));
+        }
         return new Trackers(actor, plain, glowing, insignia);
     }
 
