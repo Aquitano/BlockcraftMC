@@ -479,10 +479,13 @@ note:
       - "<dark>Dr. K. Winter, Leitung Silo 7"
 # The Kammer 7 quest on Silo 7, in the voice of its notes. The players are fighting, so every line stays short.
 quest:
-  hook:
-    - "<prefix><muted>Funkaufzeichnung <dark>· <accent>Dr. K. Winter, Leitung Silo 7"
-    - "<muted>„Der Lastenaufzug in der Werkstatt fährt noch hinunter. Ihm fehlen eine Seilwinde, eine Steuerplatine und ein Getriebe.“"
-    - "<muted>„Die Teile liegen in den Gebäuden. Fahrt nur hinunter, wenn ihr es beenden wollt.“"
+  # Dr. Winter's recordings speak these lines word for word (resourcepack/ZombiesRadio.py); the chat shows them as subtitles.
+  radio:
+    said: "<prefix><muted>Funk <dark>· <accent>Dr. K. Winter<dark>: <muted>„<line>“"
+    hook: "Wenn diese Aufzeichnung läuft, hat jemand Generator A wieder angeworfen. Hier spricht Doktor Winter, Leitung Silo sieben. Der Lastenaufzug in der Werkstatt fährt noch hinunter, aber ihm fehlen eine Seilwinde, eine Steuerplatine und ein Getriebe. Die Teile liegen irgendwo in den Gebäuden."
+    parts: "Die Steuerung meldet alle Teile. Baut sie in der Werkstatt ein. Und hört mir gut zu: Fahrt nur hinunter, wenn ihr es beenden wollt."
+    descent: "Der Aufzug fährt. Sobald ihr unten seid, fällt Generator B, und das Feld vor Kammer sieben bricht zusammen. Es weiß, dass ihr kommt."
+    breakout: "Das Tor hält nicht! Zielt auf den Kern in seinem Rücken. Nur dort spürt es etwas."
   part:
     winch: "die Seilwinde"
     board: "die Steuerplatine"
