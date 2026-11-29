@@ -90,6 +90,15 @@ final class Docker implements Containers {
                 .orElse(Outcome.MISSING);
     }
 
+    /** Asks the daemon whether it answers, so a stale socket is found before a player's start runs into it. */
+    void ping() {
+        try {
+            request("GET", "/_ping");
+        } catch (IOException | RuntimeException e) {
+            System.err.println("Docker ping failed: " + e.getMessage());
+        }
+    }
+
     record Container(String id, String state) {
     }
 

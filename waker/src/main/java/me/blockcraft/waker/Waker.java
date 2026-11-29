@@ -12,6 +12,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
 
 /**
@@ -39,6 +40,8 @@ public final class Waker {
         }
     }
 
+    private static final long PING_SECONDS = 30;
+
     private Waker() {
     }
 
@@ -50,12 +53,13 @@ public final class Waker {
             return;
         }
         var config = settings.get();
-        var requests = new Requests(config.token(), config.services(),
-                new Docker(config.socket(), config.project(), config.stopSeconds(), Waker::exitForFreshSocket));
+        var docker = new Docker(config.socket(), config.project(), config.stopSeconds(), Waker::exitForFreshSocket);
+        var requests = new Requests(config.token(), config.services(), docker);
         var server = HttpServer.create(new InetSocketAddress(config.port()), 0);
         server.createContext("/", exchange -> answer(exchange, requests));
         server.setExecutor(Executors.newVirtualThreadPerTaskExecutor());
         server.start();
+        Executors.newSingleThreadScheduledExecutor().scheduleAtFixedRate(docker::ping, PING_SECONDS, PING_SECONDS, TimeUnit.SECONDS);
         System.out.println("Waker for " + config.project() + " listens on " + config.port() + ": " + config.services());
     }
 
