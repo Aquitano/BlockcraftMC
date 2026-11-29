@@ -21,7 +21,7 @@ final class Telegraph {
     private static final double LIFT = 0.15;
     /** A running shockwave is drawn denser and larger than a zone, and to whoever stands anywhere on a large floor. */
     private static final double WAVE_SPACING = 1;
-    private static final int MAX_WAVE_POINTS = 192;
+    private static final int MAX_WAVE_POINTS = 96;
     private static final double CRACK_SPACING = 1.6;
 
     private final Particle.DustOptions outline;

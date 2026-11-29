@@ -182,7 +182,6 @@ final class LiftRide {
         spot.setYaw(feet.getYaw());
         spot.setPitch(feet.getPitch());
         var seat = seat(spot);
-        player.teleport(spot);
         seat.addPassenger(player);
         riders.put(player.getUniqueId(), new Rider(player, seat, offset));
     }

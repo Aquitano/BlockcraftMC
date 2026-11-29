@@ -51,6 +51,7 @@ import java.util.stream.Stream;
 final class ChamberQuest {
 
     static final String SECRET = "zombies.secret.exemplar7";
+    private static final double FRONT_CLEARANCE = 1.5;
     private static final String RADIO = "blockcraft:zombies.radio.winter.";
     /** Exemplar 7's opening move: a charge out of its chamber, which the arena aims across the silo into the stairs. */
     private static final String BREACH = "breach";
@@ -491,6 +492,7 @@ final class ChamberQuest {
         }
         game.arena().roomAt(spots.lift().bottom()).ifPresent(room -> game.arena().unlock(room.id()));
         ride = Optional.of(new LiftRide(game, spots.lift(), riders, config.holdTicks(), config.glideTicks(), tick));
+        game.pauseWave();
         game.broadcast("quest.generator");
         game.fighters().forEach(player -> player.playSound(player, Sound.BLOCK_BEACON_DEACTIVATE, SoundCategory.MASTER, 1, 0.5f));
         game.refreshSidebar();
@@ -668,8 +670,10 @@ final class ChamberQuest {
         chamber = Optional.of(new Collapse(stages, CAVE_IN_TICKS, tick));
     }
 
+    /** Its whole drawn body, not the small mob under it, is out of the chamber and clear of where evacuees are set down. */
     private boolean bossOut() {
-        return fight.map(BossFight::mob).filter(Entity::isValid).filter(boss -> !spots.inChamber(boss.getBoundingBox())).isPresent();
+        return fight.map(BossFight::mob).filter(Entity::isValid).map(game.enemies()::bounds)
+                .filter(body -> !spots.inChamber(body) && !body.clone().expand(FRONT_CLEARANCE).contains(spots.front().toVector())).isPresent();
     }
 
     private void evacuate() {
