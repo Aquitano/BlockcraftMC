@@ -166,7 +166,6 @@ final class ChamberQuest {
         return player.getUniqueId().equals(repairer);
     }
 
-    /** While Exemplar 7 lives the wave has no time limit. */
     /** Only while someone fights it below: a team that stays up top still runs out of time. */
     boolean holdsClock() {
         if (progress.step() != QuestProgress.Step.FIGHT) {

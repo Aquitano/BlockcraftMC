@@ -11,6 +11,8 @@ import org.bukkit.util.Vector;
 final class Telegraph {
 
     private static final double SPACING = 0.45;
+    /** A large zone spaces its points wider instead of sending more packets. */
+    private static final int MAX_POINTS = 64;
     private static final double LIFT = 0.15;
 
     private final Particle.DustOptions outline;
@@ -60,7 +62,7 @@ final class Telegraph {
     }
 
     private void ring(World world, Vector center, double radius, Particle.DustOptions dust) {
-        int points = Math.max(6, (int) Math.ceil(2 * Math.PI * radius / SPACING));
+        int points = Math.clamp((int) Math.ceil(2 * Math.PI * radius / SPACING), 6, MAX_POINTS);
         for (int point = 0; point < points; point++) {
             double angle = 2 * Math.PI * point / points;
             world.spawnParticle(Particle.DUST, center.getX() + Math.cos(angle) * radius, center.getY() + LIFT,
@@ -69,7 +71,7 @@ final class Telegraph {
     }
 
     private void arc(World world, Vector apex, double yaw, double half, double radius, Particle.DustOptions dust) {
-        int points = Math.max(3, (int) Math.ceil(2 * half * radius / SPACING));
+        int points = Math.clamp((int) Math.ceil(2 * half * radius / SPACING), 3, MAX_POINTS);
         for (int point = 0; point <= points; point++) {
             var toward = direction(yaw - half + 2 * half * point / points);
             world.spawnParticle(Particle.DUST, apex.getX() + toward.getX() * radius, apex.getY() + LIFT,
@@ -78,7 +80,7 @@ final class Telegraph {
     }
 
     private void line(World world, Vector from, Vector direction, double length, Particle.DustOptions dust) {
-        int points = Math.max(1, (int) Math.ceil(length / SPACING));
+        int points = Math.clamp((int) Math.ceil(length / SPACING), 1, MAX_POINTS);
         for (int point = 0; point <= points; point++) {
             double along = length * point / points;
             world.spawnParticle(Particle.DUST, from.getX() + direction.getX() * along, from.getY() + LIFT,

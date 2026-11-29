@@ -26,7 +26,7 @@ lecterns outside the yard and the silo, each in another room, and a fighter who 
 With all three, sneaking at the lift's controls while the power runs repairs the lift, and a click or sneak there starts
 a ten-second ride that wakes Exemplar 7. Whoever stands on the platform rides down; Generator B fails and the silo gate
 opens for the others. Once a wave runs, Exemplar 7 breaks through its wall. That wave sends nobody more, and its time
-limit stops while the boss lives. It fights as the Inferno does, in three phases: slams, sweeps and charges; from 65 %
+limit stops while a fighter is down in the silo with the boss; a team that stays on the surface still runs out of time. It fights as the Inferno does, in three phases: slams, sweeps and charges; from 65 %
 a roar that calls the brood through the silo's windows, leaps, a grab and an acid orb to shoot down; from 30 % faster
 wind-ups, combos and a stomp to jump. Its leaps and orbs reach the gallery. Killing it wins the run, and the first kill
 unlocks `zombies.secret.exemplar7` with `quest.coins` network coins. The sidebar follows the quest under KAMMER 7.

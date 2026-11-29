@@ -54,8 +54,8 @@ public final class BossFight {
     private static final int BAR_TICKS = 5;
     private static final int PULSE_TICKS = 20;
     private static final int SOUND_TICKS = 4;
-    /** The last ticks of a wind-up, when the boss stops turning after its target, so a sidestep still dodges. */
-    private static final int LOCK_TICKS = 6;
+    /** The share of a wind-up after which the boss stops turning after its target, so a sidestep still dodges. */
+    private static final double LOCK_SHARE = 0.6;
     private static final double RING_WIDTH = 0.6;
     private static final double ORB_RADIUS = 0.7;
     private static final double ORB_TOUCH = 1.1;
@@ -132,6 +132,8 @@ public final class BossFight {
     private final List<Burning> burning = new ArrayList<>();
     private Listener listener = Listener.NONE;
     private State state = State.CHASE;
+    /** After a stagger the boss cannot be staggered again until its next attack lands, so focused fire cannot lock it. */
+    private boolean steadied;
     private boolean opened;
     private Swing swing;
     private int phase = 1;
@@ -250,7 +252,7 @@ public final class BossFight {
                 return damage;
             }
         }
-        if (state != State.STAGGER && posture.take(tick, damage / fullHealth)) {
+        if (state != State.STAGGER && !steadied && posture.take(tick, damage / fullHealth)) {
             stagger(spec.posture().staggerTicks(), tick);
         }
         return damage;
@@ -389,7 +391,7 @@ public final class BossFight {
 
     private void windup(Swing current, int tick) {
         var here = mob.getLocation();
-        current.target.filter(player -> tick < current.strikeAt - LOCK_TICKS).filter(host::fighting)
+        current.target.filter(player -> tick < current.start + LOCK_SHARE * (current.strikeAt - current.start)).filter(host::fighting)
                 .filter(player -> player.getWorld().equals(here.getWorld())).ifPresent(player -> {
             current.aim = player.getLocation().toVector();
             yawTo(here, player.getLocation()).ifPresent(yaw -> current.yaw = yaw);
@@ -433,6 +435,7 @@ public final class BossFight {
     }
 
     private void strike(Swing current, int tick) {
+        steadied = false;
         var here = mob.getLocation();
         current.origin = here.toVector();
         current.direction = Geometry.facing(current.yaw);
@@ -468,7 +471,9 @@ public final class BossFight {
             case Move.Shape.Roar roar -> {
                 impact(current.origin, roar.radius());
                 hitCircle(current, current.origin, roar.radius());
-                roar.adds().ifPresent(adds -> host.summon(adds.kind(), adds.count(), here));
+                if (mob.isValid()) {
+                    roar.adds().ifPresent(adds -> host.summon(adds.kind(), adds.count(), here));
+                }
             }
         }
     }
@@ -525,6 +530,7 @@ public final class BossFight {
     private void stagger(int ticks, int tick) {
         interrupt();
         posture.reset();
+        steadied = true;
         state = State.STAGGER;
         staggerUntil = tick + ticks;
         exposedUntil = Math.max(exposedUntil, staggerUntil);
@@ -625,7 +631,8 @@ public final class BossFight {
         }
         var spot = mob.getLocation().add(current.direction.clone().multiply(HOLD_DISTANCE));
         var at = victim.getLocation();
-        if (host.open(spot) && at.distanceSquared(spot) > 0.25) {
+        if (host.open(spot) && spot.getBlock().isPassable() && spot.clone().add(0, 1, 0).getBlock().isPassable()
+                && at.distanceSquared(spot) > 0.25) {
             spot.setYaw(at.getYaw());
             spot.setPitch(at.getPitch());
             victim.teleport(spot);
@@ -778,7 +785,8 @@ public final class BossFight {
         var reachable = from.add(offset.normalize().multiply(limit));
         var world = mob.getWorld();
         boolean clear = host.open(reachable.toLocation(world)) && world.getBlockAt(reachable.getBlockX(), reachable.getBlockY(), reachable.getBlockZ()).isPassable()
-                && world.getBlockAt(reachable.getBlockX(), reachable.getBlockY() + 1, reachable.getBlockZ()).isPassable();
+                && world.getBlockAt(reachable.getBlockX(), reachable.getBlockY() + 1, reachable.getBlockZ()).isPassable()
+                && !world.getBlockAt(reachable.getBlockX(), reachable.getBlockY() - 1, reachable.getBlockZ()).isPassable();
         return clear ? reachable : current.aim.clone();
     }
 

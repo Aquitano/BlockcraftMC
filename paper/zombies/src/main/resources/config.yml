@@ -257,7 +257,7 @@ bosses:
     weak-angle: 110
     weak-multiplier: 2.5
     stagger-clip: stagger
-    posture: {share: 0.025, window-ticks: 100, stagger-ticks: 52}
+    posture: {share: 0.1, window-ticks: 100, stagger-ticks: 52}
     style: {outline: "#7CFF4F", fill: "#E8FFB0", particle: item_slime, windup-sound: "minecraft:entity.ravager.ambient", strike-sound: "minecraft:entity.ravager.attack"}
     phases:
       1: {health: 1, bar: red, windup: 1, combo: 0, roar: roar}
