@@ -213,8 +213,8 @@ public class DeployScreenTest {
                         new DeployScreen.Stat("Tempo", "100 %", Optional.of(StatIcon.SPEED)),
                         new DeployScreen.Stat("Schaden", "2,5", Optional.of(StatIcon.DAMAGE)),
                         new DeployScreen.Stat("Reichweite", "60 m", Optional.of(StatIcon.RANGE))),
-                "Großer DC-15A-Blaster", List.of(new DeployScreen.Ability("Thermaldetonator", "Taste F", AbilityIcon.GRENADE, Optional.empty()),
-                        new DeployScreen.Ability("Adrenalin", "Taste Q", AbilityIcon.ADRENALINE, Optional.of("Rakete verletzt auch dich"))),
+                "Großer DC-15A-Blaster", List.of(new DeployScreen.Ability("Thermaldetonator", "Hände tauschen", AbilityIcon.GRENADE, Optional.empty()),
+                        new DeployScreen.Ability("Adrenalin", "Fallen lassen", AbilityIcon.ADRENALINE, Optional.of("Rakete verletzt auch dich"))),
                 List.of(new DeployScreen.Stat("Kosten", "Kostenlos", Optional.empty()),
                         new DeployScreen.Stat("Deine Kampfpunkte", "1340 KP", Optional.empty())));
         var card = new DeployScreen.ClassCard("Soldat", DeployScreen.Portrait.KOLONIEN_SOLDIER, List.of(AbilityIcon.GRENADE, AbilityIcon.RALLY), true);

@@ -80,6 +80,14 @@ public final class Fighter {
             return confirmed && chosen.equals(Optional.of(spawn)) ? this : aim(spawn);
         }
 
+        /**
+         * The game moved the destination to {@code spawn}. A paid pick was confirmed for the old one only, so it needs
+         * another confirmation; a free class goes on as it was.
+         */
+        public Choosing reroute(Spawn spawn) {
+            return paid() ? aim(spawn) : this;
+        }
+
         public Choosing show(Step step) {
             return new Choosing(readyTick, autoTick, chosen, hero, reinforcement, confirmed, step);
         }

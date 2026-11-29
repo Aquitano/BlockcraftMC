@@ -46,11 +46,8 @@ public final class Deployment {
     private static final int DEPLOY_SLOT = 4;
     /** The deploy screen's status line draws two digits, so no place counts higher than they can. */
     private static final long MAX_COUNTDOWN = 99;
-    /**
-     * The default keys of a role's first and second ability, as the deploy screen and the unit viewer write them: a
-     * chest title places every part by its width, which the server cannot count for a binding the client names.
-     */
-    public static final List<String> CONTROL_KEYS = List.of("F", "Q");
+    /** The default keys of a role's first and second ability, by whose width a control line is centred. */
+    private static final List<String> CONTROL_KEYS = List.of("F", "Q");
     /** The client's bindings for those keys, which it names in the player's own language and layout. */
     private static final List<String> CONTROL_BINDINGS = List.of("key.swapOffhand", "key.drop");
 
@@ -79,7 +76,7 @@ public final class Deployment {
     private final Set<UUID> boarded = new HashSet<>();
     /** Why the player's last click was refused, until their next click. */
     private final Map<UUID, Component> refusals = new HashMap<>();
-    /** Whose click on another spawn dropped a paid unit's confirmation, which the screen says until their next click. */
+    /** Whose confirmed paid unit got another spawn, by their click or the game's, which the screen says until their next click. */
     private final Set<UUID> retargeted = new HashSet<>();
     /** Who put each dead player on the deploy screen, for its header, until they land. */
     private final Map<UUID, Component> killerNames = new HashMap<>();
@@ -358,7 +355,7 @@ public final class Deployment {
         refreshMenu(player);
     }
 
-    /** Whether the player's last click moved a confirmed paid unit to another spawn, which costs it the confirmation. */
+    /** Whether a confirmed paid unit got another spawn since the player's last click, which costs it the confirmation. */
     public boolean retargeted(Player player) {
         return retargeted.contains(player.getUniqueId());
     }
@@ -424,7 +421,7 @@ public final class Deployment {
 
     /** The free class the timer deploys the player as, whatever they picked and did not confirm. */
     public TagResolver fallback(Player player) {
-        var name = game.factionOf(player).map(faction -> game.messages().get(game.fighter(player).combatClass().messageKey(faction) + ".name"));
+        var name = game.factionOf(player).map(faction -> game.messages().get(game.fighter(player).combatClass().messageKey(faction) + ".short"));
         return Placeholder.component("class", name.orElse(Component.empty()));
     }
 
@@ -482,12 +479,26 @@ public final class Deployment {
 
     void deployWhenDue(Player player, Fighter fighter) {
         fighter.choosing().ifPresent(choosing -> {
-            if (choosing.manualReady(game.tick())) {
+            if (lostConfirmedSpawn(player, choosing)) {
+                fighter.choosing(Optional.of(choosing.reroute(recommended(player))));
+                retargeted.add(player.getUniqueId());
+                Sounds.MENU_DENY.play(player);
+                showChoosing(player);
+            } else if (choosing.manualReady(game.tick())) {
                 deploy(player, choosing.chosen().orElseThrow());
             } else if (game.tick() >= choosing.autoTick()) {
                 deploy(player, suggested(player));
             }
         });
+    }
+
+    /**
+     * Whether the spawn a paid unit was confirmed for closed while the player can still confirm another. The cost was
+     * confirmed for that spawn alone, so the order must not follow to the spawn the game would pick instead.
+     */
+    private boolean lostConfirmedSpawn(Player player, Fighter.Choosing choosing) {
+        return choosing.confirmed() && choosing.paid() && deciding(player) && game.factionOf(player)
+                .filter(faction -> choosing.chosen().filter(spawn -> !available(faction, spawn)).isPresent()).isPresent();
     }
 
     void showChoosing(Player player) {
@@ -536,19 +547,41 @@ public final class Deployment {
     private record Landed(Spawn spawn, Location spot) { }
 
     /**
-     * Into a lander bound for the spawn the player would get now, which sets them down there, or onto that spawn at once
-     * where none can come down. Their deployment checks the spawn again when the lander sets them down.
+     * Into a lander bound for the spawn the player gets now, which sets them down there, or onto that spawn at once
+     * where none can come down. Their deployment checks that spawn again when the lander sets them down.
      */
     private void board(Player player, Spawn wanted) {
         var faction = game.factionOf(player);
         if (!deployable(player) || faction.isEmpty()) {
             return;
         }
-        var spawn = BattlePlan.resolve(wanted, candidate -> available(faction.get(), candidate), recommended(player));
+        var spawn = stillOpen(player, faction.get(), wanted);
         if (!presentation.land(player, faction.get(), spawn, spot(faction.get(), spawn), boarded.add(player.getUniqueId()),
-                spot -> deployNow(player, wanted, Optional.of(new Landed(spawn, spot))))) {
-            deployNow(player, wanted, Optional.empty());
+                spot -> deployNow(player, spawn, Optional.of(new Landed(spawn, spot))))) {
+            deployNow(player, spawn, Optional.empty());
         }
+    }
+
+    /**
+     * {@code wanted}, or the spawn that stands in for it once it closed, which the chat says. The player can no longer
+     * confirm anything by then, so a paid unit confirmed for {@code wanted} is dropped and they land as their free class.
+     */
+    private Spawn stillOpen(Player player, Faction faction, Spawn wanted) {
+        var spawn = BattlePlan.resolve(wanted, candidate -> available(faction, candidate), recommended(player));
+        if (spawn.equals(wanted)) {
+            return spawn;
+        }
+        var fighter = game.fighter(player);
+        var unpaid = fighter.choosing().filter(choosing -> choosing.confirmed() && choosing.paid());
+        fighter.choosing(fighter.choosing().map(choosing -> choosing.reroute(spawn)));
+        player.sendMessage(unpaid.map(choosing -> game.messages().get("deploy.lost-paid", fallback(player),
+                Placeholder.component("unit", paidName(choosing)))).orElseGet(() -> game.messages().get("deploy.lost")));
+        return spawn;
+    }
+
+    private Component paidName(Fighter.Choosing choosing) {
+        return choosing.hero().map(game.heroes()::name)
+                .or(() -> choosing.reinforcement().map(game.reinforcementUnits()::name)).orElse(Component.empty());
     }
 
     private boolean deployable(Player player) {
@@ -571,10 +604,7 @@ public final class Deployment {
         var messages = game.messages();
         game.combat().forget(player);
         player.leaveVehicle();
-        var spawn = BattlePlan.resolve(wanted, candidate -> available(faction.get(), candidate), recommended(player));
-        if (!spawn.equals(wanted)) {
-            player.sendMessage(messages.get("deploy.lost"));
-        }
+        var spawn = stillOpen(player, faction.get(), wanted);
         var spot = landed.filter(at -> at.spawn().equals(spawn)).map(Landed::spot).orElseGet(() -> spot(faction.get(), spawn));
         if (landed.isEmpty() && !(spawn instanceof Spawn.Dropship)) {
             presentation.arrive(faction.get(), spot);

@@ -13,7 +13,6 @@ import me.blockcraft.sternenfront.game.AbilityIcon;
 import me.blockcraft.sternenfront.game.BattlePlan;
 import me.blockcraft.sternenfront.game.Blaster;
 import me.blockcraft.sternenfront.game.CombatClass;
-import me.blockcraft.sternenfront.game.Deployment;
 import me.blockcraft.sternenfront.game.Faction;
 import me.blockcraft.sternenfront.game.Fighter;
 import me.blockcraft.sternenfront.game.Posts;
@@ -319,9 +318,9 @@ public final class DeployMenu extends Menu {
     }
 
     /**
-     * Why the last click was refused; else that it cost a paid unit its confirmation; else nothing once the deployment
-     * is queued; else, while a paid pick waits for its confirmation, whom the player lands as without one; else over
-     * the cards how they choose.
+     * Why the last click was refused; else that a paid unit lost its confirmation to another spawn; else nothing once
+     * the deployment is queued; else, while a paid pick waits for its confirmation, whom the player lands as without
+     * one; else over the cards how they choose.
      */
     private DeployScreen.Hint hint(Fighter.Choosing.Step open, DeployScreen.Status.State state, Optional<DeployScreen.Special> pick) {
         var deployment = game.deployment();
@@ -335,7 +334,7 @@ public final class DeployMenu extends Menu {
         if (state == DeployScreen.Status.State.QUEUED) {
             return new DeployScreen.Hint(Optional.empty(), DeployScreen.Hint.Tone.HELP);
         }
-        if (state == DeployScreen.Status.State.WAITING && pick.isPresent()) {
+        if (pick.isPresent()) {
             return new DeployScreen.Hint(Optional.of(plain("deploy.screen.fallback", deployment.fallback(viewer))), DeployScreen.Hint.Tone.COST);
         }
         return new DeployScreen.Hint(Optional.of(plain("deploy.screen.hint")).filter(ignored -> open == Fighter.Choosing.Step.UNIT),
@@ -410,15 +409,19 @@ public final class DeployMenu extends Menu {
     private record Named(String key, AbilityIcon icon) { }
 
     private List<DeployScreen.Ability> abilities(List<Named> named) {
-        var keys = Deployment.CONTROL_KEYS;
+        var actions = abilityActions(game.messages());
         var abilities = new ArrayList<DeployScreen.Ability>();
-        for (int index = 0; index < named.size() && index < keys.size(); index++) {
+        for (int index = 0; index < named.size() && index < actions.size(); index++) {
             String key = named.get(index).key();
-            abilities.add(new DeployScreen.Ability(plain(key + ".name"),
-                    plain("deploy.screen.ability-key", Placeholder.unparsed("key", keys.get(index))), named.get(index).icon(),
+            abilities.add(new DeployScreen.Ability(plain(key + ".name"), actions.get(index), named.get(index).icon(),
                     Optional.of(key + ".warning").filter(game.messages()::has).map(this::plain)));
         }
         return abilities;
+    }
+
+    /** How a role's first and second ability are triggered, as the deploy screen and the unit viewer write it. */
+    static List<String> abilityActions(Messages messages) {
+        return messages.getLines("deploy.screen.ability-actions").stream().map(PlainTextComponentSerializer.plainText()::serialize).toList();
     }
 
     private List<DeployScreen.Stat> blasterStats(Blaster blaster) {

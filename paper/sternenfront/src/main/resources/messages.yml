@@ -241,7 +241,7 @@ blaster:
     lore:
       - "<muted>Leichte Seitenwaffe der Droidenarmee."
   westar-pistols:
-    name: "<white>Zwei WESTAR-34-Blasterpistolen"
+    name: "<white>Zwei WESTAR-34"
     lore:
       - "<muted>Jango Fetts silberne Blasterpistolen."
   arc-repeater:
@@ -436,6 +436,8 @@ deploy:
   title: "<arrow><sternenfront>Clone Wars <dark>· <muted>Einsatz"
   item: "<right><white>Einsatzplaner öffnen"
   lost: "<prefix><error>Dein Einsatzort ist unsicher. Du startest an einem sicheren Ersatzort."
+  # A paid unit is only charged for the spawn it was confirmed for. Too late to confirm another, the player lands free.
+  lost-paid: "<prefix><error>Dein Einsatzort ist unsicher. <unit> <error>kostet dich nichts: Du startest als <accent><class> <error>an einem sicheren Ersatzort."
   # One wording for the wait wherever it shows: the screen's status line, the tooltips and the action bar.
   # Waiting says that the spawn can be chosen meanwhile, as a marker's tooltip under it offers; ready counts down to
   # the timer's deployment and names whom it deploys and where. The screen's status line holds 43 letters, and the
@@ -508,7 +510,11 @@ deploy:
     loadout: "Ausrüstung"
     weapon: "Waffe"
     abilities: "Fähigkeiten"
-    ability-key: "Taste <key>"
+    # What the client calls the default keys of a role's first and second ability, in few words: the rows are placed
+    # by their width, which the server cannot count for a binding. Tooltips and the landing's lines name the real key.
+    ability-actions:
+      - "Hände tauschen"
+      - "Fallen lassen"
     points: "KP"
     points-value: "<points> KP"
     cost: "Kosten"
@@ -559,7 +565,7 @@ deploy:
     dropship: "Landung bei <letter>"
     # The notice line, at most 43 letters each.
     hint: "Klick auf eine Karte wechselt die Einheit"
-    fallback: "Ohne Klick: Start als <class>"
+    fallback: "Ohne Bestätigung: kostenlos als <class>"
     retargeted: "Neues Ziel · Kosten erneut bestätigen"
     # Beside the map, 27 letters to a line: after the star, 24 for the starred spawn, and its reason under it.
     recommended: "<target> empfohlen"
@@ -805,7 +811,9 @@ killcam:
     other: "Left Shift"
 
 streak:
-  earned: "<success><kills> Kills in Folge! <muted>Mit <accent>Shift+F <muted>rufst du deinen <accent>Orbitalschlag<muted>."
+  # Under the strike's name beside its tile, in the words of the unit rows: 16 letters at most.
+  keys: "Geduckt tauschen"
+  earned: "<success><kills> Kills in Folge! <muted>Mit <accent><key:key.sneak> + <key:key.swapOffhand> <muted>rufst du deinen <accent>Orbitalschlag<muted>."
 
 bot:
   name: "<tint><role> <number></tint>"

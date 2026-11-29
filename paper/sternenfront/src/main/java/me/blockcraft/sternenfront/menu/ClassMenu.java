@@ -9,7 +9,6 @@ import me.blockcraft.common.message.Messages;
 import me.blockcraft.sternenfront.config.SternenfrontConfig;
 import me.blockcraft.sternenfront.game.Blaster;
 import me.blockcraft.sternenfront.game.CombatClass;
-import me.blockcraft.sternenfront.game.Deployment;
 import me.blockcraft.sternenfront.game.Faction;
 import me.blockcraft.sternenfront.game.Loadouts;
 import me.blockcraft.sternenfront.game.StatIcon;
@@ -174,14 +173,14 @@ public final class ClassMenu extends Menu {
         screen.append(DeployScreen.labelAt(TEXT_LEFT, top + 1 + LINE, plain(cyclable() ? "class.screen.weapon-cycle" : "class.screen.weapon"),
                 cyclable() ? DeployScreen.GOLD : DeployScreen.MUTED, RIGHT - TEXT_LEFT));
         var abilities = shown.abilities(faction);
-        for (int key = 0; key < ABILITY_SLOTS.size() && key < abilities.size(); key++) {
+        var actions = DeployMenu.abilityActions(messages);
+        for (int key = 0; key < ABILITY_SLOTS.size() && key < abilities.size() && key < actions.size(); key++) {
             var ability = abilities.get(key);
             int row = DeployScreen.y(ABILITY_SLOTS.get(key));
             screen.append(DeployScreen.abilityAt(DeployScreen.x(ABILITY_SLOTS.get(key)), row, ability.icon()));
             screen.append(DeployScreen.labelAt(TEXT_LEFT, row + 1, plain(ability.messageKey(faction) + ".name"), DeployScreen.WHITE,
                     STATS_LEFT - 5 - TEXT_LEFT));
-            screen.append(DeployScreen.labelAt(TEXT_LEFT, row + 1 + LINE, plain("deploy.screen.ability-key",
-                    Placeholder.unparsed("key", Deployment.CONTROL_KEYS.get(key))), DeployScreen.MUTED, STATS_LEFT - 5 - TEXT_LEFT));
+            screen.append(DeployScreen.labelAt(TEXT_LEFT, row + 1 + LINE, actions.get(key), DeployScreen.MUTED, STATS_LEFT - 5 - TEXT_LEFT));
         }
         var stats = DeployMenu.classStats(messages, config, faction, shown, weapon);
         for (int index = 0; index < stats.size() && index < ABILITY_SLOTS.size() * 2; index++) {

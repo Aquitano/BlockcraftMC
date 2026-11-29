@@ -173,8 +173,8 @@ final class DeployScreen {
     /** A line of the loadout read-out: what it is and how much, with the stat's symbol if it has one. */
     record Stat(String label, String value, Optional<StatIcon> icon) { }
 
-    /** An ability with the key it sits on, and what its user must know before they pay for it, if anything. */
-    record Ability(String name, String key, AbilityIcon icon, Optional<String> warning) { }
+    /** An ability with the action that triggers it, and what its user must know before they pay for it, if anything. */
+    record Ability(String name, String action, AbilityIcon icon, Optional<String> warning) { }
 
     /** Who the player deploys as next, in full. */
     record Role(String kind, String name, Portrait portrait, List<Stat> body, String weapon, List<Ability> abilities,
@@ -374,7 +374,7 @@ final class DeployScreen {
             int top = 144 + index * 24;
             glyph(-116, top, (char) (ABILITY_GLYPHS + ability.icon().ordinal()), ABILITY_ADVANCE, WHITE);
             text(-94, top, ability.name(), WHITE);
-            label(-94, top + 10, ability.key(), MUTED, 88);
+            label(-94, top + 10, ability.action(), MUTED, 88);
             ability.warning().ifPresent(warning -> label(-117, top + WARNING_DROP, warning, AMBER, 110));
         }
         for (int index = 0; index < role.price().size() && index < PRICE_ROWS; index++) {

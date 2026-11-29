@@ -75,6 +75,8 @@ final class Minimap implements Listener {
         private long announcedUntil;
         private final ArrayDeque<Line> briefing = new ArrayDeque<>();
         private int briefingTicks;
+        /** Whether the line shown is one of the briefing's, which is for a player on the field alone. */
+        private boolean briefed;
         private Line drawnAnnouncement = Line.NONE;
         private boolean shown;
     }
@@ -122,6 +124,7 @@ final class Minimap implements Listener {
             return false;
         }
         panel.announcement = Line.of(line);
+        panel.briefed = false;
         panel.announcedUntil = game.tick() + ticks;
         draw(player, panel.drawnMap, panel.drawnFeed, game.tick());
         return true;
@@ -222,8 +225,10 @@ final class Minimap implements Listener {
         var panel = panels.computeIfAbsent(viewer.getUniqueId(), ignored -> new Panel());
         if (!game.onField(viewer)) {
             panel.briefing.clear();
+            if (panel.briefed) panel.announcedUntil = tick;
         } else if (tick >= panel.announcedUntil && !panel.briefing.isEmpty()) {
             panel.announcement = panel.briefing.poll();
+            panel.briefed = true;
             panel.announcedUntil = tick + panel.briefingTicks;
         }
         var announcement = tick < panel.announcedUntil && !Scenes.isViewing(viewer) ? panel.announcement : Line.NONE;

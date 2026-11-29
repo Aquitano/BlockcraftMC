@@ -64,6 +64,20 @@ public class DeploymentChoiceTest {
     }
 
     @Test
+    public void aSpawnTheGameSubstitutesCostsAPaidUnitItsConfirmationAndLeavesAFreeClassQueued() {
+        var substitute = new Spawn.Headquarters();
+        var paid = Fighter.Choosing.begin(100, 300).pick(Optional.of(Hero.JEDI)).choose(new Spawn.Post(1)).reroute(substitute);
+        assertEquals(Optional.of(substitute), paid.chosen());
+        assertEquals(Optional.of(Hero.JEDI), paid.hero());
+        assertTrue(paid.confirmedHero().isEmpty());
+        assertFalse(paid.manualReady(300));
+        assertEquals(Optional.of(Hero.JEDI), paid.choose(substitute).confirmedHero());
+
+        var free = Fighter.Choosing.begin(100, 300).choose(new Spawn.Post(1));
+        assertEquals(free, free.reroute(substitute));
+    }
+
+    @Test
     public void planningExtendsTheAutomaticDeploymentAndNeverShortensIt() {
         var choosing = Fighter.Choosing.begin(100, 160).choose(new Spawn.Post(1)).pick(Optional.of(Hero.JEDI));
         var planning = choosing.extend(400);

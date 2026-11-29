@@ -179,7 +179,7 @@ public final class VoteScreen extends Menu {
                 }
                 boolean leading = shelf.leading(card);
                 int tone = leading ? GOLD : shelf.stands(card) ? WHITE : MUTED;
-                String count = count(card);
+                String count = shelf.open() || card.votes() > 0 ? count(card) : "";
                 int x = DeployScreen.x(tile.slot());
                 int y = DeployScreen.y(tile.slot());
                 if (tile.shape() == MenuTile.Shape.LARGE) {
