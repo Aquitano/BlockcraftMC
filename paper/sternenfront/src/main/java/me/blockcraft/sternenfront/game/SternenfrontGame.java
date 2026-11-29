@@ -540,15 +540,16 @@ public final class SternenfrontGame implements RoundHost.Game {
         BlockcraftApi.get().settings().set(player, PlayerSetting.STERNENFRONT_CLASS, combatClass.key());
     }
 
-    /**
-     * A player on the field again, which the cue tells them: control is theirs. Their {@code first} landing of the round
-     * is when they can act on what the opening lines tell them.
-     */
-    void landed(Player player, boolean first) {
+    /** A player on the field again, which the cue tells them: control is theirs. */
+    void landed(Player player) {
         RoundStart.go(List.of(player));
-        if (!first) {
-            return;
-        }
+    }
+
+    /**
+     * The round's opening lines, as a player's first deploy screen opens: at a landing the chat's backing would lie
+     * over the heat meter.
+     */
+    void opening(Player player) {
         messages.getLines("round.start").forEach(player::sendMessage);
         if (music.enabled()) {
             player.sendMessage(messages.get("round.music-credit"));
@@ -765,12 +766,17 @@ public final class SternenfrontGame implements RoundHost.Game {
         }
     }
 
-    /** The lobby's look at the roles; the one looked at last is marked on the first deploy screen. */
+    /**
+     * The lobby's look at the roles. A card only shows its role; the viewer's own button makes the shown one the class the
+     * first deploy screen marks.
+     */
     private void openUnits(Player player) {
         var faction = factionOrSmallest(player);
-        var shown = fighter(player).combatClass();
-        new ClassMenu(messages, loadouts, config, faction, factionOf(player).isPresent(), shown, fighter(player).classBlaster(faction, shown),
-                this::chooseClass, this::cycleWeapon, this::openUnits).open(player);
+        var fighter = fighter(player);
+        var shown = fighter.preview();
+        new ClassMenu(messages, loadouts, config, faction, factionOf(player).isPresent(), shown, fighter.combatClass(),
+                fighter.classBlaster(faction, shown), (viewer, role) -> fighter(viewer).preview(role), this::chooseClass,
+                viewer -> cycleWeapon(viewer, shown), this::openUnits).open(player);
     }
 
     /** The lobby's one vote, on the bots' strength where bots fight and on the map. */
@@ -784,8 +790,7 @@ public final class SternenfrontGame implements RoundHost.Game {
 
     private VoteScreen.Shelf botShelf(Player player) {
         var cards = Arrays.stream(BotDifficulty.values()).map(difficulty -> {
-            var details = new ArrayList<>(messages.getLines("bot.difficulty." + difficulty.key() + ".lore"));
-            details.add(messages.get("bot.difficulty.scope"));
+            var details = messages.getLines("bot.difficulty." + difficulty.key() + ".lore");
             var name = messages.get("bot.difficulty." + difficulty.key() + ".name");
             return new VoteScreen.Card(Optional.of(difficulty.key()), MenuTile.valueOf("STERNENFRONT_BOTS_" + difficulty.name()),
                     difficulty.icon(), name, PlainTextComponentSerializer.plainText().serialize(name), details,
@@ -826,7 +831,8 @@ public final class SternenfrontGame implements RoundHost.Game {
         }
         var settled = vote.open() ? Optional.<Optional<String>>empty()
                 : Optional.of(vote.decided().or(() -> vote.choices().stream().findFirst()).map(MapVote.Choice::key));
-        return new VoteScreen.Shelf(plain("vote.screen.maps"), cards, vote.choiceOf(player), settled, "vote.screen.settled", vote.open(),
+        return new VoteScreen.Shelf(plain(vote.open() && vote.offered() ? "vote.screen.maps" : "vote.screen.map"), cards,
+                vote.choiceOf(player), settled, "vote.screen.settled", vote.open(),
                 (voter, key) -> {
                     if (phase() == GamePhase.LOBBY && round.isPlaying(voter) && vote.cast(voter, key)) {
                         votesChanged();
@@ -863,11 +869,15 @@ public final class SternenfrontGame implements RoundHost.Game {
     }
 
     public void cycleWeapon(Player player) {
+        cycleWeapon(player, fighter(player).combatClass());
+    }
+
+    private void cycleWeapon(Player player, CombatClass role) {
         if (!round.isPlaying(player) || (phase() != GamePhase.LOBBY && !deployment.deciding(player))) {
             return;
         }
         var fighter = fighter(player);
-        fighter.cycleWeapon(factionOrSmallest(player));
+        fighter.cycleWeapon(factionOrSmallest(player), role);
         Sounds.EQUIP.play(player);
         deployment.refreshMenu(player);
     }
@@ -1748,6 +1758,11 @@ public final class SternenfrontGame implements RoundHost.Game {
      * A short line centred under the objective at the chat's size, which a title would put across the crosshair. A player
      * the minimap's line does not reach, such as a spectator, gets it as a subtitle.
      */
+    /** {@code lines} one after another where {@link #announce} writes; false for a player without the minimap's line. */
+    boolean brief(Player player, List<Component> lines) {
+        return minimap.brief(player, lines, presentationConfig.deployment().hintTicks());
+    }
+
     public void announce(Player player, Component line, int ticks) {
         if (!minimap.announce(player, line, ticks)) {
             BlockcraftApi.get().notifications().important(player, Title.title(Component.empty(), line,

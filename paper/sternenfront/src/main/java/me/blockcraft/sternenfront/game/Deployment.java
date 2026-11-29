@@ -13,6 +13,7 @@ import me.blockcraft.sternenfront.reinforcement.Reinforcement;
 import me.blockcraft.sternenfront.reinforcement.ReinforcementRoster;
 import me.blockcraft.sternenfront.menu.DeployMenu;
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.JoinConfiguration;
 import net.kyori.adventure.text.minimessage.tag.resolver.Formatter;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
@@ -71,8 +72,6 @@ public final class Deployment {
     private final Map<UUID, List<Component>> refusals = new HashMap<>();
     /** Who put each dead player on the deploy screen, for its header, until they land. */
     private final Map<UUID, Component> killerNames = new HashMap<>();
-    /** Who has been on the field this round, so the round's opening reaches each player once, as they first land. */
-    private final Set<UUID> landed = new HashSet<>();
 
     /** Why a spawn is closed to a side: a post it does not hold or where enemies are near, or the dropship outside its assault. */
     public enum Lock {
@@ -181,6 +180,7 @@ public final class Deployment {
     void beginFirst(Player player) {
         game.fighter(player).choosing(Optional.of(Fighter.Choosing.begin(game.tick(),
                 game.tick() + game.config().respawn().firstSeconds() * TICKS_PER_SECOND).show(Fighter.Choosing.Step.UNIT)));
+        game.opening(player);
         openScreen(player);
     }
 
@@ -269,12 +269,27 @@ public final class Deployment {
         camera.ifPresent(spot -> player.teleport(spot.subtract(0, player.getEyeHeight(), 0)));
     }
 
-    /** A spawn chosen in the deploy menu: taken at once when the wait is over, else as soon as it is. */
+    /**
+     * A click on a spawn's marker. A free class deploys there, at once when the wait is over, else as soon as it is. A
+     * paid unit only takes the spawn as its destination, since the deploy button alone confirms a cost.
+     */
     public void choose(Player player, Spawn spawn) {
-        choose(player, spawn, true);
+        choose(player, spawn, true, !paying(player));
     }
 
-    private void choose(Player player, Spawn spawn, boolean remember) {
+    /** Whether the player picked a hero or a reinforcement they can pay for, which only the deploy button confirms. */
+    public boolean paying(Player player) {
+        var faction = game.factionOf(player);
+        var choosing = game.fighterIfAny(player).flatMap(Fighter::choosing);
+        if (faction.isEmpty() || choosing.isEmpty()) {
+            return false;
+        }
+        return choosing.get().hero().filter(hero -> game.heroes().affordable(player, faction.get(), hero)).isPresent()
+                || choosing.get().reinforcement().filter(unit -> game.reinforcementUnits().roster()
+                .affordable(player.getUniqueId(), faction.get(), unit)).isPresent();
+    }
+
+    private void choose(Player player, Spawn spawn, boolean remember, boolean confirm) {
         var fighter = game.fighterIfAny(player);
         var faction = game.factionOf(player);
         if (fighter.isEmpty() || fighter.get().choosing().isEmpty() || faction.isEmpty() || !deciding(player)) {
@@ -288,9 +303,9 @@ public final class Deployment {
             return;
         }
         if (remember) remembered.put(player.getUniqueId(), spawn);
-        var choosing = fighter.get().choosing().get().choose(spawn);
+        var choosing = confirm ? fighter.get().choosing().get().choose(spawn) : fighter.get().choosing().get().aim(spawn);
         fighter.get().choosing(Optional.of(choosing));
-        if (game.tick() >= choosing.readyTick()) {
+        if (confirm && game.tick() >= choosing.readyTick()) {
             deploy(player, spawn);
         } else {
             showChoosing(player);
@@ -384,14 +399,26 @@ public final class Deployment {
         return Math.min(MAX_COUNTDOWN, stage(player) == Stage.READY ? autoSeconds(player) : waitSeconds(player));
     }
 
-    /** When the player deploys: once the wait is over, by the timer as their free class, or on their own once queued. */
+    /**
+     * When the player deploys: once the wait is over, then by the timer as their free class at the suggested spawn, or
+     * on their own once queued.
+     */
     public Component status(Player player) {
         return status(player, Formatter.number("seconds", countdown(player)));
     }
 
     /** {@link #status(Player)} with {@code seconds} in place of the countdown, for the screen that draws it apart. */
     public Component status(Player player, TagResolver seconds) {
-        return game.messages().get("deploy.status-" + stage(player).name().toLowerCase(Locale.ROOT), seconds, fallback(player));
+        var faction = game.factionOf(player);
+        var unit = faction.map(side -> game.messages().get(game.fighter(player).combatClass().messageKey(side) + ".short"));
+        var target = faction.map(side -> switch (suggested(player)) {
+            case Spawn.Headquarters ignored -> game.messages().get("deploy.screen.target.headquarters");
+            case Spawn.Post post -> game.messages().get("deploy.screen.target.post", game.posts().name(post.index()));
+            case Spawn.Dropship ignored -> game.messages().get("deploy.screen.target.dropship", Placeholder.unparsed("letter",
+                    game.front().map(front -> Posts.letter(front.post())).orElse("")));
+        });
+        return game.messages().get("deploy.status-" + stage(player).name().toLowerCase(Locale.ROOT), seconds,
+                Placeholder.component("unit", unit.orElse(Component.empty())), Placeholder.component("target", target.orElse(Component.empty())));
     }
 
     /** The free class the timer deploys the player as, whatever they picked and did not confirm. */
@@ -417,7 +444,7 @@ public final class Deployment {
     }
 
     public void quickDeploy(Player player) {
-        if (game.choosing(player)) choose(player, suggested(player), false);
+        if (game.choosing(player)) choose(player, suggested(player), false, true);
     }
 
     /** The post the minimap marks for the player: the assault's priority, the nearest one to take, or the one to hold. */
@@ -557,7 +584,8 @@ public final class Deployment {
             var result = game.reinforcementUnits().roster().deploy(player.getUniqueId(), faction.get(), unit,
                     () -> enter(player, faction.get(), spot, spawn, picked));
             if (result == ReinforcementRoster.Deployment.DEPLOYED) {
-                player.sendMessage(messages.get("reinforcement.entered", Placeholder.component("unit", game.reinforcementUnits().name(unit))));
+                var entered = messages.get("reinforcement.entered", Placeholder.component("unit", game.reinforcementUnits().name(unit)));
+                if (!game.brief(player, List.of(entered))) player.sendMessage(entered);
                 return;
             }
             if (result == ReinforcementRoster.Deployment.FAILED) {
@@ -604,8 +632,9 @@ public final class Deployment {
         fighter.hurt(game.tick());
         hero.ifPresentOrElse(chosen -> {
             heroes.equip(player, faction, chosen, game.tick());
-            Bukkit.broadcast(messages.get("hero.entered", game.factionName(faction), Placeholder.component("hero", heroes.name(chosen)),
-                    Placeholder.unparsed("player", player.getName())));
+            var entered = messages.get("hero.entered", game.factionName(faction), Placeholder.component("hero", heroes.name(chosen)),
+                    Placeholder.unparsed("player", player.getName()));
+            Bukkit.getOnlinePlayers().stream().filter(other -> !other.equals(player)).forEach(other -> other.sendMessage(entered));
             Bukkit.getOnlinePlayers().forEach(Sounds.NOTIFY::play);
         }, () -> unit.ifPresentOrElse(chosen -> game.reinforcementUnits().equip(player, chosen),
                 () -> {
@@ -619,7 +648,7 @@ public final class Deployment {
         // The landing's line would fade out over the first chat lines; the combat HUD takes the action bar from here.
         BlockcraftApi.get().notifications().status(player, Component.empty());
         killerNames.remove(player.getUniqueId());
-        game.landed(player, landed.add(player.getUniqueId()));
+        game.landed(player);
         controlsChanged(player);
         presentation.deployed(player, spawn);
         sidebarChanged.run();
@@ -641,15 +670,34 @@ public final class Deployment {
         var previous = controls.put(player.getUniqueId(), told);
         if (told.equals(previous)) return;
         var messages = game.messages();
-        weapon.ifPresent(lines -> messages.getLines(lines).forEach(player::sendMessage));
-        for (int index = 0; index < Math.min(keys.size(), CONTROL_KEYS.size()); index++) {
+        if (!game.brief(player, controlLines(weapon, keys, previous == null, CONTROL_KEYS.stream().<Component>map(Component::text).toList()))) {
+            controlLines(weapon, keys, previous == null, CONTROL_BINDINGS.stream().<Component>map(Component::keybind).toList())
+                    .forEach(player::sendMessage);
+        }
+    }
+
+    /**
+     * What the weapon's clicks do, what each ability's key does, and on a {@code first} landing what the yellow corners
+     * mean, a line each. {@code named} are the ability keys' names: the letters the HUD draws where the line's width is
+     * counted, and the client's own bindings in chat.
+     */
+    private List<Component> controlLines(Optional<String> weapon, List<String> keys, boolean first, List<Component> named) {
+        var messages = game.messages();
+        var lines = new ArrayList<Component>();
+        weapon.ifPresent(key -> lines.add(messages.get(key)));
+        var abilities = new ArrayList<Component>();
+        for (int index = 0; index < Math.min(keys.size(), named.size()); index++) {
             var key = keys.get(index);
-            player.sendMessage(messages.get("deploy.controls", Placeholder.component("key", Component.keybind(CONTROL_BINDINGS.get(index))),
+            abilities.add(messages.get("deploy.controls", Placeholder.component("key", named.get(index)),
                     Placeholder.component("ability", messages.get("combat.hints." + key.substring(key.lastIndexOf('.') + 1)))));
         }
-        if (previous == null) {
-            player.sendMessage(messages.get("deploy.target"));
+        if (!abilities.isEmpty()) {
+            lines.add(Component.join(JoinConfiguration.separator(messages.get("deploy.controls-gap")), abilities));
         }
+        if (first) {
+            lines.add(messages.get("deploy.target"));
+        }
+        return lines;
     }
 
     /** Back to normal: seen by everyone, hurtable, on foot, at their own size and pace. */
@@ -681,6 +729,5 @@ public final class Deployment {
         remembered.clear();
         boarded.clear();
         controls.clear();
-        landed.clear();
     }
 }

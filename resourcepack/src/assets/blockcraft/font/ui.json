@@ -8,6 +8,7 @@
     {"type":"bitmap","file":"blockcraft:font/overlay_sternenfront_class.png","ascent":13,"height":222,"chars":["\ue130"]},
     {"type":"bitmap","file":"blockcraft:font/overlay_sternenfront_factions.png","ascent":13,"height":222,"chars":["\ue132"]},
     {"type":"bitmap","file":"blockcraft:font/overlay_sternenfront_vote.png","ascent":13,"height":222,"chars":["\ue133"]},
+    {"type":"bitmap","file":"blockcraft:font/no_toolbar_button.png","ascent":-5,"height":16,"chars":["\ue134"]},
     {
       "type": "space",
       "advances": {

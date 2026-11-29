@@ -29,9 +29,10 @@ import java.util.function.BiConsumer;
  * The lobby's one vote: the bots' strength on the upper shelf and the maps on the lower, each option a large card of
  * the pack with its votes and its name under its picture, or beside it where a shelf holds four. Every card counts its
  * votes; the leading ones count in gold beside a star, and the viewer's own card is framed. Each shelf's heading says
- * that it takes one vote, and under it which option the viewer voted for, or what stands without a vote. The foot of
- * the chest explains the star and the frame. The chest's title draws all of that and is fixed once the chest is open,
- * so the game opens the screen anew for everyone looking at it when a vote changes it.
+ * that it takes one vote, and under it which option the viewer voted for, or what stands without a vote. Beside the
+ * title stands whom the vote binds, and the foot of the chest explains the star and how a tie ends, so no rule waits in
+ * a tooltip. The chest's title draws all of that and is fixed once the chest is open, so the game opens the screen
+ * anew for everyone looking at it when a vote changes it.
  */
 public final class VoteScreen extends Menu {
 
@@ -50,6 +51,9 @@ public final class VoteScreen extends Menu {
     private static final int HEADING_TOP = 2;
     private static final int LINE = 8;
     private static final int FOOT_TOP = 129;
+    /** The rule beside the chest's title, in the label's capitals on the title's line. */
+    private static final int RULE_TOP = 7;
+    private static final int RULE_GAP = 5;
     private static final int RIGHT = 168;
     private static final int CHEST_WIDTH = 176;
     private static final int MUTED = DeployScreen.MUTED;
@@ -80,8 +84,8 @@ public final class VoteScreen extends Menu {
     /**
      * A row of up to three cards under {@code heading}. {@code own} is the viewer's vote, if they cast one. A
      * {@code settled} card stands whatever the votes say, as the configured strength does before the first vote and the
-     * map once its vote closed; {@code settledNote-line} is the message that says so under the heading, and
-     * {@code settledNote-lore} in its tooltip. Only an {@code open} shelf takes votes.
+     * map once its vote closed; {@code settledNote-line} is the message that says so under the heading. Only an
+     * {@code open} shelf takes votes.
      */
     public record Shelf(String heading, List<Card> cards, Optional<Optional<String>> own, Optional<Optional<String>> settled,
                         String settledNote, boolean open, BiConsumer<Player, Optional<String>> choose) {
@@ -145,12 +149,6 @@ public final class VoteScreen extends Menu {
         var shared = BlockcraftApi.get().messages();
         boolean mine = shelf.own().equals(Optional.of(card.key()));
         var lore = new ArrayList<>(card.details());
-        lore.add(shared.get("vote.votes", Formatter.number("votes", card.votes())));
-        if (shelf.stands(card)) {
-            lore.add(messages.get(shelf.settledNote() + "-lore"));
-        } else if (shelf.leading(card)) {
-            lore.add(messages.get("vote.screen.leading-lore"));
-        }
         if (mine) {
             lore.add(shared.get("vote.own"));
         }
@@ -207,6 +205,9 @@ public final class VoteScreen extends Menu {
                 }
             });
         });
+        String rule = plain(messages.get("vote.screen.rule"));
+        int ruleLeft = DeployScreen.x(0) + UiFont.width(title) + RULE_GAP;
+        screen.append(DeployScreen.labelAt(ruleLeft, RULE_TOP, rule, WHITE, RIGHT - ruleLeft));
         String legend = plain(messages.get("vote.screen.legend"));
         int legendLeft = (CHEST_WIDTH - DeployScreen.ICON_ADVANCE - STAR_GAP - DeployScreen.labelWidth(legend)) / 2;
         screen.append(DeployScreen.iconAt(legendLeft, FOOT_TOP - 2, DeployScreen.Icon.RECOMMENDED, GOLD));

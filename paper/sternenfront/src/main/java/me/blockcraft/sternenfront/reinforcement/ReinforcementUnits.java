@@ -58,15 +58,14 @@ public final class ReinforcementUnits {
 
     public ItemStack card(Player viewer, Faction faction, Reinforcement unit, boolean picked, boolean confirmed) {
         var stats = config.stats(unit);
-        var lore = new ArrayList<>(messages.getLines("reinforcement." + unit.key() + ".lore"));
-        lore.add(Component.empty());
-        if (faction == Faction.KOLONIEN) lore.add(messages.get("reinforcement.cycle"));
-        lore.add(messages.get("reinforcement.slots", Formatter.number("active", roster.count(unit)), Formatter.number("limit", stats.limit())));
+        var lore = new ArrayList<Component>();
         lore.add(messages.get("reinforcement.cost", Formatter.number("cost", stats.cost()),
-                Formatter.number("points", points.of(viewer.getUniqueId()))));
+                Formatter.number("points", points.of(viewer.getUniqueId())), Formatter.number("active", roster.count(unit)),
+                Formatter.number("limit", stats.limit())));
         boolean affordable = roster.affordable(viewer.getUniqueId(), faction, unit);
-        lore.add(messages.get(!roster.open(faction, unit) ? "reinforcement.taken" : !affordable ? "reinforcement.too-few-points"
-                : picked ? confirmed ? "deploy.queued" : "reinforcement.picked" : "reinforcement.pick"));
+        var action = messages.get(!roster.open(faction, unit) ? "reinforcement.taken" : !affordable ? "reinforcement.too-few-points"
+                : picked ? confirmed ? "deploy.queued" : "reinforcement.picked" : "reinforcement.pick");
+        lore.add(faction == Faction.KOLONIEN ? action.append(messages.get("reinforcement.cycle")) : action);
         var card = unit.blaster().model().item().name(name(unit)).lore(lore).hideAttributes();
         if (!affordable) {
             card.state(MenuState.LOCKED);

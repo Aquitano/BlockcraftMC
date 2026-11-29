@@ -63,17 +63,22 @@ choice. The faction menu asks for the choice beside its close button and says un
 without one is assigned. The vote screen has the bots' strength on its upper shelf and the maps on its lower, each option a card of the pack
 with its votes; `vote.maps` in the config names a map's card and the item a client without the pack sees. Each shelf's
 heading says that it takes one vote, and the line under it names the option the viewer voted for, or the one that stands
-without votes. Every card counts its votes; the leading ones count in gold beside a star, the viewer's own card is
-framed, and the foot of the chest explains both marks. A shelf of
+without votes; the maps' heading adds that a shelf without votes is left to chance. Every card counts its votes; the
+leading ones count in gold beside a star and the viewer's own card is framed. Every rule stands on the screen and none
+only in a tooltip: beside the title that the vote binds both factions, and at the foot what the star means and that
+chance breaks a tie. A shelf of
 four options, as chance and three maps, takes the pack's wide cards, two to a row, and more than four fall back to plain
 items. The sidebar
 shows the player's faction, or that one will be assigned, and what the bots' vote stands at. The unit viewer shows the
 four roles of the player's faction as cards, the shown one framed, and under them what it carries, written as the deploy
-screen writes it: the blaster, both abilities with their keys and the stats. It decides nothing, which its title
-`Einheitenvorschau` and the line at its foot say; the role looked at last
-is the one the first deploy screen marks. Otherwise that screen marks the class the player last landed as, which
+screen writes it: the blaster, both abilities with their keys and the stats. A click on a card only shows its role. The
+toolbar's right button, `Startklasse merken`, makes the shown role the start class, the one the first deploy screen
+marks, and reads `Startklasse gemerkt` once it is; the line at the chest's foot names the start class. Without that
+the first deploy screen marks the class the player last landed as, which
 `bc_player_settings` keeps as `sternenfront-class`. The `Los!` title marks every landing, and the opening chat lines
-reach a player when they first land. [docs/ui-overhaul.md](docs/ui-overhaul.md) has the reasoning and what is still open, and
+reach a player as their first deploy screen opens, so no chat lies over the heat meter when they land. The stats menu,
+shared with the other games as `StatsMenus`, writes its buttons out: `Bestenliste`, and `Alle Spieler` only while the
+viewer can see another player. [docs/ui-overhaul.md](docs/ui-overhaul.md) has the reasoning and what is still open, and
 [docs/ui-overhaul.html](docs/ui-overhaul.html) shows every screen.
 
 ## Field objectives
@@ -100,7 +105,7 @@ Changing display names does not rename those persisted keys.
 
 ## Soldier weapons and reference models
 
-Republic soldiers can choose the EE-3, A280, or E-11D. Click the weapon in the lobby's unit viewer, or right-click the soldier card on the deploy screen. The choice lasts for the round and survives class changes. Droid loadouts retain their weapons.
+Republic soldiers can choose the EE-3, A280, or E-11D. Click the weapon in the lobby's unit viewer, whose row says that the click changes it, or right-click the soldier card on the deploy screen. The choice lasts for the round and survives class changes. Droid loadouts retain their weapons.
 
 The A280 fires three bolts per click; the E-11D fires automatically. Their damage, heat, range, and timing live in `blasters.a280` and `blasters.e11d`. All three use the existing aim, recoil, heat, and replay handling.
 
@@ -115,7 +120,7 @@ The clone commando costs 300 points, has 32 health, and carries a DC-17m with sh
 Each reinforcement type has two slots alongside the named heroes. `reinforcement-units` configures each unit's cost, limit, health, and speed.
 `blasters.arc-repeater`, `blasters.commando-carbine`, and `blasters.dc17m` configure their weapons. The abilities use the existing `abilities` settings.
 
-Selection reserves nothing. Choosing a spawn confirms the purchase; changing the paid role requires confirmation again.
+Selection reserves nothing. The deploy button alone confirms the purchase; a spawn clicked on the map only becomes the destination. Changing the paid role or the destination requires confirmation again.
 Automatic deployment without confirmation uses the free class. Deployment checks the balance and capacity again, and a failed deployment restores the points and slot.
 If the unit is unavailable, the player deploys as their free class. Death, disconnect, and round end release the unit.
 Taking the relic also releases the unit and replaces its loadout with the champion's. Reinforcements receive normal healing and normal kill rewards.
@@ -328,9 +333,11 @@ view, since the unit is usually settled by then. Under either view a card names 
 player would land at or the unit they would land as, and a click on it opens that view. The yellow button across the
 hotbar deploys from either view.
 
-Clicking a spawn on the map chooses and confirms it in one step with the selected class, hero or reinforcement: the
+Clicking a spawn on the map chooses and confirms it in one step with the selected class: the
 player deploys there at once, or as soon as the five-second wait ends. The yellow button does the same for the suggested
-spawn. Without a click, the timer deploys the existing free class there `respawn.auto-seconds` after the death without
+spawn. With a hero or a reinforcement the player can pay for, a click on a spawn only makes it the destination, and the
+yellow button is the one place that confirms: it reads `Obi-Wan für 600 KP vormerken` during the wait and
+`Obi-Wan für 600 KP einsetzen` once it is over. Without a click, the timer deploys the existing free class there `respawn.auto-seconds` after the death without
 spending battle points. Opening the unit view, or selecting a class, a reinforcement or a hero, moves that to
 `respawn.planning-seconds` after the death, so changing the unit never costs the time to pick a spawn. Selecting a different paid unit, or going back from one to a class, drops the confirmation,
 including when a spawn was already queued, so the spawn needs another click. A failed teleport also drops it and restarts
@@ -344,7 +351,7 @@ recommendation, which the automatic deployment uses too, is the first open spawn
 `respawn.taken-seconds` ago, the post the player last clicked outside an assault, the open post nearest the one the side
 heads for (the assault's priority, the nearest post to take, or the forward post) if it lies nearer than headquarters,
 and headquarters. Between two of a kind the one nearer that target wins, then the earlier letter. HQ is never a lasting
-preference. The star's tooltip and the map view's hint line name the reason, as `Empfohlen: Posten B wird angegriffen`.
+preference. The star's tooltip and two lines beside the map name the reason, as `Posten B empfohlen` over `wird angegriffen`.
 Quick deployment does not save its suggestion as a preference. The actual deployment rechecks ownership
 and live enemy presence after the fade; a lost or threatened post is replaced by another safe recommendation.
 A post also needs a spawn at least `respawn.enemy-clearance` blocks from every enemy, by default 12 blocks.
@@ -367,21 +374,22 @@ default two and a half seconds, because an enemy walking along a post's clearanc
 again and again, and a click while it reopens is lost. Its marker shows the change at once. The countdowns and the
 posts' blinking are items and change in place.
 
-Three lines stand at fixed places between the card and the deploy button. The lowest is the status: `Bereit in 4 s`
-during the wait, `Ohne Klick in 9 s als Klonsoldat` once it is over, with the seconds to the automatic deployment and
-the free class it falls back to, and `Einsatz vorgemerkt · noch 4 s` once confirmed. `Deployment.status` words it for
+Three lines stand at fixed places between the card and the deploy button. The lowest is the status:
+`In 4 s einsatzbereit · dann automatisch` during the wait, `Sonst in 9 s: Soldat · Posten B` once it is over, with the
+seconds to the automatic deployment, the free class it falls back to and the spawn it takes, and
+`Einsatz vorgemerkt · noch 4 s` once confirmed. `Deployment.status` words it for
 the screen, every tooltip and the action bar, and `Deployment.countdown` is the one number they all show. Above it the
 order names the unit, the spawn and the cost, as `Obi-Wan · Hauptquartier · 600 KP`: gold for a paid pick, red for one
-the player can no longer take, green once confirmed. The top line is a notice: how the cards choose, on the map why the
-star stands where it does with the spawn's name, and during the wait with a paid pick whom the player lands as without
-a confirmation. A click on a locked spawn plays the deny
+the player can no longer take, green once confirmed. The top line is a notice: how the cards choose, and during the
+wait with a paid pick whom the player lands as without a confirmation. Why the star stands where it does is written
+beside the map, under the list of spawns, where no notice displaces it. A click on a locked spawn plays the deny
 sound and puts the reason there in red until the next click, with the spawn to take instead on the order's line: an
 enemy or neutral post, enemies too close to an
 own post, or the dropship outside the trailing side's assault. A click on a hero or reinforcement the player cannot take
 does the same: the lines name the battle points still missing, or that no slot is free, and the class they land as. The
 window covers the action bar
-and the chat, so the reason goes on the screen itself. Beside the map, under the list of spawns, the map view says that a
-click on an open spawn deploys there, or queues the deployment during the wait. From the fade to the deployment on, the menu takes no more choices, so the player
+and the chat, so the reason goes on the screen itself. Beside the map, under the star's reason, the map view says that a
+click on an open spawn deploys there, queues the deployment during the wait, or with a paid unit only sets the destination. From the fade to the deployment on, the menu takes no more choices, so the player
 lands where and as whom they were when it began. A card plays only the sound of its outcome, and a locked spawn only the deny sound.
 
 The spawns stand on a map of nine by five cells in the chest: north up, east right, the current map's posts and
@@ -437,9 +445,10 @@ After spawning, the minimap frames the post to make for in yellow corners: the a
 objective outside the assault. When all posts are safe, it frames the post nearest the enemy HQ for defence. The top
 line frames the assault's priority post in the same corners. On landing, the line under the objective names the spawn
 and that post, as `Hauptquartier · Erobere Posten B`, or `Halte` for a post the side holds, for
-`presentation.deployment.banner-ticks`. The chat then lists the controls of the weapon and both abilities, and at the
-first deployment of a round that the yellow corners are the target. Each of those lines is short enough to end left of
-the weapon's name and the heat meter in the middle of the screen, which the chat's lowest lines lie beside. The star
+`presentation.deployment.banner-ticks`. The same line then shows the controls, each for
+`presentation.deployment.hint-ticks`: the weapon's clicks, both abilities' keys, and at the first deployment of a round
+that the yellow corners are the target. They are not chat lines, whose dark backing would lie over the heat meter. A
+client without the pack has no such line and reads them in chat. The star
 stays the deploy menu's recommended spawn.
 
 ## Minimap

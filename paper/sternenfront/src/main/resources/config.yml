@@ -134,7 +134,8 @@ presentation:
   gameplay:
     siege-mode-ticks: 20
     force-push-ticks: 12
-  deployment: {fade-ticks: 6, briefing: true, banner-ticks: 80}
+  # After the banner that names the landing, each line of the controls stands under the objective for hint-ticks.
+  deployment: {fade-ticks: 6, briefing: true, banner-ticks: 80, hint-ticks: 70}
   # Deploying at headquarters or a post lands the player from their side's craft: it comes down height blocks and glide
   # blocks along its nose over descent-ticks (at most 59), opens its doors over the last door-ticks of that, sets them
   # down settle-ticks after touching down and climbs away over lift-ticks. Over stalls and walls up to six blocks high it

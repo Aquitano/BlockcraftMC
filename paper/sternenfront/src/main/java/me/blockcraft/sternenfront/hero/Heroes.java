@@ -143,8 +143,7 @@ public final class Heroes {
 
     /** The hero as the deploy menu offers it: their weapon, what they do, and whether the viewer can be them now. */
     public ItemStack card(Player viewer, Faction faction, Hero hero, boolean picked, boolean confirmed) {
-        var lore = new ArrayList<>(messages.getLines("hero." + hero.key() + ".lore"));
-        lore.add(Component.empty());
+        var lore = new ArrayList<Component>();
         lore.add(messages.get("hero.cost", Formatter.number("cost", cost(faction)), Formatter.number("points", points(viewer))));
         boolean affordable = affordable(viewer, faction, hero);
         lore.add(messages.get(!open(faction, hero) ? "hero.card-taken" : !affordable ? "hero.card-too-few"

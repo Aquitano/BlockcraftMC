@@ -753,8 +753,12 @@ curiosity:
 
 # The waiting lobby and the round every game shares: the lobby hotbar, /start, /stats, the sidebar's frame, the lobby
 # vote, /forcemap and /setup. Their answers carry the game's prefix.
+# players and top are written on the stats menu's toolbar buttons, at most 12 letters each.
 stats-menu:
+  players: "<accent>Alle Spieler"
+  players-title: "<arrow><primary>Statistiken aller Spieler"
   players-lore: "<muted>Die Stats aller Spieler auf diesem Server."
+  top: "Bestenliste"
 # prompt names every item of the lobby hotbar: how to use it, then what it does, bright enough to read over any world.
 hotbar:
   prompt: "<right><white><action>"

@@ -12,8 +12,11 @@ public record PresentationConfig(boolean effects, Gameplay gameplay, Deployment 
     /** How long force push and siege mode tint the screen, 0 for not at all. */
     public record Gameplay(int forcePushTicks, int siegeModeTicks) { }
 
-    /** The fade into a deployment, and the banner naming where it lands when {@code briefing} is on. */
-    public record Deployment(int fadeTicks, boolean briefing, int bannerTicks) { }
+    /**
+     * The fade into a deployment, the banner naming where it lands when {@code briefing} is on, and how long each line
+     * of the controls stands after it.
+     */
+    public record Deployment(int fadeTicks, boolean briefing, int bannerTicks, int hintTicks) { }
 
     /** The ring a captured post draws for {@code ticks}, 0 for none. */
     public record Capture(int ticks, double radius, int points) { }
@@ -49,7 +52,8 @@ public record PresentationConfig(boolean effects, Gameplay gameplay, Deployment 
                 new Gameplay(Math.clamp(config.integer("gameplay.force-push-ticks"), 0, 200),
                         Math.clamp(config.integer("gameplay.siege-mode-ticks"), 0, 200)),
                 new Deployment(Math.clamp(config.integer("deployment.fade-ticks"), 0, 40), config.flag("deployment.briefing"),
-                        Math.clamp(config.integer("deployment.banner-ticks"), 1, 100)),
+                        Math.clamp(config.integer("deployment.banner-ticks"), 1, 100),
+                        Math.clamp(config.integer("deployment.hint-ticks"), 1, 200)),
                 new Capture(Math.clamp(config.integer("capture.ticks"), 0, 100), Math.clamp(config.decimal("capture.radius"), 1, 16),
                         Math.clamp(config.integer("capture.points"), 8, 64)),
                 config.flag("holographic-posts"),

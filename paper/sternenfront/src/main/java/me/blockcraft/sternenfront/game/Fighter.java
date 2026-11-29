@@ -59,6 +59,11 @@ public final class Fighter {
             return new Choosing(readyTick, autoTick, Optional.of(spawn), hero, reinforcement, true, step);
         }
 
+        /** A destination that waits for the deploy button, as a paid unit's does. */
+        public Choosing aim(Spawn spawn) {
+            return new Choosing(readyTick, autoTick, Optional.of(spawn), hero, reinforcement, false, step);
+        }
+
         public Choosing show(Step step) {
             return new Choosing(readyTick, autoTick, chosen, hero, reinforcement, confirmed, step);
         }
@@ -84,6 +89,8 @@ public final class Fighter {
     }
 
     private CombatClass combatClass = CombatClass.SOLDIER;
+    /** The class the lobby's unit viewer shows, which decides nothing. */
+    private CombatClass preview = CombatClass.SOLDIER;
     private Blaster soldierWeapon = Blaster.CARBINE;
     private Reinforcement republicReinforcement = Reinforcement.ARC_TROOPER;
     private Optional<Choosing> choosing = Optional.empty();
@@ -111,12 +118,21 @@ public final class Fighter {
         this.freshCharges = freshCharges;
     }
 
+    public CombatClass preview() {
+        return preview;
+    }
+
+    public void preview(CombatClass preview) {
+        this.preview = preview;
+    }
+
     public CombatClass combatClass() {
         return combatClass;
     }
 
     public void combatClass(CombatClass combatClass) {
         this.combatClass = combatClass;
+        this.preview = combatClass;
     }
 
     public Optional<Choosing> choosing() {
@@ -305,8 +321,8 @@ public final class Fighter {
         return role.weapons(faction).contains(soldierWeapon) ? soldierWeapon : role.blaster(faction);
     }
 
-    public void cycleWeapon(Faction faction) {
-        var weapons = combatClass.weapons(faction);
+    public void cycleWeapon(Faction faction, CombatClass role) {
+        var weapons = role.weapons(faction);
         if (weapons.size() > 1) {
             soldierWeapon = weapons.get((weapons.indexOf(soldierWeapon) + 1) % weapons.size());
         }

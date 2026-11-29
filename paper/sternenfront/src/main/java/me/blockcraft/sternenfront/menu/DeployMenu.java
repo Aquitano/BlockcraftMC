@@ -165,7 +165,7 @@ public final class DeployMenu extends Menu {
                 var places = view.places().stream().collect(Collectors.toMap(DeployScreen.Place::spawn, place -> place));
                 var reason = reason(deployment.recommendation(viewer));
                 mapSlots.forEach((spawn, slot) -> set(slot, Optional.ofNullable(places.get(spawn))
-                        .map(place -> marker(faction, place, suggested, state, paid.map(ignored -> as), reason)).orElse(null)));
+                        .map(place -> marker(faction, place, suggested, state, paid.isPresent(), reason)).orElse(null)));
             }
         }
     }
@@ -286,13 +286,20 @@ public final class DeployMenu extends Menu {
         var around = PlainTextComponentSerializer.plainText().serialize(deployment.status(viewer, Placeholder.unparsed("seconds", SECONDS)))
                 .split(SECONDS, 2);
         var status = new DeployScreen.Status(around[0].strip(), around[1].strip(), state);
+        var paid = pick.filter(DeployScreen.Special::open);
+        String stage = state.name().toLowerCase(Locale.ROOT);
         var help = open == Fighter.Choosing.Step.SPAWN && !queued
-                ? game.messages().getLines("deploy.screen.help." + state.name().toLowerCase(Locale.ROOT)).stream()
+                ? game.messages().getLines("deploy.screen.help." + (paid.isPresent() ? "paid" : stage)).stream()
                 .map(line -> PlainTextComponentSerializer.plainText().serialize(line)).toList() : List.<String>of();
+        String button = paid.filter(ignored -> !queued).map(special -> plain("deploy.screen.button.paid." + stage,
+                        Placeholder.unparsed("unit", special.name()), Formatter.number("cost", special.cost())))
+                .orElseGet(() -> spawnText("deploy.screen.button." + stage, deployment.suggested(viewer)));
+        var advice = List.of(plain("deploy.screen.recommended",
+                        Placeholder.unparsed("target", spawnText("deploy.screen.target", recommendation.spawn()))),
+                PlainTextComponentSerializer.plainText().serialize(reason(recommendation)));
         return Optional.of(new DeployScreen.View(side, open, game.messages().get("deploy.title"),
                 deployment.killer(viewer).map(name -> PlainTextComponentSerializer.plainText().serialize(name)),
-                spawnText("deploy.screen.button." + state.name().toLowerCase(Locale.ROOT), deployment.suggested(viewer)), order, status,
-                role, cards, specials, places, hint(open, state, pick, recommendation), help));
+                button, order, status, role, cards, specials, places, hint(open, state, pick), advice, help));
     }
 
     /** {@code key}'s text for a spawn of this kind: the headquarters, a post by its letter or the landing by its post's. */
@@ -315,11 +322,9 @@ public final class DeployMenu extends Menu {
 
     /**
      * Why the last click was refused and what to do instead; else nothing once the deployment is queued; else, while a
-     * paid pick waits for its confirmation, whom the player lands as without one; else on the map why the star stands
-     * where it does, and over the cards how they choose.
+     * paid pick waits for its confirmation, whom the player lands as without one; else over the cards how they choose.
      */
-    private DeployScreen.Hint hint(Fighter.Choosing.Step open, DeployScreen.Status.State state, Optional<DeployScreen.Special> pick,
-                                   BattlePlan.Recommendation recommendation) {
+    private DeployScreen.Hint hint(Fighter.Choosing.Step open, DeployScreen.Status.State state, Optional<DeployScreen.Special> pick) {
         var refusal = game.deployment().refusal(viewer);
         if (!refusal.isEmpty()) {
             return new DeployScreen.Hint(refusal.stream().map(line -> PlainTextComponentSerializer.plainText().serialize(line)).toList(),
@@ -331,11 +336,8 @@ public final class DeployMenu extends Menu {
         if (state == DeployScreen.Status.State.WAITING && pick.filter(DeployScreen.Special::open).isPresent()) {
             return new DeployScreen.Hint(List.of(plain("deploy.screen.fallback", game.deployment().fallback(viewer))), DeployScreen.Hint.Tone.COST);
         }
-        return open == Fighter.Choosing.Step.SPAWN
-                ? new DeployScreen.Hint(List.of(plain("deploy.screen.recommendation",
-                Placeholder.unparsed("target", spawnText("deploy.screen.target", recommendation.spawn())),
-                Placeholder.component("reason", reason(recommendation)))), DeployScreen.Hint.Tone.ADVICE)
-                : new DeployScreen.Hint(List.of(plain("deploy.screen.hint")), DeployScreen.Hint.Tone.HELP);
+        return new DeployScreen.Hint(open == Fighter.Choosing.Step.SPAWN ? List.of() : List.of(plain("deploy.screen.hint")),
+                DeployScreen.Hint.Tone.HELP);
     }
 
     /** Why a spawn is the recommended one, in a few words. */
@@ -491,11 +493,12 @@ public final class DeployMenu extends Menu {
     /**
      * A spawn's marker. The pack frames the chosen spawn, gold while it waits for a confirmation and green once
      * confirmed, marks the recommended spawn with a star and a locked one with a padlock. The spawn the player will
-     * land at says when, in the status line's words. Without the pack its block says what the badge says: a banner for a
-     * spawn, glass for a locked one, concrete for a contested one.
+     * land at says when, in the status line's words. With a {@code paid} unit picked, a click only takes the spawn as
+     * the destination, and the tooltip names the deploy button as the place to confirm. Without the pack its block says
+     * what the badge says: a banner for a spawn, glass for a locked one, concrete for a contested one.
      */
     private ItemStack marker(Faction faction, DeployScreen.Place place, Spawn suggested, DeployScreen.Status.State state,
-                             Optional<Component> cost, Component reason) {
+                             boolean paid, Component reason) {
         var messages = game.messages();
         var deployment = game.deployment();
         var spawn = place.spawn();
@@ -511,9 +514,9 @@ public final class DeployMenu extends Menu {
         lore.addAll(state(faction, spawn, owner, available, embattled));
         if (recommended) lore.add(messages.get("deploy.recommended", Placeholder.component("reason", reason)));
         if (available && spawn.equals(suggested)) lore.add(deployment.status(viewer));
-        if (available) lore.add(messages.get(confirmed ? "deploy.queued" : selected ? "deploy.pending"
-                : state == DeployScreen.Status.State.WAITING ? "deploy.choose-queue" : "deploy.choose-deploy"));
-        if (available) cost.ifPresent(lore::add);
+        if (available) lore.add(messages.get(confirmed ? "deploy.queued" : paid ? selected ? "deploy.aimed" : "deploy.choose-aim"
+                : selected ? "deploy.pending" : state == DeployScreen.Status.State.WAITING ? "deploy.choose-queue" : "deploy.choose-deploy"));
+        if (available && paid && !confirmed) lore.add(messages.get("deploy.aim-confirm"));
         var block = spawn instanceof Spawn.Dropship ? Material.FIREWORK_ROCKET : Material.valueOf(owner.map(Faction::blocks)
                 .orElse(Faction.NEUTRAL).name() + (embattled ? "_CONCRETE" : available ? "_BANNER" : "_STAINED_GLASS_PANE"));
         var item = Items.of(block).name(spawnName(spawn)).lore(lore).hideAttributes()
