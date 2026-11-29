@@ -653,6 +653,7 @@ public final class Bots implements Listener {
                 soldier.life.lastSeen = null;
                 var movement = mob.getVelocity().setY(0);
                 soldier.life.moving = BotAim.moving(soldier.life.moving, movement);
+                listen(soldier, here, tick);
                 var team = soldier.team;
                 var alert = team != null && team.threat != null && soldier.guarding < 0 ? team.threat
                         : tick < soldier.life.heardUntil ? soldier.life.heard
@@ -805,6 +806,20 @@ public final class Bots implements Listener {
     /** Vanilla sight passes through the colliders of solid furniture, which stop bolts. */
     private static boolean sees(Mob mob, LivingEntity other) {
         return mob.hasLineOfSight(other) && !BotCover.blocked(mob.getEyeLocation(), other.getEyeLocation());
+    }
+
+    /** A bot hears the nearest enemy sprinting within {@code footstep-range}; one walking or crouching goes unheard. */
+    private void listen(Soldier soldier, Location here, long tick) {
+        double range = config.footstepRange();
+        game.combatants().stream().filter(other -> game.hittable(soldier.faction, other))
+                .filter(other -> other.getWorld().equals(here.getWorld()) && other.getLocation().distanceSquared(here) <= range * range)
+                .filter(other -> other instanceof Player player ? player.isSprinting()
+                        : Optional.ofNullable(bodies.get(other.getUniqueId())).filter(bot -> bot.life.sprinting).isPresent())
+                .min(Comparator.comparingDouble(other -> other.getLocation().distanceSquared(here)))
+                .ifPresent(other -> {
+                    soldier.life.heard = other.getLocation();
+                    soldier.life.heardUntil = tick + config.alarmTicks();
+                });
     }
 
     private static boolean attackedBy(Soldier soldier, Entity other, long tick) {

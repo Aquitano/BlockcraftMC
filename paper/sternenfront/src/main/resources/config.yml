@@ -46,9 +46,10 @@ bots:
   # the nearer the more, to at most max; it fades from full over fade-ticks. A suppressed bot's spread widens by spread
   # times its suppression, so full suppression scatters it 1 + spread times as wide.
   shaken: {hit-flinch: 0.5, near-miss: 0.35, max: 0.75, fade-ticks: 30, spread: 1.5}
-  # A bot turns toward enemy gunfire within hearing-range blocks, and a fireteam that loses a member treats where the
-  # killer stood as contact, for alarm-ticks each.
+  # A bot turns toward enemy gunfire within hearing-range blocks, and toward an enemy sprinting within footstep-range
+  # blocks, and a fireteam that loses a member treats where the killer stood as contact, for alarm-ticks each.
   hearing-range: 16
+  footstep-range: 10
   alarm-ticks: 100
   idle-turn-degrees: 12
   step-height: 1

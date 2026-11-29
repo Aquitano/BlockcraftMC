@@ -7,7 +7,7 @@ import java.util.EnumMap;
 import java.util.Map;
 
 public record BotConfig(boolean enabled, int perTeam, double range, double visionAngle, int memoryTicks, int recheckTicks,
-                        double hearingRange, int alarmTicks,
+                        double hearingRange, double footstepRange, int alarmTicks,
                         double idleTurnDegrees, double stepHeight, int boundaryGraceTicks,
                         int killPoints, int healTicks, double healAmount, Marksman marksman,
                         Shaken shaken, Medic medic, Cover cover, Burst burst, Timing timing, RetreatFire retreatFire, Smart smart, Voice voice, HurtSound hurtSound, Squad squad, BotDifficulty difficulty,
@@ -99,6 +99,7 @@ public record BotConfig(boolean enabled, int perTeam, double range, double visio
                 Math.clamp(config.getInt("bots.memory-ticks"), 0, 200),
                 Math.clamp(config.getInt("bots.recheck-ticks"), 0, 400),
                 Math.clamp(config.getDouble("bots.hearing-range"), 0, 64),
+                Math.clamp(config.getDouble("bots.footstep-range"), 0, 32),
                 Math.clamp(config.getInt("bots.alarm-ticks"), 20, 400),
                 Math.clamp(config.getDouble("bots.idle-turn-degrees"), 1, 45),
                 Math.clamp(config.getDouble("bots.step-height"), 0.6, 1),

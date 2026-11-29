@@ -149,7 +149,8 @@ spotted. A press that leaves the bot where it stood gives up until it moves agai
 A bot whose profile is `smart` walks in, firing, on an enemy it sees within `smart.push-range` blocks who is below 30%
 health or venting, unless it is a guard or wounded or venting itself.
 When a member falls, its teammates take the killer's position as contact for
-`alarm-ticks`; a bot with nothing in sight turns toward enemy fire within `hearing-range`. Soldiers and heavies throw their
+`alarm-ticks`; a bot with nothing in sight turns toward enemy fire within `hearing-range` and toward an enemy sprinting within
+`footstep-range`, though not one walking or crouching. Soldiers and heavies throw their
 explosives at enemies dug into a post or hidden behind cover, and smart ones also at an enemy they watched stand within
 1.5 blocks of one spot for `smart.camp-ticks`, at the angle that leaves the explosive lying at the enemy's
 feet when its fuse runs out, thrown down at the floor for a near enemy. A heavy holding open ground under fire raises its
