@@ -77,6 +77,10 @@ public final class TriggerCells {
         }
     }
 
+    public boolean shown(Player player) {
+        return shown.containsKey(player.getUniqueId());
+    }
+
     public boolean covers(Player player, Block block) {
         var cells = shown.get(player.getUniqueId());
         return cells != null && cells.cells().contains(block);

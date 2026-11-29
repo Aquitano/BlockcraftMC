@@ -1293,7 +1293,6 @@ public final class SternenfrontGame implements RoundHost.Game {
             triggerBox.hide(player);
             return;
         }
-        triggerBox.show(player);
         boolean automatic = firing(player, held.get()).mode() == Blaster.FireMode.AUTOMATIC;
         boolean holding = automatic && trigger.held(tick);
         if (holding) {
@@ -1304,6 +1303,7 @@ public final class SternenfrontGame implements RoundHost.Game {
         } else if (holding && pull(player, false) && fighter.askAim(tick)) {
             // Right after a shot the gun waits out its cooldown anyway, so the client's stop and restart cost no shot.
             triggerCells.hide(player);
+            triggerBox.show(player, true);
             return;
         }
         int answer = answerTicks(player);
@@ -1318,6 +1318,7 @@ public final class SternenfrontGame implements RoundHost.Game {
         } else {
             triggerCells.hide(player);
         }
+        triggerBox.show(player, !triggerCells.shown(player));
     }
 
     /**
