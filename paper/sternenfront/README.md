@@ -151,7 +151,8 @@ the chest where it can see it and just under the eyes where a wall hides the che
 8 degrees of that point. A bot with a long rifle sees `bots.marksman.sight-range` blocks and aims with `aim-share` of its
 profile's `aim-spread`. A hit and gunfire throw a bot off as they throw a player off: a body hit undoes
 `bots.shaken.hit-flinch` of its settling, and each enemy bolt that passes within the near-miss radius of its eyes
-suppresses it, which widens its spread until it fades. Each member watches its own sector.
+suppresses it, which widens its spread until it fades. Each member watches its own sector. Furniture that stops
+bolts also hides whoever stands behind it from a bot.
 
 A bot turns on whoever shoots it. An enemy that hit it within `memory-ticks` counts as half as far away when it picks a
 target, and it sees that enemy behind it too and as far as its own blaster reaches; turning on it takes half the usual

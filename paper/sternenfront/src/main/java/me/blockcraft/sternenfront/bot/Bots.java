@@ -544,7 +544,7 @@ public final class Bots implements Listener {
                         : here.distanceSquared(other.getLocation()) <= sight * sight
                         && (other.getUniqueId().equals(soldier.life.target) && tick <= soldier.life.seenUntil
                         || BotSight.sees(soldier.life.aim, other.getEyeLocation().toVector().subtract(mob.getEyeLocation().toVector()), config.visionAngle())))
-                .filter(mob::hasLineOfSight).toList();
+                .filter(other -> sees(mob, other)).toList();
         var chosen = BotTargeting.choose(visible.stream().map(other -> new BotTargeting.Target(other.getUniqueId(),
                 here.distanceSquared(other.getLocation()), attackedBy(soldier, other, tick))).toList(), soldier.life.target);
         var target = visible.stream().filter(other -> chosen.filter(other.getUniqueId()::equals).isPresent()).findFirst();
@@ -642,6 +642,11 @@ public final class Bots implements Listener {
             soldier.life.lastSeen = null;
             soldier.life.seenUntil = 0;
         }
+    }
+
+    /** Vanilla sight passes through the colliders of solid furniture, which stop bolts. */
+    private static boolean sees(Mob mob, LivingEntity other) {
+        return mob.hasLineOfSight(other) && !BotCover.blocked(mob.getEyeLocation(), other.getEyeLocation());
     }
 
     private static boolean attackedBy(Soldier soldier, Entity other, long tick) {
@@ -1489,7 +1494,7 @@ public final class Bots implements Listener {
         }
         var target = soldier.life.target == null ? null : Bukkit.getEntity(soldier.life.target);
         boolean sighted = target instanceof LivingEntity enemy && game.hittable(soldier.faction, enemy)
-                && soldier.body.hasLineOfSight(enemy);
+                && sees(soldier.body, enemy);
         if (!sighted && soldier.life.suppress == null) {
             soldier.life.volley.clear();
             return;
