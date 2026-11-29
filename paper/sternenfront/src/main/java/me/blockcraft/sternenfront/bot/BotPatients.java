@@ -52,6 +52,13 @@ final class BotPatients {
         return Optional.empty();
     }
 
+    /** The selected patient turned out out of reach, so the medic leaves it for {@code retryTicks}. */
+    void giveUp(long tick, int retryTicks) {
+        if (selected != null) {
+            fail(tick, retryTicks);
+        }
+    }
+
     private void fail(long tick, int retryTicks) {
         retryAt.put(selected, tick + retryTicks);
         selected = null;

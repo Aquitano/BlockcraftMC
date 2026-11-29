@@ -101,6 +101,7 @@ public final class Bots implements Listener {
     private static final Set<String> KEEP_RUNNING = Set.of("fall-back", "to-medic", "recover", "retreat-wounded", "bound",
             "catch-up", "flank");
     private static final Set<String> ON_ROUTE = Set.of("bound", "flank", "regroup", "approach", "catch-up");
+    private static final Set<String> TAKING_COVER = Set.of("hold-cover", "peek-from-cover", "retreat-wounded");
     private static final Set<String> STANDING_ALLOWED = Set.of("defend-peek", "fall-back", "siege", "treat-patient");
     private static final Set<String> HOLDING_GROUND = Set.of("overwatch", "assault", "strafe-in-post", "defend-peek",
             "contest-owned-post", "hold-for-team");
@@ -172,6 +173,8 @@ public final class Bots implements Listener {
         private long navigatedAt;
         private final Map<Ability, Long> readyAt = new EnumMap<>(Ability.class);
         private Location cover;
+        /** Cover this bot got stuck on the way to, which it passes over for the rest of its life. */
+        private Location unreachedCover;
         private Location peek;
         private long coverPhaseUntil;
         private boolean peeking;
@@ -1260,6 +1263,23 @@ public final class Bots implements Listener {
             soldier.life.stuckTicks = 0;
             soldier.life.progress = here.clone();
         }
+        // Cover or a patient out of reach is only given up for another, never the team's post.
+        if (soldier.life.stuckTicks >= 100 && (TAKING_COVER.contains(activity) || activity.equals("follow-patient"))) {
+            if (activity.equals("follow-patient")) {
+                soldier.life.patients.giveUp(tick, config.medic().retryTicks());
+            } else if (!soldier.life.peeking) {
+                soldier.life.unreachedCover = soldier.life.cover;
+                soldier.life.cover = null;
+            }
+            soldier.life.peek = null;
+            soldier.life.peeking = false;
+            soldier.life.coverPhaseUntil = 0;
+            soldier.life.stuckTicks = 0;
+            soldier.life.progress = here.clone();
+            mob.getPathfinder().stopPathfinding();
+            soldier.life.navigationResult = "unreachable-" + activity;
+            return;
+        }
         if (soldier.life.stuckTicks >= 100 && activity.equals("follow")) {
             soldier.life.soloUntil = tick + SOLO_TICKS;
             soldier.life.stuckTicks = 0;
@@ -1371,6 +1391,7 @@ public final class Bots implements Listener {
             }
             soldier.life.cover = BotCover.find(mob, here, preferred, settings.searchRadius(), at ->
                     game.map().playArea().contains(at.toVector()) && BotCover.shields(at, mob.getEyeHeight(), threat)
+                            && (soldier.life.unreachedCover == null || soldier.life.unreachedCover.distanceSquared(at) >= 2.25)
                             && soldiers.stream().noneMatch(other -> other != soldier && other.body != null
                             && other.life.cover != null && other.life.cover.distanceSquared(at) < 2.25)).orElse(null);
             soldier.life.peek = null;

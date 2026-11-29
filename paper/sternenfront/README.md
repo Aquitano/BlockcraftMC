@@ -122,7 +122,9 @@ leader slows for a fit member behind it, and a member ahead waits for the column
 by pairs along its authored route: one pair runs `bound-distance` blocks while the other covers it from cover and fires at
 where the enemy was last seen. The pairs alternate over the members near the leader that neither guard nor flank, and
 the pair without the leader runs first. A team held up for `flank-after-ticks` sends one member round by another route. Near a
-post it is taking the whole team spreads into it. Bots take cover only while covering, venting or wounded. A covering
+post it is taking the whole team spreads into it. Bots take cover only while covering, venting or wounded. A bot stuck for five seconds on its way to cover
+looks for other cover, and a medic stuck on its way to a patient leaves that patient for `medic.retry-ticks`; neither
+gives up its team's post. A covering
 bot, or one waiting for its column, that sees an enemy and finds no cover steps two or three blocks to alternating sides
 of its line to that enemy.
 
