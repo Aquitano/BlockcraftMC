@@ -9,10 +9,12 @@ import java.util.Map;
 import java.util.Optional;
 
 /**
- * How one boss fights, from {@code bosses.<kind>} in config.yml. It waits {@code gapTicks} between moves. While a move
- * or a stagger leaves it open, a hit from more than {@code weakAngle} degrees off its facing deals {@code weakMultiplier}.
+ * How one boss fights, from {@code bosses.<kind>} in config.yml. It waits {@code gapTicks} between moves, and after
+ * {@code reachTicks} of chasing without a move or a step closer to any fighter it reaches for them from where it is.
+ * While a move or a stagger leaves it open, a hit from more than {@code weakAngle} degrees off its facing deals
+ * {@code weakMultiplier}.
  */
-public record BossSpec(int gapTicks, double weakAngle, double weakMultiplier, Optional<String> staggerClip,
+public record BossSpec(int gapTicks, int reachTicks, double weakAngle, double weakMultiplier, Optional<String> staggerClip,
                        Posture.Rules posture, Style style, List<Phase> phases, Map<String, Move> moves) {
 
     public BossSpec {

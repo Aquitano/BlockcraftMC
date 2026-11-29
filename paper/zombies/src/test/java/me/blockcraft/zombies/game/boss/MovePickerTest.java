@@ -1,5 +1,7 @@
 package me.blockcraft.zombies.game.boss;
 
+import me.blockcraft.zombies.game.EnemyKind;
+import org.bukkit.Material;
 import org.junit.Test;
 
 import java.util.List;
@@ -54,8 +56,28 @@ public class MovePickerTest {
         assertTrue(picker.pick(MOVES, 1, 10, true, 0.5).isEmpty());
     }
 
+    @Test
+    public void aBossThatCannotWalkUpReachesOffItsFloorWhateverTheRangeElseRoarsUnlessTheRoarCallsAdds() {
+        var picker = new MovePicker();
+        var orb = move("orb", new Move.Shape.Projectile(0.4, 2, Material.SLIME_BALL, 1), Set.of(2), 8, 30, 1);
+        var jump = move("jump", new Move.Shape.Leap(3, 4), Set.of(2), 6, 18, 1);
+        var roar = move("roar", new Move.Shape.Roar(6, Optional.empty()), Set.of(), 0, 100, 0);
+        var brood = move("brood", new Move.Shape.Roar(6, Optional.of(new Move.Adds(EnemyKind.CRAWLER, 6))), Set.of(), 0, 100, 0);
+        var moves = List.of(SLAM, orb, jump, roar);
+        for (double roll = 0; roll < 1; roll += 0.05) {
+            var reaching = picker.reach(moves, 2, Optional.of(roar), roll).orElseThrow();
+            assertTrue(reaching == orb || reaching == jump);
+        }
+        assertEquals(Optional.of(roar), picker.reach(moves, 1, Optional.of(roar), 0.5));
+        assertTrue(picker.reach(moves, 1, Optional.of(brood), 0.5).isEmpty());
+        assertTrue(picker.reach(moves, 1, Optional.empty(), 0.5).isEmpty());
+    }
+
     private static Move move(String id, Set<Integer> phases, double minRange, double maxRange, double weight) {
-        return new Move(id, new Move.Shape.Slam(3, 0), Move.Clips.NONE, 20, 4, 20, 20, 1, 0, weight, phases, minRange, maxRange,
-                Optional.empty());
+        return move(id, new Move.Shape.Slam(3, 0), phases, minRange, maxRange, weight);
+    }
+
+    private static Move move(String id, Move.Shape shape, Set<Integer> phases, double minRange, double maxRange, double weight) {
+        return new Move(id, shape, Move.Clips.NONE, 20, 4, 20, 20, 1, 0, weight, phases, minRange, maxRange, Optional.empty());
     }
 }

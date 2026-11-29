@@ -69,8 +69,8 @@ final class BossSpecs {
             }
         }
         var posture = yaml.section("posture");
-        return new BossSpec(Math.max(0, yaml.integer("gap-ticks")), Math.clamp(yaml.decimal("weak-angle"), 0, 180),
-                Math.max(1, yaml.decimal("weak-multiplier")), text(yaml, "stagger-clip"),
+        return new BossSpec(Math.max(0, yaml.integer("gap-ticks")), Math.max(1, yaml.integer("reach-ticks")),
+                Math.clamp(yaml.decimal("weak-angle"), 0, 180), Math.max(1, yaml.decimal("weak-multiplier")), text(yaml, "stagger-clip"),
                 new Posture.Rules(Math.clamp(posture.decimal("share"), 0.01, 1), Math.max(1, posture.integer("window-ticks")),
                         Math.max(1, posture.integer("stagger-ticks"))),
                 style(yaml.section("style")), phases, moves);

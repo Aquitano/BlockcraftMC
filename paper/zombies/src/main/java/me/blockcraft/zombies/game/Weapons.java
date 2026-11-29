@@ -31,6 +31,7 @@ import java.util.concurrent.ThreadLocalRandom;
 public final class Weapons {
 
     private static final int FLAME_PARTICLES = 8;
+    private static final double KNIFE_REACH = 3;
     private static final int MAX_WEAPONS = 2;
 
     private final ZombiesGame game;
@@ -110,6 +111,17 @@ public final class Weapons {
             builder.glow();
         }
         player.getInventory().setItem(slot, weapon.build(builder));
+    }
+
+    /** A knife thrust traced on the server within the client's own reach, stopped by the first solid block. */
+    public boolean stab(Player player, double damage) {
+        var eye = player.getEyeLocation();
+        var direction = eye.getDirection();
+        var wall = eye.getWorld().rayTraceBlocks(eye, direction, KNIFE_REACH, FluidCollisionMode.NEVER, true);
+        double reach = wall == null ? KNIFE_REACH : wall.getHitPosition().distance(eye.toVector());
+        var hit = reach <= 0 ? Optional.<Enemies.Shot>empty() : game.enemies().trace(eye.toVector(), direction, reach);
+        hit.ifPresent(shot -> game.enemies().hit(player, shot.mob(), damage));
+        return hit.isPresent();
     }
 
     public void reload(Player player, int tick) {

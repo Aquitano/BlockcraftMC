@@ -3,6 +3,7 @@ package me.blockcraft.zombies.game;
 import me.blockcraft.api.BlockcraftApi;
 import me.blockcraft.common.message.Messages;
 import me.blockcraft.zombies.arena.ArenaMap;
+import me.blockcraft.zombies.arena.QuestSpots;
 import me.blockcraft.zombies.game.boss.BossFight;
 import me.blockcraft.zombies.game.boss.BossHost;
 import me.blockcraft.zombies.game.boss.BossSpec;
@@ -14,6 +15,7 @@ import org.bukkit.entity.Mob;
 import org.bukkit.entity.Player;
 import org.bukkit.util.Vector;
 
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -127,6 +129,64 @@ final class Bosses implements Ability, BossHost {
     @Override
     public boolean open(Location at) {
         return game.arena().enterable(at);
+    }
+
+    @Override
+    public boolean within(Mob boss, Location player) {
+        var own = area(boss);
+        return own.isPresent() && own.equals(game.arena().roomAt(player.clone().add(0, 0.5, 0)));
+    }
+
+    /**
+     * The room a boss fights in: the open room it stands in; else, for Exemplar 7 still in its chamber, the quest's
+     * arena; else, in a doorway, the open side the nearest fighter is on; else, in a window's bay, the room the window
+     * serves.
+     */
+    private Optional<ArenaMap.Room> area(Mob boss) {
+        var arena = game.arena();
+        var at = boss.getLocation().add(0, 0.5, 0);
+        var standing = arena.roomAt(at).filter(room -> arena.unlocked(room.id()));
+        if (standing.isPresent()) {
+            return standing;
+        }
+        var enemy = enemies.enemy(boss);
+        var quest = enemy != null && enemy.kind == EnemyKind.EXEMPLAR7
+                ? arena.quest().flatMap(spots -> arena.roomAt(spots.arenaCenter().clone().add(0, 0.5, 0)))
+                : Optional.<ArenaMap.Room>empty();
+        return quest.or(() -> arena.doors().stream().filter(door -> door.box().contains(at)).findFirst().flatMap(door -> {
+            var sides = arena.rooms().stream().filter(room -> door.rooms().contains(room.id()) && arena.unlocked(room.id())).toList();
+            return game.fighters().stream().filter(player -> player.getWorld().equals(at.getWorld()))
+                    .sorted(Comparator.comparingDouble(player -> player.getLocation().distanceSquared(at)))
+                    .map(player -> arena.roomAt(player.getLocation().add(0, 0.5, 0))).flatMap(Optional::stream)
+                    .filter(sides::contains).findFirst().or(() -> sides.stream().findFirst());
+        })).or(() -> arena.windows().stream().filter(window -> window.bay().map(bay -> bay.contains(at)).orElse(false)).findFirst()
+                .flatMap(window -> arena.rooms().stream().filter(room -> room.id().equals(window.room())).findFirst()));
+    }
+
+    @Override
+    public double height(Mob mob) {
+        return enemies.bounds(mob).getHeight();
+    }
+
+    /**
+     * Where a stuck boss goes back to: the open floor nearest the centre of the quest's arena when it fights there, or
+     * of its room, else nearest the closest fighter in that room.
+     */
+    Optional<Location> home(Enemies.Enemy enemy) {
+        var fight = fights.get(enemy);
+        if (fight == null) {
+            return Optional.empty();
+        }
+        var here = enemy.mob.getLocation();
+        var arena = game.arena();
+        var centre = area(enemy.mob).map(room -> arena.quest().map(QuestSpots::arenaCenter).filter(middle -> room.bounds().contains(middle))
+                .orElseGet(() -> new Location(here.getWorld(), (room.bounds().minX() + room.bounds().maxX() + 1) / 2.0, here.getY(),
+                        (room.bounds().minZ() + room.bounds().maxZ() + 1) / 2.0)));
+        return centre.flatMap(middle -> fight.nearestFit(middle.toVector()))
+                .or(() -> game.fighters().stream().filter(player -> player.getWorld().equals(here.getWorld()) && within(enemy.mob, player.getLocation()))
+                        .min(Comparator.comparingDouble(player -> player.getLocation().distanceSquared(here)))
+                        .flatMap(player -> fight.nearestFit(player.getLocation().toVector())))
+                .map(spot -> spot.toLocation(here.getWorld(), here.getYaw(), here.getPitch()));
     }
 
     @Override

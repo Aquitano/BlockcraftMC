@@ -1,5 +1,7 @@
 package me.blockcraft.zombies.arena;
 
+import io.papermc.paper.math.Position;
+import org.bukkit.Location;
 import org.bukkit.World;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.block.Block;
@@ -13,6 +15,7 @@ import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Random;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -48,6 +51,34 @@ public class ArenaMapTest {
             assertFalse(window.id(), arena.enterable(window.spawn()));
             assertFalse(window.id(), arena.enterable(window.approach()));
             assertTrue(window.id(), arena.enterable(window.entry()));
+        }
+    }
+
+    @Test
+    public void aWindowClosesItsBoardsAndTheOpenCellsAboveThemUpToTheFirstClosedOne() {
+        var boards = new BlockBox(8, 0, -16, 9, 1, -16);
+        var bay = new BlockBox(5, 0, -24, 12, 5, -16);
+        var window = new ArenaMap.Window("north", "yard", boards, new Location(null, 9, 0, -22.5), new Location(null, 9, 0, -13.5), Optional.of(bay));
+        var opening = window.opening(cell -> cell.blockX() == 8 && cell.blockY() != 3);
+        assertEquals(Set.of(Position.block(8, 0, -16), Position.block(9, 0, -16), Position.block(8, 1, -16), Position.block(9, 1, -16),
+                Position.block(8, 2, -16)), Set.copyOf(opening));
+        assertEquals(6, window.opening(cell -> true).stream().filter(cell -> cell.blockX() == 8).count());
+        assertTrue(new ArenaMap.Window("north", "yard", boards, window.spawn(), window.entry(), Optional.empty()).opening(cell -> true).isEmpty());
+    }
+
+    @Test
+    public void aWindowSealCoversItsBoardsButNoDoorwayOrEntryOnEitherMap() throws Exception {
+        for (var arena : List.of(arena(), new ArenaMap(SILO7, world()))) {
+            arena.rooms().forEach(room -> arena.unlock(room.id()));
+            for (var window : arena.windows()) {
+                var opening = window.opening(cell -> true);
+                var boards = window.boards();
+                assertEquals(window.id(), (boards.maxX() - boards.minX() + 1) * (boards.maxY() - boards.minY() + 1) * (boards.maxZ() - boards.minZ() + 1),
+                        opening.stream().filter(boards::contains).count());
+                assertTrue(window.id(), opening.stream().noneMatch(cell -> arena.doors().stream()
+                        .anyMatch(door -> door.box().contains(cell.toCenter().toLocation(arena.world())))));
+                assertFalse(window.id(), opening.contains(window.entry().toBlock()));
+            }
         }
     }
 

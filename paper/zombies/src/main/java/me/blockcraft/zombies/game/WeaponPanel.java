@@ -13,12 +13,13 @@ import java.util.List;
 /**
  * The held gun in the screen's bottom-right corner, in the pixels of the pack's {@code blockcraft:zombies/weapon} font:
  * the gun's side on dark glass, the rounds in its clip over its reserve, and a bar that shows the clip, or the reload
- * while one runs. The panel's origin is its top-right corner, so every glyph lies left of it and below it.
+ * while one runs, drawn twice as large where the GUI has room beside the hotbar. The panel's origin is its top-right
+ * corner, so every glyph lies left of it and below it.
  */
 final class WeaponPanel {
 
     static final Key FONT = Key.key("blockcraft", "zombies/weapon");
-    static final int WIDTH = 64;
+    static final int WIDTH = HudPanel.DOUBLED_WIDTH;
     static final int HEIGHT = 30;
     /** The panel stands on the corner's margin, below the top the shader gives a full column of Sternenfront's tiles. */
     private static final int TOP = HudPanel.BOTTOM_RIGHT_HEIGHT - HEIGHT;
@@ -54,7 +55,7 @@ final class WeaponPanel {
     }
 
     static Component render(Weapon weapon, Ammo ammo, int tick) {
-        return HudPanel.render(Corner.BOTTOM_RIGHT, FONT, layout(weapon, ammo, tick));
+        return HudPanel.render(Corner.BOTTOM_RIGHT_DOUBLED, FONT, layout(weapon, ammo, tick));
     }
 
     /** An upgraded gun is framed in gold; an empty clip or reserve turns red. */

@@ -20,7 +20,13 @@ public interface BossHost {
     /** Whether fighters may stand at {@code at}, which keeps a charge inside the arena. */
     boolean open(Location at);
 
+    /** Whether {@code player} fights where {@code boss} can come for them: its own room, not one beyond rock or walls. */
+    boolean within(Mob boss, Location player);
+
     void play(Mob mob, String clip);
+
+    /** How tall {@code mob} is drawn: its model's height, or its own without one. */
+    double height(Mob mob);
 
     /** Sends {@code count} enemies of {@code kind} in through the windows of the room {@code near} lies in, part of the running wave. */
     void summon(EnemyKind kind, int count, Location near);

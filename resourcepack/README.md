@@ -281,7 +281,8 @@ The story dialogue panel uses the bottom-centre space, which ends `HudPanel.BOTT
 bottom, just over the hearts.
 Zombies' weapon panel uses the same corner with `HudArt`'s `blockcraft:zombies/weapon` font, which the base pack
 carries. It stands on the corner's margin below the column's top, and `WeaponPanelTest` checks its glyphs against the
-font. `HudArt` draws each gun's icon from its pack model in flat colours of the vanilla blocks the model uses, so a
+font. Its corner, `BOTTOM_RIGHT_DOUBLED`, has the shader draw it twice as large about the corner where the GUI leaves
+room beside the hotbar, which a 16:9 screen at its automatic scale does at 1080 rows but not at 720, 1440 or 2160. `HudArt` draws each gun's icon from its pack model in flat colours of the vanilla blocks the model uses, so a
 changed gun model needs `assets.py generate hud`.
 Zombies' station screens come from `StationArt`, family `stations`: a whole chest screen per layout in riveted olive
 iron with sunk cards and a hazard-striped rail for the exit, and a line font for each height a card writes at. The cards'

@@ -3,6 +3,7 @@ package me.blockcraft.zombies;
 import com.destroystokyo.paper.event.player.PlayerPostRespawnEvent;
 import io.papermc.paper.event.player.PrePlayerAttackEntityEvent;
 import me.blockcraft.api.BlockcraftApi;
+import me.blockcraft.api.game.BlockChanges;
 import me.blockcraft.api.task.Tasks;
 import me.blockcraft.api.world.MapSaveEvent;
 import me.blockcraft.zombies.game.Boon;
@@ -10,6 +11,7 @@ import me.blockcraft.zombies.game.Survivor;
 import me.blockcraft.zombies.game.ZombiesGame;
 import org.bukkit.GameMode;
 import org.bukkit.Material;
+import org.bukkit.block.BlockState;
 import org.bukkit.entity.Mob;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -32,6 +34,7 @@ import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryDragEvent;
 import org.bukkit.event.player.PlayerDropItemEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
+import io.papermc.paper.event.player.PlayerArmSwingEvent;
 import org.bukkit.event.player.PlayerInteractEntityEvent;
 import org.bukkit.event.player.PlayerMoveEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
@@ -57,15 +60,33 @@ public final class GameListener implements Listener {
     private final Plugin plugin;
     private final ZombiesGame game;
     private final Map<UUID, Integer> knifeReady = new HashMap<>();
+    /** The tick of a player's last drop or right click, whose arm swing follows it and is no thrust. */
+    private final Map<UUID, Integer> usedAt = new HashMap<>();
 
     public GameListener(Plugin plugin, ZombiesGame game) {
         this.plugin = plugin;
         this.game = game;
     }
 
+    /**
+     * A window's barrier stops the client's own attack at the opening, so a knife's left click that hit nothing is traced
+     * here on the server, where the opening is air; a real hit came first and set the cooldown.
+     */
+    private void stab(Player player) {
+        if (game.weapons().stab(player, game.config().knifeDamage() * game.boon(player, Boon.BLADE, 1))) {
+            knifeReady.put(player.getUniqueId(), game.tickNumber() + game.config().knifeCooldownTicks());
+        }
+    }
+
+    private boolean knifeReady(Player player) {
+        return game.fighting(player) && player.getInventory().getItemInMainHand().getType() == Material.IRON_SWORD
+                && game.tickNumber() >= knifeReady.getOrDefault(player.getUniqueId(), 0);
+    }
+
     @EventHandler
     public void onQuit(PlayerQuitEvent event) {
         knifeReady.remove(event.getPlayer().getUniqueId());
+        usedAt.remove(event.getPlayer().getUniqueId());
     }
 
     @EventHandler(priority = EventPriority.LOWEST)
@@ -117,6 +138,8 @@ public final class GameListener implements Listener {
                 return;
             }
             game.weapons().shoot(player, game.tickNumber());
+        } else if (event.getAction().isLeftClick() && knifeReady(player)) {
+            stab(player);
         } else if (event.getAction().isLeftClick()) {
             game.weapons().reload(player, game.tickNumber());
         }
@@ -139,8 +162,7 @@ public final class GameListener implements Listener {
                 return;
             }
             event.setCancelled(true);
-            if (game.fighting(player) && player.getInventory().getItemInMainHand().getType() == Material.IRON_SWORD
-                    && event.getEntity() instanceof Mob mob && game.tickNumber() >= knifeReady.getOrDefault(player.getUniqueId(), 0)) {
+            if (knifeReady(player) && event.getEntity() instanceof Mob mob) {
                 knifeReady.put(player.getUniqueId(), game.tickNumber() + game.config().knifeCooldownTicks());
                 game.enemies().hit(player, mob, game.config().knifeDamage() * game.boon(player, Boon.BLADE, 1));
             }
@@ -278,8 +300,33 @@ public final class GameListener implements Listener {
 
     @EventHandler
     public void onDrop(PlayerDropItemEvent event) {
+        usedAt.put(event.getPlayer().getUniqueId(), game.tickNumber());
         if (!building(event.getPlayer())) {
             event.setCancelled(true);
+        }
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onUse(PlayerInteractEvent event) {
+        if (event.getAction().isRightClick()) {
+            usedAt.put(event.getPlayer().getUniqueId(), game.tickNumber());
+        }
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onUseEntity(PlayerInteractEntityEvent event) {
+        usedAt.put(event.getPlayer().getUniqueId(), game.tickNumber());
+    }
+
+    /**
+     * Paper sends no click event for a swing whose server-side trace meets an enemy, as one in a window the client sees
+     * sealed, so a knife swing that is no drop and no right click stabs from here.
+     */
+    @EventHandler
+    public void onSwing(PlayerArmSwingEvent event) {
+        var player = event.getPlayer();
+        if (event.getHand() == EquipmentSlot.HAND && !building(player) && knifeReady(player) && usedAt.getOrDefault(player.getUniqueId(), -1) != game.tickNumber()) {
+            stab(player);
         }
     }
 
@@ -320,7 +367,10 @@ public final class GameListener implements Listener {
         }
         var current = game.arena().snapshot();
         game.arena().restoreBlocks();
-        event.afterSave(() -> current.forEach(state -> state.update(true, false)));
+        event.afterSave(() -> {
+            current.forEach(state -> state.update(true, false));
+            BlockChanges.announce(current.stream().map(BlockState::getBlock).toList());
+        });
     }
 
     private static boolean building(Player player) {

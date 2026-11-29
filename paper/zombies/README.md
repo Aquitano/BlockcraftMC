@@ -26,9 +26,11 @@ lecterns outside the yard and the silo, each in another room, and a fighter who 
 With all three, sneaking at the lift's controls while the power runs repairs the lift, and a click or sneak there starts
 a ten-second ride that wakes Exemplar 7. Whoever stands on the platform rides down; Generator B fails and the silo gate
 opens for the others. Once a wave runs, Exemplar 7 breaks through its wall. That wave sends nobody more, and its time
-limit stops while a fighter is down in the silo with the boss; a team that stays on the surface still runs out of time. It fights as the Inferno does, in three phases: slams, sweeps and charges; from 65 %
-a roar that calls the brood through the silo's windows, leaps, a grab and an acid orb to shoot down; from 30 % faster
-wind-ups, combos and a stomp to jump. Its leaps and orbs reach the gallery. Killing it wins the run, and the first kill
+limit stops while a fighter is down in the silo with the boss; a team that stays on the surface still runs out of time.
+It fights as the Inferno does, in three phases: slams, sweeps, charges and an acid orb to shoot down; from 65 % a roar
+that calls the brood through the silo's windows, leaps and a grab; from 30 % faster wind-ups, combos and a stomp to
+jump. It is too big for the silo's stairs, gallery and tunnels, so its orbs, and from 65 % its leaps, reach a fighter
+there. It only goes after fighters in the silo, never through the rock to the surface. Killing it wins the run, and the first kill
 unlocks `zombies.secret.exemplar7` with `quest.coins` network coins. The sidebar follows the quest under KAMMER 7.
 The quest comes from the arena's `quest` section, which Außenposten lacks; a `quest.parts` list of points there
 replaces the lecterns as the parts' spots.
@@ -118,7 +120,7 @@ Edit `rooms`, `windows`, `stations`, and `notes` in the map-owned file to change
   the two rooms was still closed, so several doors can lead into one room and rooms can form loops. Its label names
   both rooms. Enemies reach a fighter in another room door by door, so each side of a door needs open floor within
   four blocks of it, up to three blocks lower for stairs. An enemy stuck far from every fighter climbs back in at a
-  window nobody sees.
+  window nobody sees; a stuck boss goes back to the middle of its arena, the quest's or its room's.
 - Keep at least one window in `yard`, so the first wave can spawn before players buy a door.
 - Door and window block data define the blocks the plugin resets at startup and shutdown.
 - A `PERKS` station with a `perk` sells that one; without one it sells them all. A station added to the file after the
@@ -126,7 +128,10 @@ Edit `rooms`, `windows`, `stations`, and `notes` in the map-owned file to change
 - All eight windows have enclosed spawn rooms, with iron bars above the opening. Mobs approach the boards inside those
   rooms, break them, and walk through the opening. Players cannot enter spawn rooms, even when the adjacent wings are
   open. The courtyard windows lead into locked storerooms, and each outer window has a barred gate in the perimeter
-  fence.
+  fence. A window without its boards stops players as a wall does: while a round runs, every player in the arena is
+  told that the boards' cells, and any open cells above them in the bay, are barrier where the server has air, so the
+  horde still climbs through and pathfinding is untouched. The move guard that keeps players out of spawn rooms stays
+  behind it. A knife swing at the opening is traced on the server, so a zombie in the window can still be stabbed.
 - Every waxed copper bulb inside a room is a power light. The plugin switches them off at startup, and they light up in
   order of distance from the power station when the power is bought.
 - Each note is a lectern with its text in `messages.yml` under `note.<id>`. Between waves a click opens it; during a
@@ -150,7 +155,10 @@ health; its weak point, posture and the colours and sounds of its telegraphs. Th
 lists every key. Its bar texts and phase announcements are `boss.<kind>.phase-<n>` in `messages.yml`. A boss with a
 BetterModel rig names its clips per move, and `clip-lead-ticks` starts a clip that long before the strike, so the
 clip's hit lands with the move's however much a phase shortens the wind-up; without a rig the telegraphs carry the
-fight alone. A move reaches a fighter above or below the boss only as a leap or a projectile. The quest's timings, part
+fight alone. A move reaches a fighter above or below the boss only as a leap or a projectile. A boss that has neither
+moved nor come a block closer to any fighter for `reach-ticks`, because they stand where it cannot walk or see, leaps at
+the open floor nearest them that it fits on or throws its projectile, whatever the range; with neither in its phase it
+roars, unless that roar calls adds. The quest's timings, part
 items and coins are under `quest`. The code lives in
 `game/boss`, and `Bosses` connects it to the waves.
 

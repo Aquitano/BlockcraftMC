@@ -1,6 +1,6 @@
 package me.blockcraft.zombies.arena;
 
-import org.bukkit.Location;
+import io.papermc.paper.math.Position;
 import org.bukkit.Material;
 import org.bukkit.World;
 import org.bukkit.block.Block;
@@ -23,10 +23,10 @@ public record BlockBox(int minX, int minY, int minZ, int maxX, int maxY, int max
         }
     }
 
-    public boolean contains(Location location) {
-        return location.getX() >= minX && location.getX() < maxX + 1
-                && location.getY() >= minY && location.getY() < maxY + 1
-                && location.getZ() >= minZ && location.getZ() < maxZ + 1;
+    public boolean contains(Position position) {
+        return position.x() >= minX && position.x() < maxX + 1
+                && position.y() >= minY && position.y() < maxY + 1
+                && position.z() >= minZ && position.z() < maxZ + 1;
     }
 
     public boolean contains(BlockBox other) {

@@ -28,6 +28,24 @@ public final class MovePicker {
         return choices.isEmpty() ? Optional.empty() : Optional.of(choices.getLast());
     }
 
+    /**
+     * For a fighter the boss cannot walk up to: a move of the phase that reaches off its floor, by weight and whatever
+     * the distance, else the phase's {@code roar} as long as it calls no adds, which would flood the arena.
+     */
+    public Optional<Move> reach(Collection<Move> moves, int phase, Optional<Move> roar, double roll) {
+        var reaching = moves.stream().filter(move -> move.reachesOffFloor() && move.weight() > 0 && move.phases().contains(phase)).toList();
+        double left = roll * reaching.stream().mapToDouble(Move::weight).sum();
+        for (var move : reaching) {
+            left -= move.weight();
+            if (left < 0) {
+                return Optional.of(move);
+            }
+        }
+        return reaching.isEmpty()
+                ? roar.filter(move -> !(move.shape() instanceof Move.Shape.Roar call && call.adds().isPresent()))
+                : Optional.of(reaching.getLast());
+    }
+
     public void picked(Move move) {
         streak = move.id().equals(last) ? streak + 1 : 1;
         last = move.id();

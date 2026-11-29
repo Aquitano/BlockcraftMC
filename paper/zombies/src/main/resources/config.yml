@@ -218,6 +218,9 @@ exploder:
 # recover-ticks. damage is a share of the boss's damage, knockback how hard a hit throws. Between moves the boss chases
 # and waits gap-ticks; it picks by weight among the moves of its phase whose min-range and max-range (both optional)
 # hold the nearest fighter it sees, never the same move three times running. A move in no phase only plays as a roar.
+# A boss that has neither moved nor come a block closer to any fighter for reach-ticks, as when they stand where it
+# cannot walk or see, plays a leap or projectile of its phase at the nearest whatever the range, else its phase's roar
+# unless that calls adds.
 # During the first exposed-ticks of a recovery, and while it staggers, a hit from more than weak-angle degrees off its
 # facing deals weak-multiplier. Losing posture.share of its health within posture.window-ticks staggers it for
 # posture.stagger-ticks. A phase begins at its share of health: entering it plays its roar move (the first phase's as the
@@ -235,6 +238,7 @@ exploder:
 bosses:
   inferno:
     gap-ticks: 30
+    reach-ticks: 60
     weak-angle: 110
     weak-multiplier: 2.5
     posture: {share: 0.2, window-ticks: 80, stagger-ticks: 40}
@@ -254,6 +258,7 @@ bosses:
   # the core until 2.6 s of the 3 s clip.
   exemplar7:
     gap-ticks: 24
+    reach-ticks: 60
     weak-angle: 110
     weak-multiplier: 2.5
     stagger-clip: stagger
@@ -269,7 +274,7 @@ bosses:
       charge: {kind: charge, clip: charge_windup, clip-lead-ticks: 20, strike-clip: charge, windup-ticks: 30, active-ticks: 30, recover-ticks: 16, exposed-ticks: 16, damage: 0.9, knockback: 1.5, weight: 2, phases: [1, 2, 3], min-range: 7, max-range: 22, speed: 0.75, width: 1.6, stun-ticks: 52}
       leap: {kind: leap, clip: leap, clip-lead-ticks: 20, windup-ticks: 30, active-ticks: 12, recover-ticks: 16, exposed-ticks: 16, damage: 0.8, knockback: 1.1, weight: 2, phases: [2, 3], min-range: 6, max-range: 18, radius: 3.5, height: 4}
       grab: {kind: grab, clip: grab, clip-lead-ticks: 18, windup-ticks: 26, active-ticks: 80, recover-ticks: 16, exposed-ticks: 16, damage: 0.2, knockback: 1.4, weight: 1.5, phases: [2, 3], max-range: 5, angle: 40, range: 4.5, solo-hold-ticks: 30, free-share: 0.012}
-      throw: {kind: projectile, clip: throw, clip-lead-ticks: 20, windup-ticks: 30, active-ticks: 4, recover-ticks: 4, exposed-ticks: 4, damage: 0.5, knockback: 0.7, weight: 2, phases: [2, 3], min-range: 8, max-range: 30, speed: 0.45, radius: 2.5, item: slime_ball, scale: 1.6, hazard: {phase: 2, ticks: 100, radius: 2.2, damage: 0.12}}
+      throw: {kind: projectile, clip: throw, clip-lead-ticks: 20, windup-ticks: 30, active-ticks: 4, recover-ticks: 4, exposed-ticks: 4, damage: 0.5, knockback: 0.7, weight: 2, phases: [1, 2, 3], min-range: 8, max-range: 30, speed: 0.45, radius: 2.5, item: slime_ball, scale: 1.6, hazard: {phase: 2, ticks: 100, radius: 2.2, damage: 0.12}}
       stomp: {kind: shockwave, clip: slam, clip-lead-ticks: 24, windup-ticks: 34, active-ticks: 24, recover-ticks: 16, exposed-ticks: 16, damage: 0.5, knockback: 0.9, weight: 2.5, phases: [3], max-range: 10, radius: 12}
       roar: {kind: roar, clip: roar, clip-lead-ticks: 16, windup-ticks: 16, active-ticks: 24, recover-ticks: 8, damage: 0.2, knockback: 1.6, weight: 0, phases: [], radius: 7}
       brood: {kind: roar, clip: roar, clip-lead-ticks: 16, windup-ticks: 16, active-ticks: 24, recover-ticks: 8, damage: 0.2, knockback: 1.6, weight: 0, phases: [], radius: 7, adds: {kind: crawler, count: 6}}
