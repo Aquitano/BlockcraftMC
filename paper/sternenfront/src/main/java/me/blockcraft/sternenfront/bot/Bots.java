@@ -25,6 +25,7 @@ import me.blockcraft.sternenfront.hero.Hero;
 import net.kyori.adventure.text.minimessage.tag.resolver.Formatter;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import org.bukkit.Bukkit;
+import org.bukkit.FluidCollisionMode;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.Particle;
@@ -102,6 +103,10 @@ public final class Bots implements Listener {
     private static final double SIDESTEP_MIN = 2;
     private static final double SIDESTEP_MAX = 3;
     private static final int SIDESTEP_TICKS = 20;
+    /** A smart defender holds the enemy's route no nearer than this, past the doorway it stands in itself. */
+    private static final double HELD_NEAREST = 6;
+    private static final int HELD_TRIES = 4;
+    private static final double HELD_SPOT = 1.5;
     private static final Set<String> KEEP_RUNNING = Set.of("fall-back", "to-medic", "recover", "retreat-wounded", "bound",
             "catch-up", "flank");
     private static final Set<String> ON_ROUTE = Set.of("bound", "flank", "regroup", "approach", "catch-up");
@@ -180,6 +185,10 @@ public final class Bots implements Listener {
         /** Where this bot lost sight of an enemy that lived on, which it watches until {@code recheckUntil}. */
         private Location lostAt;
         private long recheckUntil;
+        /** The point of the enemy's way in that a smart defender holds its aim on, found for its post from {@code heldFrom}. */
+        private Vector held;
+        private Vector heldFrom;
+        private int heldFor = -1;
         private int waypoint;
         private Vector idleAim;
         private Sight sight;
@@ -663,6 +672,10 @@ public final class Bots implements Listener {
                             ahead = movement;
                         }
                         soldier.life.idleAim = ahead.rotateAroundY(Math.toRadians(soldier.glanceYaw / 2));
+                    } else if (soldier.life.objective >= 0 && tuning.smart()
+                            && (soldier.life.activity.equals("lookout") || soldier.life.activity.equals("defend-peek"))
+                            && heldAngle(soldier, mob.getEyeLocation()).isPresent()) {
+                        soldier.life.idleAim = soldier.life.held.clone().subtract(mob.getEyeLocation().toVector());
                     } else if (soldier.life.objective >= 0) {
                         var watched = soldier.life.activity.equals("lookout")
                                 ? game.map().headquarters().get(soldier.faction.enemy()).zone().getCenter()
@@ -736,6 +749,34 @@ public final class Bots implements Listener {
         if (wanted.lengthSquared() > 0.01) {
             life.aim = BotAim.turn(life.aim, wanted, degrees);
         }
+    }
+
+    /**
+     * The nearest point of the enemy's routes into the bot's post that it sees from where it stands, at head height, which
+     * a smart defender holds its aim on. It looks again only once the bot moves or changes post.
+     */
+    private Optional<Vector> heldAngle(Soldier soldier, Location eye) {
+        var life = soldier.life;
+        if (life.heldFor == life.objective && life.heldFrom != null && life.heldFrom.distanceSquared(eye.toVector()) <= HELD_SPOT * HELD_SPOT) {
+            return Optional.ofNullable(life.held);
+        }
+        life.heldFor = life.objective;
+        life.heldFrom = eye.toVector();
+        double sight = config.range() * sightShare;
+        life.held = game.map().posts().get(life.objective).routes().get(soldier.faction.enemy()).stream()
+                .flatMap(route -> route.approach().stream())
+                .map(point -> point.clone().add(0, EYE_HEIGHT, 0))
+                .filter(point -> point.getWorld().equals(eye.getWorld()) && point.distanceSquared(eye) >= HELD_NEAREST * HELD_NEAREST
+                        && point.distanceSquared(eye) <= sight * sight)
+                .sorted(Comparator.comparingDouble(eye::distanceSquared)).limit(HELD_TRIES)
+                .filter(point -> clearSight(eye, point)).findFirst().map(Location::toVector).orElse(null);
+        return Optional.ofNullable(life.held);
+    }
+
+    private static boolean clearSight(Location from, Location to) {
+        var direction = to.toVector().subtract(from.toVector());
+        return from.getWorld().rayTraceBlocks(from, direction.clone().normalize(), direction.length(), FluidCollisionMode.NEVER, true) == null
+                && !BotCover.blocked(from, to);
     }
 
     /** A target that died or left the field is gone, so nobody grenades or suppresses where it fell. */
