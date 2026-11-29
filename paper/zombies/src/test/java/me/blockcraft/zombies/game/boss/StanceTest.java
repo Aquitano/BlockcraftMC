@@ -10,8 +10,8 @@ import static org.junit.Assert.*;
 
 public class StanceTest {
 
-    private static final Stance.Rules RULES = new Stance.Rules(100, 60, 5, 120, 0.4, 0.25, 60, 0.6, 300, 0.08, Optional.empty(),
-            Map.of(Blow.Kind.PELLET, 0.25, Blow.Kind.FLAME, 0.1, Blow.Kind.BURN, 0.0, Blow.Kind.KNIFE, 4.0, Blow.Kind.GRENADE, 6.0), 2);
+    private static final Stance.Rules RULES = new Stance.Rules(100, 125, 5, 120, 0.4, 0.25, 60, 0.6, 500, 0.06, Optional.empty(),
+            Map.of(Blow.Kind.PELLET, 0.25, Blow.Kind.FLAME, 0.1, Blow.Kind.BURN, 0.0, Blow.Kind.KNIFE, 4.0, Blow.Kind.GRENADE, 6.0), 0.5);
 
     @Test
     public void blowsWearItByTheirKindAndHyperarmourLetsOnlyAQuarterThrough() {
@@ -19,10 +19,18 @@ public class StanceTest {
         stance.take(Blow.Kind.PELLET, 7, false, false, 0);
         assertEquals(98.25, stance.points(), 1e-9);
         stance.take(Blow.Kind.KNIFE, 1, true, true, 1);
-        assertEquals(96.75, stance.points(), 1e-9);
+        assertEquals(97.125, stance.points(), 1e-9);
         stance.take(Blow.Kind.BURN, 10, false, false, 2);
-        assertEquals(96.75, stance.points(), 1e-9);
-        assertEquals(220, new Stance(RULES, 3, 0).full(), 1e-9);
+        assertEquals(97.125, stance.points(), 1e-9);
+    }
+
+    @Test
+    public void aCoreShotWearsThreeTimesABodyShotAndEachFighterBeyondTheFirstAdds125() {
+        var stance = new Stance(RULES, 1, 0);
+        stance.take(Blow.Kind.PELLET, 1, true, false, 0);
+        assertEquals(99.25, stance.points(), 1e-9);
+        assertEquals(225, new Stance(RULES, 2, 0).full(), 1e-9);
+        assertEquals(475, new Stance(RULES, 4, 0).full(), 1e-9);
     }
 
     @Test
@@ -53,8 +61,8 @@ public class StanceTest {
         stance.rise(60);
         assertEquals(60, stance.points(), 1e-9);
         stance.set(0, 61);
-        assertFalse(stance.spent(359));
-        assertTrue(stance.spent(360));
+        assertFalse(stance.spent(559));
+        assertTrue(stance.spent(560));
     }
 
     @Test

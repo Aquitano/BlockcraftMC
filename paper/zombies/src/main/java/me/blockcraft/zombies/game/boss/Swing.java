@@ -5,7 +5,6 @@ import org.bukkit.util.BlockVector;
 import org.bukkit.util.Vector;
 
 import java.util.HashSet;
-import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -21,11 +20,11 @@ final class Swing {
     final Optional<Player> target;
     /** Aimed at a fixed spot, as a scripted move is, rather than after a target. */
     final boolean fixed;
-    final Vector targetStart;
     final int clipAt;
     final double clipSpeed;
     final Set<UUID> struck = new HashSet<>();
-    Vector targetStrike;
+    /** Whether its target dodged during the wind-up. */
+    boolean dodged;
     Vector aim;
     float yaw;
     Vector origin = new Vector();
@@ -38,7 +37,6 @@ final class Swing {
     boolean startedOpen;
     BlockVector landingFor;
     Vector landing;
-    List<Vector> drops = List.of();
     Player thrown;
     int thrownAt;
     boolean landed;
@@ -52,8 +50,6 @@ final class Swing {
         this.activeEnd = strikeAt + move.timing().activeTicks();
         this.target = target;
         this.fixed = fixed;
-        this.targetStart = target.map(player -> player.getLocation().toVector()).orElseGet(aim::clone);
-        this.targetStrike = targetStart;
         this.aim = aim;
         this.yaw = yaw;
         this.clipAt = clipAt;

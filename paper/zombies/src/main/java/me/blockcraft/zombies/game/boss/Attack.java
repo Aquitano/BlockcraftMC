@@ -16,6 +16,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
+import java.util.concurrent.ThreadLocalRandom;
 
 /**
  * Plays one boss's moves: through the wind-up it turns after its target at the move's rate and shows the zone with a
@@ -66,6 +67,8 @@ final class Attack {
     /** How far below a fighter's feet the floor is looked for; any farther and they are in the air. */
     private static final double FLOOR_DEPTH = 3;
     private static final double FLOOR_INSET = 0.05;
+    /** A dodge is a dart: reads.dodge blocks sideways within this many ticks, more than walking or sprinting covers. */
+    private static final int DODGE_TICKS = 6;
     private static final double[] SHINS_AND_SHOULDERS = {0.3, 1.2};
     /** Where the boss may come down around a spot: within this many blocks, from the nearest outwards. */
     private static final List<Vector> AROUND = around(4);
@@ -240,6 +243,9 @@ final class Attack {
             track(swing, here, swing.move.aim().turn(), swing.move.aim().leadTicks());
         }
         face(swing.yaw);
+        if (!swing.dodged && !swing.fixed) {
+            swing.target.filter(host::fighting).ifPresent(player -> swing.dodged = dodges(player, swing, tick));
+        }
         if (tick == swing.clipAt && tick > swing.start) {
             windupClip(swing);
         }
@@ -252,6 +258,16 @@ final class Attack {
         if (elapsed % 2 == 0) {
             draw(swing, here.toVector(), fill, fighters);
         }
+    }
+
+    /**
+     * Whether {@code player} dodges the wind-up: darts sideways to its facing within a few ticks of it, which walking
+     * never does, or sprint-jumps.
+     */
+    private boolean dodges(Player player, Swing swing, int tick) {
+        var moved = motion.moved(player.getUniqueId(), Math.min(DODGE_TICKS, tick - swing.start));
+        return Geometry.sideways(moved, Geometry.facing(swing.yaw)) >= spec.reads().dodge()
+                || player.isSprinting() && jumped(player, Geometry.JUMPED);
     }
 
     /** Turns the swing after where its target will stand {@code lead} ticks on, or after its fixed aim. */
@@ -298,7 +314,7 @@ final class Attack {
             }
             case Move.Shape.Debris debris -> {
                 for (var fighter : buried(debris, fighters)) {
-                    telegraph.circle(world, fighter.getLocation().toVector(), debris.radius(), 0);
+                    telegraph.circle(world, fighter.getLocation().toVector(), debris.radius() + debris.spread(), 0);
                 }
             }
         }
@@ -309,8 +325,6 @@ final class Attack {
         swing.origin = here.toVector();
         swing.direction = Geometry.facing(swing.yaw);
         swing.startedOpen = host.open(here);
-        swing.targetStrike = swing.target.filter(player -> player.getWorld().equals(here.getWorld()))
-                .map(player -> player.getLocation().toVector()).orElse(swing.targetStart);
         swing.move.clips().active().ifPresent(clip -> loop(clip, 0));
         switch (swing.move.shape()) {
             case Move.Shape.Slam slam -> {
@@ -360,8 +374,16 @@ final class Attack {
                     return;
                 }
                 hits.impact(swing.origin, 2);
-                swing.drops = buried.stream().map(fighter -> fighter.getLocation().toVector()).toList();
-                swing.drops.forEach(center -> missiles.drop(swing, debris, center, tick, swing.activeEnd));
+                var random = ThreadLocalRandom.current();
+                for (var fighter : buried) {
+                    var feet = fighter.getLocation().toVector();
+                    double turn = random.nextDouble(2 * Math.PI);
+                    for (int piece = 0; piece < debris.pieces(); piece++) {
+                        double angle = turn + 2 * Math.PI * piece / debris.pieces();
+                        var center = feet.clone().add(new Vector(Math.cos(angle), 0, Math.sin(angle)).multiply(debris.spread()));
+                        missiles.drop(swing, debris, center, tick, swing.activeEnd);
+                    }
+                }
             }
         }
     }

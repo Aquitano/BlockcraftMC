@@ -123,9 +123,10 @@ public record Move(String id, Shape shape, Clips clips, Timing timing, Aim aim, 
 
         /**
          * Rubble that falls over the active ticks onto every fighter in its room who stands off its floor or beyond
-         * {@code beyond}, within {@code radius} of where they stood at the strike, sight or not.
+         * {@code beyond}, sight or not: {@code pieces} of it, each hurting within {@code radius}, around where they stood
+         * at the strike and {@code spread} from it, so one step aside does not clear it.
          */
-        record Debris(double radius, double beyond) implements Shape { }
+        record Debris(double radius, double beyond, int pieces, double spread) implements Shape { }
     }
 
     /**

@@ -46,7 +46,7 @@ departure until the fight ends the run waits: the wave's enemies leave the arena
 wave's nor the intermission's clock runs down. No wave ends during the fight, so whoever is down or out comes back at
 each of Exemplar 7's phase roars, in front of the tunnel. The silo gate opens for free only when the boss cannot be
 called, which ends the quest. It is the harder boss and fights in strings: a knuckle slam, a low backhand to jump, a double slam that turns into a
-lunge when its target dodges, a lunge that seizes one fighter it can see until the others shoot them free, a charge
+lunge when its target dodges with a sprint-jump or a dart sideways, a lunge that seizes one fighter it can see until the others shoot them free, a charge
 that never runs at a target behind cover, an overhead
 smash held for a random time, a feint that starts like the knuckle and becomes the backhand, a shockwave, a roaring
 stomp and a lobbed acid orb to shoot down. At 70 % and 35 % it roars untouchable for three seconds, throws everyone back
@@ -55,7 +55,8 @@ fighter far away, a flare that spares only those close to it, a leaping slam and
 faster, adds a link to every string, follows its flare with the shockwave and hurls whoever it seizes, unless they
 fight alone. No hit takes more than 55 % of a fighter's health, whatever the difficulty. Its health
 depends on the team's size, not the wave. It is too big for the silo's tunnels, so its orbs and leaps reach a fighter
-there, and one who stays out of its reach long enough brings down debris and the flare. It only goes after fighters in
+there, and one who stays out of its reach for 12 s brings down three pieces of debris around them, again every 12 s,
+and from 20 s the flare. It only goes after fighters in
 the silo, never through the rock to the surface. Killing it wins the run, and the first kill
 unlocks `zombies.secret.exemplar7` with `quest.coins` network coins. The sidebar follows the quest under KAMMER 7.
 The quest comes from the arena's `quest` section, which Außenposten lacks; a `quest.parts` list of points there
@@ -184,8 +185,8 @@ whose condition holds (`near`, `far`, `behind`, `dodged`, `holding` or always) a
 delay, with no recovery between, and a phase can replace a move's follow-ups, widen every delay and, with `combo`, add
 one link to every string. A `feint` turns a move into another partway through its wind-up. Between strings `footwork`
 circles the target, hops back after a run of strings and closes the gap on a target that stays far; `aggro` picks the
-target by damage dealt, closeness and chance, and `reads` makes fast moves likelier against a fighter who just started a
-reload. `stance`, `weak-point` and `cheese` (debris and flare against fighters it cannot reach) complete it. With
+target by damage dealt, closeness and chance, and `reads` sees a dodge in a dart sideways or a sprint-jump and answers
+a fighter close by who just started a reload with a fast attack at once, even mid-circle. `stance`, `weak-point` and `cheese` (debris and flare against fighters it cannot reach) complete it. With
 `team-health` its health is fixed by the team's size and the difficulty, and its damage shares are of a fighter's 20
 health points; without it both grow with the wave. `max-hit` caps the share of a fighter's health any one blow takes,
 after the difficulty. Its bar texts, phase titles and announcements are

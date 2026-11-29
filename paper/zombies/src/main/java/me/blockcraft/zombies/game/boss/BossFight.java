@@ -376,6 +376,9 @@ public final class BossFight {
             start(force.move(), prey, Optional.empty(), force.links(), tick);
             return;
         }
+        if (punish(tick)) {
+            return;
+        }
         if (footwork.moving(tick)) {
             footwork.step(tick, target);
             return;
@@ -405,14 +408,13 @@ public final class BossFight {
         var rules = spec.footwork();
         farSince = distance <= rules.far() ? -1 : farSince < 0 ? tick : farSince;
         boolean gap = farSince >= 0 && tick - farSince >= rules.farTicks();
-        boolean reads = reads(prey, distance, tick);
-        var move = picker.pick(spec.moves().values(), weights(distance, lane, level(prey), gap, reads, tick), tick, false, roll());
+        var move = picker.pick(spec.moves().values(), weights(distance, lane, level(prey), gap, tick), tick, false, roll());
         if (move.isEmpty() && gap) {
-            move = picker.pick(spec.moves().values(), weights(distance, lane, level(prey), false, reads, tick), tick, false, roll());
+            move = picker.pick(spec.moves().values(), weights(distance, lane, level(prey), false, tick), tick, false, roll());
         }
         if (move.isPresent()) {
             var picked = move.get();
-            String why = gap ? "gap closer" : reads ? "reads a reload" : "picks";
+            String why = gap ? "gap closer" : "picks";
             trace(() -> why + " " + picked.id() + " at " + prey.getName() + String.format(Locale.ROOT, " %.1f away", distance));
             start(picked, target, Optional.empty(), true, tick);
         } else if (!reach(tick, fighters)) {
@@ -424,26 +426,42 @@ public final class BossFight {
      * How likely each move is for a target {@code distance} away, 0 for one that does not fit, such as a charge with only
      * {@code lane} blocks clear towards them.
      */
-    private ToDoubleFunction<Move> weights(double distance, double lane, boolean level, boolean gap, boolean reads, int tick) {
+    private ToDoubleFunction<Move> weights(double distance, double lane, boolean level, boolean gap, int tick) {
         var gapClosers = spec.footwork().gapClosers();
-        var read = spec.reads();
         return move -> {
             var pick = move.pick();
             if (!pick.fits(phase, distance) || !move.runs(lane, distance) || !level && !move.reachesOffFloor() || gap && !gapClosers.contains(move.id())
                     || pick.afterDodgeTicks() > 0 && tick - lastDodge > pick.afterDodgeTicks()) {
                 return 0;
             }
-            return reads && move.timing().windup().min() <= read.fastTicks() ? pick.weight() * read.reloadWeight() : pick.weight();
+            return pick.weight();
         };
     }
 
-    /** Whether a target close by just started a reload, which it reads at most once in a while. */
-    private boolean reads(Player prey, double distance, int tick) {
+    /**
+     * A target close by that just started a reload gets one of its fast attacks at once, whatever its footwork was doing;
+     * the read waits out its cooldown only once one fitted.
+     */
+    private boolean punish(int tick) {
         var read = spec.reads();
-        if (read.reloadWeight() == 1 || tick < readsAgainAt || distance > read.reloadRange() || !host.reloading(prey, read.reloadTicks())) {
+        if (tick < readsAgainAt || !valid(target)) {
+            return false;
+        }
+        var prey = target.get();
+        double distance = flat(prey);
+        if (distance > read.reloadRange() || !host.reloading(prey, read.reloadTicks())) {
+            return false;
+        }
+        var fitting = weights(distance, lane(prey), level(prey), false, tick);
+        var move = picker.pick(spec.moves().values(), each -> each.damage() > 0 && each.timing().windup().min() <= read.fastTicks()
+                ? fitting.applyAsDouble(each) : 0, tick, false, roll());
+        if (move.isEmpty()) {
             return false;
         }
         readsAgainAt = tick + read.reloadCooldownTicks();
+        var picked = move.get();
+        trace(() -> "reads a reload: " + picked.id() + " at " + prey.getName());
+        start(picked, target, Optional.empty(), true, tick);
         return true;
     }
 
@@ -576,11 +594,10 @@ public final class BossFight {
         if (scripted) {
             listener.scripted(done.move.id(), mob.getLocation());
         }
-        boolean dodged = Geometry.flat(done.targetStart, done.targetStrike) > spec.reads().dodge();
-        if (dodged && done.target.isPresent()) {
+        if (done.dodged) {
             lastDodge = tick;
         }
-        var follow = links ? follow(done, dodged, tick, fighters) : Optional.<Link>empty();
+        var follow = links ? follow(done, done.dodged, tick, fighters) : Optional.<Link>empty();
         if (follow.isPresent()) {
             var link = follow.get();
             next = link.move();
@@ -621,7 +638,7 @@ public final class BossFight {
             return Optional.empty();
         }
         combed = true;
-        return picker.pick(spec.moves().values(), weights(distance, lane, level(prey), false, false, tick), tick, true, roll())
+        return picker.pick(spec.moves().values(), weights(distance, lane, level(prey), false, tick), tick, true, roll())
                 .map(move -> new Link(move, current.delay().orElse(Span.ZERO).roll(roll()), "extra link"));
     }
 

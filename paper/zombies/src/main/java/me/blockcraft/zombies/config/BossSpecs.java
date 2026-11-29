@@ -204,7 +204,8 @@ final class BossSpecs {
             case "roar" -> new Move.Shape.Roar(radius(yaml, "radius"), yaml.has("adds") ? adds(yaml.section("adds")) : Map.of(),
                     yaml.has("heal") ? Math.clamp(yaml.decimal("heal"), 0, 1) : 0);
             case "flare" -> new Move.Shape.Flare(radius(yaml, "radius"), Math.clamp(yaml.decimal("safe"), 0, 16));
-            case "debris" -> new Move.Shape.Debris(radius(yaml, "radius"), Math.max(0, yaml.decimal("beyond")));
+            case "debris" -> new Move.Shape.Debris(radius(yaml, "radius"), Math.max(0, yaml.decimal("beyond")),
+                    yaml.has("pieces") ? Math.clamp(yaml.integer("pieces"), 1, 6) : 1, yaml.has("spread") ? Math.clamp(yaml.decimal("spread"), 0, 4) : 0);
             default -> throw invalid(yaml, "kind", "slam, sweep, charge, leap, shockwave, grab, toss, projectile, roar, flare or debris");
         };
     }
@@ -298,7 +299,7 @@ final class BossSpecs {
     private static BossSpec.Reads reads(StrictConfig yaml) {
         return new BossSpec.Reads(Math.max(0.5, yaml.decimal("dodge")), Math.max(1, yaml.integer("reload-ticks")),
                 Math.max(0, yaml.decimal("reload-range")), Math.max(0, yaml.integer("reload-cooldown-ticks")),
-                Math.max(1, yaml.decimal("reload-weight")), Math.max(1, yaml.integer("fast-ticks")));
+                Math.max(1, yaml.integer("fast-ticks")));
     }
 
     private static BossSpec.Cheese cheese(StrictConfig yaml) {

@@ -9,11 +9,15 @@ import java.util.UUID;
 
 /**
  * Where each fighter stood over the last few ticks, since the server cannot read a player's velocity: how fast they
- * move, so a move can aim where they will be, and how high their feet were, so a low sweep passes beneath a jump.
+ * move, so a move can aim where they will be, how far they darted, so a boss sees a dodge, and how high their feet were,
+ * so a low sweep passes beneath a jump.
  */
 final class Motion {
 
-    static final int SAMPLES = 5;
+    /** Enough to read a dodge over the 6 ticks it takes. */
+    static final int SAMPLES = 7;
+    /** The pace is the average over this many samples, which follows a turn sooner than all of them would. */
+    private static final int PACE_SAMPLES = 5;
     /** Farther in one tick than any player runs or jumps: a teleport, such as into a boss's grip. */
     private static final double TELEPORT = 1.2;
 
@@ -42,16 +46,21 @@ final class Motion {
         track.tick = tick;
     }
 
-    /** Blocks a tick, averaged over the samples; none for someone just seen. */
+    /** Blocks a tick, averaged over the last samples; none for someone just seen. */
     Vector velocity(UUID id) {
         var track = tracks.get(id);
-        if (track == null || track.count < 2) {
+        int ticks = track == null ? 0 : Math.min(track.count, PACE_SAMPLES) - 1;
+        return ticks < 1 ? new Vector() : moved(id, ticks).multiply(1.0 / ticks);
+    }
+
+    /** How far they moved over the last {@code ticks}, or since they were first seen or teleported if that is sooner. */
+    Vector moved(UUID id, int ticks) {
+        var track = tracks.get(id);
+        if (track == null || track.count < 2 || ticks < 1) {
             return new Vector();
         }
-        int oldest = Math.floorMod(track.newest - track.count + 1, SAMPLES);
-        double ticks = track.count - 1;
-        return new Vector((track.x[track.newest] - track.x[oldest]) / ticks, (track.y[track.newest] - track.y[oldest]) / ticks,
-                (track.z[track.newest] - track.z[oldest]) / ticks);
+        int from = Math.floorMod(track.newest - Math.min(ticks, track.count - 1), SAMPLES);
+        return new Vector(track.x[track.newest] - track.x[from], track.y[track.newest] - track.y[from], track.z[track.newest] - track.z[from]);
     }
 
     /** Where someone at {@code feet} stands after {@code ticks} more at their pace across the floor. */

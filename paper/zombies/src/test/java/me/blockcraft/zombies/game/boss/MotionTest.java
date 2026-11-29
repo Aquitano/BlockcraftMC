@@ -24,6 +24,21 @@ public class MotionTest {
     }
 
     @Test
+    public void aDartShowsInHowFarTheyMovedOverTheLastTicksButNotBeforeTheyWereSeen() {
+        var motion = new Motion();
+        for (int tick = 0; tick < 10; tick++) {
+            motion.sample(RUNNER, 0.35 * tick, 64, 0, tick);
+        }
+        assertEquals(2.1, motion.moved(RUNNER, 6).getX(), 1e-9);
+        assertEquals(0.35, motion.moved(RUNNER, 1).getX(), 1e-9);
+        var fresh = UUID.randomUUID();
+        motion.sample(fresh, 0, 64, 0, 0);
+        motion.sample(fresh, 0.3, 64, 0, 1);
+        assertEquals(0.3, motion.moved(fresh, 6).getX(), 1e-9);
+        assertEquals(0, motion.moved(UUID.randomUUID(), 6).length(), 1e-9);
+    }
+
+    @Test
     public void aTeleportIsNoPaceAndAJumpShowsInTheHighestFeet() {
         var motion = new Motion();
         motion.sample(RUNNER, 0, 64, 0, 0);

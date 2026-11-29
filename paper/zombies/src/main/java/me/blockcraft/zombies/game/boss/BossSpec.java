@@ -31,12 +31,12 @@ public record BossSpec(List<Double> teamHealth, double maxHit, int reachTicks, W
     public record WeakPoint(double angle, double exposed, double broken) { }
 
     /**
-     * What it reads from its target: one that moved {@code dodge} blocks through a wind-up dodged it. One that started
-     * a reload within {@code reloadTicks} and stands within {@code reloadRange} makes the moves whose wind-up is
-     * {@code fastTicks} or less {@code reloadWeight} times as likely, at most once every {@code reloadCooldownTicks}.
+     * What it reads from its target: one that darted {@code dodge} blocks sideways within a few ticks of a wind-up, or
+     * sprint-jumped, dodged it. One that started a reload within {@code reloadTicks} and stands within {@code reloadRange}
+     * gets one of the attacks whose wind-up is {@code fastTicks} or less at once, at most once every
+     * {@code reloadCooldownTicks}.
      */
-    public record Reads(double dodge, int reloadTicks, double reloadRange, int reloadCooldownTicks, double reloadWeight,
-                        int fastTicks) { }
+    public record Reads(double dodge, int reloadTicks, double reloadRange, int reloadCooldownTicks, int fastTicks) { }
 
     /**
      * A fighter in its room that it cannot walk up to for {@code debrisTicks} brings down the {@code debris} move, and

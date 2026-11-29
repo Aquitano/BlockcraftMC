@@ -109,6 +109,12 @@ public final class Geometry {
         return feet - floor > clearance;
     }
 
+    /** How far {@code moved} goes sideways to {@code facing}, across the floor. */
+    static double sideways(Vector moved, Vector facing) {
+        var flat = facing.clone().setY(0);
+        return flat.lengthSquared() == 0 ? 0 : Math.abs(moved.getX() * flat.getZ() - moved.getZ() * flat.getX()) / flat.length();
+    }
+
     /** Whether {@code toShooter} lies more than {@code angle} degrees off {@code facing}, at the boss's back. */
     public static boolean behind(Vector facing, Vector toShooter, double angle) {
         var flat = toShooter.clone().setY(0);

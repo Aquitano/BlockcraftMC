@@ -91,6 +91,14 @@ public class GeometryTest {
     }
 
     @Test
+    public void onlyAMoveAcrossItsFacingGoesSideways() {
+        assertEquals(2, Geometry.sideways(new Vector(2, 0, 0), SOUTH), 1e-9);
+        assertEquals(2, Geometry.sideways(new Vector(-2, 0, 5), SOUTH), 1e-9);
+        assertEquals(0, Geometry.sideways(new Vector(0, 1, 4), SOUTH), 1e-9);
+        assertEquals(Math.sqrt(2), Geometry.sideways(new Vector(2, 0, 0), new Vector(1, 0, 1)), 1e-9);
+    }
+
+    @Test
     public void onlyAShooterWellOffItsFacingStandsBehindIt() {
         assertTrue(Geometry.behind(SOUTH, new Vector(0, 0, -5), 110));
         assertTrue(Geometry.behind(SOUTH, new Vector(-4, 0, -2), 110));
