@@ -100,6 +100,7 @@ public final class Bots implements Listener {
     private static final int SIDESTEP_TICKS = 20;
     private static final Set<String> KEEP_RUNNING = Set.of("fall-back", "to-medic", "recover", "retreat-wounded", "bound",
             "catch-up", "flank");
+    private static final Set<String> ON_ROUTE = Set.of("bound", "flank", "regroup", "approach", "catch-up");
     private static final Set<String> STANDING_ALLOWED = Set.of("defend-peek", "fall-back", "siege", "treat-patient");
     private static final Set<String> HOLDING_GROUND = Set.of("overwatch", "assault", "strafe-in-post", "defend-peek",
             "contest-owned-post", "hold-for-team");
@@ -1163,7 +1164,7 @@ public final class Bots implements Listener {
             speed = capturing ? settings.walkSpeed() : settings.sprintSpeed();
         } else if (advancing && route != null) {
             activity = flanking ? "flank" : "bound";
-            destination = along(soldier, here, route);
+            destination = along(soldier, here, post, route);
             speed = settings.sprintSpeed();
         } else if (underFire) {
             activity = "overwatch";
@@ -1185,14 +1186,14 @@ public final class Bots implements Listener {
                     settings.walkSpeed(), settings.sprintSpeed());
         } else if (team != null && team.regrouping && route != null && leader.filter(soldier::equals).isPresent()) {
             activity = "regroup";
-            destination = along(soldier, here, route);
+            destination = along(soldier, here, post, route);
             speed = settings.walkSpeed() * REGROUP_PACE;
         } else if (route != null && !capturing && soldier.life.waypoint < route.approach().size()) {
             activity = leader.filter(other -> other != soldier).isPresent() ? "catch-up" : "approach";
             if (activity.equals("catch-up")) {
                 speed = settings.sprintSpeed();
             }
-            destination = along(soldier, here, route);
+            destination = along(soldier, here, post, route);
         } else if (post != null && !capturing) {
             activity = "capture";
             destination = route.capture();
@@ -1330,7 +1331,11 @@ public final class Bots implements Listener {
                 }).findFirst();
     }
 
-    private static Location along(Soldier soldier, Location here, FrontMap.Route route) {
+    /** A bot that followed, covered or fought until now rejoins its route where it stands, not at a waypoint it left behind. */
+    private Location along(Soldier soldier, Location here, FrontMap.PostSite post, FrontMap.Route route) {
+        if (!ON_ROUTE.contains(soldier.life.activity)) {
+            soldier.life.waypoint = enterRoute(soldier, post, route);
+        }
         while (soldier.life.waypoint < route.approach().size() && here.distanceSquared(route.approach().get(soldier.life.waypoint)) < 9) {
             soldier.life.waypoint++;
         }
