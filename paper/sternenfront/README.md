@@ -136,8 +136,11 @@ falls back from the enemy, else stands still. A wounded leader hands the lead to
 combat by the same `regen` rule as players, and medics heal bots as they heal players.
 
 A team whose leader has twice as many enemies as friends within `fall-back-range`, and at least two, runs back to its
-route's retreat points. It pushes again as soon as it is back there and no longer outnumbered, and waits there
-`fall-back-ticks` at most. Odds still bad by then, or bad again within `fall-back-ticks` of pushing, make it give the post
+route's retreat points. Its members keep their guns down on the way, but one that sees a pursuer now and then stops dead,
+turns round once it stands still with its gun up, fires `retreat-fire.shots` shots at it and runs on: each second
+with `retreat-fire.chance` for an even-tempered bot, never for the most cautious and twice as often for the boldest, and
+once in `retreat-fire.cooldown-ticks` at most. A wounded or venting bot runs on. The team pushes again as soon as it is
+back there and no longer outnumbered, and waits there `fall-back-ticks` at most. Odds still bad by then, or bad again within `fall-back-ticks` of pushing, make it give the post
 up for another objective. A leader left alone in a fight falls back once the same way to wait for its teammates. A guard
 whose post is that outnumbered rejoins its team, and a guard that stays takes cover first when it is wounded or venting.
 A bot that stands within 1.5 blocks of one spot for `stand-ticks` while it knows where an enemy is runs there for five

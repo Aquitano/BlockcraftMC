@@ -10,7 +10,7 @@ public record BotConfig(boolean enabled, int perTeam, double range, double visio
                         double hearingRange, int alarmTicks,
                         double idleTurnDegrees, double stepHeight, int boundaryGraceTicks,
                         int killPoints, int healTicks, double healAmount, Marksman marksman,
-                        Shaken shaken, Medic medic, Cover cover, Burst burst, Timing timing, Voice voice, HurtSound hurtSound, Squad squad, BotDifficulty difficulty,
+                        Shaken shaken, Medic medic, Cover cover, Burst burst, Timing timing, RetreatFire retreatFire, Voice voice, HurtSound hurtSound, Squad squad, BotDifficulty difficulty,
                         Map<BotDifficulty, Tuning> profiles) {
 
     /** How far a bot with a long rifle sees, and the share of its profile's aim spread it keeps. */
@@ -32,6 +32,12 @@ public record BotConfig(boolean enabled, int perTeam, double range, double visio
      * up to {@code jitter} of each.
      */
     public record Timing(double temperament, double jitter) { }
+
+    /**
+     * A bot falling back from a pursuer it sees stops to fire {@code shots} at it with {@code chance} a second, as its
+     * temperament has it, for {@code maxTicks} at most and once in {@code cooldownTicks}.
+     */
+    public record RetreatFire(double chance, int shots, int maxTicks, int cooldownTicks) { }
 
     /**
      * A profile's burst doubles for a target {@code close} blocks off or nearer and shrinks to its {@code farShare} from
@@ -107,6 +113,10 @@ public record BotConfig(boolean enabled, int perTeam, double range, double visio
                         Math.clamp(config.getDouble("bots.burst.far"), Math.clamp(config.getDouble("bots.burst.close"), 2, 32) + 1, 96)),
                 new Timing(Math.clamp(config.getDouble("bots.timing.temperament"), 0, 0.8),
                         Math.clamp(config.getDouble("bots.timing.jitter"), 0, 0.5)),
+                new RetreatFire(Math.clamp(config.getDouble("bots.retreat-fire.chance"), 0, 0.5),
+                        Math.clamp(config.getInt("bots.retreat-fire.shots"), 1, 8),
+                        Math.clamp(config.getInt("bots.retreat-fire.max-ticks"), 10, 100),
+                        Math.clamp(config.getInt("bots.retreat-fire.cooldown-ticks"), 20, 1200)),
                 new Voice(config.getBoolean("bots.voice.enabled"),
                         Math.clamp(config.getDouble("bots.voice.range"), 4, 32),
                         (float) Math.clamp(config.getDouble("bots.voice.volume"), 0, 1),

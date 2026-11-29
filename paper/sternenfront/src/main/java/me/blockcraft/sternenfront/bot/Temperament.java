@@ -13,4 +13,9 @@ record Temperament(double boldness) {
     int exposed(int ticks, double stretch) {
         return (int) Math.round(ticks * (1 + boldness * stretch));
     }
+
+    /** A risk an even-tempered bot takes with {@code chance}: never for the most cautious, twice as often for the boldest. */
+    double likelier(double chance) {
+        return chance * (1 + boldness);
+    }
 }

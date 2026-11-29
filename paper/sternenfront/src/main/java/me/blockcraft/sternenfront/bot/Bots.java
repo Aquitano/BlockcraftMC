@@ -106,7 +106,8 @@ public final class Bots implements Listener {
             "catch-up", "flank");
     private static final Set<String> ON_ROUTE = Set.of("bound", "flank", "regroup", "approach", "catch-up");
     private static final Set<String> TAKING_COVER = Set.of("hold-cover", "peek-from-cover", "retreat-wounded");
-    private static final Set<String> STANDING_ALLOWED = Set.of("defend-peek", "fall-back", "siege", "treat-patient");
+    private static final Set<String> STANDING_ALLOWED = Set.of("defend-peek", "fall-back", "turn-and-fire", "siege",
+            "treat-patient");
     private static final Set<String> HOLDING_GROUND = Set.of("overwatch", "assault", "strafe-in-post", "defend-peek",
             "contest-owned-post", "hold-for-team");
     /**
@@ -210,6 +211,10 @@ public final class Bots implements Listener {
         private boolean sprinting;
         private long sprintedAt = Long.MIN_VALUE / 2;
         private boolean catchingVent;
+        /** A bot falling back that stopped to fire at its pursuer stands until then, or until it fired its shots. */
+        private long standUntil;
+        private int standShots;
+        private long standAgainAt;
 
         private Life(Heat heat, Location at, long tick, long protectedUntil) {
             this.heat = heat;
@@ -658,7 +663,12 @@ public final class Bots implements Listener {
             support(soldier, tick);
         }
         useAbility(soldier, target, tick);
-        if ((tick - soldier.number % THINK_TICKS) % ROUTE_TICKS == 0) {
+        boolean standOver = soldier.life.standUntil > 0 && (tick >= soldier.life.standUntil || target.isEmpty());
+        if (standOver) {
+            soldier.life.standUntil = 0;
+            soldier.life.standShots = 0;
+        }
+        if (standOver || (tick - soldier.number % THINK_TICKS) % ROUTE_TICKS == 0) {
             navigate(soldier, target, tick);
         }
     }
@@ -1195,6 +1205,8 @@ public final class Bots implements Listener {
         if (game.gadgets().sieging(mob)) {
             activity = "siege";
             destination = here;
+        } else if (fallBack.isPresent() && turnsOnPursuer(soldier, target.isPresent(), wounded, tick)) {
+            activity = "turn-and-fire";
         } else if (fallBack.isPresent()) {
             activity = "fall-back";
             destination = fallBack.get();
@@ -1408,6 +1420,25 @@ public final class Bots implements Listener {
         soldier.life.sprinting = accepted && speed > settings.walkSpeed();
     }
 
+    /** Whether a bot falling back from a pursuer it sees stops to fire at it, or keeps on with a stand it began. */
+    private boolean turnsOnPursuer(Soldier soldier, boolean pursued, boolean wounded, long tick) {
+        var life = soldier.life;
+        if (!pursued || wounded || life.heat.venting(tick)) {
+            return false;
+        }
+        if (tick < life.standUntil) {
+            return true;
+        }
+        var rules = config.retreatFire();
+        if (tick < life.standAgainAt || ThreadLocalRandom.current().nextDouble() >= soldier.temperament.likelier(rules.chance())) {
+            return false;
+        }
+        life.standUntil = tick + rules.maxTicks();
+        life.standShots = rules.shots();
+        life.standAgainAt = tick + rules.cooldownTicks();
+        return true;
+    }
+
     /** A follower's place a little to one side of the leader's steps, where it has ground and a clear line to them. */
     private Location stagger(Location slot, Location leader, int side) {
         var ahead = leader.toVector().subtract(slot.toVector()).setY(0);
@@ -1556,7 +1587,8 @@ public final class Bots implements Listener {
     private void fire(Soldier soldier, double distance, long tick) {
         var blaster = soldier.role.blaster(soldier.faction);
         if (tick < soldier.life.pauseUntil || soldier.life.volley.active() || soldier.life.sprinting
-                || handling.lowered(blaster, soldier.life.sprintedAt, tick)) {
+                || handling.lowered(blaster, soldier.life.sprintedAt, tick)
+                || soldier.life.standShots > 0 && BotAim.moving(true, soldier.body.getVelocity())) {
             return;
         }
         var stats = game.firing(soldier.body, blaster);
@@ -1566,6 +1598,10 @@ public final class Bots implements Listener {
             return;
         }
         soldier.life.protectedUntil = 0;
+        // A tick later, so this shot leaves before the bot turns to run on.
+        if (soldier.life.standShots > 0 && --soldier.life.standShots == 0) {
+            soldier.life.standUntil = tick + 1;
+        }
         soldier.life.catchingVent = fired == Heat.Trigger.OVERHEATED && ThreadLocalRandom.current().nextDouble() < tuning.ventCatch();
         soldier.life.volley.start(tick, stats.bolts(), stats.burstTicks());
         if (tuning.burstShots() > 0 && ++soldier.life.burst >= config.burst().shots(tuning.burstShots(), tuning.burstFarShare(), distance)) {
