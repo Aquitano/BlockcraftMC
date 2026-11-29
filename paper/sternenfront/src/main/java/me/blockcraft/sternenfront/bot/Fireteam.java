@@ -34,6 +34,8 @@ final class Fireteam {
     Location alarm;
     long alarmUntil;
     int flanker = -1;
+    /** The enemy a member last engaged, whom smart members pick before a nearer one. */
+    UUID focus;
     /** The posts this team's guards hold against more seen enemies than friends, as of its last command. */
     Set<Integer> outnumberedAt = Set.of();
     /** The player whose order the team took when it last chose its objective, if it took one. */

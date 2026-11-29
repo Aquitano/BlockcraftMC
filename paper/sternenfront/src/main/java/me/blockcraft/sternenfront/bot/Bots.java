@@ -25,6 +25,7 @@ import me.blockcraft.sternenfront.hero.Hero;
 import net.kyori.adventure.text.minimessage.tag.resolver.Formatter;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import org.bukkit.Bukkit;
+import org.bukkit.FluidCollisionMode;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.Particle;
@@ -102,11 +103,18 @@ public final class Bots implements Listener {
     private static final double SIDESTEP_MIN = 2;
     private static final double SIDESTEP_MAX = 3;
     private static final int SIDESTEP_TICKS = 20;
+    /** How far a bot strafing at its lookout or peek strays from it before it walks back. */
+    private static final double STRAFE_LEASH = 4;
+    /** A smart defender holds the enemy's route no nearer than this, past the doorway it stands in itself. */
+    private static final double HELD_NEAREST = 6;
+    private static final int HELD_TRIES = 4;
+    private static final double HELD_SPOT = 1.5;
     private static final Set<String> KEEP_RUNNING = Set.of("fall-back", "to-medic", "recover", "retreat-wounded", "bound",
             "catch-up", "flank");
     private static final Set<String> ON_ROUTE = Set.of("bound", "flank", "regroup", "approach", "catch-up");
     private static final Set<String> TAKING_COVER = Set.of("hold-cover", "peek-from-cover", "retreat-wounded");
-    private static final Set<String> STANDING_ALLOWED = Set.of("defend-peek", "fall-back", "siege", "treat-patient");
+    private static final Set<String> STANDING_ALLOWED = Set.of("defend-peek", "fall-back", "turn-and-fire", "siege",
+            "treat-patient");
     private static final Set<String> HOLDING_GROUND = Set.of("overwatch", "assault", "strafe-in-post", "defend-peek",
             "contest-owned-post", "hold-for-team");
     /**
@@ -176,6 +184,13 @@ public final class Bots implements Listener {
         private final Volley volley = new Volley();
         private Location lastSeen;
         private long seenUntil;
+        /** Where this bot lost sight of an enemy that lived on, which it watches until {@code recheckUntil}. */
+        private Location lostAt;
+        private long recheckUntil;
+        /** The point of the enemy's way in that a smart defender holds its aim on, found for its post from {@code heldFrom}. */
+        private Vector held;
+        private Vector heldFrom;
+        private int heldFor = -1;
         private int waypoint;
         private Vector idleAim;
         private Sight sight;
@@ -205,10 +220,18 @@ public final class Bots implements Listener {
         private long attackedUntil;
         private Vector tracked;
         private long trackedAt;
+        private final Stillness targetStillness = new Stillness(Stillness.REACH);
+        /** How long the target has stood in one spot while this bot watched it. */
+        private long targetStill;
         private int side = 1;
         private long sideUntil;
         private boolean sprinting;
         private long sprintedAt = Long.MIN_VALUE / 2;
+        private boolean catchingVent;
+        /** A bot falling back that stopped to fire at its pursuer stands until then, or until it fired its shots. */
+        private long standUntil;
+        private int standShots;
+        private long standAgainAt;
 
         private Life(Heat heat, Location at, long tick, long protectedUntil) {
             this.heat = heat;
@@ -460,6 +483,9 @@ public final class Bots implements Listener {
                 continue;
             }
             soldier.life.heat.tick(tick);
+            if (soldier.life.catchingVent) {
+                catchVent(soldier.life, tick);
+            }
             if (soldier.life.recovery.expired(game.map().outsideBattlefield(soldier.body.getLocation()), tick,
                     config.boundaryGraceTicks())) {
                 soldier.body.setHealth(0);
@@ -561,16 +587,18 @@ public final class Bots implements Listener {
                         && (other.getUniqueId().equals(soldier.life.target) && tick <= soldier.life.seenUntil
                         || BotSight.sees(soldier.life.aim, other.getEyeLocation().toVector().subtract(mob.getEyeLocation().toVector()), config.visionAngle())))
                 .filter(other -> sees(mob, other)).toList();
+        var focus = tuning.smart() && soldier.team != null ? soldier.team.focus : null;
         var chosen = BotTargeting.choose(visible.stream().map(other -> new BotTargeting.Target(other.getUniqueId(),
-                here.distanceSquared(other.getLocation()), attackedBy(soldier, other, tick))).toList(), soldier.life.target);
+                here.distanceSquared(other.getLocation()), attackedBy(soldier, other, tick)
+                || other.getUniqueId().equals(focus))).toList(), soldier.life.target);
         var target = visible.stream().filter(other -> chosen.filter(other.getUniqueId()::equals).isPresent()).findFirst();
         soldier.life.idleAim = null;
         soldier.life.sight = null;
+        dropSprint(soldier, target.isPresent(), tick);
         if (target.isPresent()) {
             var enemy = target.get();
             if (!enemy.getUniqueId().equals(soldier.life.target)) {
-                pick(soldier, enemy.getUniqueId(), tick,
-                        attackedBy(soldier, enemy, tick) ? tuning.reactionTicks() / 2 : tuning.reactionTicks());
+                pick(soldier, enemy.getUniqueId(), tick, reaction(soldier, enemy, tick));
                 call(soldier, "contact", tick);
             }
             soldier.life.lastSeen = enemy.getLocation();
@@ -581,16 +609,27 @@ public final class Bots implements Listener {
                     : at.clone().subtract(soldier.life.tracked).setY(0).multiply(1.0 / (tick - soldier.life.trackedAt));
             soldier.life.tracked = at;
             soldier.life.trackedAt = tick;
+            soldier.life.targetStill = soldier.life.targetStillness.update(at, tick);
             var eye = mob.getEyeLocation();
             var chest = enemy.getLocation().add(0, enemy.getHeight() * 0.6, 0);
             var relative = (BotCover.blocked(eye, chest) ? enemy.getEyeLocation().subtract(0, BELOW_EYES, 0) : chest).toVector()
                     .subtract(eye.toVector());
             var drift = moved.lengthSquared() > TELEPORT_STEP * TELEPORT_STEP ? new Vector() : moved;
             var wanted = relative.clone().add(BotAim.lead(relative, drift, stats.speed(), tuning.aimLead()));
-            soldier.life.sight = new Sight(eye.toVector().add(wanted), drift, tick);
+            var tracked = eye.toVector().add(wanted);
+            double wobble = relative.length() * Math.tan(Math.toRadians(tuning.aimWobble()));
+            if (wobble > 0) {
+                var random = ThreadLocalRandom.current();
+                tracked.add(new Vector(random.nextDouble(-wobble, wobble), random.nextDouble(-wobble, wobble),
+                        random.nextDouble(-wobble, wobble)));
+            }
+            soldier.life.sight = new Sight(tracked, drift, tick);
             if (soldier.life.flicking) {
                 soldier.life.flick = BotAim.overshoot(soldier.life.aim, wanted, tuning.flickOvershoot(), FLICK_OVERSHOOT_MAX_DEGREES);
                 soldier.life.flicking = false;
+            }
+            if (tick >= soldier.life.reactAt && soldier.team != null && soldier.guarding < 0) {
+                soldier.team.focus = enemy.getUniqueId();
             }
             if (tick >= soldier.life.reactAt && BotAim.onTarget(soldier.life.aim, wanted, ON_TARGET_DEGREES)) {
                 fire(soldier, relative.length(), tick);
@@ -615,13 +654,19 @@ public final class Bots implements Listener {
                     soldier.life.idleAim = toward;
                 }
             } else {
+                if (soldier.life.target != null && soldier.life.lastSeen != null) {
+                    soldier.life.lostAt = soldier.life.lastSeen;
+                    soldier.life.recheckUntil = tick + config.recheckTicks();
+                }
                 soldier.life.target = null;
                 soldier.life.lastSeen = null;
                 var movement = mob.getVelocity().setY(0);
                 soldier.life.moving = BotAim.moving(soldier.life.moving, movement);
+                listen(soldier, here, tick);
                 var team = soldier.team;
                 var alert = team != null && team.threat != null && soldier.guarding < 0 ? team.threat
-                        : tick < soldier.life.heardUntil ? soldier.life.heard : null;
+                        : tick < soldier.life.heardUntil ? soldier.life.heard
+                        : !soldier.life.moving && tick < soldier.life.recheckUntil ? soldier.life.lostAt : null;
                 if (alert != null) {
                     var toward = alert.clone().add(0, 1, 0).toVector().subtract(mob.getEyeLocation().toVector());
                     if (toward.lengthSquared() > 0.01) {
@@ -637,6 +682,10 @@ public final class Bots implements Listener {
                             ahead = movement;
                         }
                         soldier.life.idleAim = ahead.rotateAroundY(Math.toRadians(soldier.glanceYaw / 2));
+                    } else if (soldier.life.objective >= 0 && tuning.smart()
+                            && (soldier.life.activity.equals("lookout") || soldier.life.activity.equals("defend-peek"))
+                            && heldAngle(soldier, mob.getEyeLocation()).isPresent()) {
+                        soldier.life.idleAim = soldier.life.held.clone().subtract(mob.getEyeLocation().toVector());
                     } else if (soldier.life.objective >= 0) {
                         var watched = soldier.life.activity.equals("lookout")
                                 ? game.map().headquarters().get(soldier.faction.enemy()).zone().getCenter()
@@ -653,9 +702,35 @@ public final class Bots implements Listener {
             support(soldier, tick);
         }
         useAbility(soldier, target, tick);
-        if ((tick - soldier.number % THINK_TICKS) % ROUTE_TICKS == 0) {
+        boolean standOver = soldier.life.standUntil > 0 && (tick >= soldier.life.standUntil || target.isEmpty());
+        if (standOver) {
+            soldier.life.standUntil = 0;
+        }
+        if (standOver || (tick - soldier.number % THINK_TICKS) % ROUTE_TICKS == 0) {
             navigate(soldier, target, tick);
         }
+    }
+
+    /**
+     * A bot that has arrived, or sees an enemy with nowhere it must run to, stops sprinting at once rather than at its
+     * next route check, so its gun comes up as soon as a player's would.
+     */
+    private void dropSprint(Soldier soldier, boolean enemyInSight, long tick) {
+        var pathfinder = soldier.body.getPathfinder();
+        if (!soldier.life.sprinting || pathfinder.hasPath() && !(enemyInSight && !KEEP_RUNNING.contains(soldier.life.activity)
+                && !TAKING_COVER.contains(soldier.life.activity))) {
+            return;
+        }
+        soldier.life.sprinting = false;
+        soldier.life.sprintedAt = tick;
+        var path = pathfinder.getCurrentPath();
+        if (path != null) {
+            pathfinder.moveTo(path, pace(soldier, config.squad().walkSpeed()));
+        }
+    }
+
+    private static double pace(Soldier soldier, double speed) {
+        return speed * (1 + (soldier.number * 7 % 9 - 4) * 0.015);
     }
 
     /**
@@ -685,6 +760,34 @@ public final class Bots implements Listener {
         }
     }
 
+    /**
+     * The nearest point of the enemy's routes into the bot's post that it sees from where it stands, at head height, which
+     * a smart defender holds its aim on. It looks again only once the bot moves or changes post.
+     */
+    private Optional<Vector> heldAngle(Soldier soldier, Location eye) {
+        var life = soldier.life;
+        if (life.heldFor == life.objective && life.heldFrom != null && life.heldFrom.distanceSquared(eye.toVector()) <= HELD_SPOT * HELD_SPOT) {
+            return Optional.ofNullable(life.held);
+        }
+        life.heldFor = life.objective;
+        life.heldFrom = eye.toVector();
+        double sight = config.range() * sightShare;
+        life.held = game.map().posts().get(life.objective).routes().get(soldier.faction.enemy()).stream()
+                .flatMap(route -> route.approach().stream())
+                .map(point -> point.clone().add(0, EYE_HEIGHT, 0))
+                .filter(point -> point.getWorld().equals(eye.getWorld()) && point.distanceSquared(eye) >= HELD_NEAREST * HELD_NEAREST
+                        && point.distanceSquared(eye) <= sight * sight)
+                .sorted(Comparator.comparingDouble(eye::distanceSquared)).limit(HELD_TRIES)
+                .filter(point -> clearSight(eye, point)).findFirst().map(Location::toVector).orElse(null);
+        return Optional.ofNullable(life.held);
+    }
+
+    private static boolean clearSight(Location from, Location to) {
+        var direction = to.toVector().subtract(from.toVector());
+        return from.getWorld().rayTraceBlocks(from, direction.clone().normalize(), direction.length(), FluidCollisionMode.NEVER, true) == null
+                && !BotCover.blocked(from, to);
+    }
+
     /** A target that died or left the field is gone, so nobody grenades or suppresses where it fell. */
     private void forgetGone(Soldier soldier) {
         if (soldier.life.target != null && !(Bukkit.getEntity(soldier.life.target) instanceof LivingEntity remembered
@@ -695,9 +798,36 @@ public final class Bots implements Listener {
         }
     }
 
+    /**
+     * How long a bot takes to turn on a fresh enemy: half as long for one that shot it and, for a smart bot, a share of it
+     * for one showing itself again where it lost one.
+     */
+    private int reaction(Soldier soldier, LivingEntity enemy, long tick) {
+        int reaction = attackedBy(soldier, enemy, tick) ? tuning.reactionTicks() / 2 : tuning.reactionTicks();
+        var lost = soldier.life.lostAt;
+        double reach = config.smart().repeekReach();
+        boolean repeek = tuning.smart() && lost != null && tick < soldier.life.recheckUntil
+                && lost.getWorld().equals(enemy.getWorld()) && lost.distanceSquared(enemy.getLocation()) <= reach * reach;
+        return repeek ? (int) Math.round(reaction * config.smart().repeekReaction()) : reaction;
+    }
+
     /** Vanilla sight passes through the colliders of solid furniture, which stop bolts. */
     private static boolean sees(Mob mob, LivingEntity other) {
         return mob.hasLineOfSight(other) && !BotCover.blocked(mob.getEyeLocation(), other.getEyeLocation());
+    }
+
+    /** A bot hears the nearest enemy sprinting within {@code footstep-range}; one walking or crouching goes unheard. */
+    private void listen(Soldier soldier, Location here, long tick) {
+        double range = config.footstepRange();
+        game.combatants().stream().filter(other -> game.hittable(soldier.faction, other))
+                .filter(other -> other.getWorld().equals(here.getWorld()) && other.getLocation().distanceSquared(here) <= range * range)
+                .filter(other -> other instanceof Player player ? player.isSprinting()
+                        : Optional.ofNullable(bodies.get(other.getUniqueId())).filter(bot -> bot.life.sprinting).isPresent())
+                .min(Comparator.comparingDouble(other -> other.getLocation().distanceSquared(here)))
+                .ifPresent(other -> {
+                    soldier.life.heard = other.getLocation();
+                    soldier.life.heardUntil = tick + config.alarmTicks();
+                });
     }
 
     private static boolean attackedBy(Soldier soldier, Entity other, long tick) {
@@ -798,7 +928,10 @@ public final class Bots implements Listener {
                 && here.distanceSquared(routes.get(soldier.navigation.route()).peek()) <= PEEK_REACH * PEEK_REACH;
     }
 
-    /** Lobs an explosive at an enemy dug in where blaster fire cannot reach it, as {@code toss} throws it. */
+    /**
+     * Lobs an explosive at an enemy dug in where blaster fire cannot reach it, or for a smart bot one camping in one spot,
+     * as {@code toss} throws it.
+     */
     private boolean lob(Soldier soldier, Optional<LivingEntity> target, long tick, SternenfrontConfig.Grenade stats,
                         Predicate<Vector> toss) {
         var mob = soldier.body;
@@ -808,7 +941,8 @@ public final class Bots implements Listener {
             return false;
         }
         var at = aimedAt.get();
-        boolean dugIn = target.isEmpty() || game.map().posts().stream().anyMatch(post -> post.contains(at));
+        boolean dugIn = target.isEmpty() || game.map().posts().stream().anyMatch(post -> post.contains(at))
+                || tuning.smart() && soldier.life.targetStill >= config.smart().campTicks();
         if (!BotTactics.throwsAt(dugIn, mob.getLocation().distance(at), stats.radius())) {
             return false;
         }
@@ -818,8 +952,19 @@ public final class Bots implements Listener {
                 Gadgets.GRENADE_LIFT, stats.fuseTicks()));
     }
 
-    private static boolean wounded(Mob mob) {
-        return mob.getHealth() < mob.getAttribute(Attribute.MAX_HEALTH).getValue() * WOUNDED_SHARE;
+    private static boolean wounded(LivingEntity body) {
+        return body.getHealth() < body.getAttribute(Attribute.MAX_HEALTH).getValue() * WOUNDED_SHARE;
+    }
+
+    /** Whether a smart bot fit to fight walks in on the enemy it sees, wounded or venting and so slow to answer. */
+    private boolean pushesWeakened(Soldier soldier, Optional<LivingEntity> target, boolean wounded, long tick) {
+        if (!tuning.smart() || target.isEmpty() || wounded || tick < soldier.life.reactAt || soldier.life.heat.venting(tick)) {
+            return false;
+        }
+        var enemy = target.get();
+        double distance = enemy.getLocation().distance(soldier.body.getLocation());
+        return distance > PEEK_REACH && distance <= config.smart().pushRange() && (wounded(enemy)
+                || (enemy instanceof Player player ? game.fighter(player).heat().venting(tick) : venting(enemy, tick)));
     }
 
     private void command(Fireteam team, long tick) {
@@ -1168,10 +1313,15 @@ public final class Bots implements Listener {
         if (game.gadgets().sieging(mob)) {
             activity = "siege";
             destination = here;
+        } else if (fallBack.isPresent() && turnsOnPursuer(soldier, target.isPresent(), wounded, tick)) {
+            activity = "turn-and-fire";
         } else if (fallBack.isPresent()) {
             activity = "fall-back";
             destination = fallBack.get();
             speed = settings.sprintSpeed();
+        } else if (!defending && pushesWeakened(soldier, target, wounded, tick)) {
+            activity = "push-weakened";
+            destination = target.get().getLocation();
         } else if (defending && !game.posts().safe(soldier.life.objective, soldier.faction)
                 && BotTactics.contests(protectedPosition.isPresent(), wounded, soldier.life.heat.venting(tick))) {
             activity = "contest-owned-post";
@@ -1203,7 +1353,7 @@ public final class Bots implements Listener {
                 route = routes.get(soldier.navigation.route());
                 soldier.life.shiftAt = tick + GUARD_SHIFT_TICKS + ThreadLocalRandom.current().nextInt(GUARD_SHIFT_TICKS);
             }
-            destination = route.peek();
+            destination = strafeAround(soldier, here, route.peek(), target, tick);
         } else if (pushing) {
             activity = "push";
             destination = team.threat != null ? team.threat.clone() : route.capture();
@@ -1213,8 +1363,8 @@ public final class Bots implements Listener {
             var squad = members(team).stream().filter(Bots::deployed).filter(other -> other.guarding < 0).toList();
             var lookouts = post.routes().values().stream().flatMap(List::stream).map(FrontMap.Route::peek).toList();
             var enemy = game.map().headquarters().get(soldier.faction.enemy()).zone().getCenter();
-            destination = lookouts.get(Fireteam.lookout(lookouts.stream().map(Location::toVector).toList(), enemy,
-                    squad.indexOf(soldier)));
+            destination = strafeAround(soldier, here, lookouts.get(Fireteam.lookout(lookouts.stream().map(Location::toVector).toList(),
+                    enemy, squad.indexOf(soldier))), target, tick);
         } else if (team != null && team.assaulting && post != null) {
             activity = target.isPresent() ? "strafe-in-post" : "assault";
             var squad = members(team).stream().filter(Bots::deployed).filter(other -> other.guarding < 0).toList();
@@ -1285,6 +1435,10 @@ public final class Bots implements Listener {
         if (KEEP_RUNNING.contains(activity) && !KEEP_RUNNING.contains(soldier.life.activity)) {
             soldier.life.volley.clear();
         }
+        if (!activity.equals("turn-and-fire")) {
+            soldier.life.standUntil = 0;
+            soldier.life.standShots = 0;
+        }
         soldier.life.activity = activity;
         soldier.life.destination = destination == null ? null : destination.clone();
         soldier.life.navigatedAt = tick;
@@ -1317,7 +1471,8 @@ public final class Bots implements Listener {
             soldier.life.progress = here.clone();
         }
         if (soldier.life.stuckTicks >= 100 && (activity.equals("assault") || activity.equals("strafe-in-post")
-                || activity.equals("to-medic") || activity.equals("push") || activity.equals("lookout")
+                || activity.equals("to-medic") || activity.equals("push") || activity.equals("push-weakened")
+                || activity.equals("lookout")
                 || activity.equals("press") || activity.equals("overwatch") || activity.equals("hold-for-team"))) {
             if (activity.equals("push")) {
                 soldier.pushBlockedUntil = tick + PUSH_RETRY_TICKS;
@@ -1376,10 +1531,28 @@ public final class Bots implements Listener {
         if (target.isPresent() && !KEEP_RUNNING.contains(activity) && !usingCover) {
             speed = Math.min(speed, settings.walkSpeed());
         }
-        double pace = speed * (1 + (soldier.number * 7 % 9 - 4) * 0.015);
-        boolean accepted = mob.getPathfinder().moveTo(destination, pace);
+        boolean accepted = mob.getPathfinder().moveTo(destination, pace(soldier, speed));
         soldier.life.navigationResult = accepted ? "accepted" : "unreachable";
         soldier.life.sprinting = accepted && speed > settings.walkSpeed();
+    }
+
+    /** Whether a bot falling back from a pursuer it sees stops to fire at it, or keeps on with a stand it began. */
+    private boolean turnsOnPursuer(Soldier soldier, boolean pursued, boolean wounded, long tick) {
+        var life = soldier.life;
+        if (!pursued || wounded || life.heat.venting(tick)) {
+            return false;
+        }
+        if (tick < life.standUntil) {
+            return true;
+        }
+        var rules = config.retreatFire();
+        if (tick < life.standAgainAt || ThreadLocalRandom.current().nextDouble() >= soldier.temperament.likelier(rules.chance())) {
+            return false;
+        }
+        life.standUntil = tick + rules.maxTicks();
+        life.standShots = rules.shots();
+        life.standAgainAt = tick + rules.cooldownTicks();
+        return true;
     }
 
     /** A follower's place a little to one side of the leader's steps, where it has ground and a clear line to them. */
@@ -1417,6 +1590,12 @@ public final class Bots implements Listener {
                     var path = soldier.body.getPathfinder().findPath(aside);
                     return path != null && path.canReachFinalPoint();
                 }).findFirst();
+    }
+
+    /** A bot trading fire in the open near {@code spot} sidesteps there, and walks back once it strayed too far. */
+    private Location strafeAround(Soldier soldier, Location here, Location spot, Optional<LivingEntity> target, long tick) {
+        return target.filter(enemy -> here.distanceSquared(spot) <= STRAFE_LEASH * STRAFE_LEASH)
+                .flatMap(enemy -> sidestep(soldier, here, enemy, tick)).orElse(spot);
     }
 
     /** A bot that followed, covered or fought until now rejoins its route where it stands, not at a waypoint it left behind. */
@@ -1530,20 +1709,47 @@ public final class Bots implements Listener {
     private void fire(Soldier soldier, double distance, long tick) {
         var blaster = soldier.role.blaster(soldier.faction);
         if (tick < soldier.life.pauseUntil || soldier.life.volley.active() || soldier.life.sprinting
-                || handling.lowered(blaster, soldier.life.sprintedAt, tick)) {
+                || handling.lowered(blaster, soldier.life.sprintedAt, tick)
+                || soldier.life.standShots > 0 && BotAim.moving(true, soldier.body.getVelocity())) {
             return;
         }
         var stats = game.firing(soldier.body, blaster);
+        if (soldier.life.heat.warning(1, stats.heat()) && squadmateVenting(soldier, tick)) {
+            return;
+        }
         int pace = tuning.shotTicks() * stats.cooldownTicks() / game.config().stats(blaster).cooldownTicks();
         var fired = soldier.life.heat.fire(tick, Math.max(pace, stats.cooldownTicks()), stats.heat());
         if (fired != Heat.Trigger.FIRED && fired != Heat.Trigger.OVERHEATED) {
             return;
         }
         soldier.life.protectedUntil = 0;
+        // A tick later, so this shot leaves before the bot turns to run on.
+        if (soldier.life.standShots > 0 && --soldier.life.standShots == 0) {
+            soldier.life.standUntil = tick + 1;
+        }
+        soldier.life.catchingVent = fired == Heat.Trigger.OVERHEATED && ThreadLocalRandom.current().nextDouble() < tuning.ventCatch();
         soldier.life.volley.start(tick, stats.bolts(), stats.burstTicks());
-        if (tuning.burstShots() > 0 && ++soldier.life.burst >= config.burst().shots(tuning.burstShots(), distance)) {
+        if (tuning.burstShots() > 0 && ++soldier.life.burst >= config.burst().shots(tuning.burstShots(), tuning.burstFarShare(), distance)) {
             soldier.life.burst = 0;
             soldier.life.pauseUntil = tick + vary(soldier.temperament.waiting(tuning.burstPauseTicks(), config.timing().temperament()));
+        }
+    }
+
+    /** A bot holds the shot that would overheat its gun while a teammate vents, so a team never vents all at once. */
+    private boolean squadmateVenting(Soldier soldier, long tick) {
+        return soldier.team != null && members(soldier.team).stream()
+                .anyMatch(other -> other != soldier && deployed(other) && other.life.heat.venting(tick));
+    }
+
+    /** Pulls the trigger as the cooling heat enters the vent's window, as a practised player does, which ends the vent. */
+    private static void catchVent(Life life, long tick) {
+        var window = life.heat.window(tick);
+        int lit = life.heat.litCells(tick);
+        if (window.isEmpty()) {
+            life.catchingVent = false;
+        } else if (lit > window.get().low() && lit <= window.get().high()) {
+            life.heat.pull(tick);
+            life.catchingVent = false;
         }
     }
 
@@ -1638,6 +1844,8 @@ public final class Bots implements Listener {
         soldier.life.reactAt = tick + reaction + ThreadLocalRandom.current().nextInt(reaction + 1);
         soldier.life.acquiredAt = tick;
         soldier.life.tracked = null;
+        soldier.life.targetStillness.clear();
+        soldier.life.targetStill = 0;
         soldier.life.flicking = true;
         soldier.life.flick = null;
         soldier.misaimAngle = ThreadLocalRandom.current().nextDouble(2 * Math.PI);
