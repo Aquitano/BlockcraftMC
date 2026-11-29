@@ -705,7 +705,6 @@ public final class Bots implements Listener {
         boolean standOver = soldier.life.standUntil > 0 && (tick >= soldier.life.standUntil || target.isEmpty());
         if (standOver) {
             soldier.life.standUntil = 0;
-            soldier.life.standShots = 0;
         }
         if (standOver || (tick - soldier.number % THINK_TICKS) % ROUTE_TICKS == 0) {
             navigate(soldier, target, tick);
@@ -1435,6 +1434,10 @@ public final class Bots implements Listener {
         }
         if (KEEP_RUNNING.contains(activity) && !KEEP_RUNNING.contains(soldier.life.activity)) {
             soldier.life.volley.clear();
+        }
+        if (!activity.equals("turn-and-fire")) {
+            soldier.life.standUntil = 0;
+            soldier.life.standShots = 0;
         }
         soldier.life.activity = activity;
         soldier.life.destination = destination == null ? null : destination.clone();
