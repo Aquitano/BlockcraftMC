@@ -820,13 +820,14 @@ public final class HudArt {
 
     /**
      * Over the 18-pixel slot, in the top-left of a 32-pixel texture: gold corners for a spawn chosen but not confirmed, a
-     * green frame for a confirmed one, a star for the recommended spawn and a padlock for a locked one.
+     * green frame for a confirmed one, a star for the recommended spawn and a padlock for a locked one. The two marks
+     * hang on the tile's right corners, clear of its letter.
      */
     private static Map<String, BufferedImage> spawnOverlays() {
         return Map.of(
                 "spawn_pending", slotFrame(0xFFFFB830, 6),
                 "spawn_chosen", slotFrame(0xFF5BEA6B, SLOT),
-                "spawn_recommended", slotBadge(10, 1, 0xFFFFD447, new String[] {
+                "spawn_recommended", slotBadge(12, 1, 0xFFFFD447, new String[] {
                         "...#...",
                         "...#...",
                         "#######",
@@ -834,7 +835,7 @@ public final class HudArt {
                         "..###..",
                         ".##.##.",
                         "##...##"}),
-                "spawn_locked", slotBadge(10, 9, 0xFFFF5B4B, new String[] {
+                "spawn_locked", slotBadge(12, 11, 0xFFFF5B4B, new String[] {
                         "..lll..",
                         ".l...l.",
                         ".l...l.",
