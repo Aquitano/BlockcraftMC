@@ -185,9 +185,12 @@ final class DeployScreen {
         }
     }
 
-    /** What the line above the deploy button tells the player: how to choose, what deploying costs, or why a spawn was refused. */
+    /**
+     * What the line above the deploy button tells the player: how to choose, what deploying costs, why a spawn was refused,
+     * or why the star stands where it does.
+     */
     record Hint(String text, Tone tone) {
-        enum Tone { HELP, COST, REFUSED }
+        enum Tone { HELP, COST, REFUSED, ADVICE }
     }
 
     /**
@@ -199,9 +202,10 @@ final class DeployScreen {
     record View(Faction faction, Fighter.Choosing.Step step, Component title, Button button, Role role, List<ClassCard> classes,
                 List<Special> specials, List<Place> places, Hint hint) {
 
-        /** This view without what the battle flips on its own: which spawns are locked and which one is recommended. */
+        /** This view without what the battle flips on its own: which spawns are locked, which one is recommended and why. */
         View withoutSpawnMarks() {
-            return new View(faction, step, title, button, role, classes, specials, places.stream().map(Place::unmarked).toList(), hint);
+            return new View(faction, step, title, button, role, classes, specials, places.stream().map(Place::unmarked).toList(),
+                    hint.tone() == Hint.Tone.ADVICE ? new Hint("", Hint.Tone.ADVICE) : hint);
         }
 
         /** Where a click on the deploy button lands the player as the screen shows it: their open choice, else the recommended spawn. */
@@ -273,7 +277,7 @@ final class DeployScreen {
         var hint = view.hint();
         int tone = switch (hint.tone()) {
             case HELP -> MUTED;
-            case COST -> GOLD;
+            case COST, ADVICE -> GOLD;
             case REFUSED -> RED;
         };
         label(CHEST_WIDTH / 2 - Math.min(labelWidth(hint.text()), HINT_WIDTH) / 2, HINT_TOP, hint.text(), tone, HINT_WIDTH);

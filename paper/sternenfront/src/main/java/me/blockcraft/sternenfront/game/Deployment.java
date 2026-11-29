@@ -360,10 +360,14 @@ public final class Deployment {
                 : messages.get("deploy.status-ready", Formatter.number("seconds", autoSeconds(player)));
     }
 
-    public Spawn recommended(Player player) {
+    public BattlePlan.Recommendation recommendation(Player player) {
         var faction = game.factionOf(player).orElseThrow();
         return BattlePlan.recommend(plannedPosts(faction), headquarters(faction), headquarters(faction.enemy()),
                 Optional.ofNullable(remembered.get(player.getUniqueId())), spawn -> available(faction, spawn));
+    }
+
+    public Spawn recommended(Player player) {
+        return recommendation(player).spawn();
     }
 
     public Spawn suggested(Player player) {
@@ -383,8 +387,20 @@ public final class Deployment {
     }
 
     private List<BattlePlan.Post> plannedPosts(Faction faction) {
-        return game.posts().indices().stream().map(index -> new BattlePlan.Post(index, point(game.map().posts().get(index).center()),
-                available(faction, new Spawn.Post(index)), game.posts().priority(index))).toList();
+        var respawn = game.config().respawn();
+        var field = game.combatants().stream().flatMap(entity -> game.factionOf(entity)
+                .map(side -> Map.entry(side, entity.getLocation())).stream()).toList();
+        return game.posts().indices().stream().map(index -> {
+            var center = game.map().posts().get(index).center();
+            var near = field.stream().filter(entry -> entry.getValue().getWorld().equals(center.getWorld())
+                    && entry.getValue().distanceSquared(center) <= respawn.fightRadius() * respawn.fightRadius()).toList();
+            long attackers = near.stream().filter(entry -> entry.getKey() == faction.enemy()).count();
+            long defenders = near.stream().filter(entry -> entry.getKey() == faction).count();
+            boolean taken = game.posts().owner(index).filter(faction::equals).isPresent() && game.posts().capturedAt(index).stream()
+                    .anyMatch(at -> game.tick() - at < respawn.takenSeconds() * TICKS_PER_SECOND);
+            return new BattlePlan.Post(index, point(center), available(faction, new Spawn.Post(index)), game.posts().priority(index),
+                    attackers > 0 && defenders <= attackers, taken);
+        }).toList();
     }
 
     private BattlePlan.Point headquarters(Faction faction) {

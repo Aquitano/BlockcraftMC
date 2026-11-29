@@ -32,6 +32,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.OptionalInt;
+import java.util.OptionalLong;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -70,6 +71,7 @@ public final class Posts {
         private PostHologram hologram;
         private Presence presence = new Presence(0, 0);
         private final PostThreat threat = new PostThreat();
+        private OptionalLong capturedAt = OptionalLong.empty();
 
         private Post(PostSite site, int captureSeconds) {
             this.site = site;
@@ -102,6 +104,11 @@ public final class Posts {
 
     public Optional<Faction> owner(int index) {
         return posts.get(index).logic.owner();
+    }
+
+    /** The round tick its current owner took the post at. */
+    public OptionalLong capturedAt(int index) {
+        return posts.get(index).capturedAt;
     }
 
     public boolean contested(int index) {
@@ -179,6 +186,7 @@ public final class Posts {
                     case CommandPost.Change.Neutralised neutralised -> neutralised.from().enemy();
                 };
                 recolour(post, change instanceof CommandPost.Change.Captured captured ? captured.by().blocks() : Faction.NEUTRAL);
+                post.capturedAt = change instanceof CommandPost.Change.Captured ? OptionalLong.of(tick) : OptionalLong.empty();
                 events.add(new Event(current, change, (by == Faction.KOLONIEN ? kolonien : hegemonie).stream()
                         .filter(Player.class::isInstance).map(Player.class::cast).toList()));
             });

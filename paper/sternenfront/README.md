@@ -318,9 +318,13 @@ the automatic countdown, leaving the menu open for another choice. The small red
 the cards, `Schließen` on hover, closes the menu; the countdown goes on, the deploy item opens it again, and the menu
 stays closed until then.
 
-The suggestion keeps an explicitly chosen spawn for the current deployment if it is still safe. Outside an assault,
-it remembers a safe post selected by clicking its spawn card. HQ is never a lasting preference, and the assault priority
-takes precedence over remembered posts. Otherwise it prefers a safe owned post closer to the objective, with HQ as the fallback.
+The suggestion keeps an explicitly chosen spawn for the current deployment if it is still safe. Otherwise the starred
+recommendation, which the automatic deployment uses too, is the first open spawn of these: a post with enemies within
+`respawn.fight-radius` blocks whom its defenders there do not outnumber, a post the side took less than
+`respawn.taken-seconds` ago, the post the player last clicked outside an assault, the open post nearest the one the side
+heads for (the assault's priority, the nearest post to take, or the forward post) if it lies nearer than headquarters,
+and headquarters. Between two of a kind the one nearer that target wins, then the earlier letter. HQ is never a lasting
+preference. The star's tooltip and the map view's hint line name the reason, as `Empfohlen: Posten B wird angegriffen`.
 Quick deployment does not save its suggestion as a preference. The actual deployment rechecks ownership
 and live enemy presence after the fade; a lost or threatened post is replaced by another safe recommendation.
 A post also needs a spawn at least `respawn.enemy-clearance` blocks from every enemy, by default 12 blocks.

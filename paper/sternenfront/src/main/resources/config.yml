@@ -378,6 +378,10 @@ respawn:
   # How long a spawn locking, opening or becoming the recommendation must hold before the open deploy screen redraws
   # its window; its marker shows the change at once.
   screen-settle-ticks: 50
+  # The recommended spawn is first an open post with enemies within fight-radius blocks whom its defenders there do not
+  # outnumber, then one the side took less than taken-seconds ago.
+  fight-radius: 32
+  taken-seconds: 30
 
 # What an enemy inside a faction's headquarters takes every second.
 headquarters:

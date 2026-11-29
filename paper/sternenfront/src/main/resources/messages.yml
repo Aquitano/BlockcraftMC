@@ -430,7 +430,15 @@ deploy:
   quick-lore: "<click>Mit dieser Klasse am gezeigten Ort einsetzen"
   confirm-paid: "<click>Einsatz und Kosten bestätigen"
   auto-free: "<muted>Ohne Klick startest du automatisch mit deiner kostenlosen Klasse."
-  recommended: "<success>Empfohlener sicherer Einsatzort"
+  recommended: "<success>Empfohlen: <reason>"
+  reason:
+    attacked: "Posten <letter> wird angegriffen"
+    taken: "gerade eingenommen"
+    remembered: "zuletzt gewählt"
+    priority: "Schwerpunkt des Angriffs"
+    forward: "vorderster Posten"
+    nearest: "am nächsten an Posten <letter>"
+    no-safe-post: "kein Posten ist sicher"
   post-own: "<success>Deine Fraktion hält diesen Posten."
   headquarters: "<white>Hauptquartier"
   post: "<white>Posten <accent><letter> <white><post>"
@@ -483,9 +491,8 @@ deploy:
     places: "Einsatzorte"
     post: "<post>"
     dropship: "Landung bei <letter>"
-    hint:
-      unit: "Einheit anklicken · dann einsetzen"
-      spawn: "Ort anklicken: dort einsetzen"
+    hint: "Einheit anklicken · dann einsetzen"
+    recommendation: "Empfohlen: <reason>"
     hint-paid:
       unit: "Einsetzen als <unit> kostet <cost> KP"
       spawn: "Ort anklicken: als <unit> für <cost> KP"
