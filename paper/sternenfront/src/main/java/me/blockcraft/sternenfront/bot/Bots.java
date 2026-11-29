@@ -103,17 +103,16 @@ public final class Bots implements Listener {
     private static final double SIDESTEP_MIN = 2;
     private static final double SIDESTEP_MAX = 3;
     private static final int SIDESTEP_TICKS = 20;
-    /** How far a bot strafing at its lookout or peek strays from it before it walks back. */
+    /** How far a strafing bot strays from the spot it strafes round before it walks back. */
     private static final double STRAFE_LEASH = 4;
     /** A smart defender holds the enemy's route no nearer than this, past the doorway it stands in itself. */
     private static final double HELD_NEAREST = 6;
     private static final int HELD_TRIES = 4;
     private static final double HELD_SPOT = 1.5;
-    private static final Set<String> KEEP_RUNNING = Set.of("fall-back", "to-medic", "recover", "retreat-wounded", "bound",
-            "catch-up", "flank");
+    private static final Set<String> KEEP_RUNNING = Set.of("fall-back", "to-medic", "retreat-wounded", "bound");
     private static final Set<String> ON_ROUTE = Set.of("bound", "flank", "regroup", "approach", "catch-up");
     private static final Set<String> TAKING_COVER = Set.of("hold-cover", "peek-from-cover", "retreat-wounded");
-    private static final Set<String> STANDING_ALLOWED = Set.of("defend-peek", "fall-back", "turn-and-fire", "siege",
+    private static final Set<String> STANDING_ALLOWED = Set.of("defend-peek", "fall-back", "rally", "turn-and-fire", "siege",
             "treat-patient");
     private static final Set<String> HOLDING_GROUND = Set.of("overwatch", "assault", "strafe-in-post", "defend-peek",
             "contest-owned-post", "hold-for-team");
@@ -225,6 +224,8 @@ public final class Bots implements Listener {
         private long targetStill;
         private int side = 1;
         private long sideUntil;
+        /** Where a bot trading fire in the open stood when it began, which it strafes round. */
+        private Location strafeSpot;
         private boolean sprinting;
         private long sprintedAt = Long.MIN_VALUE / 2;
         private boolean catchingVent;
@@ -717,8 +718,7 @@ public final class Bots implements Listener {
      */
     private void dropSprint(Soldier soldier, boolean enemyInSight, long tick) {
         var pathfinder = soldier.body.getPathfinder();
-        if (!soldier.life.sprinting || pathfinder.hasPath() && !(enemyInSight && !KEEP_RUNNING.contains(soldier.life.activity)
-                && !TAKING_COVER.contains(soldier.life.activity))) {
+        if (!soldier.life.sprinting || pathfinder.hasPath() && !(enemyInSight && !keepsRunning(soldier, tick))) {
             return;
         }
         soldier.life.sprinting = false;
@@ -727,6 +727,15 @@ public final class Bots implements Listener {
         if (path != null) {
             pathfinder.moveTo(path, pace(soldier, config.squad().walkSpeed()));
         }
+    }
+
+    /**
+     * Whether a bot runs on with its gun down past an enemy it sees: on its bound, falling back outnumbered, or to its medic
+     * or cover while wounded or venting. Any other bot walks and fires.
+     */
+    private static boolean keepsRunning(Soldier soldier, long tick) {
+        var activity = soldier.life.activity;
+        return KEEP_RUNNING.contains(activity) || TAKING_COVER.contains(activity) && soldier.life.heat.venting(tick);
     }
 
     private static double pace(Soldier soldier, double speed) {
@@ -1018,6 +1027,7 @@ public final class Bots implements Listener {
         contact(team, near, tick);
         boolean alone = near.size() == 1 && everyone.stream().filter(soldier -> soldier.guarding < 0).count() > 1;
         boolean outnumbered = team.threat != null && odds(team.faction, at).outnumbered();
+        team.outnumbered = outnumbered;
         boolean back = leader.life.fallBackTo == null || at.distanceSquared(leader.life.fallBackTo) <= BACK_REACH * BACK_REACH;
         switch (team.fallBack.update(outnumbered, alone, team.threat != null, back, tick, settings.fallBackTicks())) {
             case FALL_BACK -> {
@@ -1300,7 +1310,9 @@ public final class Bots implements Listener {
         boolean pushing = team != null && team.holding && team.assaulting && withTeam && route != null && tick >= soldier.pushBlockedUntil
                 && (team.threat != null || !game.posts().safe(soldier.life.objective, soldier.faction));
         boolean exposed = advancing || pushing || team != null && team.assaulting;
-        var protectedPosition = threat.filter(enemy -> fallBack.isEmpty() && (!exposed || wounded || soldier.life.heat.venting(tick)))
+        // A fit bot hides only from an enemy it lost sight of. Hiding from one it saw kept a covering pair in cover all turn.
+        var protectedPosition = threat.filter(enemy -> fallBack.isEmpty()
+                        && (wounded || soldier.life.heat.venting(tick) || !exposed && target.isEmpty()))
                 .flatMap(enemy -> cover(soldier, enemy, tick));
         if (threat.isEmpty()) {
             soldier.life.cover = null;
@@ -1313,10 +1325,10 @@ public final class Bots implements Listener {
         if (game.gadgets().sieging(mob)) {
             activity = "siege";
             destination = here;
-        } else if (fallBack.isPresent() && turnsOnPursuer(soldier, target.isPresent(), wounded, tick)) {
+        } else if (fallBack.isPresent() && team.outnumbered && turnsOnPursuer(soldier, target.isPresent(), wounded, tick)) {
             activity = "turn-and-fire";
         } else if (fallBack.isPresent()) {
-            activity = "fall-back";
+            activity = team.outnumbered ? "fall-back" : "rally";
             destination = fallBack.get();
             speed = settings.sprintSpeed();
         } else if (!defending && pushesWeakened(soldier, target, wounded, tick)) {
@@ -1368,9 +1380,9 @@ public final class Bots implements Listener {
         } else if (team != null && team.assaulting && post != null) {
             activity = target.isPresent() ? "strafe-in-post" : "assault";
             var squad = members(team).stream().filter(Bots::deployed).filter(other -> other.guarding < 0).toList();
-            double angle = Math.PI * 2 * squad.indexOf(soldier) / Math.max(1, squad.size()) + team.id
-                    + (target.isPresent() ? tick * 0.025 : 0);
-            destination = post.center().clone().add(Math.cos(angle) * post.radius() * 0.45, 0, Math.sin(angle) * post.radius() * 0.45);
+            double angle = Math.PI * 2 * squad.indexOf(soldier) / Math.max(1, squad.size()) + team.id;
+            var slot = post.center().clone().add(Math.cos(angle) * post.radius() * 0.45, 0, Math.sin(angle) * post.radius() * 0.45);
+            destination = strafeAround(soldier, here, slot, target, tick);
             speed = capturing ? settings.walkSpeed() : settings.sprintSpeed();
         } else if (advancing && route != null) {
             activity = flanking ? "flank" : "bound";
@@ -1378,10 +1390,10 @@ public final class Bots implements Listener {
             speed = settings.sprintSpeed();
         } else if (underFire) {
             activity = "overwatch";
-            destination = target.flatMap(enemy -> sidestep(soldier, here, enemy, tick)).orElse(null);
+            destination = target.isEmpty() ? null : strafeAround(soldier, here, strafeSpot(soldier, here, activity), target, tick);
         } else if (place == Fireteam.Place.AHEAD && !flanking) {
             activity = "hold-for-team";
-            destination = target.flatMap(enemy -> sidestep(soldier, here, enemy, tick)).orElse(null);
+            destination = target.isEmpty() ? null : strafeAround(soldier, here, strafeSpot(soldier, here, activity), target, tick);
         } else if (following) {
             activity = "follow";
             var column = members(team).stream().filter(Bots::deployed).filter(other -> other.guarding < 0 && other != leader.get()).toList();
@@ -1528,7 +1540,7 @@ public final class Bots implements Listener {
             return;
         }
         // A sprint keeps the gun down, so a bot with an enemy in sight walks to shoot unless it is running somewhere.
-        if (target.isPresent() && !KEEP_RUNNING.contains(activity) && !usingCover) {
+        if (target.isPresent() && !keepsRunning(soldier, tick)) {
             speed = Math.min(speed, settings.walkSpeed());
         }
         boolean accepted = mob.getPathfinder().moveTo(destination, pace(soldier, speed));
@@ -1569,22 +1581,22 @@ public final class Bots implements Listener {
     }
 
     /**
-     * A spot a few blocks to one side of a bot's line to {@code enemy}, swapping sides every second or two, so a bot in
-     * the open with no cover near is no standing target.
+     * A spot a few blocks to one side of {@code spot} across its line to {@code enemy}, swapping sides every second or two,
+     * so a bot in the open with no cover near is no standing target. Stepping round one spot keeps it from circling.
      */
-    private Optional<Location> sidestep(Soldier soldier, Location here, LivingEntity enemy, long tick) {
+    private Optional<Location> sidestep(Soldier soldier, Location spot, LivingEntity enemy, long tick) {
         var random = ThreadLocalRandom.current();
         if (tick >= soldier.life.sideUntil) {
             soldier.life.side = -soldier.life.side;
             soldier.life.sideUntil = tick + random.nextInt(SIDESTEP_TICKS, 2 * SIDESTEP_TICKS + 1);
         }
-        var toward = enemy.getLocation().toVector().subtract(here.toVector()).setY(0);
+        var toward = enemy.getLocation().toVector().subtract(spot.toVector()).setY(0);
         if (toward.lengthSquared() < 0.01) {
             return Optional.empty();
         }
         var across = new Vector(-toward.getZ(), 0, toward.getX()).normalize().multiply(random.nextDouble(SIDESTEP_MIN, SIDESTEP_MAX));
         soldier.body.getPathfinder().stopPathfinding();
-        return IntStream.of(soldier.life.side, -soldier.life.side).mapToObj(side -> here.clone().add(across.clone().multiply(side)))
+        return IntStream.of(soldier.life.side, -soldier.life.side).mapToObj(side -> spot.clone().add(across.clone().multiply(side)))
                 .filter(aside -> game.map().playArea().contains(aside.toVector()) && BotCover.standingSpace(aside))
                 .filter(aside -> {
                     var path = soldier.body.getPathfinder().findPath(aside);
@@ -1592,10 +1604,19 @@ public final class Bots implements Listener {
                 }).findFirst();
     }
 
-    /** A bot trading fire in the open near {@code spot} sidesteps there, and walks back once it strayed too far. */
+    /** A bot trading fire in the open near {@code spot} sidesteps round it, and walks back once it strayed too far. */
     private Location strafeAround(Soldier soldier, Location here, Location spot, Optional<LivingEntity> target, long tick) {
         return target.filter(enemy -> here.distanceSquared(spot) <= STRAFE_LEASH * STRAFE_LEASH)
-                .flatMap(enemy -> sidestep(soldier, here, enemy, tick)).orElse(spot);
+                .flatMap(enemy -> sidestep(soldier, spot, enemy, tick)).orElse(spot);
+    }
+
+    /** Where a bot began {@code activity}, kept while it keeps on with it. */
+    private static Location strafeSpot(Soldier soldier, Location here, String activity) {
+        var life = soldier.life;
+        if (life.strafeSpot == null || !life.activity.equals(activity) || !life.strafeSpot.getWorld().equals(here.getWorld())) {
+            life.strafeSpot = here.clone();
+        }
+        return life.strafeSpot;
     }
 
     /** A bot that followed, covered or fought until now rejoins its route where it stands, not at a waypoint it left behind. */
@@ -1757,8 +1778,8 @@ public final class Bots implements Listener {
      * A bot can only fire where its arms reach, so a target behind it means stopping and turning round first; one that
      * is running for cover, its medic or its next bound keeps running instead.
      */
-    private static void turnToFire(Soldier soldier) {
-        if (KEEP_RUNNING.contains(soldier.life.activity)) {
+    private static void turnToFire(Soldier soldier, long tick) {
+        if (keepsRunning(soldier, tick)) {
             return;
         }
         var body = soldier.body;
@@ -1780,7 +1801,7 @@ public final class Bots implements Listener {
             return;
         }
         if (!BotAim.covers(soldier.body.getBodyYaw(), soldier.life.aim, FIRE_ARC_DEGREES)) {
-            turnToFire(soldier);
+            turnToFire(soldier, tick);
             return;
         }
         if (!BotAim.covers(soldier.body.getYaw(), soldier.life.aim, GUN_ON_AIM_DEGREES)) {

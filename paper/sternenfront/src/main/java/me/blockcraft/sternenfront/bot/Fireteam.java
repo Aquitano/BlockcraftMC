@@ -42,6 +42,8 @@ final class Fireteam {
     UUID following;
     final FallBack fallBack = new FallBack();
     boolean fallingBack;
+    /** Whether enemies outnumber the team two to one round its leader; a team falling back without that fights on the way. */
+    boolean outnumbered;
     final Bounding bounding = new Bounding();
     /** The members near the leader that bound under fire, leader first, as of its last command. */
     List<Integer> bounders = List.of();

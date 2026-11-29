@@ -64,9 +64,9 @@ bots:
   # camping enemy (squad.stand-ticks) for up to timing.temperament less, and peeks that much longer; a cautious one the
   # other way. Every such wait then runs up to timing.jitter longer or shorter by chance.
   timing: {temperament: 0.4, jitter: 0.25}
-  # A bot falling back that sees a pursuer stops, each second with chance (none for the most cautious, twice it for the
-  # boldest), once in cooldown-ticks. Standing still with its gun up it turns round, fires shots shots and runs on, or
-  # after max-ticks. A wounded or venting bot never stops.
+  # A bot falling back outnumbered that sees a pursuer stops, each second with chance (none for the most cautious, twice
+  # it for the boldest), once in cooldown-ticks. Standing still with its gun up it turns round, fires shots shots and runs
+  # on, or after max-ticks. A wounded or venting bot never stops.
   retreat-fire: {chance: 0.1, shots: 3, max-ticks: 40, cooldown-ticks: 200}
   # What a smart profile's bots do: walk in, firing, on an enemy they see within push-range blocks who is wounded or
   # venting, and throw their explosives at one that has stood within 1.5 blocks of one spot for camp-ticks. Within
@@ -90,10 +90,11 @@ bots:
   # nearer. A team whose leader has twice as many enemies as friends within fall-back-range blocks, and at least two,
   # runs back to its route's retreat points. It pushes again once back there with the odds even, and holds there for
   # fall-back-ticks at most; odds still bad then, or bad again within fall-back-ticks of pushing, make it pick another
-  # objective. A team cut down to its leader in a fight falls back once the same way to wait for the others. A guard
-  # whose post is that outnumbered rejoins its team. A bot that stands within 1.5 blocks of one spot for stand-ticks
-  # while it knows where an enemy is within sight-range (seen, remembered, or its team's contact under fire) runs there,
-  # unless it is wounded, treating a patient, falling back, in siege mode, or a guard at its post's lookout.
+  # objective. A team cut down to its leader in a fight falls back once the same way to wait for the others, walking
+  # and firing at an enemy it sees. A guard whose post is that outnumbered rejoins its team. A bot that stands within
+  # 1.5 blocks of one spot for stand-ticks while it knows where an enemy is within sight-range (seen, remembered, or its
+  # team's contact under fire) runs there, unless it is wounded, treating a patient, falling back, in siege mode, or a
+  # guard at its post's lookout.
   squad: {fireteam-size: 3, switch-margin: 25, spacing: 3, stagger: 2, regroup-distance: 12, catch-up-distance: 32, walk-speed: 0.9,
           sprint-speed: 1.25, bound-distance: 8, bound-ticks: 80, flank-after-ticks: 160, follow-range: 12,
           reinforce-pull: 80, fall-back-range: 16, fall-back-ticks: 160, stand-ticks: 200, idle-ticks: 200}

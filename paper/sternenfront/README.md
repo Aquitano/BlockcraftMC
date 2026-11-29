@@ -137,16 +137,18 @@ leader slows for a fit member behind it, and a member ahead waits for the column
 by pairs along its authored route: one pair runs `bound-distance` blocks while the other covers it from cover and fires at
 where the enemy was last seen. The pairs alternate over the members near the leader that neither guard nor flank, and
 the pair without the leader runs first. A team held up for `flank-after-ticks` sends one member round by another route. Near a
-post it is taking the whole team spreads into it. Bots take cover only while covering, venting or wounded. A bot stuck for five seconds on its way to cover
+post it is taking the whole team spreads into it. Bots take cover only while covering, venting or wounded, and a fit bot only from an enemy it lost sight of: one it
+sees it fights from where it stands. A bot stuck for five seconds on its way to cover
 looks for other cover, and a medic stuck on its way to a patient leaves that patient for `medic.retry-ticks`; neither
 gives up its team's post. Each bot is born somewhere between cautious and bold, so a team does not move as one: a bold
 bot holds cover, pauses between bursts and puts up with a camping enemy for up to `timing.temperament` less time and
 peeks that much longer, and each of those waits runs up to `timing.jitter` longer or shorter by chance. A covering
-bot, or one waiting for its column, that sees an enemy and finds no cover steps two or three blocks to alternating sides
-of its line to that enemy, and so does a bot at a lookout or guarding a post, within four blocks of its spot.
+bot, or one waiting for its column, that sees an enemy steps two or three blocks to alternating sides of the spot where it
+began, across its line to that enemy, and so do a bot at a lookout or guarding a post and one spread into a post it is
+taking, round their own spots, walking back once four blocks off.
 
 A bot below 30% health leaves the push until it heals past that: it takes cover, else runs to its fireteam's medic, else
-falls back from the enemy, else stands still. A wounded leader hands the lead to a fit member. Bots regenerate out of
+backs away from the enemy, firing at one it sees, else stands still. A wounded leader hands the lead to a fit member. Bots regenerate out of
 combat by the same `regen` rule as players, and medics heal bots as they heal players.
 
 A team whose leader has twice as many enemies as friends within `fall-back-range`, and at least two, runs back to its
@@ -155,7 +157,8 @@ turns round once it stands still with its gun up, fires `retreat-fire.shots` sho
 with `retreat-fire.chance` for an even-tempered bot, never for the most cautious and twice as often for the boldest, and
 once in `retreat-fire.cooldown-ticks` at most. A wounded or venting bot runs on. The team pushes again as soon as it is
 back there and no longer outnumbered, and waits there `fall-back-ticks` at most. Odds still bad by then, or bad again within `fall-back-ticks` of pushing, make it give the post
-up for another objective. A leader left alone in a fight falls back once the same way to wait for its teammates. A guard
+up for another objective. A leader left alone in a fight falls back once the same way to wait for its teammates, but walks and fires at an
+enemy it sees. A guard
 whose post is that outnumbered rejoins its team, and a guard that stays takes cover first when it is wounded or venting.
 A bot that stands within 1.5 blocks of one spot for `stand-ticks` while it knows where an enemy is runs there for five
 seconds: an enemy it sees, one it saw recently, or its team's contact under fire, never one hidden behind a wall that nobody
@@ -174,7 +177,7 @@ of the target, closing in over the same ticks. It opens up while the bot walks a
 so a team never vents all at once, and one that overheats catches the vent's window, which ends the vent at once, with
 its profile's `vent-catch` chance. Its gun is down while it sprints and comes up `sprint-recovery-ticks` after, as a
 player's does: a bot with an enemy in sight slows to a walk to shoot the moment it sees them, unless it is running a
-bound or a flank, to cover, to its medic or back, which it finishes with its gun down, dropping the sprint as it arrives. Its bursts run twice
+bound, falling back outnumbered, or wounded or venting on its way to cover or its medic, which it finishes with its gun down, dropping the sprint as it arrives. Its bursts run twice
 its profile's `burst-shots` against an enemy `burst.close` blocks off and its profile's `burst-far-share` of that
 number from `burst.far`. It aims `aim-lead` of the way ahead of a moving target that its bolt needs, at
 the chest where it can see it and just under the eyes where a wall hides the chest, and fires only once its aim is within
