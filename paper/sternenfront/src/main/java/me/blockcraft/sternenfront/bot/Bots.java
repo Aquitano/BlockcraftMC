@@ -1341,8 +1341,7 @@ public final class Bots implements Listener {
         var team = soldier.team;
         if (soldier.guarding >= 0) {
             soldier.guarding = -1;
-        } else if (team != null && members(team).stream().filter(Bots::deployed).filter(other -> other.guarding < 0)
-                .findFirst().filter(soldier::equals).isPresent()) {
+        } else if (team != null && team.leader == soldier.number) {
             team.avoid(soldier.life.objective, tick + AVOID_TICKS);
         }
         soldier.life.objective = -1;
