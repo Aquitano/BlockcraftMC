@@ -7,12 +7,12 @@ import java.util.UUID;
 
 final class BotTargeting {
 
-    /** {@code attacker} marks an enemy that hit the bot recently. */
-    record Target(UUID id, double distanceSquared, boolean attacker) {
+    /** {@code priority} marks an enemy that hit the bot recently, or that a smart bot's fireteam is firing at. */
+    record Target(UUID id, double distanceSquared, boolean priority) {
 
-        /** An attacker weighs as if it stood at half its distance. */
+        /** A priority target weighs as if it stood at half its distance. */
         double weighed() {
-            return attacker ? distanceSquared / 4 : distanceSquared;
+            return priority ? distanceSquared / 4 : distanceSquared;
         }
     }
 

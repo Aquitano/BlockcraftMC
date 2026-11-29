@@ -6,11 +6,11 @@ import org.bukkit.configuration.ConfigurationSection;
 import java.util.EnumMap;
 import java.util.Map;
 
-public record BotConfig(boolean enabled, int perTeam, double range, double visionAngle, int memoryTicks,
-                        double hearingRange, int alarmTicks,
+public record BotConfig(boolean enabled, int perTeam, double range, double visionAngle, int memoryTicks, int recheckTicks,
+                        double hearingRange, double footstepRange, int alarmTicks,
                         double idleTurnDegrees, double stepHeight, int boundaryGraceTicks,
                         int killPoints, int healTicks, double healAmount, Marksman marksman,
-                        Shaken shaken, Medic medic, Cover cover, Burst burst, Timing timing, Voice voice, HurtSound hurtSound, Squad squad, BotDifficulty difficulty,
+                        Shaken shaken, Medic medic, Cover cover, Burst burst, Timing timing, RetreatFire retreatFire, Smart smart, Voice voice, HurtSound hurtSound, Squad squad, BotDifficulty difficulty,
                         Map<BotDifficulty, Tuning> profiles) {
 
     /** How far a bot with a long rifle sees, and the share of its profile's aim spread it keeps. */
@@ -33,12 +33,28 @@ public record BotConfig(boolean enabled, int perTeam, double range, double visio
      */
     public record Timing(double temperament, double jitter) { }
 
-    /** A profile's burst doubles for a target {@code close} blocks off or nearer and halves from {@code far} blocks. */
+    /**
+     * A bot falling back from a pursuer it sees stops to fire {@code shots} at it with {@code chance} a second, as its
+     * temperament has it, for {@code maxTicks} at most and once in {@code cooldownTicks}.
+     */
+    public record RetreatFire(double chance, int shots, int maxTicks, int cooldownTicks) { }
+
+    /**
+     * A smart bot walks in on a wounded or venting enemy within {@code pushRange} blocks and throws its explosives at one
+     * that stayed in one spot for {@code campTicks}. One that sees an enemy within {@code repeekReach} blocks of where it
+     * lost one reacts in {@code repeekReaction} of its usual time.
+     */
+    public record Smart(double pushRange, int campTicks, double repeekReach, double repeekReaction) { }
+
+    /**
+     * A profile's burst doubles for a target {@code close} blocks off or nearer and shrinks to its {@code farShare} from
+     * {@code far} blocks.
+     */
     public record Burst(double close, double far) {
 
-        int shots(int profileShots, double distance) {
+        int shots(int profileShots, double farShare, double distance) {
             double share = Math.clamp((distance - close) / (far - close), 0, 1);
-            return Math.max(1, (int) Math.round(profileShots * (2 - 1.5 * share)));
+            return Math.max(1, (int) Math.round(profileShots * (2 - (2 - farShare) * share)));
         }
     }
 
@@ -53,7 +69,7 @@ public record BotConfig(boolean enabled, int perTeam, double range, double visio
 
     public record Tuning(int reactionTicks, int shotTicks, double spread, int burstShots, int burstPauseTicks,
                          double trackingDegrees, double damageScale, boolean headshots, int settleTicks, double settleSpread,
-                         double aimLead, double flickOvershoot) { }
+                         double aimLead, double flickOvershoot, double burstFarShare, double ventCatch, boolean smart, double aimWobble) { }
 
     public static BotConfig from(ConfigurationSection config, int capacity) {
         var profiles = new EnumMap<BotDifficulty, Tuning>(BotDifficulty.class);
@@ -71,14 +87,20 @@ public record BotConfig(boolean enabled, int perTeam, double range, double visio
                     Math.clamp(config.getInt(key + "aim-settle-ticks"), 0, 200),
                     Math.clamp(config.getDouble(key + "aim-settle-spread"), 1, 5),
                     Math.clamp(config.getDouble(key + "aim-lead"), 0, 1),
-                    Math.clamp(config.getDouble(key + "flick-overshoot"), 0, 0.5)));
+                    Math.clamp(config.getDouble(key + "flick-overshoot"), 0, 0.5),
+                    Math.clamp(config.getDouble(key + "burst-far-share"), 0.25, 2),
+                    Math.clamp(config.getDouble(key + "vent-catch"), 0, 1),
+                    config.getBoolean(key + "smart"),
+                    Math.clamp(config.getDouble(key + "aim-wobble"), 0, 5)));
         }
         return new BotConfig(config.getBoolean("bots.enabled"),
                 Math.clamp(config.getInt("bots.fill-per-team"), 1, capacity),
                 Math.clamp(config.getDouble("bots.sight-range"), 4, 64),
                 Math.clamp(config.getDouble("bots.vision-angle"), 30, 180),
                 Math.clamp(config.getInt("bots.memory-ticks"), 0, 200),
+                Math.clamp(config.getInt("bots.recheck-ticks"), 0, 400),
                 Math.clamp(config.getDouble("bots.hearing-range"), 0, 64),
+                Math.clamp(config.getDouble("bots.footstep-range"), 0, 32),
                 Math.clamp(config.getInt("bots.alarm-ticks"), 20, 400),
                 Math.clamp(config.getDouble("bots.idle-turn-degrees"), 1, 45),
                 Math.clamp(config.getDouble("bots.step-height"), 0.6, 1),
@@ -102,6 +124,14 @@ public record BotConfig(boolean enabled, int perTeam, double range, double visio
                         Math.clamp(config.getDouble("bots.burst.far"), Math.clamp(config.getDouble("bots.burst.close"), 2, 32) + 1, 96)),
                 new Timing(Math.clamp(config.getDouble("bots.timing.temperament"), 0, 0.8),
                         Math.clamp(config.getDouble("bots.timing.jitter"), 0, 0.5)),
+                new RetreatFire(Math.clamp(config.getDouble("bots.retreat-fire.chance"), 0, 0.5),
+                        Math.clamp(config.getInt("bots.retreat-fire.shots"), 1, 8),
+                        Math.clamp(config.getInt("bots.retreat-fire.max-ticks"), 10, 100),
+                        Math.clamp(config.getInt("bots.retreat-fire.cooldown-ticks"), 20, 1200)),
+                new Smart(Math.clamp(config.getDouble("bots.smart.push-range"), 0, 64),
+                        Math.clamp(config.getInt("bots.smart.camp-ticks"), 20, 600),
+                        Math.clamp(config.getDouble("bots.smart.repeek-reach"), 0, 8),
+                        Math.clamp(config.getDouble("bots.smart.repeek-reaction"), 0, 1)),
                 new Voice(config.getBoolean("bots.voice.enabled"),
                         Math.clamp(config.getDouble("bots.voice.range"), 4, 32),
                         (float) Math.clamp(config.getDouble("bots.voice.volume"), 0, 1),
