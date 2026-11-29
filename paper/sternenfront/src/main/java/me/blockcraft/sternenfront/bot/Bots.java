@@ -103,6 +103,8 @@ public final class Bots implements Listener {
     private static final double SIDESTEP_MIN = 2;
     private static final double SIDESTEP_MAX = 3;
     private static final int SIDESTEP_TICKS = 20;
+    /** How far a bot strafing at its lookout or peek strays from it before it walks back. */
+    private static final double STRAFE_LEASH = 4;
     /** A smart defender holds the enemy's route no nearer than this, past the doorway it stands in itself. */
     private static final double HELD_NEAREST = 6;
     private static final int HELD_TRIES = 4;
@@ -1352,7 +1354,7 @@ public final class Bots implements Listener {
                 route = routes.get(soldier.navigation.route());
                 soldier.life.shiftAt = tick + GUARD_SHIFT_TICKS + ThreadLocalRandom.current().nextInt(GUARD_SHIFT_TICKS);
             }
-            destination = route.peek();
+            destination = strafeAround(soldier, here, route.peek(), target, tick);
         } else if (pushing) {
             activity = "push";
             destination = team.threat != null ? team.threat.clone() : route.capture();
@@ -1362,8 +1364,8 @@ public final class Bots implements Listener {
             var squad = members(team).stream().filter(Bots::deployed).filter(other -> other.guarding < 0).toList();
             var lookouts = post.routes().values().stream().flatMap(List::stream).map(FrontMap.Route::peek).toList();
             var enemy = game.map().headquarters().get(soldier.faction.enemy()).zone().getCenter();
-            destination = lookouts.get(Fireteam.lookout(lookouts.stream().map(Location::toVector).toList(), enemy,
-                    squad.indexOf(soldier)));
+            destination = strafeAround(soldier, here, lookouts.get(Fireteam.lookout(lookouts.stream().map(Location::toVector).toList(),
+                    enemy, squad.indexOf(soldier))), target, tick);
         } else if (team != null && team.assaulting && post != null) {
             activity = target.isPresent() ? "strafe-in-post" : "assault";
             var squad = members(team).stream().filter(Bots::deployed).filter(other -> other.guarding < 0).toList();
@@ -1585,6 +1587,12 @@ public final class Bots implements Listener {
                     var path = soldier.body.getPathfinder().findPath(aside);
                     return path != null && path.canReachFinalPoint();
                 }).findFirst();
+    }
+
+    /** A bot trading fire in the open near {@code spot} sidesteps there, and walks back once it strayed too far. */
+    private Location strafeAround(Soldier soldier, Location here, Location spot, Optional<LivingEntity> target, long tick) {
+        return target.filter(enemy -> here.distanceSquared(spot) <= STRAFE_LEASH * STRAFE_LEASH)
+                .flatMap(enemy -> sidestep(soldier, here, enemy, tick)).orElse(spot);
     }
 
     /** A bot that followed, covered or fought until now rejoins its route where it stands, not at a waypoint it left behind. */

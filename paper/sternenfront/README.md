@@ -129,7 +129,7 @@ gives up its team's post. Each bot is born somewhere between cautious and bold, 
 bot holds cover, pauses between bursts and puts up with a camping enemy for up to `timing.temperament` less time and
 peeks that much longer, and each of those waits runs up to `timing.jitter` longer or shorter by chance. A covering
 bot, or one waiting for its column, that sees an enemy and finds no cover steps two or three blocks to alternating sides
-of its line to that enemy.
+of its line to that enemy, and so does a bot at a lookout or guarding a post, within four blocks of its spot.
 
 A bot below 30% health leaves the push until it heals past that: it takes cover, else runs to its fireteam's medic, else
 falls back from the enemy, else stands still. A wounded leader hands the lead to a fit member. Bots regenerate out of
