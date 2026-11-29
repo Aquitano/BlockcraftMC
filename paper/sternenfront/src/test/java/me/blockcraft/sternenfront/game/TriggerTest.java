@@ -11,7 +11,7 @@ public class TriggerTest {
     public void aClickOnATriggerCellIsOnePullAndHeldWhileItSwings() {
         var trigger = new Trigger();
 
-        assertTrue(trigger.started(10));
+        assertTrue(trigger.started(10, 1));
         assertFalse(trigger.swung(10));
         assertFalse(trigger.swung(11));
         assertTrue(trigger.held(12));
@@ -23,11 +23,11 @@ public class TriggerTest {
     @Test
     public void aRestartWithinTheHoldIsNoNewPull() {
         var trigger = new Trigger();
-        trigger.started(10);
+        trigger.started(10, 1);
         trigger.swung(10);
 
         trigger.stopped(14);
-        assertFalse(trigger.started(15));
+        assertFalse(trigger.started(15, 1));
 
         assertTrue(trigger.held(15));
     }
@@ -35,12 +35,12 @@ public class TriggerTest {
     @Test
     public void aClickAfterTheReleaseIsANewPull() {
         var trigger = new Trigger();
-        trigger.started(10);
+        trigger.started(10, 1);
         trigger.stopped(12);
         trigger.tick(13);
         trigger.tick(14);
 
-        assertTrue(trigger.started(14));
+        assertTrue(trigger.started(14, 1));
     }
 
     @Test
@@ -57,7 +57,7 @@ public class TriggerTest {
         var trigger = new Trigger();
         assertTrue(trigger.swung(10));
 
-        assertFalse(trigger.started(11));
+        assertFalse(trigger.started(11, 1));
 
         assertTrue(trigger.held(11));
     }
@@ -83,7 +83,7 @@ public class TriggerTest {
         trigger.swung(10);
         trigger.swung(11);
 
-        assertFalse(trigger.started(12));
+        assertFalse(trigger.started(12, 1));
 
         assertFalse(trigger.swung(12));
         assertTrue(trigger.held(17));
@@ -92,7 +92,7 @@ public class TriggerTest {
     @Test
     public void aSwingRightAfterAnAbortCarriesTheHoldOn() {
         var trigger = new Trigger();
-        trigger.started(10);
+        trigger.started(10, 1);
         trigger.swung(10);
         trigger.stopped(10);
 
@@ -105,7 +105,7 @@ public class TriggerTest {
     @Test
     public void aTriggerThatStopsSwingingIsNoLongerHeld() {
         var trigger = new Trigger();
-        trigger.started(10);
+        trigger.started(10, 1);
         trigger.swung(10);
 
         assertTrue(trigger.held(15));

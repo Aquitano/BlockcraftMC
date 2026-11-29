@@ -194,11 +194,18 @@ is held.
 
 What this costs, and what keeps it small:
 
-- The client outlines a block it may break, here the cell around the player's head. Each Sternenfront map carries the
-  datapack `datapacks/sternenfront`, which sets the overworld's `fog_end_distance` to 65536, further than any client
-  draws, so nothing looks different. The pack's `rendertype_lines.vsh` reads that distance as "this is Sternenfront" and
-  draws no block outline there, in first and third person, and every outline in every other game. Fog of another kind
-  has its own end, so the outline shows while the camera is under water.
+- The client outlines a block it may break, here the cell around the player's head, and shader packs (Iris) replace
+  every core shader that could hide it. So the cells are there only from a click until the button comes up. Between
+  holds, `TriggerBox` keeps an `interaction` box around the player's eyes that only they have: a click meets the box,
+  the server fires and sends the cells, and a button still down starts breaking one a round trip later. A click into
+  open air would instead make the client ignore the button for ten ticks, and an entity gets no outline. The box rides
+  a display that the server moves to the eyes every tick, since a passenger follows its vehicle on the client and Grim
+  checks no reach on a passenger. A right click on the box goes on to the speeder or block the player looks at.
+- Without a shader pack the outline is hidden during a hold as well. Each Sternenfront map carries the datapack
+  `datapacks/sternenfront`, which sets the overworld's `fog_end_distance` to 65536, further than any client draws, so
+  nothing looks different. The pack's `rendertype_lines.vsh` reads that distance as "this is Sternenfront" and draws no
+  block outline there, in first and third person, and every outline in every other game. Fog of another kind has its
+  own end, so the outline shows while the camera is under water.
 - The client plays `block.stone.hit` each time it begins breaking a cell: on a pull, when the eyes cross into the next
   cell, and when the held item changes. The server cuts the sound short as soon as it hears of the start, and nothing
   can mute it for a cell alone. A player's own item therefore changes as rarely as it can (see the vents below), and a
@@ -208,9 +215,8 @@ What this costs, and what keeps it small:
   breaking, sends a use if right click is down and starts again before the next shot is due. A right click that goes
   down or comes up in the middle of a burst therefore counts within about half a second, and until then the aim the
   hold began with carries on.
-- The server answers a use on a cell with the real blocks there. An aiming player has no cells for that reason: their
-  first shot is a plain click, the cells come back with it, and the hold is read from the swings until the client
-  starts breaking one. Battlefield controls and secrets take the block the player looks at through a cell.
+- The server answers a use on a cell with the real blocks there, and a right click on the box reaches it as one on an
+  entity. Battlefield controls and secrets take the block the player looks at through either.
 - Cells are sent only once the pack is applied, and never for a single-shot blaster, which needs none.
 
 Paper fires `PlayerArmSwingEvent` once for each swing, on air, a block or an entity, and a click on a fighter close by

@@ -20,7 +20,6 @@ public final class Trigger {
     private static final int RESTART_TICKS = 1;
     /** A held trigger swings every client tick; this long without one, it no longer counts as held. */
     private static final int SILENT_TICKS = 5;
-    private static final int ENGAGED_TICKS = 10;
     private static final long LONG_AGO = Long.MIN_VALUE / 2;
 
     private enum State { UP, DOWN, LETTING_GO }
@@ -32,10 +31,13 @@ public final class Trigger {
     private int taps;
     private boolean askedToStart;
 
-    /** The client began breaking a trigger block; true when that is a fresh pull. */
-    public boolean started(long tick) {
+    /**
+     * The client began breaking a trigger block; true when that is a fresh pull. A start within {@code answerTicks} of
+     * a click is that click held on, once the cells it brought have reached the client.
+     */
+    public boolean started(long tick, int answerTicks) {
         boolean carriedOn = state == State.DOWN || state == State.LETTING_GO && tick - letGoAt <= RESTART_TICKS
-                || tick - tappedAt <= RESTART_TICKS;
+                || tick - tappedAt <= Math.max(answerTicks, RESTART_TICKS);
         state = State.DOWN;
         lastSwing = tick;
         taps = 0;
@@ -92,9 +94,9 @@ public final class Trigger {
         return true;
     }
 
-    /** Held, or clicked so recently that the hold may only not have reached the server yet. */
-    public boolean engaged(long tick) {
-        return held(tick) || state == State.LETTING_GO || tick - tappedAt <= ENGAGED_TICKS;
+    /** Held, or clicked so recently that the client may not have answered the cells that came with the click yet. */
+    public boolean answering(long tick, int answerTicks) {
+        return held(tick) || state == State.LETTING_GO || tick - tappedAt <= answerTicks;
     }
 
     public void release() {

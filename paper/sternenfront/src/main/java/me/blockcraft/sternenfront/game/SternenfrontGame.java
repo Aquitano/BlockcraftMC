@@ -125,6 +125,9 @@ public final class SternenfrontGame implements RoundHost.Game {
     private static final float SHOT_SHIFT = 0.06f;
     /** A click this many ticks before the gun is ready fires once it is, rather than going unanswered. */
     private static final int PULL_BUFFER_TICKS = 3;
+    private static final double MS_PER_TICK = 1000.0 / TICKS_PER_SECOND;
+    /** A client answers on its next tick, and the server reads that answer on its next. */
+    private static final int ANSWER_MARGIN_TICKS = 2;
     private static final NamespacedKey AIM = new NamespacedKey("sternenfront", "aim");
     private static final NamespacedKey BRACE = new NamespacedKey("sternenfront", "brace");
     /** What a sprint adds to the vanilla walking pace. */
@@ -154,6 +157,7 @@ public final class SternenfrontGame implements RoundHost.Game {
     private final WeaponHandling handling;
     private final Bolts bolts;
     private final TriggerCells triggerCells = new TriggerCells();
+    private final TriggerBox triggerBox;
     private final PresentationConfig presentationConfig;
     private final BattleEffects effects;
     private final Spectacle spectacle;
@@ -241,6 +245,7 @@ public final class SternenfrontGame implements RoundHost.Game {
         this.handling = WeaponHandling.from(plugin.getConfig().getConfigurationSection("combat.handling"));
         this.presentationConfig = PresentationConfig.from(plugin.getConfig());
         this.bolts = new Bolts(this);
+        this.triggerBox = new TriggerBox(plugin);
         this.effects = new BattleEffects(this);
         this.spectacle = new Spectacle(this);
         this.music = new BattleMusic(this, BattleMusic.Settings.from(plugin.getConfig()));
@@ -680,6 +685,7 @@ public final class SternenfrontGame implements RoundHost.Game {
         teams.leave(player.getUniqueId());
         fighters.remove(player.getUniqueId());
         triggerCells.forget(player.getUniqueId());
+        triggerBox.forget(player.getUniqueId());
         heroes.forget(player);
         BlockcraftApi.get().tabTeams().clearColor(player);
         if (phase() == GamePhase.INGAME && wasPlaying) {
@@ -1163,7 +1169,7 @@ public final class SternenfrontGame implements RoundHost.Game {
     public void triggerStarted(Player player) {
         var fighter = fighters.get(player.getUniqueId());
         player.stopSound(TriggerCells.HIT, SoundCategory.BLOCKS);
-        if (fighter != null && fighter.trigger().started(tick)) {
+        if (fighter != null && fighter.trigger().started(tick, answerTicks(player))) {
             pull(player, true);
         }
     }
@@ -1188,13 +1194,22 @@ public final class SternenfrontGame implements RoundHost.Game {
         return triggerCells;
     }
 
+    public TriggerBox triggerBox() {
+        return triggerBox;
+    }
+
+    /** How long after the server sends something a client's answer to it may take to arrive. */
+    private static int answerTicks(Player player) {
+        return (int) Math.ceil(player.getPing() / MS_PER_TICK) + ANSWER_MARGIN_TICKS;
+    }
+
     /**
      * Fires a click that was held over, keeps an automatic blaster firing while its trigger is held, and shows the
-     * trigger's cells while a hold could begin. A use reaches the server through the same look as the trigger, and the
-     * server answers one on a cell by sending the real block, so an aiming player has no cells until they shoot. A
-     * venting gun has none either: a trigger held through the vent would only sound the cells' hits, and its clicks
-     * still try the vent's window. A client that breaks a cell sends no use, so every half second of a held trigger the
-     * cells go away for a tick, which lets it say whether it aims.
+     * trigger's cells only from a click until the client lets go, since every renderer outlines the cell around the eyes.
+     * Between holds a click meets the {@link TriggerBox} instead, and the cells it brings reach the client while the
+     * button is still down. A venting gun has no cells: a trigger held through the vent would only sound the cells'
+     * hits, and its clicks still try the vent's window. A client that breaks a cell sends no use, so every half second
+     * of a held trigger the cells go away for a tick, which lets it say whether it aims.
      */
     private void trigger(Player player, Fighter fighter) {
         var trigger = fighter.trigger();
@@ -1205,9 +1220,15 @@ public final class SternenfrontGame implements RoundHost.Game {
             trigger.release();
             fighter.dropPull();
             triggerCells.hide(player);
+            triggerBox.hide(player);
             return;
         }
         boolean automatic = firing(player, held.get()).mode() == Blaster.FireMode.AUTOMATIC;
+        if (automatic) {
+            triggerBox.show(player);
+        } else {
+            triggerBox.hide(player);
+        }
         boolean holding = automatic && trigger.held(tick);
         if (holding) {
             fighter.holdAim(tick);
@@ -1219,8 +1240,9 @@ public final class SternenfrontGame implements RoundHost.Game {
             triggerCells.hide(player);
             return;
         }
+        int answer = answerTicks(player);
         if (automatic && BlockcraftApi.get().resourcePack().applied(player) && !fighter.heat().venting(tick)
-                && (!fighter.aiming(tick) || trigger.engaged(tick) || fighter.askingAim(tick))) {
+                && (trigger.answering(tick, answer) || fighter.askingAim(tick, answer))) {
             triggerCells.show(player, tick);
             if (trigger.unstarted(tick)) {
                 var item = player.getInventory().getItemInMainHand();
@@ -1862,6 +1884,7 @@ public final class SternenfrontGame implements RoundHost.Game {
         bursts.clear();
         bolts.clear();
         triggerCells.clear();
+        triggerBox.clear();
         glint.clear();
         effects.clear();
         spectacle.clear();
@@ -2004,6 +2027,7 @@ public final class SternenfrontGame implements RoundHost.Game {
         AttributeScale.remove(player, Attribute.MOVEMENT_SPEED, BRACE);
         RifleScope.lower(player);
         triggerCells.hide(player);
+        triggerBox.hide(player);
     }
 
     private Component factionDisplay(Faction faction) {

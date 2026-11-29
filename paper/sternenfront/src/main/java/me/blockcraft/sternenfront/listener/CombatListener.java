@@ -12,8 +12,10 @@ import me.blockcraft.sternenfront.game.Blaster;
 import me.blockcraft.sternenfront.game.SternenfrontGame;
 import me.blockcraft.sternenfront.game.SternenfrontItem;
 import me.blockcraft.sternenfront.secret.Secrets;
+import org.bukkit.FluidCollisionMode;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.block.Block;
+import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
 import org.bukkit.event.Event;
 import org.bukkit.event.EventHandler;
@@ -22,6 +24,7 @@ import org.bukkit.event.Listener;
 import org.bukkit.event.block.Action;
 import org.bukkit.event.block.BlockDamageAbortEvent;
 import org.bukkit.event.player.PlayerDropItemEvent;
+import org.bukkit.event.player.PlayerInteractAtEntityEvent;
 import org.bukkit.event.player.PlayerInteractEntityEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.event.player.PlayerSwapHandItemsEvent;
@@ -32,7 +35,8 @@ import org.bukkit.inventory.ItemStack;
  * The round's controls: left click fires the blaster or swings a blade, and right click aims the blaster or guards with
  * the blade; a long rifle looks through its scope while it aims. F and Q use the first and second ability of the class
  * or the hero. Only authored battlefield controls answer block clicks during a round. A click that the client spent on
- * one of the player's {@link me.blockcraft.sternenfront.game.TriggerCells} met no block of the world.
+ * one of the player's {@link me.blockcraft.sternenfront.game.TriggerCells} or on their
+ * {@link me.blockcraft.sternenfront.game.TriggerBox} met nothing of the world, and goes on to what the player looks at.
  */
 public final class CombatListener implements Listener {
 
@@ -74,27 +78,42 @@ public final class CombatListener implements Listener {
             game.triggerCells().hide(player);
             clicked = lookedAt(player);
         }
+        if (!rightClick(player, clicked)) {
+            event.setUseItemInHand(Event.Result.ALLOW);
+        }
+    }
+
+    /** A right click on {@code clicked}, or on nothing; false when it raises a blade, which the client then holds up. */
+    private boolean rightClick(Player player, Block clicked) {
         if (clicked != null && secrets.use(player, clicked)) {
-            return;
+            return true;
         }
         if (game.speeders().fire(player)) {
-            return;
+            return true;
         }
         if (clicked != null && game.battlefield().use(player, clicked)) {
-            return;
+            return true;
         }
         if (Combat.holdsBlade(player)) {
-            event.setUseItemInHand(Event.Result.ALLOW);
             game.combat().raise(player);
-        } else {
-            use(player, event.getItem());
+            return false;
         }
+        use(player, player.getInventory().getItemInMainHand());
+        return true;
     }
 
     private static Block lookedAt(Player player) {
         var reach = player.getAttribute(Attribute.BLOCK_INTERACTION_RANGE);
         var hit = reach == null ? null : player.rayTraceBlocks(reach.getValue());
         return hit == null ? null : hit.getHitBlock();
+    }
+
+    private Entity entityLookedAt(Player player) {
+        var reach = player.getAttribute(Attribute.ENTITY_INTERACTION_RANGE);
+        var eye = player.getEyeLocation();
+        var hit = reach == null ? null : player.getWorld().rayTrace(eye, eye.getDirection(), reach.getValue(),
+                FluidCollisionMode.NEVER, true, 0, entity -> !entity.equals(player) && !game.triggerBox().owns(player, entity));
+        return hit == null ? null : hit.getHitEntity();
     }
 
     private void use(Player player, ItemStack item) {
@@ -152,6 +171,16 @@ public final class CombatListener implements Listener {
             return;
         }
         event.setCancelled(true);
+        if (game.triggerBox().owns(player, event.getRightClicked())) {
+            // The client sends an aimed click and a plain one for the same press.
+            if (event.getHand() == EquipmentSlot.HAND && !(event instanceof PlayerInteractAtEntityEvent)) {
+                var behind = entityLookedAt(player);
+                if (behind == null || !game.speeders().board(player, behind)) {
+                    rightClick(player, lookedAt(player));
+                }
+            }
+            return;
+        }
         if (event.getHand() == EquipmentSlot.HAND && !game.speeders().fire(player)) {
             use(player, player.getInventory().getItemInMainHand());
         }

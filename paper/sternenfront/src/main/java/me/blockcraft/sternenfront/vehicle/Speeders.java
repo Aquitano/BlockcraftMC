@@ -346,22 +346,27 @@ public final class Speeders implements Listener {
 
     @EventHandler(priority = EventPriority.HIGH)
     public void onRide(PlayerInteractEntityEvent event) {
-        var each = craft.stream().filter(value -> event.getRightClicked().equals(value.seat)
-                || event.getRightClicked().equals(value.body)).findFirst();
-        if (each.isEmpty()) {
-            return;
+        if (board(event.getPlayer(), event.getRightClicked())) {
+            event.setCancelled(true);
         }
-        event.setCancelled(true);
-        var player = event.getPlayer();
+    }
+
+    /** A right click on {@code clicked}; true when that is one of the speeders, which the player boards if they may. */
+    public boolean board(Player player, Entity clicked) {
+        var each = craft.stream().filter(value -> clicked.equals(value.seat) || clicked.equals(value.body)).findFirst();
+        if (each.isEmpty()) {
+            return false;
+        }
         var value = each.get();
         if (!game.onField(player) || game.factionOf(player).filter(value.faction::equals).isEmpty()
                 || value.body == null || !value.body.getPassengers().isEmpty() || player.isInsideVehicle()) {
-            return;
+            return true;
         }
         player.clearActiveItem();
         value.body.addPassenger(player);
         value.boarded = game.tick();
         player.sendMessage(game.messages().get("speeder.controls"));
+        return true;
     }
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
