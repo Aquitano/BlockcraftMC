@@ -130,7 +130,7 @@ Edit `rooms`, `windows`, `stations`, and `notes` in the map-owned file to change
   fence. A window without its boards stops players as a wall does: while a round runs, every player in the arena is
   told that the boards' cells, and any open cells above them in the bay, are barrier where the server has air, so the
   horde still climbs through and pathfinding is untouched. The move guard that keeps players out of spawn rooms stays
-  behind it.
+  behind it. A knife swing at the opening is traced on the server, so a zombie in the window can still be stabbed.
 - Every waxed copper bulb inside a room is a power light. The plugin switches them off at startup, and they light up in
   order of distance from the power station when the power is bought.
 - Each note is a lectern with its text in `messages.yml` under `note.<id>`. Between waves a click opens it; during a

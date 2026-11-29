@@ -34,6 +34,7 @@ import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryDragEvent;
 import org.bukkit.event.player.PlayerDropItemEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
+import io.papermc.paper.event.player.PlayerArmSwingEvent;
 import org.bukkit.event.player.PlayerInteractEntityEvent;
 import org.bukkit.event.player.PlayerMoveEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
@@ -63,6 +64,24 @@ public final class GameListener implements Listener {
     public GameListener(Plugin plugin, ZombiesGame game) {
         this.plugin = plugin;
         this.game = game;
+    }
+
+    /**
+     * A window's barrier stops the client's own attack at the opening, so a swing that did not hit anything is traced
+     * here on the server, where the opening is air; a real hit came first and set the cooldown.
+     */
+    @EventHandler
+    public void onSwing(PlayerArmSwingEvent event) {
+        var player = event.getPlayer();
+        if (event.getHand() == EquipmentSlot.HAND && knifeReady(player)
+                && game.weapons().stab(player, game.config().knifeDamage() * game.boon(player, Boon.BLADE, 1))) {
+            knifeReady.put(player.getUniqueId(), game.tickNumber() + game.config().knifeCooldownTicks());
+        }
+    }
+
+    private boolean knifeReady(Player player) {
+        return game.fighting(player) && player.getInventory().getItemInMainHand().getType() == Material.IRON_SWORD
+                && game.tickNumber() >= knifeReady.getOrDefault(player.getUniqueId(), 0);
     }
 
     @EventHandler
@@ -141,8 +160,7 @@ public final class GameListener implements Listener {
                 return;
             }
             event.setCancelled(true);
-            if (game.fighting(player) && player.getInventory().getItemInMainHand().getType() == Material.IRON_SWORD
-                    && event.getEntity() instanceof Mob mob && game.tickNumber() >= knifeReady.getOrDefault(player.getUniqueId(), 0)) {
+            if (knifeReady(player) && event.getEntity() instanceof Mob mob) {
                 knifeReady.put(player.getUniqueId(), game.tickNumber() + game.config().knifeCooldownTicks());
                 game.enemies().hit(player, mob, game.config().knifeDamage() * game.boon(player, Boon.BLADE, 1));
             }
