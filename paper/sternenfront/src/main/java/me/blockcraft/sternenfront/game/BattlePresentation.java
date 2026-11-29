@@ -12,6 +12,7 @@ import org.bukkit.Particle;
 import org.bukkit.entity.Player;
 import org.bukkit.scheduler.BukkitRunnable;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -26,6 +27,8 @@ final class BattlePresentation implements AutoCloseable {
 
     private final SternenfrontGame game;
     private final Map<UUID, PresentationScope> deployments = new HashMap<>();
+    /** The screen's fades while a dead player is not deploying: into and out of the kill cam and the deploy screen. */
+    private final Map<UUID, PresentationScope> cuts = new HashMap<>();
     private final Map<Integer, PresentationScope> captures = new HashMap<>();
     private final DropshipLanding landing;
 
@@ -36,27 +39,84 @@ final class BattlePresentation implements AutoCloseable {
 
     void deploy(Player player, Runnable deploy) {
         if (deploying(player)) return;
-        int fadeTicks = game.presentationConfig().deployment().fadeTicks();
-        if (fadeTicks == 0 || !game.presentationConfig().effects()
-                || !BlockcraftApi.get().resourcePack().applied(player) || Scenes.isViewing(player)) {
-            deploy.run();
+        transition(player, deployments, deploy, false);
+    }
+
+    /** From one view of a dead player's to the next, as from the kill cam to the deploy screen: through black. */
+    void cut(Player player, Runnable change) {
+        transition(player, cuts, change, false);
+    }
+
+    /** Makes the change on a black screen, which then fades in. */
+    void fadeIn(Player player, Runnable change) {
+        transition(player, cuts, change, true);
+    }
+
+    /** Holds the screen black until the next cut or fade-in, or until the player deploys or leaves. */
+    void black(Player player) {
+        if (!fades(player)) return;
+        var previous = release(player);
+        var scope = own(player, cuts);
+        ScreenEffects.frame(scope, player, 1, false);
+        previous.forEach(PresentationScope::close);
+    }
+
+    /** Ends a held black or a fade between dead views, which leaves a deployment's fade running. */
+    void clearCut(Player player) {
+        var scope = cuts.remove(player.getUniqueId());
+        if (scope != null) scope.close();
+    }
+
+    private boolean fades(Player player) {
+        return game.presentationConfig().deployment().fadeTicks() > 0 && game.presentationConfig().effects()
+                && BlockcraftApi.get().resourcePack().applied(player) && !Scenes.isViewing(player);
+    }
+
+    /**
+     * The player's current fades, which the caller closes once its own has drawn its first frame: closed before, they
+     * would clear the screen for a frame in between.
+     */
+    private List<PresentationScope> release(Player player) {
+        var previous = new ArrayList<PresentationScope>();
+        for (var owners : List.of(deployments, cuts)) {
+            var owned = owners.remove(player.getUniqueId());
+            if (owned != null) previous.add(owned);
+        }
+        return previous;
+    }
+
+    private PresentationScope own(Player player, Map<UUID, PresentationScope> into) {
+        var scope = new PresentationScope(game.plugin());
+        into.put(player.getUniqueId(), scope);
+        scope.own(() -> into.remove(player.getUniqueId(), scope));
+        return scope;
+    }
+
+    private void transition(Player player, Map<UUID, PresentationScope> into, Runnable change, boolean fromBlack) {
+        if (!fades(player)) {
+            cancelFades(player);
+            change.run();
             return;
         }
-        var scope = new PresentationScope(game.plugin());
-        deployments.put(player.getUniqueId(), scope);
-        scope.own(() -> deployments.remove(player.getUniqueId(), scope));
+        int fadeTicks = game.presentationConfig().deployment().fadeTicks();
+        var previous = release(player);
+        var scope = own(player, into);
         var world = player.getWorld();
         DoubleConsumer frame = fade -> ScreenEffects.frame(scope, player, fade, false);
-        var transition = new DeploymentTransition(fadeTicks, deploy, frame);
+        var transition = fromBlack ? DeploymentTransition.fromBlack(fadeTicks, change, frame)
+                : new DeploymentTransition(fadeTicks, change, frame);
         scope.own(transition::close);
         try {
-            if (transition.tick() || scope.closed()) {
+            boolean done = transition.tick();
+            previous.forEach(PresentationScope::close);
+            if (done || scope.closed()) {
                 scope.close();
                 return;
             }
         } catch (RuntimeException failure) {
+            previous.forEach(PresentationScope::close);
             scope.close();
-            game.plugin().getSLF4JLogger().warn("Could not start deployment transition", failure);
+            game.plugin().getSLF4JLogger().warn("Could not start screen transition", failure);
             return;
         }
         var task = new BukkitRunnable() {
@@ -72,16 +132,25 @@ final class BattlePresentation implements AutoCloseable {
                     if (transition.tick()) scope.close();
                 } catch (RuntimeException failure) {
                     scope.close();
-                    game.plugin().getSLF4JLogger().warn("Deployment transition failed", failure);
+                    game.plugin().getSLF4JLogger().warn("Screen transition failed", failure);
                 }
             }
         }.runTaskTimer(game.plugin(), 1, 1);
         scope.own(task::cancel);
     }
 
+    private void cancelFades(Player player) {
+        release(player).forEach(PresentationScope::close);
+    }
+
     /** See {@link DropshipLanding#board}. */
-    boolean land(Player player, Faction faction, Spawn spawn, Location spot, Consumer<Location> setDown) {
-        return landing.board(player, faction, spawn, spot, setDown);
+    boolean land(Player player, Faction faction, Spawn spawn, Location spot, boolean first, Consumer<Location> setDown) {
+        return landing.board(player, faction, spawn, spot, first, setDown);
+    }
+
+    /** See {@link DropshipLanding#arrive}. */
+    void arrive(Faction faction, Location spot) {
+        landing.arrive(faction, spot);
     }
 
     void deployed(Player player, Spawn spawn) {
@@ -139,14 +208,14 @@ final class BattlePresentation implements AutoCloseable {
     }
 
     void cancel(Player player) {
-        var scope = deployments.remove(player.getUniqueId());
-        if (scope != null) scope.close();
+        cancelFades(player);
         landing.cancel(player);
     }
 
     @Override
     public void close() {
         for (var scope : deployments.values().toArray(PresentationScope[]::new)) scope.close();
+        for (var scope : cuts.values().toArray(PresentationScope[]::new)) scope.close();
         for (var scope : captures.values().toArray(PresentationScope[]::new)) scope.close();
         landing.close();
     }

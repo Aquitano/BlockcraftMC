@@ -289,6 +289,14 @@ cover, teammate safety, and self-damage. Lightning uses the saber guard without 
 
 ## Redeployment
 
+A death goes the same way whether a player or a bot made the kill. The title names the killer and the health they had
+left, and the screen stays black under it until the camera is on the killer. It then fades in on the round through the
+killer's eyes and, `killcam.ticks` after the respawn, fades through black into the deploy screen. A camera that has
+not found the killer by half that time, a killer who falls or leaves, and a death with no killer go straight to the
+deploy screen, which fades in from black. The dead player is off the field from the respawn on. The automatic
+deployment waits for the deploy screen, which every way onto the field opens with a fade-in, the first after the intro
+included.
+
 The deploy screen opens for a round's first deployment, and a late joiner's, as it does after every death: this is
 where a player chooses their class. That first time there is no wait, and the timer deploys them at headquarters
 after `respawn.first-seconds`.
@@ -363,7 +371,14 @@ first, then the sides, then the far side. Under a roof it comes straight down fr
 room for that, and at the assault's dropship, the plain fade stays. Teammates who deploy at the same spawn within
 `share-ticks` ride along and step out beside each other. Bots keep the plain deployment.
 
-`presentation.landing` in `config.yml` switches it off and sets its height, glide and timing. The ride is part of the
+Not every deployment lands that way. A drop brings the craft in hovering five blocks over the spot under open sky: it
+dips a few blocks, opens its doors and drops the riders, who land unhurt in dust and the ground's own fall sound, and
+without room to hover there it lands as above. An arrival is the fade alone, and a ring in the side's colour and a puff of
+dust mark where the player appears, as at any spawn without room for a craft. `presentation.landing.styles` weighs how
+often each comes up, by default a landing one time in five and a drop or an arrival two times each, and
+`first-style` makes every player's first deployment of a round the full landing.
+
+`presentation.landing` in `config.yml` switches it off and sets its height, glide and timing, and the drop's own under `drop`. The ride is part of the
 deployment: the rider stays hidden and unhurt, the menu takes no choices, and the spawn's lock is checked again when the
 craft sets them down, as after the fade. A rider leaves only when the craft sets them down: sneaking does nothing. Dying
 or quitting removes their craft at once if no one else rides in it, and the round's end removes every craft. The craft is display entities

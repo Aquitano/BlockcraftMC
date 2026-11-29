@@ -139,7 +139,12 @@ presentation:
   # down settle-ticks after touching down and climbs away over lift-ticks. Over stalls and walls up to six blocks high it
   # hovers and drops them. Teammates who deploy at the same spawn within share-ticks ride along. Under a roof the craft
   # comes straight down from just below it; a spawn without room for that, and the assault's dropship, keep the fade alone.
-  landing: {enabled: true, height: 16, glide: 4, descent-ticks: 30, door-ticks: 20, settle-ticks: 4, lift-ticks: 20, share-ticks: 10}
+  # A drop instead comes in hovering drop.hover blocks over the spot (at most six), dips drop.dip blocks towards it over
+  # drop.descent-ticks, opens its doors over the last drop.door-ticks of that and drops them; without room to hover there
+  # it lands as above. An arrival is the fade alone, with a ring and dust where the player appears. styles weighs how
+  # often each comes up, and first-style, if set, is how every player's first deployment of a round comes in.
+  landing: {enabled: true, height: 16, glide: 4, descent-ticks: 30, door-ticks: 20, settle-ticks: 4, lift-ticks: 20, share-ticks: 10,
+            drop: {hover: 5, dip: 3, descent-ticks: 16, door-ticks: 8}, styles: {craft: 1, drop: 2, arrival: 2}, first-style: craft}
   capture: {ticks: 24, radius: 6, points: 40}
   holographic-posts: true
   live-effects: 64
@@ -527,9 +532,11 @@ heroes:
     orbital-strike: {cooldown-seconds: 30, delay-ticks: 60, radius: 5, blasts: 6, damage: 24}
     rally: {cooldown-seconds: 25, radius: 12, seconds: 6}
 
-# A killed player watches their killer for ticks before the deploy menu opens; the wait to deploy counts meanwhile.
+# A killed player, by a player or a bot, watches their killer until ticks after the respawn, then the screen fades
+# through black into the deploy menu; the wait to deploy counts meanwhile. Until the camera is on the killer the screen
+# stays black under the defeat title, and after half of ticks without it the deploy menu opens at once. 0 turns it off.
 killcam:
-  ticks: 50
+  ticks: 40
 
 # Kills in one life that earn a one-use orbital strike, and how many bots count as one kill.
 streaks:

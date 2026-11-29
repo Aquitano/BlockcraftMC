@@ -213,14 +213,25 @@ public final class RoundSummary {
                     Placeholder.unparsed("player", killer.getName()), Formatter.number("streak", score.streak)));
             Sounds.STREAK.play(killer);
         }
+        defeated(victim, Component.text(killer.getName()), killer.getHealth(), defeat);
+        rivalries.kill(killer, victim, standing -> avenge(killer, victim, standing));
+    }
+
+    /**
+     * The victim's title alone: who beat them with how much health left, headed by what the kill cost them. For a
+     * killer that is no player, such as a bot, which {@link #awardKill} cannot pay.
+     */
+    public void defeated(Player victim, Component killer, double health, Defeat defeat) {
+        if (secretKills) {
+            return;
+        }
         moment(victim, messages.get(switch (defeat) {
             case OUT -> "defeat.out";
             case LIFE -> "defeat.life";
             case POINT -> "defeat.point";
             case RESPAWN -> "defeat.respawn";
-        }), messages.get("defeat.subtitle", Placeholder.unparsed("killer", killer.getName()),
-                Placeholder.unparsed("hearts", hearts(killer.getHealth()))));
-        rivalries.kill(killer, victim, standing -> avenge(killer, victim, standing));
+        }), messages.get("defeat.subtitle", Placeholder.component("killer", killer),
+                Placeholder.unparsed("hearts", hearts(health))));
     }
 
     /** A line of the player's own recap, shown after their numbers. */
