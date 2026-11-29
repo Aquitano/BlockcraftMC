@@ -40,7 +40,7 @@ public class BotConfigTest {
         assertTrue(veteran.headshots());
         assertFalse(normal.headshots());
         assertEquals(0.3, easy.aimLead(), 0.001);
-        assertEquals(0.7, normal.aimLead(), 0.001);
+        assertEquals(0.85, normal.aimLead(), 0.001);
         assertEquals(1, veteran.aimLead(), 0.001);
         assertEquals(56, config.marksman().sightRange(), 0.001);
         assertEquals(0.4, config.marksman().aimShare(), 0.001);
