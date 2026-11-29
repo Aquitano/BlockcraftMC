@@ -33,12 +33,15 @@ public record BotConfig(boolean enabled, int perTeam, double range, double visio
      */
     public record Timing(double temperament, double jitter) { }
 
-    /** A profile's burst doubles for a target {@code close} blocks off or nearer and halves from {@code far} blocks. */
+    /**
+     * A profile's burst doubles for a target {@code close} blocks off or nearer and shrinks to its {@code farShare} from
+     * {@code far} blocks.
+     */
     public record Burst(double close, double far) {
 
-        int shots(int profileShots, double distance) {
+        int shots(int profileShots, double farShare, double distance) {
             double share = Math.clamp((distance - close) / (far - close), 0, 1);
-            return Math.max(1, (int) Math.round(profileShots * (2 - 1.5 * share)));
+            return Math.max(1, (int) Math.round(profileShots * (2 - (2 - farShare) * share)));
         }
     }
 
@@ -53,7 +56,7 @@ public record BotConfig(boolean enabled, int perTeam, double range, double visio
 
     public record Tuning(int reactionTicks, int shotTicks, double spread, int burstShots, int burstPauseTicks,
                          double trackingDegrees, double damageScale, boolean headshots, int settleTicks, double settleSpread,
-                         double aimLead, double flickOvershoot) { }
+                         double aimLead, double flickOvershoot, double burstFarShare) { }
 
     public static BotConfig from(ConfigurationSection config, int capacity) {
         var profiles = new EnumMap<BotDifficulty, Tuning>(BotDifficulty.class);
@@ -71,7 +74,8 @@ public record BotConfig(boolean enabled, int perTeam, double range, double visio
                     Math.clamp(config.getInt(key + "aim-settle-ticks"), 0, 200),
                     Math.clamp(config.getDouble(key + "aim-settle-spread"), 1, 5),
                     Math.clamp(config.getDouble(key + "aim-lead"), 0, 1),
-                    Math.clamp(config.getDouble(key + "flick-overshoot"), 0, 0.5)));
+                    Math.clamp(config.getDouble(key + "flick-overshoot"), 0, 0.5),
+                    Math.clamp(config.getDouble(key + "burst-far-share"), 0.25, 2)));
         }
         return new BotConfig(config.getBoolean("bots.enabled"),
                 Math.clamp(config.getInt("bots.fill-per-team"), 1, capacity),

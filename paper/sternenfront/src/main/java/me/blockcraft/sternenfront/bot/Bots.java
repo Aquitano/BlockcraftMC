@@ -1563,7 +1563,7 @@ public final class Bots implements Listener {
         }
         soldier.life.protectedUntil = 0;
         soldier.life.volley.start(tick, stats.bolts(), stats.burstTicks());
-        if (tuning.burstShots() > 0 && ++soldier.life.burst >= config.burst().shots(tuning.burstShots(), distance)) {
+        if (tuning.burstShots() > 0 && ++soldier.life.burst >= config.burst().shots(tuning.burstShots(), tuning.burstFarShare(), distance)) {
             soldier.life.burst = 0;
             soldier.life.pauseUntil = tick + vary(soldier.temperament.waiting(tuning.burstPauseTicks(), config.timing().temperament()));
         }

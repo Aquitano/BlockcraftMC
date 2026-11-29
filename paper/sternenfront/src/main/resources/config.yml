@@ -24,9 +24,9 @@ bots:
   # ticks, and a turn to a fresh target carries on past it by flick-overshoot of the turn, six degrees at most, before
   # it comes back.
   profiles:
-    easy: {reaction-ticks: 18, shot-ticks: 12, aim-spread: 0.13, burst-shots: 3, burst-pause-ticks: 30, tracking-degrees: 12, damage-scale: 0.6, headshots: false, aim-settle-ticks: 40, aim-settle-spread: 3, aim-lead: 0.3, flick-overshoot: 0.15}
-    normal: {reaction-ticks: 12, shot-ticks: 8, aim-spread: 0.07, burst-shots: 4, burst-pause-ticks: 20, tracking-degrees: 45, damage-scale: 0.7, headshots: false, aim-settle-ticks: 30, aim-settle-spread: 2.5, aim-lead: 0.7, flick-overshoot: 0.1}
-    veteran: {reaction-ticks: 10, shot-ticks: 8, aim-spread: 0.02, burst-shots: 0, burst-pause-ticks: 0, tracking-degrees: 180, damage-scale: 1, headshots: true, aim-settle-ticks: 16, aim-settle-spread: 1.6, aim-lead: 1, flick-overshoot: 0.05}
+    easy: {reaction-ticks: 18, shot-ticks: 12, aim-spread: 0.13, burst-shots: 3, burst-pause-ticks: 30, tracking-degrees: 12, damage-scale: 0.6, headshots: false, aim-settle-ticks: 40, aim-settle-spread: 3, aim-lead: 0.3, flick-overshoot: 0.15, burst-far-share: 0.5}
+    normal: {reaction-ticks: 12, shot-ticks: 8, aim-spread: 0.07, burst-shots: 4, burst-pause-ticks: 20, tracking-degrees: 45, damage-scale: 0.7, headshots: false, aim-settle-ticks: 30, aim-settle-spread: 2.5, aim-lead: 0.7, flick-overshoot: 0.1, burst-far-share: 0.75}
+    veteran: {reaction-ticks: 10, shot-ticks: 8, aim-spread: 0.02, burst-shots: 0, burst-pause-ticks: 0, tracking-degrees: 180, damage-scale: 1, headshots: true, aim-settle-ticks: 16, aim-settle-spread: 1.6, aim-lead: 1, flick-overshoot: 0.05, burst-far-share: 1}
   medic: {heal-ticks: 60, heal-amount: 3, pursuit-ticks: 80, retry-ticks: 100}
   # A bot sees enemies within sight-range blocks and vision-angle degrees of where it aims, and keeps a target in mind for
   # memory-ticks after losing sight of it. It sees an enemy that hit it within memory-ticks all round, and as far as its
@@ -50,8 +50,8 @@ bots:
   boundary-grace-ticks: 40
   kill-points: 25
   cover: {search-radius: 10, hold-ticks: 30, peek-ticks: 40}
-  # A profile's burst-shots doubles against a target burst.close blocks off or nearer, halves from burst.far blocks, and
-  # shrinks evenly in between.
+  # A profile's burst-shots doubles against a target burst.close blocks off or nearer, shrinks to the profile's
+  # burst-far-share of itself from burst.far blocks, and evenly in between.
   burst: {close: 8, far: 32}
   # Each bot is born somewhere between cautious and bold. A bold one holds cover, pauses between bursts and puts up with a
   # camping enemy (squad.stand-ticks) for up to timing.temperament less, and peeks that much longer; a cautious one the

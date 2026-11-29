@@ -14,10 +14,12 @@ public class BotConfigTest {
     @Test
     public void burstsRunLongerUpCloseAndShorterFarOff() {
         var burst = new BotConfig.Burst(8, 32);
-        assertEquals(8, burst.shots(4, 3));
-        assertEquals(5, burst.shots(4, 20));
-        assertEquals(2, burst.shots(4, 40));
-        assertEquals(1, burst.shots(1, 40));
+        assertEquals(8, burst.shots(4, 0.5, 3));
+        assertEquals(5, burst.shots(4, 0.5, 20));
+        assertEquals(2, burst.shots(4, 0.5, 40));
+        assertEquals(1, burst.shots(1, 0.5, 40));
+        assertEquals(4, burst.shots(4, 1, 40));
+        assertEquals(6, burst.shots(4, 1, 20));
     }
 
     @Test
