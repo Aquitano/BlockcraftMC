@@ -125,7 +125,9 @@ where the enemy was last seen. The pairs alternate over the members near the lea
 the pair without the leader runs first. A team held up for `flank-after-ticks` sends one member round by another route. Near a
 post it is taking the whole team spreads into it. Bots take cover only while covering, venting or wounded. A bot stuck for five seconds on its way to cover
 looks for other cover, and a medic stuck on its way to a patient leaves that patient for `medic.retry-ticks`; neither
-gives up its team's post. A covering
+gives up its team's post. Each bot is born somewhere between cautious and bold, so a team does not move as one: a bold
+bot holds cover, pauses between bursts and puts up with a camping enemy for up to `timing.temperament` less time and
+peeks that much longer, and each of those waits runs up to `timing.jitter` longer or shorter by chance. A covering
 bot, or one waiting for its column, that sees an enemy and finds no cover steps two or three blocks to alternating sides
 of its line to that enemy.
 

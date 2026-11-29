@@ -119,6 +119,7 @@ public final class Bots implements Listener {
         private final int number;
         private final Faction faction;
         private final CombatClass role;
+        private final Temperament temperament = new Temperament(ThreadLocalRandom.current().nextDouble(-1, 1));
         private Mob body;
         private Life life;
         private long deployAt;
@@ -1252,12 +1253,13 @@ public final class Bots implements Listener {
         long still = soldier.life.stillness.update(here.toVector(), tick);
         double sight = config.range() * sightShare;
         // A press that left the bot where it stood found no way through, so it gives up until the bot moves again.
-        if (still < settings.standTicks()) {
+        int standTicks = soldier.temperament.waiting(settings.standTicks(), config.timing().temperament());
+        if (still < standTicks) {
             soldier.pressSpent = false;
         } else if (soldier.life.pressUntil > 0 && tick >= soldier.life.pressUntil) {
             soldier.pressSpent = true;
         }
-        boolean pressing = tick < soldier.life.pressUntil || still >= settings.standTicks() && !soldier.pressSpent;
+        boolean pressing = tick < soldier.life.pressUntil || still >= standTicks && !soldier.pressSpent;
         var known = wounded || STANDING_ALLOWED.contains(activity) || !pressing
                 ? Optional.<Location>empty()
                 : threat.filter(at -> at.getWorld().equals(here.getWorld()) && at.distanceSquared(here) <= sight * sight);
@@ -1431,7 +1433,9 @@ public final class Bots implements Listener {
     }
 
     private boolean remembering(Soldier soldier, long tick) {
-        long allowance = soldier.life.cover == null ? 0 : config.cover().holdTicks() + config.cover().peekTicks() + ROUTE_TICKS;
+        double stretch = config.timing().temperament();
+        long allowance = soldier.life.cover == null ? 0 : Math.round((soldier.temperament.waiting(config.cover().holdTicks(), stretch)
+                + soldier.temperament.exposed(config.cover().peekTicks(), stretch)) * (1 + config.timing().jitter())) + ROUTE_TICKS;
         return soldier.life.lastSeen != null && tick <= soldier.life.seenUntil + allowance;
     }
 
@@ -1469,7 +1473,9 @@ public final class Bots implements Listener {
         boolean arrived = BotCover.arrived(here, mob.getEyeLocation(), destination, threat, soldier.life.peeking);
         if (arrived) {
             if (soldier.life.coverPhaseUntil == 0) {
-                soldier.life.coverPhaseUntil = tick + (soldier.life.peeking ? settings.peekTicks() : settings.holdTicks());
+                double stretch = config.timing().temperament();
+                soldier.life.coverPhaseUntil = tick + vary(soldier.life.peeking ? soldier.temperament.exposed(settings.peekTicks(), stretch)
+                        : soldier.temperament.waiting(settings.holdTicks(), stretch));
             } else if (tick >= soldier.life.coverPhaseUntil) {
                 if (soldier.life.peeking) {
                     soldier.life.peeking = false;
@@ -1486,6 +1492,12 @@ public final class Bots implements Listener {
             }
         }
         return Optional.of(soldier.life.peeking ? soldier.life.peek : soldier.life.cover);
+    }
+
+    /** {@code ticks} give or take {@code timing.jitter} of them, so no wait runs like clockwork. */
+    private int vary(int ticks) {
+        double jitter = config.timing().jitter();
+        return jitter <= 0 ? ticks : (int) Math.round(ticks * ThreadLocalRandom.current().nextDouble(1 - jitter, 1 + jitter));
     }
 
     private void call(Soldier soldier, String cue, long tick) {
@@ -1523,7 +1535,7 @@ public final class Bots implements Listener {
         soldier.life.volley.start(tick, stats.bolts(), stats.burstTicks());
         if (tuning.burstShots() > 0 && ++soldier.life.burst >= config.burst().shots(tuning.burstShots(), distance)) {
             soldier.life.burst = 0;
-            soldier.life.pauseUntil = tick + tuning.burstPauseTicks();
+            soldier.life.pauseUntil = tick + vary(soldier.temperament.waiting(tuning.burstPauseTicks(), config.timing().temperament()));
         }
     }
 

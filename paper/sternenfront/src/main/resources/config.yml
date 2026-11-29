@@ -53,6 +53,10 @@ bots:
   # A profile's burst-shots doubles against a target burst.close blocks off or nearer, halves from burst.far blocks, and
   # shrinks evenly in between.
   burst: {close: 8, far: 32}
+  # Each bot is born somewhere between cautious and bold. A bold one holds cover, pauses between bursts and puts up with a
+  # camping enemy (squad.stand-ticks) for up to timing.temperament less, and peeks that much longer; a cautious one the
+  # other way. Every such wait then runs up to timing.jitter longer or shorter by chance.
+  timing: {temperament: 0.4, jitter: 0.25}
   voice: {enabled: true, range: 18, volume: 0.65, soldier-cooldown-ticks: 360, global-cooldown-ticks: 100}
   # A hit bot clanks (droids) or grunts (clones), at most once per cooldown-ticks so a burst sounds once.
   hurt-sound: {volume: 0.8, cooldown-ticks: 6}
