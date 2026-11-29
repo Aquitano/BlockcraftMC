@@ -88,8 +88,9 @@ One screen in the pack's card style, `VoteScreen`, with two shelves of three lar
   `STEHT FEST`.
 - The votes are drawn by the chest's title, which is fixed while the chest is open, so a vote opens the screen anew for
   everyone looking at it.
-- `vote.maps` in `config.yml` names each map's card and the item a client without the pack sees. More than three map
-  options (chance and three maps or more) fall back to plain items on the lower shelf.
+- `vote.maps` in `config.yml` names each map's card and the item a client without the pack sees. Four map options
+  (chance and three maps) take the wide cards, two to a row, with the name and the votes beside the picture. More than
+  four fall back to plain items on the lower shelf.
 - The item keeps the ballot icon, `MenuIcon.VOTE`. With one vote item nothing shares it any more, and a new hotbar
   icon would need `packOverrides` with a client jar.
 
@@ -99,18 +100,19 @@ The former class menu, without the bot cog and with nothing to decide.
 
 ```
  row 1  [X Schließen]   [Banner: Galaktische Republik]   .
- row 2   .
- row 3  [Klonsoldat          ]   [Schwerer Klonsoldat  ]
- row 4  [Klonaufklärer       ]   [Klonsanitäter        ]
- row 5   .
- row 6   .  [Blaster]  .  [F Fähigkeit]  .  [Q Fähigkeit]  .  [Werte]  .
+ row 2  [Soldat              ]   [Schwer               ]
+ row 3  [Aufklärer           ]   [Sanitäter            ]
+ row 4  [W]  EE-3-BLASTERKARABINER / WAFFE · KLICK WECHSELT SIE
+ row 5  [F]  THERMALDETONATOR / TASTE F   |  GESUNDHEIT 10   TEMPO 100 %
+ row 6  [Q]  ADRENALIN / TASTE Q          |  SCHADEN 2       REICHWEITE 90 M
 ```
 
 - Banner tooltip: `Deine Fraktion. So kämpfen ihre Einheiten.` / `Deine Einheit wählst du beim Einsatz.`
-- A card says `▸ Ansehen`, the shown one `✔ Angezeigt`.
-- A click on a card shows its weapon, abilities and stats, and the action bar says
-  `Für deinen ersten Einsatz vorgemerkt: Klonsanitäter`. The first deploy screen opens with that card marked. The
-  player can still take any other there.
+- The shown card wears the white frame of the vote and the deploy screen. A card says `▸ Ansehen`, the shown one
+  `✔ Angezeigt`.
+- The chest's title writes the read-out in the deploy screen's letters and symbols, so a click on a card opens the menu
+  anew. The action bar says `Für deinen ersten Einsatz vorgemerkt: Klonsanitäter`, and the first deploy screen opens
+  with that card marked. The player can still take any other there.
 
 ### Deploy screen (`Clone Wars · Einsatz`)
 
@@ -173,8 +175,7 @@ their class needs one click on the yellow button.
 
 ## Left for later
 
-- **A look in a client.** The card art, the count line under each card, the frame and the step badges are placed by
-  numbers and were never seen in game.
+- **A look in a client** is done: [screens](screens/README.md) has every screen from the verify rig.
 - **Fade into the first deploy screen.** The intro ends on a black frame and the screen appears in a hard cut. That
   transition belongs to the landing and intro work.
 - **The proxy must be redeployed with the plugin.** `PlayerSetting` gained a constant, and a proxy with the older

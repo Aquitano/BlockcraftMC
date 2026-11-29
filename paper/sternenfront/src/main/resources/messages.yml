@@ -94,6 +94,9 @@ class:
   stats: "<white>Werte"
   first-key: "<muted>Fähigkeit auf Taste <accent><key:key.swapOffhand>"
   second-key: "<muted>Fähigkeit auf Taste <accent><key:key.drop>"
+  screen:
+    weapon: "Waffe"
+    weapon-cycle: "Waffe · Klick wechselt sie"
   faction: "<faction>"
   faction-chosen:
     - "<muted>Deine Fraktion. So kämpfen ihre Einheiten."
@@ -404,6 +407,7 @@ deploy:
   lost: "<prefix><error>Dein Einsatzort ist unsicher. Du startest an einem sicheren Ersatzort."
   status-waiting: "<muted>Einsatz möglich in <accent><seconds> s"
   status-ready: "<success>Einsatzbereit <dark>· <muted>automatisch in <accent><seconds> s"
+  status-closed: "<status> <dark>· <right>Einsatzmenü öffnen"
   status-queued: "<success>Einsatz bestätigt <dark>· <muted>in <accent><seconds> s"
   landing: "<muted>Landeanflug <dark>· <muted>die Türen öffnen sich gleich"
   close: "<white>Schließen"
@@ -437,8 +441,8 @@ deploy:
     remembered: "zuletzt gewählt"
     priority: "Schwerpunkt des Angriffs"
     forward: "vorderster Posten"
-    nearest: "am nächsten an Posten <letter>"
-    no-safe-post: "kein Posten ist sicher"
+    nearest: "kürzester Weg zu Posten <letter>"
+    no-safe-post: "kein eigener Posten ist offen"
   post-own: "<success>Deine Fraktion hält diesen Posten."
   headquarters: "<white>Hauptquartier"
   post: "<white>Posten <accent><letter> <white><post>"
@@ -449,6 +453,8 @@ deploy:
     neutral-post: "Posten <letter> hält noch niemand"
     threatened-post: "Gegner zu nah an Posten <letter>"
     no-assault: "Landung nur für die zurückliegende Fraktion"
+    points: "<unit>: dir fehlen <missing> KP"
+    taken: "<unit>: gerade kein Platz frei"
   locked: "<error>✖ Gesperrt"
   chosen: "<success>✔ Dein Einsatzort. Einsatz, sobald möglich."
   pending: "<click>Erneut anklicken, um hier einzusetzen"
@@ -526,7 +532,7 @@ round:
   music-credit: "<muted>Musik: <click:open_url:'https://www.scottbuckley.com.au/library/'><primary>Scott Buckley</click> <muted>· Legionnaire und Juggernaut · CC BY 4.0"
   faction: "<arrow><faction><dark>: <accent><players>"
   start:
-    - "<prefix><muted>Los geht's! <left>Schießen <dark>· <right>Halten zum Zielen <dark>· <accent><key:key.swapOffhand> <muted>und <accent><key:key.drop> <muted>für Fähigkeiten."
+    - "<prefix><muted>Los geht's! Erobere die Posten und halte sie."
   winner: "<prefix><primary>Sieg für <faction> <primary>mit <accent><tickets> <primary>Verstärkung!"
   draw: "<prefix><muted>Die Zeit ist um. Beide Fraktionen haben gleich viel Verstärkung."
 
@@ -671,8 +677,6 @@ hero:
   card-taken: "<error>Deine Fraktion hat diesen Helden schon im Feld."
   card-too-few: "<error>Dir fehlen noch Kampfpunkte."
   chosen: "<muted><hero> <muted>gewählt. Klicke auf einen Einsatzort oder auf Einsetzen."
-  taken: "<error>Deine Fraktion hat schon einen Helden im Feld."
-  too-few-points: "<error>Für <hero> <error>fehlen dir noch Kampfpunkte."
   missed: "<prefix><error>Der Platz für <hero> <error>ist inzwischen vergeben, du kämpfst mit deiner Klasse."
   no-target: "<error>Kein Ziel in Sicht."
   entered: "<prefix><faction> <muted>schickt <hero><muted>: <white><player><muted>!"
@@ -739,7 +743,7 @@ minimap:
       medic: "B1-<number>"
 
 killcam:
-  watching: "<muted>Besiegt von <white><killer> <dark>· <muted>Schleichen: <accent>Einsatzmenü"
+  watching: "<muted>Besiegt von <white><killer> <dark>· <accent><key:key.sneak><muted>: Einsatzmenü öffnen"
 
 streak:
   earned: "<success><kills> Kills in Folge! <muted>Mit <accent>Shift+F <muted>rufst du deinen <accent>Orbitalschlag<muted>."

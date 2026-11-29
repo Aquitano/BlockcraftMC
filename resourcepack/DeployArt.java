@@ -77,8 +77,8 @@ public final class DeployArt {
     static final int STEP_LEFT = SLOT_LEFT;
     static final int OTHER_STEP_LEFT = 114;
 
-    /** Tops of the server's text lines; Sternenfront's DeployScreen draws on no others. */
-    static final int[] LINES = {-3, 19, 21, 32, 34, 35, 38, 39, 40, 47, 48, 49, 50, 52, 54, 55, 59, 62, 64, 65, 68, 70, 71, 72, 74, 75, 76, 77, 79, 80, 82, 84, 86, 87, 92, 94, 95, 96, 98, 99, 107, 109, 110, 111, 112, 114, 115, 118, 122, 124, 125, 127, 130, 134, 144, 149, 151, 153, 154, 162, 168, 178, 180, 196, 197, 203, 206, 214};
+    /** Tops of the server's text lines; Sternenfront's DeployScreen and its unit viewer draw on no others. */
+    static final int[] LINES = {-3, 19, 21, 32, 34, 35, 38, 39, 40, 47, 48, 49, 50, 52, 54, 55, 59, 62, 64, 65, 68, 70, 71, 72, 73, 74, 75, 76, 77, 79, 80, 81, 82, 84, 86, 87, 89, 90, 91, 92, 94, 95, 96, 97, 98, 99, 107, 108, 109, 110, 111, 112, 114, 115, 117, 118, 122, 124, 125, 127, 130, 134, 144, 149, 151, 153, 154, 162, 168, 178, 180, 196, 197, 203, 206, 214};
 
     static final String[] FACTIONS = {"kolonien", "hegemonie"};
     static final String[] VIEWS = {"unit", "map"};

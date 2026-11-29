@@ -761,8 +761,10 @@ public final class SternenfrontGame implements RoundHost.Game {
 
     /** The lobby's look at the roles; the one looked at last is marked on the first deploy screen. */
     private void openUnits(Player player) {
-        new ClassMenu(messages, loadouts, factionOrSmallest(player), factionOf(player).isPresent(), () -> fighter(player).combatClass(), this::chooseClass,
-                () -> fighter(player).classBlaster(factionOrSmallest(player), fighter(player).combatClass()), this::cycleWeapon).open(player);
+        var faction = factionOrSmallest(player);
+        var shown = fighter(player).combatClass();
+        new ClassMenu(messages, loadouts, config, faction, factionOf(player).isPresent(), shown, fighter(player).classBlaster(faction, shown),
+                this::chooseClass, this::cycleWeapon, this::openUnits).open(player);
     }
 
     /** The lobby's one vote, on the bots' strength where bots fight and on the map. */
@@ -880,9 +882,8 @@ public final class SternenfrontGame implements RoundHost.Game {
             return;
         }
         if (!heroes.affordable(player, faction.get(), hero)) {
-            BlockcraftApi.get().notifications().feedback(player, messages.get(heroes.open(faction.get(), hero)
-                    ? "hero.too-few-points" : "hero.taken", Placeholder.component("hero", heroes.name(hero))));
-            Sounds.MENU_DENY.play(player);
+            deployment.refuse(player, unitRefusal(player, heroes.open(faction.get(), hero), "hero." + hero.key() + ".short",
+                    heroes.cost(faction.get())));
             return;
         }
         fighter.choosing(Optional.of(fighter.choosing().get().pick(Optional.of(hero))));
@@ -899,9 +900,8 @@ public final class SternenfrontGame implements RoundHost.Game {
         }
         var units = reinforcementUnits.roster();
         if (!units.affordable(player.getUniqueId(), faction.get(), unit)) {
-            BlockcraftApi.get().notifications().feedback(player, messages.get(units.open(faction.get(), unit)
-                    ? "reinforcement.too-few-points" : "reinforcement.taken"));
-            Sounds.MENU_DENY.play(player);
+            deployment.refuse(player, unitRefusal(player, units.open(faction.get(), unit), "reinforcement." + unit.key() + ".short",
+                    reinforcementUnits.cost(unit)));
             return;
         }
         fighter.choosing(Optional.of(fighter.choosing().get().pick(unit)));
@@ -909,6 +909,13 @@ public final class SternenfrontGame implements RoundHost.Game {
         BlockcraftApi.get().notifications().feedback(player, messages.get("reinforcement.chosen",
                 Placeholder.component("unit", reinforcementUnits.name(unit))));
         deployment.planning(player);
+    }
+
+    /** Why a hero or a reinforcement cannot be picked: the battle points still missing, or that its slot is taken. */
+    private Component unitRefusal(Player player, boolean open, String name, int cost) {
+        var unit = Placeholder.component("unit", messages.get(name));
+        return open ? messages.get("deploy.refused.points", unit, Formatter.number("missing", cost - heroes.points(player)))
+                : messages.get("deploy.refused.taken", unit);
     }
 
     private void lobbySecond(int remaining) {

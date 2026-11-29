@@ -68,6 +68,8 @@ public final class UiFont {
     private static final Key TILES = Key.key("blockcraft", "tiles");
     /** The frame around a chosen large tile, one glyph for each row a large tile can start in. */
     private static final char SELECTED_LARGE_BASE = '\uE380';
+    /** The same frame around a wide tile, one glyph for each row. */
+    private static final char SELECTED_WIDE_BASE = '\uE390';
 
     private UiFont() {
     }
@@ -109,13 +111,10 @@ public final class UiFont {
                 .build();
     }
 
-    /** A white frame around the large {@code tile}, which marks it as the viewer's own choice among its neighbours. */
+    /** A white frame around {@code tile}, which marks it as the viewer's own choice among its neighbours. */
     public static Component selected(MenuTile.Placement tile) {
-        if (tile.shape() != MenuTile.Shape.LARGE) {
-            throw new IllegalArgumentException("Only a large tile has a frame: " + tile);
-        }
-        return at(7 + tile.slot() % 9 * 18, Component.text((char) (SELECTED_LARGE_BASE + tile.slot() / 9)).font(TILES),
-                tile.shape().width() + 3);
+        char base = tile.shape() == MenuTile.Shape.LARGE ? SELECTED_LARGE_BASE : SELECTED_WIDE_BASE;
+        return at(7 + tile.slot() % 9 * 18, Component.text((char) (base + tile.slot() / 9)).font(TILES), tile.shape().width() + 3);
     }
 
     /**

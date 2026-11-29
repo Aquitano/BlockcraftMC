@@ -24,6 +24,7 @@ PORT = int(os.environ.get("VERIFY_PORT", "25599"))
 # The game server under test: sternenfront, story for the story core's example game, zombies or lobby.
 GAME = os.environ.get("VERIFY_GAME", "sternenfront")
 STACK = ("mariadb", "velocity", GAME, "client")
+STAR_WARS_GAMES = ("sternenfront", "story")
 PLAYER = "Verify"
 HQ_X = 55
 MODEL_ABOVE_FEET = 2
@@ -1155,6 +1156,17 @@ def build_map(name="sturmwerft"):
     shutil.rmtree(previous)
 
 
+def offer_star_wars_pack():
+    """The game server takes the first join as group lobby, which the proxy offers the base pack alone: without the
+    Star Wars archive a Sternenfront or story screen draws shifted and without its art. The override names it for the lobby group."""
+    config = "/server/plugins/blockcraft-system/config.yml"
+    wanted = "resource-pack:\n  groups:\n    lobby: [starwars]\n" if GAME in STAR_WARS_GAMES else ""
+    if compose("exec", "-T", "velocity", "sh", "-c", f"cat {config} 2>/dev/null || true", capture=True).stdout == wanted:
+        return
+    compose("exec", "-T", "velocity", "sh", "-c", f"printf '{wanted}' > {config}" if wanted else f"rm -f {config}")
+    compose("restart", "velocity")
+
+
 def wait_for_server(service=GAME, seconds=240):
     deadline = time.monotonic() + seconds
     while "Done (" not in compose("logs", "--no-log-prefix", "--since", "5m", "--tail", "60", service, capture=True).stdout:
@@ -1223,6 +1235,7 @@ def main():
     if args.action == "up":
         keep_running_map()
         compose("up", "-d", "--build", *STACK)
+        offer_star_wars_pack()
     elif args.action == "restart":
         keep_running_map()
         compose("up", "-d", "--force-recreate", "--no-deps", *args.services)

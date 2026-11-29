@@ -59,6 +59,9 @@ first and open a full frame only where it shows something.
   the waiting lobby's world.
 
 `sternenfront-overrides.yml` makes heroes free and brings the relic early on this network only.
+`VERIFY_OVERRIDES=ui-shots-overrides.yml` instead stretches the deploy screen's waits and the kill cam, so each of their
+states can be photographed, and lets one bot kill pay for a hero. `up` has the proxy offer the Star Wars pack to the
+game server, which joins as group `lobby`.
 
 ### Zombies
 

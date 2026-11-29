@@ -26,7 +26,7 @@ import java.util.function.BiConsumer;
 
 /**
  * The lobby's one vote: the bots' strength on the upper shelf and the maps on the lower, each option a large card of
- * the pack with its votes and its name under its picture. The leading cards' votes are gold and the viewer's own card
+ * the pack with its votes and its name under its picture, or beside it where a shelf holds four. The leading cards' votes are gold and the viewer's own card
  * is framed. The chest's title draws all of that and is fixed once the chest is open, so the game opens the screen
  * anew for everyone looking at it when a vote changes it.
  */
@@ -36,6 +36,9 @@ public final class VoteScreen extends Menu {
     private static final int COLUMNS = 9;
     private static final int BOTS_ROW = 1;
     private static final int MAPS_ROW = 4;
+    /** A shelf of this many cards takes the wide tiles, whose two lines start this far into the tile, right of its picture. */
+    private static final int WIDE_CARDS = 4;
+    private static final int WIDE_TEXT = 28;
     private static final int HEADING = 0x9CA6B8;
     private static final int MUTED = 0x9CA6B8;
     private static final int WHITE = 0xFFFFFF;
@@ -96,26 +99,33 @@ public final class VoteScreen extends Menu {
         lay(MAPS_ROW, maps);
     }
 
-    /** Up to three cards as the pack's large tiles, centred; more than that as plain items over the shelf's two rows. */
+    /**
+     * Up to three cards as the pack's large tiles, centred; four as wide tiles, two to a row; more than that as plain
+     * items over the shelf's two rows.
+     */
     private void lay(int row, Shelf shelf) {
         shelves.put(row, shelf);
-        var shape = MenuTile.Shape.LARGE;
-        int fitting = COLUMNS / shape.columns();
-        for (int index = 0; index < shelf.cards().size(); index++) {
+        int count = shelf.cards().size();
+        var large = MenuTile.Shape.LARGE;
+        var wide = MenuTile.Shape.WIDE;
+        int fitting = COLUMNS / large.columns();
+        for (int index = 0; index < count; index++) {
             var card = shelf.cards().get(index);
-            if (shelf.cards().size() > fitting) {
-                int slot = row * COLUMNS + index;
-                if (slot < ROWS * COLUMNS) {
-                    cards.put(slot, card);
-                    set(slot, item(shelf, card));
-                }
-                continue;
+            if (count <= fitting) {
+                place(shelf, card, row * COLUMNS + (fitting - count) * large.columns() / 2 + index * large.columns(), large);
+            } else if (count <= WIDE_CARDS) {
+                place(shelf, card, (row + index / 2) * COLUMNS + index % 2 * (COLUMNS - wide.columns()), wide);
+            } else if (row * COLUMNS + index < ROWS * COLUMNS) {
+                cards.put(row * COLUMNS + index, card);
+                set(row * COLUMNS + index, item(shelf, card));
             }
-            int slot = row * COLUMNS + (fitting - shelf.cards().size()) * shape.columns() / 2 + index * shape.columns();
-            cards.put(slot, card);
-            placed.put(new MenuTile.Placement(slot, card.art(), shape), card);
-            tile(slot, card.art(), shape, item(shelf, card));
         }
+    }
+
+    private void place(Shelf shelf, Card card, int slot, MenuTile.Shape shape) {
+        cards.put(slot, card);
+        placed.put(new MenuTile.Placement(slot, card.art(), shape), card);
+        tile(slot, card.art(), shape, item(shelf, card));
     }
 
     private ItemStack item(Shelf shelf, Card card) {
@@ -151,12 +161,21 @@ public final class VoteScreen extends Menu {
             screen.append(UiFont.rowLabel((row - 1) * COLUMNS + (beside ? 3 : 0), beside ? 2 : 0, capitals(shelf.heading()),
                     TextColor.color(HEADING)));
             placed.forEach((tile, card) -> {
-                if (tile.slot() / COLUMNS != row) {
+                if (shelfRow(tile.slot()) != row) {
                     return;
                 }
-                screen.append(UiFont.tile(tile, Component.text(card.label())));
-                screen.append(UiFont.note(tile, capitals(note(shelf, card)), TextColor.color(
-                        shelf.leading(card) ? GOLD : shelf.stands(card) ? WHITE : MUTED)));
+                int tone = shelf.leading(card) ? GOLD : shelf.stands(card) ? WHITE : MUTED;
+                if (tile.shape() == MenuTile.Shape.LARGE) {
+                    screen.append(UiFont.tile(tile, Component.text(card.label())));
+                    screen.append(UiFont.note(tile, capitals(note(shelf, card)), TextColor.color(tone)));
+                } else {
+                    int text = DeployScreen.x(tile.slot()) + WIDE_TEXT;
+                    int top = DeployScreen.y(tile.slot());
+                    int room = tile.shape().width() - WIDE_TEXT - 2;
+                    screen.append(UiFont.tile(tile, Component.empty()));
+                    screen.append(DeployScreen.labelAt(text, top + 1, card.label(), WHITE, room));
+                    screen.append(DeployScreen.labelAt(text, top + 9, note(shelf, card), tone, room));
+                }
                 if (shelf.own().equals(Optional.of(card.key()))) {
                     screen.append(UiFont.selected(tile));
                 }
@@ -171,6 +190,11 @@ public final class VoteScreen extends Menu {
                 : messages.get(card.votes() == 1 ? "vote.screen.vote" : "vote.screen.votes", votes));
     }
 
+    /** The shelf a slot belongs to: each spans two rows of the chest. */
+    private static int shelfRow(int slot) {
+        return slot / COLUMNS < MAPS_ROW ? BOTS_ROW : MAPS_ROW;
+    }
+
     private static String capitals(String text) {
         return UiFont.capitals(text, UiFont.LABEL_LETTERS);
     }
@@ -183,7 +207,7 @@ public final class VoteScreen extends Menu {
     protected void onClick(Player player, int slot, ItemStack clicked, InventoryClickEvent event) {
         var card = cards.get(slot);
         if (card != null) {
-            shelves.get(slot / COLUMNS < MAPS_ROW ? BOTS_ROW : MAPS_ROW).choose().accept(player, card.key());
+            shelves.get(shelfRow(slot)).choose().accept(player, card.key());
         }
     }
 }

@@ -42,6 +42,14 @@ public class DeploymentTransitionTest {
     }
 
     @Test
+    public void aTransitionTakingOverMidFadeStartsAtThatDarknessAndNeverBrightens() {
+        var frames = new ArrayList<Double>();
+        var transition = DeploymentTransition.from(0.5, 6, () -> { }, frames::add);
+        for (int tick = 0; tick < 4; tick++) transition.tick();
+        assertEquals(List.of(0.5, 4.0 / 6, 5.0 / 6, 1.0), frames);
+    }
+
+    @Test
     public void cancellingTheTransitionPreventsAQueuedTeleport() {
         var teleports = new AtomicInteger();
         var transition = new DeploymentTransition(6, teleports::incrementAndGet, ignored -> {});

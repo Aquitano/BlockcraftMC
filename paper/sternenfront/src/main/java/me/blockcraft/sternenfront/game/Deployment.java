@@ -319,6 +319,13 @@ public final class Deployment {
         return Optional.ofNullable(refusals.get(player.getUniqueId()));
     }
 
+    /** A unit the player clicked and cannot take: the deploy screen says why, as it does for a spawn. */
+    void refuse(Player player, Component reason) {
+        refusals.put(player.getUniqueId(), reason);
+        Sounds.MENU_DENY.play(player);
+        refreshMenu(player);
+    }
+
     public void clearRefusal(Player player) {
         refusals.remove(player.getUniqueId());
     }
@@ -420,7 +427,8 @@ public final class Deployment {
                 || presentation.deploying(player)) {
             return;
         }
-        BlockcraftApi.get().notifications().status(player, status(player));
+        BlockcraftApi.get().notifications().status(player, menuOpen(player) ? status(player)
+                : game.messages().get("deploy.status-closed", Placeholder.component("status", status(player))));
         refreshMenu(player);
     }
 
