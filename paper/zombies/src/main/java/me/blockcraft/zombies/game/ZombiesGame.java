@@ -111,6 +111,7 @@ public final class ZombiesGame implements RoundHost.Game {
     private final BoonPicks boonPicks = new BoonPicks(this);
     private final Grenades grenades = new Grenades(this);
     private final DebugControls debug = new DebugControls(this);
+    private final WindowSeals windowSeals;
     private final Map<UUID, Survivor> survivors = new LinkedHashMap<>();
     private final Map<UUID, Location> downed = new HashMap<>();
     private final Map<UUID, TextDisplay> corpses = new HashMap<>();
@@ -171,6 +172,7 @@ public final class ZombiesGame implements RoundHost.Game {
         this.mysteryBox = new MysteryBox(this);
         this.racks = new WeaponRacks(this::arena, config.armory(), config.forSale());
         this.burrower = new Burrower(this, config.burrower());
+        this.windowSeals = new WindowSeals(plugin, this::arena);
         ChamberQuest.check(config.quest());
         Bukkit.getScheduler().runTaskTimer(plugin, this::tick, 1, 1);
         arena.labels(messages);
@@ -203,6 +205,7 @@ public final class ZombiesGame implements RoundHost.Game {
     public int teamSize() { return teamSize; }
     public int tickNumber() { return tick; }
     public DebugControls debug() { return debug; }
+    public WindowSeals windowSeals() { return windowSeals; }
     int wave() { return wave; }
     Difficulty difficulty() { return difficulty; }
     String situation() { return situation; }
@@ -309,6 +312,7 @@ public final class ZombiesGame implements RoundHost.Game {
         startedTick = tick;
         startingTeam = teamSize;
         RoundStart.go(round.players());
+        windowSeals.start();
         for (var player : round.players()) {
             PlayerReset.reset(player, GameMode.ADVENTURE);
             player.teleport(arena.point("spawn"));
@@ -999,6 +1003,7 @@ public final class ZombiesGame implements RoundHost.Game {
 
     private void clearArena() {
         debug.end();
+        windowSeals.stop();
         quest.ifPresent(ChamberQuest::clear);
         events.end();
         burrower.reset();

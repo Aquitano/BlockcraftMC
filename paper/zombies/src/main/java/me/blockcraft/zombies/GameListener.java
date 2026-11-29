@@ -3,6 +3,7 @@ package me.blockcraft.zombies;
 import com.destroystokyo.paper.event.player.PlayerPostRespawnEvent;
 import io.papermc.paper.event.player.PrePlayerAttackEntityEvent;
 import me.blockcraft.api.BlockcraftApi;
+import me.blockcraft.api.game.BlockChanges;
 import me.blockcraft.api.task.Tasks;
 import me.blockcraft.api.world.MapSaveEvent;
 import me.blockcraft.zombies.game.Boon;
@@ -10,6 +11,7 @@ import me.blockcraft.zombies.game.Survivor;
 import me.blockcraft.zombies.game.ZombiesGame;
 import org.bukkit.GameMode;
 import org.bukkit.Material;
+import org.bukkit.block.BlockState;
 import org.bukkit.entity.Mob;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -320,7 +322,10 @@ public final class GameListener implements Listener {
         }
         var current = game.arena().snapshot();
         game.arena().restoreBlocks();
-        event.afterSave(() -> current.forEach(state -> state.update(true, false)));
+        event.afterSave(() -> {
+            current.forEach(state -> state.update(true, false));
+            BlockChanges.announce(current.stream().map(BlockState::getBlock).toList());
+        });
     }
 
     private static boolean building(Player player) {

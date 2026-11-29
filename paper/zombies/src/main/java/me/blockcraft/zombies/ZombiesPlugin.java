@@ -78,7 +78,7 @@ public final class ZombiesPlugin extends JavaPlugin {
         host = RoundHost.start(this, gameConfig, round -> {
             var game = new ZombiesGame(round, gameConfig, config, messages, new ArenaChoice(maps, round), voteClosesAt,
                     services.stats(), services.menus());
-            round.listen(new RoundConnections(game), new GameListener(round, game), new AbilityListener(game), game.lobbyHotbar(),
+            round.listen(new RoundConnections(game), new GameListener(round, game), new AbilityListener(game), game.windowSeals(), game.lobbyHotbar(),
                     new ArenaProtection(() -> false),
                     WorldProtection.during(() -> !game.running(), api.buildMode()).rescue(() -> Optional.of(game.lobbySpawn())));
             return game;

@@ -1,5 +1,7 @@
 package me.blockcraft.zombies.arena;
 
+import io.papermc.paper.math.BlockPosition;
+import io.papermc.paper.math.Position;
 import me.blockcraft.api.game.BlockChanges;
 import me.blockcraft.common.message.Messages;
 import me.blockcraft.zombies.game.Perk;
@@ -29,6 +31,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.Predicate;
 
 public final class ArenaMap {
 
@@ -46,6 +49,28 @@ public final class ArenaMap {
             var direction = spawn.toVector().subtract(entry.toVector()).setY(0).normalize();
             return new Location(spawn.getWorld(), (boards.minX() + boards.maxX() + 1) / 2.0,
                     boards.minY(), (boards.minZ() + boards.maxZ() + 1) / 2.0).add(direction.multiply(1.5));
+        }
+
+        /**
+         * The cells that close the window for players: the boards and, above each of their columns, the cells that are
+         * {@code open} up to the first that is not. Only cells of the bay count, where no player may stand anyway, so a
+         * window without one has none.
+         */
+        public List<BlockPosition> opening(Predicate<BlockPosition> open) {
+            return bay.map(space -> {
+                var cells = new ArrayList<BlockPosition>();
+                for (int x = boards.minX(); x <= boards.maxX(); x++) {
+                    for (int z = boards.minZ(); z <= boards.maxZ(); z++) {
+                        for (int y = boards.minY(); y <= boards.maxY(); y++) {
+                            cells.add(Position.block(x, y, z));
+                        }
+                        for (int y = boards.maxY() + 1; y <= space.maxY() && open.test(Position.block(x, y, z)); y++) {
+                            cells.add(Position.block(x, y, z));
+                        }
+                    }
+                }
+                return cells.stream().filter(space::contains).toList();
+            }).orElse(List.of());
         }
     }
     /** A perk station with a {@code perk} sells that one perk; without one it sells them all. */

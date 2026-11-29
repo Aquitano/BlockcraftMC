@@ -47,6 +47,10 @@ Neither attempt should spend gold or grant an item.
 2. Open all wings. Approach each broken barricade. Players must remain outside the spawn rooms.
 3. Defend each wing's outer window. Check all eight breach locations across the map.
 4. Sneak at a broken window without nearby enemies. Check that all four boards return and repair gold stops at the per-wave limit.
+   Break all boards of one window, then walk, sprint and jump into the opening: it stops you as a wall does, with no
+   pull back, while enemies still climb through. Shoot and click into it and try again; repair one board and let it be
+   broken again; run `/map save`: each time the opening stays solid and the boards that stand show. After the round, in
+   the lobby world, nothing is left of it.
 5. Approach the window with an enemy nearby. Repair must stop. Leave one repaired board and confirm that an arriving enemy breaks it.
 6. Fire every gun at body and head height. Check wall obstruction, spread, range, cooldown, empty magazines, and finite reserves.
 7. Start a reload, then buy ammo or an upgrade. Check that the pending reload does not change the refill later.
