@@ -3,6 +3,7 @@ package me.blockcraft.sternenfront.game;
 import me.blockcraft.api.BlockcraftApi;
 import me.blockcraft.api.game.GamePhase;
 import me.blockcraft.api.game.PlayerReset;
+import me.blockcraft.api.scenery.FurnitureSolids;
 import me.blockcraft.api.menu.Menu;
 import me.blockcraft.api.sound.Sounds;
 import me.blockcraft.api.task.Tasks;
@@ -22,6 +23,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
 import org.bukkit.scheduler.BukkitRunnable;
+import org.bukkit.util.Vector;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -42,6 +44,9 @@ public final class Deployment {
 
     private static final long TICKS_PER_SECOND = 20;
     private static final int DEPLOY_SLOT = 4;
+    private static final double KILL_CAM_BACK = 2.5;
+    private static final double KILL_CAM_UP = 1;
+    private static final double KILL_CAM_CLEARANCE = 0.4;
     /**
      * The keys a role's first and second ability sit on, as the HUD and the deploy screen draw them. Their widths are
      * counted, so they cannot name the player's own binding the way chat does with {@link #CONTROL_BINDINGS}.
@@ -104,12 +109,13 @@ public final class Deployment {
     }
 
     /**
-     * The kill cam, the same for a player's kill as for a bot's: the screen stays black under the defeat title until
-     * the camera is on the killer, fades in on the round through their eyes and cuts to the deploy screen after
+     * The kill cam, the same for a player's kill as for a bot's: the screen stays black until the camera is on the
+     * killer, fades in on the round through their eyes and cuts to the deploy screen after
      * {@code killcam.ticks} from the respawn. The wait for the next deploy runs meanwhile. A client ignores a camera
      * on an entity it has not been sent, which after the respawn waits on the killer's chunk, so the camera waits for
-     * that, and gives up for the deploy screen after half the kill cam. Meanwhile the player flies where the killer
-     * stands: a spectator who cannot fly sinks below the death height, and the overview teleport that answers it,
+     * that, and gives up for the deploy screen after half the kill cam. Meanwhile the player flies just behind and above
+     * the killer, looking at them, which is what a client shows where the black does not reach it, as under a shader
+     * pack: a spectator who cannot fly sinks below the death height, and the overview teleport that answers it,
      * acknowledged while the server holds them at the killer, fails the movement check every round trip.
      */
     private void watchKiller(Player player, LivingEntity killer) {
@@ -119,7 +125,7 @@ public final class Deployment {
         PlayerReset.reset(player, GameMode.SPECTATOR);
         player.setAllowFlight(true);
         player.setFlying(true);
-        player.teleport(killer.getLocation());
+        player.teleport(behind(player, killer));
         presentation.black(player);
         BlockcraftApi.get().notifications().status(player, game.messages().get("killcam.watching", Placeholder.component("killer", game.nameOf(killer))));
         int ticks = feel.killCamTicks();
@@ -151,6 +157,20 @@ public final class Deployment {
         };
         Optional.ofNullable(killCams.put(player.getUniqueId(), camera)).ifPresent(BukkitRunnable::cancel);
         camera.runTaskTimer(game.plugin(), 1, 1);
+    }
+
+    /** Where {@code player}'s eyes look at the killer from behind and above, short of any wall in between. */
+    private static Location behind(Player player, LivingEntity killer) {
+        var eye = killer.getEyeLocation();
+        var back = eye.getDirection().setY(0);
+        back = back.lengthSquared() < 1.0E-4 ? new Vector(0, 0, 1) : back.normalize().multiply(-1);
+        var offset = back.multiply(KILL_CAM_BACK).setY(KILL_CAM_UP);
+        double length = offset.length();
+        var wall = FurnitureSolids.rayTrace(eye, offset.clone().multiply(1 / length), length);
+        double share = wall == null ? 1 : Math.max(0, wall.getHitPosition().distance(eye.toVector()) - KILL_CAM_CLEARANCE) / length;
+        var camera = eye.clone().add(offset.multiply(share));
+        camera.setDirection(eye.toVector().subtract(camera.toVector()));
+        return camera.subtract(0, player.getEyeHeight(), 0);
     }
 
     private void leaveKillCam(Player player) {

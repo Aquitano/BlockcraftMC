@@ -93,6 +93,7 @@ public final class RoundSummary {
     private final SerialTasks<UUID> recapWrites;
     private boolean closed;
     private boolean secretKills;
+    private boolean defeatTitles = true;
     private int coinFactor = 1;
     private boolean resultsShown;
     private boolean returning;
@@ -136,6 +137,11 @@ public final class RoundSummary {
      */
     public void keepKillsSecret() {
         secretKills = true;
+    }
+
+    /** For a game that shows a victim their killer another way, as a kill cam does: no title names the killer. */
+    public void withoutDefeatTitles() {
+        defeatTitles = false;
     }
 
     /** Every coin the round pays from now on is paid {@code factor} times over, as on a day that pays double. */
@@ -222,7 +228,7 @@ public final class RoundSummary {
      * killer that is no player, such as a bot, which {@link #awardKill} cannot pay.
      */
     public void defeated(Player victim, Component killer, double health, Defeat defeat) {
-        if (secretKills) {
+        if (secretKills || !defeatTitles) {
             return;
         }
         moment(victim, messages.get(switch (defeat) {
