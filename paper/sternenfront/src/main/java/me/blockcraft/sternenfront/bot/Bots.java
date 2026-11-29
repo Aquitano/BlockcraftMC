@@ -860,8 +860,19 @@ public final class Bots implements Listener {
                 Gadgets.GRENADE_LIFT, stats.fuseTicks()));
     }
 
-    private static boolean wounded(Mob mob) {
-        return mob.getHealth() < mob.getAttribute(Attribute.MAX_HEALTH).getValue() * WOUNDED_SHARE;
+    private static boolean wounded(LivingEntity body) {
+        return body.getHealth() < body.getAttribute(Attribute.MAX_HEALTH).getValue() * WOUNDED_SHARE;
+    }
+
+    /** Whether a smart bot fit to fight walks in on the enemy it sees, wounded or venting and so slow to answer. */
+    private boolean pushesWeakened(Soldier soldier, Optional<LivingEntity> target, boolean wounded, long tick) {
+        if (!tuning.smart() || target.isEmpty() || wounded || tick < soldier.life.reactAt || soldier.life.heat.venting(tick)) {
+            return false;
+        }
+        var enemy = target.get();
+        double distance = enemy.getLocation().distance(soldier.body.getLocation());
+        return distance > PEEK_REACH && distance <= config.smart().pushRange() && (wounded(enemy)
+                || (enemy instanceof Player player ? game.fighter(player).heat().venting(tick) : venting(enemy, tick)));
     }
 
     private void command(Fireteam team, long tick) {
@@ -1216,6 +1227,9 @@ public final class Bots implements Listener {
             activity = "fall-back";
             destination = fallBack.get();
             speed = settings.sprintSpeed();
+        } else if (!defending && pushesWeakened(soldier, target, wounded, tick)) {
+            activity = "push-weakened";
+            destination = target.get().getLocation();
         } else if (defending && !game.posts().safe(soldier.life.objective, soldier.faction)
                 && BotTactics.contests(protectedPosition.isPresent(), wounded, soldier.life.heat.venting(tick))) {
             activity = "contest-owned-post";
@@ -1361,7 +1375,8 @@ public final class Bots implements Listener {
             soldier.life.progress = here.clone();
         }
         if (soldier.life.stuckTicks >= 100 && (activity.equals("assault") || activity.equals("strafe-in-post")
-                || activity.equals("to-medic") || activity.equals("push") || activity.equals("lookout")
+                || activity.equals("to-medic") || activity.equals("push") || activity.equals("push-weakened")
+                || activity.equals("lookout")
                 || activity.equals("press") || activity.equals("overwatch") || activity.equals("hold-for-team"))) {
             if (activity.equals("push")) {
                 soldier.pushBlockedUntil = tick + PUSH_RETRY_TICKS;

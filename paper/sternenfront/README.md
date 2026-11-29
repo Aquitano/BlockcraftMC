@@ -146,6 +146,8 @@ whose post is that outnumbered rejoins its team, and a guard that stays takes co
 A bot that stands within 1.5 blocks of one spot for `stand-ticks` while it knows where an enemy is runs there for five
 seconds: an enemy it sees, one it saw recently, or its team's contact under fire, never one hidden behind a wall that nobody
 spotted. A press that leaves the bot where it stood gives up until it moves again. Wounded bots, medics treating a patient, bots falling back, heavies in siege mode and guards at a lookout stay put.
+A bot whose profile is `smart` walks in, firing, on an enemy it sees within `smart.push-range` blocks who is below 30%
+health or venting, unless it is a guard or wounded or venting itself.
 When a member falls, its teammates take the killer's position as contact for
 `alarm-ticks`; a bot with nothing in sight turns toward enemy fire within `hearing-range`. Soldiers and heavies throw their
 explosives at enemies dug into a post or hidden behind cover, at the angle that leaves the explosive lying at the enemy's

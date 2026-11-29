@@ -64,6 +64,9 @@ bots:
   # boldest), once in cooldown-ticks. Standing still with its gun up it turns round, fires shots shots and runs on, or
   # after max-ticks. A wounded or venting bot never stops.
   retreat-fire: {chance: 0.1, shots: 3, max-ticks: 40, cooldown-ticks: 200}
+  # What a smart profile's bots do: walk in, firing, on an enemy they see within push-range blocks who is wounded or
+  # venting.
+  smart: {push-range: 24}
   voice: {enabled: true, range: 18, volume: 0.65, soldier-cooldown-ticks: 360, global-cooldown-ticks: 100}
   # A hit bot clanks (droids) or grunts (clones), at most once per cooldown-ticks so a burst sounds once.
   hurt-sound: {volume: 0.8, cooldown-ticks: 6}
