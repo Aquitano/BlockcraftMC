@@ -188,6 +188,8 @@ docker compose up -d --no-deps --force-recreate velocity lobby replay
   time a player wakes it. A plain `docker compose up -d` would start all of them at once instead, which froze the lobby
   for 7.6 s on 2026-11-23.
 - `--no-start` still stops a running game whose service changed, round and all.
+- The log limits in `x-logging` apply when a container is created, so a change to them recreates every service with
+  the steps above. A `restart` keeps the limits the container was created with.
 - Without on-demand, every game runs around the clock, so add the games to the last command.
 - `BLOCKCRAFT_BUILD` puts the commit into the plugin versions, which is how the logs tell which build runs.
 - `--build` rebuilds [the Paper image](#the-paper-image) after a Paper bump. A `restart` alone keeps the image a
