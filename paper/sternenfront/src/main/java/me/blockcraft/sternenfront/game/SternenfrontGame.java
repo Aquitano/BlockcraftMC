@@ -537,6 +537,15 @@ public final class SternenfrontGame implements RoundHost.Game {
         BlockcraftApi.get().settings().set(player, PlayerSetting.STERNENFRONT_CLASS, combatClass.key());
     }
 
+    /** A player's first landing of the round, when they can act on what the opening lines tell them. */
+    void firstLanding(Player player) {
+        RoundStart.go(List.of(player));
+        messages.getLines("round.start").forEach(player::sendMessage);
+        if (music.enabled()) {
+            player.sendMessage(messages.get("round.music-credit"));
+        }
+    }
+
     Optional<Fighter> fighterIfAny(Player player) {
         return Optional.ofNullable(fighters.get(player.getUniqueId()));
     }
@@ -990,16 +999,11 @@ public final class SternenfrontGame implements RoundHost.Game {
             deployment.beginFirst(player);
         }
         round.spectators().forEach(spectator -> spectator.teleport(map.spectatorSpawn()));
-        RoundStart.go(round.players());
         for (var faction : Faction.values()) {
             var names = teams.members(faction).stream().map(Bukkit::getPlayer).filter(Objects::nonNull).map(Player::getName).toList();
             if (names.size() > 1) {
                 Bukkit.broadcast(messages.get("round.faction", factionName(faction), Placeholder.unparsed("players", String.join(", ", names))));
             }
-        }
-        messages.getLines("round.start").forEach(Bukkit::broadcast);
-        if (music.enabled()) {
-            round.players().forEach(player -> player.sendMessage(messages.get("round.music-credit")));
         }
         secondsLeft = config.roundSeconds();
         round.clock(new TimerBar(messages, "timer.round", config.roundSeconds()), remaining -> {

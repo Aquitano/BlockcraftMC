@@ -23,11 +23,13 @@ import org.bukkit.potion.PotionEffectType;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalInt;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -59,6 +61,8 @@ public final class Deployment {
     private final Map<UUID, Spawn> remembered = new HashMap<>();
     /** Why the player's last click on a spawn was refused, until their next choice. */
     private final Map<UUID, Component> refusals = new HashMap<>();
+    /** Who has been on the field this round, so the round's opening reaches each player once, as they first land. */
+    private final Set<UUID> landed = new HashSet<>();
 
     /** Why a spawn is closed to a side: a post it does not hold or where enemies are near, or the dropship outside its assault. */
     public enum Lock {
@@ -460,6 +464,9 @@ public final class Deployment {
         player.setFoodLevel(20);
         player.setSaturation(20);
         Sounds.TELEPORT.play(player);
+        if (landed.add(player.getUniqueId())) {
+            game.firstLanding(player);
+        }
         controlsChanged(player);
         presentation.deployed(player, spawn);
         sidebarChanged.run();
@@ -517,5 +524,6 @@ public final class Deployment {
         refusals.clear();
         remembered.clear();
         controls.clear();
+        landed.clear();
     }
 }
