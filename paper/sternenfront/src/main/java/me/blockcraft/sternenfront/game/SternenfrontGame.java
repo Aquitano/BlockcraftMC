@@ -12,6 +12,7 @@ import me.blockcraft.api.game.GameSidebar;
 import me.blockcraft.api.game.LobbyCountdown;
 import me.blockcraft.api.game.LobbyEntrance;
 import me.blockcraft.api.game.LobbyHotbar;
+import me.blockcraft.api.game.MapVote;
 import me.blockcraft.api.game.PlayerReset;
 import me.blockcraft.api.game.Round;
 import me.blockcraft.api.game.RoundHost;
@@ -24,10 +25,9 @@ import me.blockcraft.api.game.StatsRepository;
 import me.blockcraft.api.game.TimerBar;
 import me.blockcraft.api.game.VoteMenu;
 import me.blockcraft.api.item.HotbarItem;
-import me.blockcraft.api.item.Items;
-import me.blockcraft.api.menu.Menu;
 import me.blockcraft.api.pack.HudPanel;
 import me.blockcraft.api.pack.MenuIcon;
+import me.blockcraft.api.pack.MenuTile;
 import me.blockcraft.api.sound.Sounds;
 import me.blockcraft.api.scene.Scenes;
 import me.blockcraft.api.task.Tasks;
@@ -60,6 +60,7 @@ import me.blockcraft.sternenfront.reinforcement.ReinforcementUnits;
 import me.blockcraft.sternenfront.hero.KillStreaks;
 import me.blockcraft.sternenfront.menu.ClassMenu;
 import me.blockcraft.sternenfront.menu.TeamMenu;
+import me.blockcraft.sternenfront.menu.VoteScreen;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.JoinConfiguration;
 import net.kyori.adventure.text.format.NamedTextColor;
@@ -71,6 +72,7 @@ import net.kyori.adventure.title.Title;
 import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
+import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.Particle;
 import org.bukkit.Sound;
@@ -168,6 +170,7 @@ public final class SternenfrontGame implements RoundHost.Game {
     private final Bots bots;
     private final BotConfig botConfig;
     private final Ballot<BotDifficulty> botDifficultyVotes = new Ballot<>();
+    private final Map<String, VoteScreen.MapArt> mapArt;
     private final Combat combat;
     private final CombatFeedback feedback;
     private final Speeders speeders;
@@ -232,13 +235,13 @@ public final class SternenfrontGame implements RoundHost.Game {
         this.summary = new RoundSummary(plugin, messages, new RoundSummary.Rewards(config.rewards().kill(), config.rewards().win()), stats);
         this.round = new Round(plugin, new Arena(messages, Sounds.JOIN), summary, config.capacity(), gameConfig);
         this.botConfig = BotConfig.from(plugin.getConfig(), config.playersPerTeam());
+        this.mapArt = VoteScreen.MapArt.from(plugin.getConfig().getConfigurationSection("vote.maps"));
         this.countdown = new LobbyCountdown(plugin, round, gameConfig, botConfig.enabled() ? 1 : 2, this::lobbySecond, this::start);
         this.hotbar = new LobbyHotbar(plugin, List.of(
                 new LobbyHotbar.Choice(MenuIcon.TEAM, messages.get("item.faction"),
                         player -> new TeamMenu(messages, teams, config.playersPerTeam(), this::chooseFaction).open(player)),
-                new LobbyHotbar.Choice(MenuIcon.VOTE, messages.get("item.bot-difficulty"),
-                        () -> phase() == GamePhase.LOBBY && botConfig.enabled(), this::openBotDifficulty),
-                maps.vote().hotbarChoice(() -> phase() == GamePhase.LOBBY)),
+                new LobbyHotbar.Choice(MenuIcon.VOTE, messages.get("vote.item"),
+                        () -> phase() == GamePhase.LOBBY && (botConfig.enabled() || maps.vote().offered()), this::openVotes)),
                 Optional.of(new LobbyHotbar.Choice(MenuIcon.LOADOUT, messages.get("item.units"), this::openUnits)),
                 statsMenus, countdown);
         this.sidebar = new GameSidebar(messages.get("scoreboard.title"), round);
@@ -740,20 +743,29 @@ public final class SternenfrontGame implements RoundHost.Game {
                 () -> fighter(player).classBlaster(factionOrSmallest(player), fighter(player).combatClass()), this::cycleWeapon).open(player);
     }
 
-    private void openBotDifficulty(Player player) {
-        if (phase() != GamePhase.LOBBY || !round.isPlaying(player) || !bots.enabled()) {
+    /** The lobby's one vote, on the bots' strength where bots fight and on the map. */
+    private void openVotes(Player player) {
+        if (phase() != GamePhase.LOBBY || !round.isPlaying(player)) {
             VoteMenu.closed(player, messages);
             return;
         }
-        var options = Arrays.stream(BotDifficulty.values()).map(difficulty -> {
+        new VoteScreen(messages, Optional.of(botShelf(player)).filter(ignored -> bots.enabled()), mapShelf(player)).open(player);
+    }
+
+    private VoteScreen.Shelf botShelf(Player player) {
+        var cards = Arrays.stream(BotDifficulty.values()).map(difficulty -> {
             var details = new ArrayList<>(messages.getLines("bot.difficulty." + difficulty.key() + ".lore"));
             details.add(messages.get("bot.difficulty.scope"));
-            return new VoteMenu.Option(Optional.of(difficulty.key()), messages.get("bot.difficulty." + difficulty.key() + ".name"),
-                    Items.of(difficulty.icon()).build(), details, botDifficultyVotes.votes(Optional.of(difficulty)));
+            var name = messages.get("bot.difficulty." + difficulty.key() + ".name");
+            return new VoteScreen.Card(Optional.of(difficulty.key()), MenuTile.valueOf("STERNENFRONT_BOTS_" + difficulty.name()),
+                    difficulty.icon(), name, PlainTextComponentSerializer.plainText().serialize(name), details,
+                    botDifficultyVotes.votes(Optional.of(difficulty)));
         }).toList();
-        var own = botDifficultyVotes.choiceOf(player.getUniqueId()).map(choice -> choice.map(BotDifficulty::key));
-        new VoteMenu(messages.get("bot.difficulty.title"), options, Optional.empty(), own,
-                Optional.empty(), (voter, key) -> {
+        boolean voted = cards.stream().anyMatch(card -> card.votes() > 0);
+        return new VoteScreen.Shelf(plain("vote.screen.bots"), cards,
+                botDifficultyVotes.choiceOf(player.getUniqueId()).map(choice -> choice.map(BotDifficulty::key)),
+                voted ? Optional.empty() : Optional.of(Optional.of(botConfig.difficulty().key())), "vote.screen.default", true,
+                (voter, key) -> {
                     if (phase() != GamePhase.LOBBY || !round.isPlaying(voter)) {
                         VoteMenu.closed(voter, messages);
                         return;
@@ -761,10 +773,48 @@ public final class SternenfrontGame implements RoundHost.Game {
                     key.flatMap(BotDifficulty::named).ifPresent(difficulty -> {
                         var previous = botDifficultyVotes.cast(voter.getUniqueId(), Optional.of(difficulty));
                         VoteMenu.confirm(voter, messages, messages.get("bot.difficulty." + difficulty.key() + ".name"), previous.isPresent());
-                        Menu.close(voter);
-                        refreshAll();
+                        votesChanged();
                     });
-                }).open(player);
+                });
+    }
+
+    private VoteScreen.Shelf mapShelf(Player player) {
+        var vote = maps.vote();
+        var shared = BlockcraftApi.get().messages();
+        var cards = new ArrayList<VoteScreen.Card>();
+        if (vote.offered()) {
+            cards.add(new VoteScreen.Card(Optional.empty(), MenuTile.STERNENFRONT_MAP_CHANCE, Material.ENDER_PEARL, shared.get("vote.random"),
+                    plain("vote.screen.chance"), List.of(shared.get("vote.random-lore")), vote.votes(Optional.empty())));
+        }
+        for (var choice : vote.choices()) {
+            var art = mapArt.getOrDefault(choice.key(), VoteScreen.MapArt.UNKNOWN);
+            String label = "vote.screen.label." + choice.key();
+            cards.add(new VoteScreen.Card(Optional.of(choice.key()), art.card(), art.icon(),
+                    messages.get("vote.map", Placeholder.unparsed("map", choice.name())), messages.has(label) ? plain(label) : choice.name(),
+                    choice.builders().isEmpty() ? List.of() : List.of(messages.get("vote.builders",
+                            Placeholder.unparsed("builders", String.join(", ", choice.builders())))), vote.votes(Optional.of(choice.key()))));
+        }
+        var settled = vote.open() ? Optional.<Optional<String>>empty()
+                : Optional.of(vote.decided().or(() -> vote.choices().stream().findFirst()).map(MapVote.Choice::key));
+        return new VoteScreen.Shelf(plain("vote.screen.maps"), cards, vote.choiceOf(player), settled, "vote.screen.settled", vote.open(),
+                (voter, key) -> {
+                    if (phase() == GamePhase.LOBBY && round.isPlaying(voter) && vote.cast(voter, key)) {
+                        votesChanged();
+                    }
+                });
+    }
+
+    private String plain(String key) {
+        return PlainTextComponentSerializer.plainText().serialize(messages.get(key));
+    }
+
+    /** The vote screen's title draws the votes, so everyone looking at it gets it anew, and the sidebar its standing. */
+    private void votesChanged() {
+        if (phase() == GamePhase.LOBBY) {
+            round.players().stream().filter(player -> player.getOpenInventory().getTopInventory().getHolder(false) instanceof VoteScreen)
+                    .forEach(this::openVotes);
+        }
+        refreshAll();
     }
 
     /** While choosing a spawn, the class the player deploys as next; in the lobby, the one their first deploy screen marks. */
@@ -847,7 +897,7 @@ public final class SternenfrontGame implements RoundHost.Game {
         maps.decide();
         if (closes) {
             round.players().forEach(hotbar::refreshChoices);
-            refreshAll();
+            votesChanged();
         }
     }
 

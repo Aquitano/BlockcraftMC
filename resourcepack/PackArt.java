@@ -1973,9 +1973,21 @@ public final class PackArt {
             static Card portrait(String key, int accent) {
                 return new Card(key, null, accent, Scene.PORTRAIT);
             }
+
+            /** A card of Sternenfront's vote: its scene above, and room below for the votes and the name the server writes. */
+            static Card vote(String key, int accent, Scene scene) {
+                return new Card("sternenfront_" + key, null, accent, scene);
+            }
+
+            boolean voted() {
+                return scene.ordinal() >= Scene.BOTS_EASY.ordinal();
+            }
         }
         record State(String key, int colour, String[] pixels) { }
-        enum Scene { FOREST, MINE, ARENA, ISLAND, CITY, END, CRYPT, STUDIO, TREASURE, PORTRAIT }
+        enum Scene {
+            FOREST, MINE, ARENA, ISLAND, CITY, END, CRYPT, STUDIO, TREASURE, PORTRAIT,
+            BOTS_EASY, BOTS_NORMAL, BOTS_VETERAN, CHANCE, TESSAR, STURMWERFT, UNKNOWN_MAP
+        }
 
         static final List<State> STATES = List.of(
                 new State("available", 0xFF8AD9A7, new String[] {"....#", "...##", "#.#..", ".#...", "....."}),
@@ -2021,7 +2033,23 @@ public final class PackArt {
                 Card.portrait("sternenfront_hegemonie_soldier", HEGEMONIE),
                 Card.portrait("sternenfront_hegemonie_heavy", HEGEMONIE),
                 Card.portrait("sternenfront_hegemonie_scout", HEGEMONIE),
-                Card.portrait("sternenfront_hegemonie_medic", HEGEMONIE));
+                Card.portrait("sternenfront_hegemonie_medic", HEGEMONIE),
+                Card.vote("bots_easy", 0xFF5BEA6B, Scene.BOTS_EASY),
+                Card.vote("bots_normal", 0xFFFFD447, Scene.BOTS_NORMAL),
+                Card.vote("bots_veteran", 0xFFFF5B4B, Scene.BOTS_VETERAN),
+                Card.vote("map_chance", 0xFFBD99E8, Scene.CHANCE),
+                Card.vote("map_tessar", 0xFFE0A860, Scene.TESSAR),
+                Card.vote("map_sturmwerft", 0xFF53D6E0, Scene.STURMWERFT),
+                Card.vote("map_unknown", 0xFF9AB8F0, Scene.UNKNOWN_MAP));
+
+        /**
+         * A vote card's scene: as wide as a large card's inside and as tall as leaves two lines of text under it, the
+         * note {@code label_note_<row>} writes and the card's name.
+         */
+        static final int VOTE_SCENE_WIDTH = 50;
+        static final int VOTE_SCENE_HEIGHT = 16;
+        /** The frame around the viewer's own vote, one glyph for each row a large tile can start in; UiFont draws them. */
+        static final int SELECTED_LARGE = 0xE380;
 
         static final String LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789ÄÖÜ-.:!?…/+&";
         static final Map<Character, String> LETTER_PIXELS = Map.ofEntries(
@@ -2089,6 +2117,10 @@ public final class PackArt {
                     }
                 }
             }
+            PackArt.write(DeployArt.selection(54, 36), textures.resolve("tiles/selected_large.png"));
+            for (int row = 0; row < 5; row++) {
+                providers.add(bitmap("tiles/selected_large.png", 13 - (18 * (row + 1) - 1), 36, String.valueOf((char) (SELECTED_LARGE + row))));
+            }
             Files.writeString(fonts.resolve("tiles.json"), "{\n  \"providers\": [\n    " + String.join(",\n    ", providers) + "\n  ]\n}\n");
             PackArt.write(letters(), textures.resolve("labels.png"));
             for (boolean large : new boolean[] {false, true}) {
@@ -2100,13 +2132,19 @@ public final class PackArt {
                                     + "\n  ]\n}\n");
                 }
             }
+            PackArt.write(noteLetters(), textures.resolve("labels_note.png"));
+            for (int row = 0; row < 5; row++) {
+                Files.writeString(fonts.resolve("label_note_" + row + ".json"),
+                        "{\n  \"providers\": [\n    {\"type\":\"space\",\"advances\":{\" \":4}},\n    "
+                                + bitmap("labels_note.png", 13 - (18 * (row + 1) + 17), 7, LETTERS) + "\n  ]\n}\n");
+            }
             for (int rows = 2; rows <= 6; rows++) {
                 var panel = PackArt.panel(rows, true);
                 PackArt.fill(panel, 7, 35, 162, (rows - 1) * 18, PackArt.BODY);
                 PackArt.write(panel, textures.resolve("cards_" + rows + ".png"));
             }
-            PackArt.write(classOverlay(false), textures.resolve("overlay_sternenfront_class.png"));
-            PackArt.write(classOverlay(true), textures.resolve("overlay_sternenfront_class_with_bots.png"));
+            PackArt.write(classOverlay(), textures.resolve("overlay_sternenfront_class.png"));
+            PackArt.write(voteOverlay(), textures.resolve("overlay_sternenfront_vote.png"));
             PackArt.write(factionOverlay(root.toAbsolutePath().resolveSibling("art")),
                     textures.resolve("overlay_sternenfront_factions.png"));
         }
@@ -2130,8 +2168,8 @@ public final class PackArt {
         }
 
         /** Rows the player only reads: role heading, gear heading under a divider, then a dark trough of sunk frames. */
-        static BufferedImage classOverlay(boolean bots) {
-            var image = overlay(bots);
+        static BufferedImage classOverlay() {
+            var image = overlay(false);
             heading(image, "ROLLE", rowY(1) + 9);
             PackArt.fill(image, 7, rowY(4), 162, 1, PackArt.BORDER);
             PackArt.fill(image, 7, rowY(4) + 1, 162, 1, PackArt.EDGE);
@@ -2143,6 +2181,18 @@ public final class PackArt {
             }
             keyCap(image, 'F', columnX(3) - 10, rowY(5) + 4);
             keyCap(image, 'Q', columnX(5) - 10, rowY(5) + 4);
+            return image;
+        }
+
+        /**
+         * The vote's two shelves of three large cards: the server writes each shelf's heading, right of the close button
+         * for the upper one and over the rule drawn here for the lower.
+         */
+        static BufferedImage voteOverlay() {
+            var image = overlay(false);
+            PackArt.fill(image, columnX(3), rowY(0), 52, 16, PackArt.BODY);
+            PackArt.fill(image, 7, rowY(3) + 11, 162, 1, PackArt.BORDER);
+            PackArt.fill(image, 7, rowY(3) + 12, 162, 1, PackArt.EDGE);
             return image;
         }
 
@@ -2206,6 +2256,19 @@ public final class PackArt {
             return sheet;
         }
 
+        /** The label letters with a 1 whose stem stands in the middle: a count begins with it, where the tiles' own reads as a J. */
+        static BufferedImage noteLetters() {
+            var sheet = letters();
+            int left = LETTERS.indexOf('1') * 3;
+            String pixels = DeployArt.EXTRA_LABELS.get('1');
+            for (int y = 0; y < 5; y++) {
+                for (int x = 0; x < 3; x++) {
+                    sheet.setRGB(left + x, 2 + y, pixels.charAt(y * 3 + x) == '1' ? PackArt.WHITE : 0);
+                }
+            }
+            return sheet;
+        }
+
         /** The five rows of a letter from {@code top}; an umlaut's dots sit two rows above them. */
         static void letter(BufferedImage image, char letter, int left, int top, int colour) {
             String pixels = LETTER_PIXELS.get(PackArt.UMLAUTS.getOrDefault(letter, letter));
@@ -2228,6 +2291,19 @@ public final class PackArt {
             var image = new BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB);
             PackArt.fill(image, 0, 0, width, height, PackArt.BORDER);
             PackArt.fill(image, 1, 1, width - 2, height - 2, 0xFF252E40);
+            if (card.voted()) {
+                var scene = voteScene(card);
+                int left = large ? 0 : (VOTE_SCENE_WIDTH - 23) / 2;
+                int top = large ? 0 : 2;
+                image.createGraphics().drawImage(scene.getSubimage(left, top, large ? VOTE_SCENE_WIDTH : 23,
+                        large ? VOTE_SCENE_HEIGHT : height - 2), 1, 1, null);
+                if (large) {
+                    PackArt.fill(image, 1, 1 + VOTE_SCENE_HEIGHT, width - 2, 1, PackArt.BORDER);
+                }
+                PackArt.fill(image, 1, height - 2, width - 2, 1, mix(card.accent(), 0xFF252E40, 0.3));
+                PackArt.fill(image, 1, 1, large ? width - 2 : 23, 1, mix(card.accent(), 0xFFFFFFFF, 0.7));
+                return image;
+            }
             int artWidth = large ? width - 2 : 23;
             int artHeight = large ? 22 : height - 2;
             if (card.scene() == Scene.PORTRAIT) {
@@ -2255,6 +2331,104 @@ public final class PackArt {
                         image.setRGB(iconX + x, iconY + y, pixel);
                     }
                 }
+            }
+            return image;
+        }
+
+        static final String[] CHEVRON = {"....#....", "...###...", "..##.##..", ".##...##.", "##.....##"};
+        static final String[] QUESTION = {".####.", "##..##", "....##", "...##.", "..##..", "......", "..##.."};
+
+        /** What a vote card shows: the bots' rank as chevrons, or the map as a small landscape with its landmark in the middle. */
+        static BufferedImage voteScene(Card card) {
+            int width = VOTE_SCENE_WIDTH;
+            int height = VOTE_SCENE_HEIGHT;
+            int middle = width / 2;
+            var image = new BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB);
+            switch (card.scene()) {
+                case BOTS_EASY, BOTS_NORMAL, BOTS_VETERAN -> {
+                    int ranks = card.scene().ordinal() - Scene.BOTS_EASY.ordinal() + 1;
+                    for (int row = 0; row < height; row++) {
+                        PackArt.fill(image, 0, row, width, 1, mix(card.accent(), 0xFF10141C, 0.10 + row / (double) height * 0.16));
+                    }
+                    for (int line = 4; line < width; line += 7) {
+                        PackArt.fill(image, line, 0, 1, height, mix(card.accent(), 0xFF10141C, 0.2));
+                    }
+                    int top = (height - (ranks * 4 + 1)) / 2;
+                    for (int rank = 0; rank < ranks; rank++) {
+                        PackArt.paint(image, CHEVRON, middle - 4, top + rank * 4 + 1, Map.of('#', 0xFF07080B));
+                        PackArt.paint(image, CHEVRON, middle - 4, top + rank * 4, Map.of('#', card.accent()));
+                    }
+                }
+                case CHANCE, UNKNOWN_MAP -> {
+                    for (int row = 0; row < height; row++) {
+                        PackArt.fill(image, 0, row, width, 1, mix(card.accent(), 0xFF0C0F1A, 0.08 + row / (double) height * 0.14));
+                    }
+                    for (int star = 0; star < 14; star++) {
+                        PackArt.fill(image, Math.floorMod(star * 17 + 3, width), Math.floorMod(star * 7 + 2, height), 1, 1,
+                                mix(card.accent(), 0xFFFFFFFF, star % 3 == 0 ? 0.2 : 0.7));
+                    }
+                    if (card.scene() == Scene.CHANCE) {
+                        PackArt.paint(image, QUESTION, middle - 3, 6, Map.of('#', 0xFF07080B));
+                        PackArt.paint(image, QUESTION, middle - 3, 5, Map.of('#', 0xFFFFE9A8));
+                    } else {
+                        for (int row = -4; row <= 4; row++) {
+                            int half = (int) Math.round(Math.sqrt(20.25 - row * row));
+                            PackArt.fill(image, middle - half, 8 + row, half * 2 + 1, 1, mix(card.accent(), 0xFF1B2540, row < 0 ? 0.8 : 0.5));
+                        }
+                        PackArt.fill(image, middle - 8, 8, 17, 1, 0xFFF2FAFC);
+                    }
+                }
+                case TESSAR -> {
+                    for (int row = 0; row < height; row++) {
+                        PackArt.fill(image, 0, row, width, 1, mix(0xFFF2B46A, 0xFF6B3F4A, Math.min(1, row / 10.0)));
+                    }
+                    PackArt.fill(image, 9, 2, 3, 3, 0xFFFFF0AE);
+                    PackArt.fill(image, 14, 4, 2, 2, 0xFFFFD98A);
+                    int[] hull = {0xFF2E2630, 0xFF3F3440, 0xFF54454F};
+                    for (int step = 0; step < 9; step++) {
+                        PackArt.fill(image, middle - 9 + step * 2, 12 - step, 22 - step * 2, 1, hull[step % 3 == 0 ? 2 : step % 2]);
+                    }
+                    PackArt.fill(image, middle + 5, 2, 2, 2, hull[1]);
+                    for (int rib = 0; rib < 4; rib++) {
+                        PackArt.fill(image, middle - 4 + rib * 4, 9 - rib, 1, 3, 0xFFE9A04A);
+                    }
+                    for (int column = 0; column < width; column++) {
+                        int far = 11 + Math.floorMod(column / 5 + column / 11, 2);
+                        int near = 13 + Math.floorMod((column + 3) / 7, 2);
+                        PackArt.fill(image, column, far, 1, height - far, 0xFFC98A3E);
+                        PackArt.fill(image, column, near, 1, height - near, 0xFF9A5F30);
+                    }
+                    PackArt.fill(image, middle - 12, 15, 9, 1, 0xFFE0A860);
+                }
+                case STURMWERFT -> {
+                    for (int row = 0; row < height; row++) {
+                        PackArt.fill(image, 0, row, width, 1, mix(0xFF2A4560, 0xFF0B1422, Math.min(1, row / 11.0)));
+                    }
+                    for (int streak = 0; streak < 12; streak++) {
+                        int left = Math.floorMod(streak * 13 + 5, width - 2);
+                        int top = Math.floorMod(streak * 5, 8);
+                        PackArt.fill(image, left + 1, top, 1, 1, 0xFF4B6C88);
+                        PackArt.fill(image, left, top + 1, 1, 1, 0xFF4B6C88);
+                    }
+                    int[][] towers = {{4, 7, 6}, {middle - 4, 3, 9}, {width - 12, 6, 7}};
+                    for (int[] tower : towers) {
+                        PackArt.fill(image, tower[0] + 1, tower[1] - 1, tower[2] - 2, 1, 0xFF1C2B3B);
+                        PackArt.fill(image, tower[0], tower[1], tower[2], 12 - tower[1], 0xFF16222F);
+                        PackArt.fill(image, tower[0], tower[1], 1, 12 - tower[1], 0xFF27394B);
+                        PackArt.fill(image, tower[0] + 1, tower[1] + 2, tower[2] - 2, 1, 0xFF53D6E0);
+                        PackArt.fill(image, tower[0] + 1, tower[1] + 5, tower[2] - 2, 1, 0xFF2A7F8C);
+                    }
+                    PackArt.fill(image, 10, 10, width - 21, 1, 0xFF53D6E0);
+                    int[][] bolt = {{middle + 9, 0}, {middle + 8, 1}, {middle + 8, 2}, {middle + 9, 3}, {middle + 10, 3}, {middle + 9, 4}, {middle + 8, 5}};
+                    for (int[] spark : bolt) {
+                        PackArt.fill(image, spark[0], spark[1], 1, 1, 0xFFFFF6C4);
+                    }
+                    PackArt.fill(image, 0, 12, width, height - 12, 0xFF10303B);
+                    for (int crest = 0; crest < 7; crest++) {
+                        PackArt.fill(image, Math.floorMod(crest * 11 + 2, width - 4), 13 + crest % 3, 4, 1, crest % 2 == 0 ? 0xFF6FA7B5 : 0xFF2C5C6A);
+                    }
+                }
+                default -> throw new IllegalArgumentException("Not a vote card: " + card);
             }
             return image;
         }

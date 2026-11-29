@@ -36,7 +36,14 @@ public enum MenuTile {
     STERNENFRONT_HEGEMONIE_SOLDIER,
     STERNENFRONT_HEGEMONIE_HEAVY,
     STERNENFRONT_HEGEMONIE_SCOUT,
-    STERNENFRONT_HEGEMONIE_MEDIC;
+    STERNENFRONT_HEGEMONIE_MEDIC,
+    STERNENFRONT_BOTS_EASY,
+    STERNENFRONT_BOTS_NORMAL,
+    STERNENFRONT_BOTS_VETERAN,
+    STERNENFRONT_MAP_CHANCE,
+    STERNENFRONT_MAP_TESSAR,
+    STERNENFRONT_MAP_STURMWERFT,
+    STERNENFRONT_MAP_UNKNOWN;
 
     public enum Shape {
         WIDE(4, 1, 0xE400), LARGE(3, 2, 0xE600);
@@ -96,7 +103,7 @@ public enum MenuTile {
 
     private final Optional<MenuIcon> icon;
 
-    /** A portrait fills the whole picture, so no icon sits on it. */
+    /** A portrait or a vote card's scene fills the whole picture, so no icon sits on it. */
     MenuTile() {
         this.icon = Optional.empty();
     }
