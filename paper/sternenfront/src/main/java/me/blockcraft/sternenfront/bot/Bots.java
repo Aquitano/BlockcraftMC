@@ -204,6 +204,8 @@ public final class Bots implements Listener {
         private long trackedAt;
         private int side = 1;
         private long sideUntil;
+        private boolean sprinting;
+        private long sprintedAt = Long.MIN_VALUE / 2;
 
         private Life(Heat heat, Location at, long tick, long protectedUntil) {
             this.heat = heat;
@@ -1276,6 +1278,10 @@ public final class Bots implements Listener {
         soldier.life.activity = activity;
         soldier.life.destination = destination == null ? null : destination.clone();
         soldier.life.navigatedAt = tick;
+        if (soldier.life.sprinting) {
+            soldier.life.sprintedAt = tick;
+        }
+        soldier.life.sprinting = false;
         if (destination == null || !game.map().playArea().contains(destination.toVector())) {
             soldier.life.navigationResult = "no-destination";
             mob.getPathfinder().stopPathfinding();
@@ -1356,8 +1362,14 @@ public final class Bots implements Listener {
             mob.getPathfinder().stopPathfinding();
             return;
         }
+        // A sprint keeps the gun down, so a bot with an enemy in sight walks to shoot unless it is running somewhere.
+        if (target.isPresent() && !KEEP_RUNNING.contains(activity) && !usingCover) {
+            speed = Math.min(speed, settings.walkSpeed());
+        }
         double pace = speed * (1 + (soldier.number * 7 % 9 - 4) * 0.015);
-        soldier.life.navigationResult = mob.getPathfinder().moveTo(destination, pace) ? "accepted" : "unreachable";
+        boolean accepted = mob.getPathfinder().moveTo(destination, pace);
+        soldier.life.navigationResult = accepted ? "accepted" : "unreachable";
+        soldier.life.sprinting = accepted && speed > settings.walkSpeed();
     }
 
     /** A follower's place a little to one side of the leader's steps, where it has ground and a clear line to them. */
@@ -1496,10 +1508,11 @@ public final class Bots implements Listener {
     }
 
     private void fire(Soldier soldier, long tick) {
-        if (tick < soldier.life.pauseUntil || soldier.life.volley.active()) {
+        var blaster = soldier.role.blaster(soldier.faction);
+        if (tick < soldier.life.pauseUntil || soldier.life.volley.active() || soldier.life.sprinting
+                || handling.lowered(blaster, soldier.life.sprintedAt, tick)) {
             return;
         }
-        var blaster = soldier.role.blaster(soldier.faction);
         var stats = game.firing(soldier.body, blaster);
         int pace = tuning.shotTicks() * stats.cooldownTicks() / game.config().stats(blaster).cooldownTicks();
         var fired = soldier.life.heat.fire(tick, Math.max(pace, stats.cooldownTicks()), stats.heat());
