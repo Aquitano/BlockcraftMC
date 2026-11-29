@@ -4,7 +4,6 @@ import me.blockcraft.api.BlockcraftApi;
 import me.blockcraft.api.pack.HudPanel.Tint;
 import me.blockcraft.api.pack.UiFont;
 import me.blockcraft.api.scene.Scenes;
-import me.blockcraft.sternenfront.combat.AbilityPanel.Binding;
 import me.blockcraft.sternenfront.combat.AbilityPanel.Charges;
 import me.blockcraft.sternenfront.combat.AbilityPanel.Slot;
 import me.blockcraft.sternenfront.combat.AbilityPanel.State;
@@ -35,6 +34,7 @@ public final class CombatHud {
     private final SternenfrontGame game;
     /** Each ability's name as the tiles spell it, parsed once instead of on every redraw. */
     private final Map<String, String> names = new HashMap<>();
+    private final List<String> strikeKeys;
 
     private record Meter(boolean blade, boolean red, String state, int seconds, int cells, Optional<Heat.Window> window) { }
     private record MeterDisplay(Component text, int width) { }
@@ -52,6 +52,7 @@ public final class CombatHud {
 
     public CombatHud(SternenfrontGame game) {
         this.game = game;
+        strikeKeys = game.messages().getLines("streak.keys").stream().map(PlainTextComponentSerializer.plainText()::serialize).toList();
         fixedWidth = UiFont.width(hud(Component.empty(), Component.empty(), Component.empty()))
                 + METER_ICON_ADVANCE + METER_ADVANCE;
     }
@@ -62,7 +63,6 @@ public final class CombatHud {
     static final int METER_ADVANCE = 42;
     /** The flame's and the shield's width with their spacing. */
     static final int METER_ICON_ADVANCE = 11;
-    private static final List<Binding> BINDINGS = List.of(Binding.F, Binding.Q);
     private static final char HEAT_ICON = '\uE221';
     private static final char GUARD_ICON = '\uE222';
     /** The meter with each number of its cells lit, from none up. */
@@ -127,27 +127,27 @@ public final class CombatHud {
                 Placeholder.component("state", state));
     }
 
-    /** F against the corner and Q above it, then the leap of a bladed hero and a kill streak's strike while it waits. */
+    /** The first ability against the corner and the second above it, then the leap of a bladed hero and a kill streak's strike while it waits. */
     private List<Slot> slots(Player player, boolean blade) {
         var fighter = game.fighter(player);
         var slots = new ArrayList<Slot>();
         fighter.hero().ifPresentOrElse(hero -> hero.abilities().stream().limit(2).forEach(ability -> {
             int total = game.heroes().config().cooldownTicks(ability);
-            slots.add(new Slot(BINDINGS.get(slots.size()), ability.icon(), name("hero.ability." + ability.key() + ".name"), "",
+            slots.add(new Slot(ability.icon(), name("hero.ability." + ability.key() + ".name"), List.of(),
                     cooling(player.getCooldown(ability.material()), total), Charges.ONE));
         }), () -> game.factionOf(player).ifPresent(side -> fighter.abilities(side).stream().limit(2).forEach(ability -> {
             var charges = fighter.charges(ability);
             int stored = charges.stored(game.tick());
             var state = stored > 0 ? new State.Ready() : cooling(player.getCooldown(ability.material()), game.config().cooldownTicks(ability));
-            slots.add(new Slot(BINDINGS.get(slots.size()), ability.icon(), name(ability.messageKey(side) + ".name"), "", state,
+            slots.add(new Slot(ability.icon(), name(ability.messageKey(side) + ".name"), List.of(), state,
                     new Charges(stored, charges.capacity())));
         })));
         if (blade) {
-            slots.add(new Slot(Binding.DOUBLE_JUMP, AbilityIcon.LEAP, name("hero.leap.name"), name("hero.leap.keys"),
+            slots.add(new Slot(AbilityIcon.LEAP, name("hero.leap.name"), List.of(name("hero.leap.keys")),
                     cooling(game.combat().leapCooldown(player), game.combat().leapTicks(player)), Charges.ONE));
         }
         if (game.strikeReady(player)) {
-            slots.add(new Slot(Binding.SHIFT_F, AbilityIcon.ORBITAL_STRIKE, name("hero.ability.orbital-strike.name"), "", new State.Armed(),
+            slots.add(new Slot(AbilityIcon.ORBITAL_STRIKE, name("hero.ability.orbital-strike.name"), strikeKeys, new State.Armed(),
                     Charges.ONE));
         }
         return slots;

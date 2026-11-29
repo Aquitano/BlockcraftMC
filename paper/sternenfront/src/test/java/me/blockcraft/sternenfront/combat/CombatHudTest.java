@@ -38,8 +38,9 @@ public class CombatHudTest {
             assertFalse(name, capitals.contains("?"));
             assertTrue(name, HudPanel.width(capitals) <= AbilityPanel.NAME_WIDTH);
         });
-        Stream.concat(Arrays.stream(Ability.values()).map(Ability::key), Arrays.stream(HeroAbility.values()).map(HeroAbility::key))
-                .forEach(key -> assertNotNull(key, messages.getString("combat.hints." + key)));
+        for (var line : messages.getStringList("streak.keys")) {
+            assertTrue(line, HudPanel.width(HudPanel.capitals(line)) <= AbilityPanel.NAME_WIDTH);
+        }
         for (var key : List.of("guard", "guarding", "broken", "heat", "hot", "venting")) {
             var state = messages.getString("combat." + key).replace("<seconds>", "99").replaceAll("<[^>]+>", "");
             assertTrue(state, UiFont.width(Component.text(state)) <= CombatHud.STATE_WIDTH);

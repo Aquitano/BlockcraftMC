@@ -13,7 +13,6 @@ import me.blockcraft.sternenfront.game.AbilityIcon;
 import me.blockcraft.sternenfront.game.BattlePlan;
 import me.blockcraft.sternenfront.game.Blaster;
 import me.blockcraft.sternenfront.game.CombatClass;
-import me.blockcraft.sternenfront.game.Deployment;
 import me.blockcraft.sternenfront.game.Faction;
 import me.blockcraft.sternenfront.game.Fighter;
 import me.blockcraft.sternenfront.game.Posts;
@@ -81,6 +80,8 @@ public final class DeployMenu extends Menu {
     private final SternenfrontGame game;
     private final Player viewer;
     private final Optional<DeployScreen.View> shown;
+    /** The order this menu's title shows, which is all its button confirms. */
+    private final Optional<Fighter.Choosing.Order> order;
     private final Fighter.Choosing.Step step;
     private final Map<Spawn, Integer> mapSlots;
     private final long settleTicks;
@@ -93,6 +94,7 @@ public final class DeployMenu extends Menu {
         this.game = game;
         this.viewer = viewer;
         this.shown = view();
+        this.order = game.deployment().order(viewer);
         this.step = shown.map(DeployScreen.View::step).orElse(Fighter.Choosing.Step.SPAWN);
         this.mapSlots = step == Fighter.Choosing.Step.SPAWN ? shown.map(view -> mapSlots(view.faction())).orElse(Map.of()) : Map.of();
         this.settleTicks = game.config().respawn().screenSettleTicks();
@@ -132,14 +134,13 @@ public final class DeployMenu extends Menu {
         boolean queued = state == DeployScreen.Status.State.QUEUED;
         var suggested = deployment.suggested(viewer);
         var pick = view.specials().stream().filter(DeployScreen.Special::selected).findFirst();
-        var paid = pick.filter(DeployScreen.Special::open);
         var role = Component.text(view.role().name(), NamedTextColor.WHITE);
-        var as = messages.get("deploy.as", Placeholder.component("unit", role), Placeholder.component("cost", paid
+        var as = messages.get("deploy.as", Placeholder.component("unit", role), Placeholder.component("cost", pick
                 .map(special -> messages.get("deploy.cost", Formatter.number("cost", special.cost()))).orElseGet(() -> messages.get("deploy.free"))));
         var status = deployment.status(viewer);
         var summary = new ArrayList<>(List.of(status, as));
-        if (pick.isPresent() && paid.isEmpty()) summary.add(messages.get("deploy.paid-unavailable"));
-        summary.add(messages.get(queued ? "deploy.queued" : paid.isPresent() ? "deploy.click-paid"
+        if (pick.filter(special -> !special.open()).isPresent()) summary.add(messages.get("deploy.paid-unavailable"));
+        summary.add(messages.get(queued ? "deploy.queued" : pick.isPresent() ? "deploy.click-paid"
                 : state == DeployScreen.Status.State.WAITING ? "deploy.click-queue" : "deploy.click-deploy"));
         set(CLOSE, Items.of(MenuIcon.TOOL_CLOSE.fallback()).model(MenuIcon.EMPTY_MODEL).name(messages.get("deploy.close"))
                 .lore(messages.getLines("deploy.close-lore")).build());
@@ -165,7 +166,7 @@ public final class DeployMenu extends Menu {
                 var places = view.places().stream().collect(Collectors.toMap(DeployScreen.Place::spawn, place -> place));
                 var reason = reason(deployment.recommendation(viewer));
                 mapSlots.forEach((spawn, slot) -> set(slot, Optional.ofNullable(places.get(spawn))
-                        .map(place -> marker(faction, place, suggested, state, paid.isPresent(), reason)).orElse(null)));
+                        .map(place -> marker(faction, place, suggested, state, pick.isPresent(), reason)).orElse(null)));
             }
         }
     }
@@ -286,12 +287,11 @@ public final class DeployMenu extends Menu {
         var around = PlainTextComponentSerializer.plainText().serialize(deployment.status(viewer, Placeholder.unparsed("seconds", SECONDS)))
                 .split(SECONDS, 2);
         var status = new DeployScreen.Status(around[0].strip(), around[1].strip(), state);
-        var paid = pick.filter(DeployScreen.Special::open);
         String stage = state.name().toLowerCase(Locale.ROOT);
         var help = open == Fighter.Choosing.Step.SPAWN && !queued
-                ? game.messages().getLines("deploy.screen.help." + (paid.isPresent() ? "paid" : stage)).stream()
+                ? game.messages().getLines("deploy.screen.help." + (pick.isPresent() ? "paid" : stage)).stream()
                 .map(line -> PlainTextComponentSerializer.plainText().serialize(line)).toList() : List.<String>of();
-        String button = paid.filter(ignored -> !queued).map(special -> plain("deploy.screen.button.paid." + stage,
+        String button = pick.filter(ignored -> !queued).map(special -> plain("deploy.screen.button.paid." + stage,
                         Placeholder.unparsed("unit", special.name()), Formatter.number("cost", special.cost())))
                 .orElseGet(() -> spawnText("deploy.screen.button." + stage, deployment.suggested(viewer)));
         var advice = List.of(plain("deploy.screen.recommended",
@@ -321,22 +321,26 @@ public final class DeployMenu extends Menu {
     }
 
     /**
-     * Why the last click was refused and what to do instead; else nothing once the deployment is queued; else, while a
-     * paid pick waits for its confirmation, whom the player lands as without one; else over the cards how they choose.
+     * Why the last click was refused; else that a paid unit lost its confirmation to another spawn; else nothing once
+     * the deployment is queued; else, while a paid pick waits for its confirmation, whom the player lands as without
+     * one; else over the cards how they choose.
      */
     private DeployScreen.Hint hint(Fighter.Choosing.Step open, DeployScreen.Status.State state, Optional<DeployScreen.Special> pick) {
-        var refusal = game.deployment().refusal(viewer);
-        if (!refusal.isEmpty()) {
-            return new DeployScreen.Hint(refusal.stream().map(line -> PlainTextComponentSerializer.plainText().serialize(line)).toList(),
-                    DeployScreen.Hint.Tone.REFUSED);
+        var deployment = game.deployment();
+        var refusal = deployment.refusal(viewer);
+        if (refusal.isPresent()) {
+            return new DeployScreen.Hint(refusal.map(PlainTextComponentSerializer.plainText()::serialize), DeployScreen.Hint.Tone.REFUSED);
+        }
+        if (deployment.retargeted(viewer)) {
+            return new DeployScreen.Hint(Optional.of(plain("deploy.screen.retargeted")), DeployScreen.Hint.Tone.COST);
         }
         if (state == DeployScreen.Status.State.QUEUED) {
-            return new DeployScreen.Hint(List.of(), DeployScreen.Hint.Tone.HELP);
+            return new DeployScreen.Hint(Optional.empty(), DeployScreen.Hint.Tone.HELP);
         }
-        if (state == DeployScreen.Status.State.WAITING && pick.filter(DeployScreen.Special::open).isPresent()) {
-            return new DeployScreen.Hint(List.of(plain("deploy.screen.fallback", game.deployment().fallback(viewer))), DeployScreen.Hint.Tone.COST);
+        if (pick.isPresent()) {
+            return new DeployScreen.Hint(Optional.of(plain("deploy.screen.fallback", deployment.fallback(viewer))), DeployScreen.Hint.Tone.COST);
         }
-        return new DeployScreen.Hint(open == Fighter.Choosing.Step.SPAWN ? List.of() : List.of(plain("deploy.screen.hint")),
+        return new DeployScreen.Hint(Optional.of(plain("deploy.screen.hint")).filter(ignored -> open == Fighter.Choosing.Step.UNIT),
                 DeployScreen.Hint.Tone.HELP);
     }
 
@@ -408,13 +412,19 @@ public final class DeployMenu extends Menu {
     private record Named(String key, AbilityIcon icon) { }
 
     private List<DeployScreen.Ability> abilities(List<Named> named) {
-        var keys = Deployment.CONTROL_KEYS;
+        var actions = abilityActions(game.messages());
         var abilities = new ArrayList<DeployScreen.Ability>();
-        for (int index = 0; index < named.size() && index < keys.size(); index++) {
-            abilities.add(new DeployScreen.Ability(plain(named.get(index).key() + ".name"),
-                    plain("deploy.screen.ability-key", Placeholder.unparsed("key", keys.get(index))), named.get(index).icon()));
+        for (int index = 0; index < named.size() && index < actions.size(); index++) {
+            String key = named.get(index).key();
+            abilities.add(new DeployScreen.Ability(plain(key + ".name"), actions.get(index), named.get(index).icon(),
+                    Optional.of(key + ".warning").filter(game.messages()::has).map(this::plain)));
         }
         return abilities;
+    }
+
+    /** How a role's first and second ability are triggered, as the deploy screen and the unit viewer write it. */
+    static List<String> abilityActions(Messages messages) {
+        return messages.getLines("deploy.screen.ability-actions").stream().map(PlainTextComponentSerializer.plainText()::serialize).toList();
     }
 
     private List<DeployScreen.Stat> blasterStats(Blaster blaster) {
@@ -493,8 +503,8 @@ public final class DeployMenu extends Menu {
     /**
      * A spawn's marker. The pack frames the chosen spawn, gold while it waits for a confirmation and green once
      * confirmed, marks the recommended spawn with a star and a locked one with a padlock. The spawn the player will
-     * land at says when, in the status line's words. With a {@code paid} unit picked, a click only takes the spawn as
-     * the destination, and the tooltip names the deploy button as the place to confirm. Without the pack its block says
+     * land at says when, in the status line's words. With a {@code paid} unit picked, payable right now or not, a click
+     * only takes the spawn as the destination, and the tooltip names the deploy button as the place to confirm. Without the pack its block says
      * what the badge says: a banner for a spawn, glass for a locked one, concrete for a contested one.
      */
     private ItemStack marker(Faction faction, DeployScreen.Place place, Spawn suggested, DeployScreen.Status.State state,
@@ -606,9 +616,9 @@ public final class DeployMenu extends Menu {
         if (!game.deployment().deciding(player)) {
             return;
         }
-        game.deployment().clearRefusal(player);
+        game.deployment().clearNotice(player);
         if (slot >= BUTTON && slot < BUTTON + BUTTON_SLOTS) {
-            game.deployment().quickDeploy(player);
+            order.ifPresent(displayed -> game.deployment().confirm(player, displayed));
             return;
         }
         if (slot >= SUMMARY && slot < SUMMARY + SUMMARY_SLOTS) {

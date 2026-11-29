@@ -75,8 +75,11 @@ screen writes it: the blaster, both abilities with their keys and the stats. A c
 toolbar's right button, `Startklasse merken`, makes the shown role the start class, the one the first deploy screen
 marks, and reads `Startklasse gemerkt` once it is; the line at the chest's foot names the start class. Without that
 the first deploy screen marks the class the player last landed as, which
-`bc_player_settings` keeps as `sternenfront-class`. The `Los!` title marks every landing, and the opening chat lines
-reach a player as their first deploy screen opens, so no chat lies over the heat meter when they land. The stats menu,
+`bc_player_settings` keeps as `sternenfront-class`. The `Los!` title marks every landing. The chat lines of a
+round's start, the countdown, the start itself, the assigned side, the bots' strength and the opening lines, all go out
+before the intro, and the first deploy screen opens with a wait until they have left the screen, ten seconds after the
+start, so none lies over the heat meter of a player who lands. The intro lasts nearly as long, so the wait shows only
+when every player skipped it. The stats menu,
 shared with the other games as `StatsMenus`, writes its buttons out: `Bestenliste`, and `Alle Spieler` only while the
 viewer can see another player. [docs/ui-overhaul.md](docs/ui-overhaul.md) has the reasoning and what is still open, and
 [docs/ui-overhaul.html](docs/ui-overhaul.html) shows every screen.
@@ -354,6 +357,12 @@ and headquarters. Between two of a kind the one nearer that target wins, then th
 preference. The star's tooltip and two lines beside the map name the reason, as `Posten B empfohlen` over `wird angegriffen`.
 Quick deployment does not save its suggestion as a preference. The actual deployment rechecks ownership
 and live enemy presence after the fade; a lost or threatened post is replaced by another safe recommendation.
+A paid unit is charged only for the spawn it was confirmed for. If that spawn closes while the player still chooses,
+the order moves to the recommendation without its confirmation and the notice line says
+`Neues Ziel · Kosten erneut bestätigen`, and a player whose menu is closed, as during the kill cam, reads it in chat
+with the new destination. The deploy button confirms only the order its screen showed: if the destination or the
+unit changed since, the click costs nothing and the screen opens again with the new order. If the spawn closes after the fade began, when nothing can be confirmed any more, the
+player lands as their free class, pays nothing and reads why in chat.
 A post also needs a spawn at least `respawn.enemy-clearance` blocks from every enemy, by default 12 blocks.
 The dropship remains an explicit choice and is never recommended automatically.
 
@@ -375,21 +384,25 @@ again and again, and a click while it reopens is lost. Its marker shows the chan
 posts' blinking are items and change in place.
 
 Three lines stand at fixed places between the card and the deploy button. The lowest is the status:
-`In 4 s einsatzbereit · dann automatisch` during the wait, `Sonst in 9 s: Soldat · Posten B` once it is over, with the
+`Bereit in 4 s · Ort jetzt wählen` during the wait, `Einsatz in 9 s: Soldat · Posten B` once it is over, with the
 seconds to the automatic deployment, the free class it falls back to and the spawn it takes, and
 `Einsatz vorgemerkt · noch 4 s` once confirmed. `Deployment.status` words it for
 the screen, every tooltip and the action bar, and `Deployment.countdown` is the one number they all show. Above it the
 order names the unit, the spawn and the cost, as `Obi-Wan · Hauptquartier · 600 KP`: gold for a paid pick, red for one
-the player can no longer take, green once confirmed. The top line is a notice: how the cards choose, and during the
-wait with a paid pick whom the player lands as without a confirmation. Why the star stands where it does is written
+the player can no longer take, green once confirmed. The top line is a notice: how the cards choose, and
+with a paid pick not yet confirmed whom the player lands as without a confirmation. Why the star stands where it does is written
 beside the map, under the list of spawns, where no notice displaces it. A click on a locked spawn plays the deny
-sound and puts the reason there in red until the next click, with the spawn to take instead on the order's line: an
+sound and puts the reason on the notice line in red until the next click: an
 enemy or neutral post, enemies too close to an
 own post, or the dropship outside the trailing side's assault. A click on a hero or reinforcement the player cannot take
-does the same: the lines name the battle points still missing, or that no slot is free, and the class they land as. The
+does the same and names the battle points still missing, or that no slot is free. The order stays under every refusal,
+so the screen never misstates what the player gets. The
 window covers the action bar
-and the chat, so the reason goes on the screen itself. Beside the map, under the star's reason, the map view says that a
-click on an open spawn deploys there, queues the deployment during the wait, or with a paid unit only sets the destination. From the fade to the deployment on, the menu takes no more choices, so the player
+and the chat, so the reason goes on the screen itself. Beside the map, under the star's reason, the map view says to
+click a marker on the map, and that this deploys there, queues the deployment during the wait, or with a paid unit only
+sets the destination. A hero or reinforcement is paid for by the deploy button alone, whether the player can take it
+right now or not: a marker moves its destination, the marker it was confirmed for keeps the confirmation, and another
+one drops it with `Neues Ziel · Kosten erneut bestätigen` on the notice line. From the fade to the deployment on, the menu takes no more choices, so the player
 lands where and as whom they were when it began. A card plays only the sound of its outcome, and a locked spawn only the deny sound.
 
 The spawns stand on a map of nine by five cells in the chest: north up, east right, the current map's posts and
@@ -447,8 +460,12 @@ line frames the assault's priority post in the same corners. On landing, the lin
 and that post, as `Hauptquartier · Erobere Posten B`, or `Halte` for a post the side holds, for
 `presentation.deployment.banner-ticks`. The same line then shows the controls, each for
 `presentation.deployment.hint-ticks`: the weapon's clicks, both abilities' keys, and at the first deployment of a round
-that the yellow corners are the target. They are not chat lines, whose dark backing would lie over the heat meter. A
-client without the pack has no such line and reads them in chat. The star
+that the yellow corners are the target. The client names the keys from its own bindings, so the line is centred by the
+default bindings' names in the client's language, and another binding moves the minimap by half the difference while
+the line shows. The deploy screen's loadout and the ability tiles still write the default keys, `F` and `Q`: both
+place their parts by widths the server must know. They are not chat lines, whose dark backing would lie over the heat
+meter. A client without the pack has no such line and reads them in chat. A rider of a drop reads `Absetzen läuft`
+until they are set down. The star
 stays the deploy menu's recommended spawn.
 
 ## Minimap
@@ -535,20 +552,22 @@ Hero and elite availability appear only for `combat-feedback.hero-ready-ticks` a
 idle kill counts and point progress stay hidden.
 Nearby gains combine into one segment.
 A player with the pack sees their abilities as a column of tiles in the screen's bottom-right corner: F against the
-corner, Q above it, then a bladed hero's leap under a badge with the space bar twice, and a kill streak's strike framed in gold under
-Shift+F until it is thrown. A key with nothing bound shows no tile. Each tile carries its key on a badge and the
-ability's full name beside it. The names stand level with the hotbar and the food bar, so on a GUI narrower than 380
+corner, Q above it, then a bladed hero's leap, and a kill streak's strike framed in gold until it is thrown with
+Shift+F. A key with nothing bound shows no tile. Each tile has the ability's full name beside it and names no key,
+since a player may have bound another: the landing's lines and the tooltips name the client's own bindings, and the
+leap and the strike say under their names how they are used. The names stand level with the hotbar and the food bar, so on a GUI narrower than 380
 pixels, such as a 4:3 or 5:4 window at its automatic scale, the pack's shader leaves them out and the tiles stay. A ready tile is bright and framed in the side's colour; a recharging one turns grey
 behind the seconds left and a fill that rises as it recharges. An ability that holds several uses counts those left in
 its tile's bottom-right corner, as the hotbar counts a stack, and shows no count once it is empty. The tiles ride
 on the action bar: `CombatHud` puts them in the line's middle, which needs the line's width as the client measures it,
 and the pack's text shader moves them into the corner. Feedback that replaces the action bar, such as an ability's
 cooldown notice, hides them until it ends. `Kühlt` means cooling. A loadout change
-explains each binding in chat with its key, full name and what it does, after a line on the weapon: a blaster's fire
-and aim, a long rifle's scope, or a blade's swing and guard. Chat, the round's opening line and the class cards name the
-keys the player bound to sneaking, swapping hands and dropping, which the client fills in. The badges and the deploy
-screen always show F and Q: their text's width is counted, and a binding's name, such as `Maustaste 4`, has a width
-only the client knows and does not fit a badge.
+names each ability's key with the name its tile has, as `F · Schildwand`, after a line on the weapon: a blaster's fire
+and aim, a long rifle's scope, or a blade's swing and guard. The lines stand under the objective one at a time and
+count as read only once the last was on the screen, so a player who falls before that reads them again on the next landing. Chat, the round's opening line and the class cards name the
+keys the player bound to sneaking, swapping hands and dropping, which the client fills in. The tiles name no key, and the deploy
+screen and the unit viewer write `Hände tauschen` and `Fallen lassen`, the actions those keys are bound to by default:
+their text's width is counted, and a binding's name, such as `Maustaste 4`, has a width only the client knows.
 `ObjectiveHud` shows a player in the round their own reinforcements after `Wir`, a badge per post, the enemy's
 reinforcements and the time left in a boss bar's text line, and the pack draws that colour and overlay of bar as nothing.
 A spectator has no side to call `Wir` and sees no such line. The screen's

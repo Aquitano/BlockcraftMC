@@ -153,7 +153,7 @@ public final class VoteScreen extends Menu {
             lore.add(shared.get("vote.own"));
         }
         if (shelf.open()) {
-            lore.add(shared.get("vote.choose"));
+            lore.add(messages.get("vote.choose"));
         }
         var item = Items.of(card.icon()).name(card.name()).lore(lore).hideAttributes();
         if (mine) {
@@ -179,7 +179,7 @@ public final class VoteScreen extends Menu {
                 }
                 boolean leading = shelf.leading(card);
                 int tone = leading ? GOLD : shelf.stands(card) ? WHITE : MUTED;
-                String count = count(card);
+                String count = shelf.open() || card.votes() > 0 ? count(card) : "";
                 int x = DeployScreen.x(tile.slot());
                 int y = DeployScreen.y(tile.slot());
                 if (tile.shape() == MenuTile.Shape.LARGE) {

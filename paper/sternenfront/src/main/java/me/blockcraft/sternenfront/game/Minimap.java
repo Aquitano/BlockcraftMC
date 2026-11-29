@@ -55,15 +55,32 @@ final class Minimap implements Listener {
         }
     }
 
+    /**
+     * A line under the objective and the width the client draws it at. The server counts that width, except where the
+     * client names a key binding itself: there the caller counts the default binding's name.
+     */
+    record Line(Component text, int width) {
+        static final Line NONE = new Line(Component.empty(), 0);
+
+        static Line of(Component text) {
+            return new Line(text, UiFont.width(text));
+        }
+    }
+
+    /** A line of a briefing, and what to do once it is on the screen. */
+    private record Briefed(Line line, Runnable shown) { }
+
     private static final class Panel {
         private final BossBar bar = BossBar.bossBar(Component.empty(), 0, BossBar.Color.PINK, BossBar.Overlay.NOTCHED_20);
         private List<Glyph> drawnMap = List.of();
         private List<Glyph> drawnFeed = List.of();
-        private Component announcement = Component.empty();
+        private Line announcement = Line.NONE;
         private long announcedUntil;
-        private final ArrayDeque<Component> briefing = new ArrayDeque<>();
+        private final ArrayDeque<Briefed> briefing = new ArrayDeque<>();
         private int briefingTicks;
-        private Component drawnAnnouncement = Component.empty();
+        /** Whether the line shown is one of the briefing's, which is for a player on the field alone. */
+        private boolean briefed;
+        private Line drawnAnnouncement = Line.NONE;
         private boolean shown;
     }
 
@@ -109,7 +126,8 @@ final class Minimap implements Listener {
         if (panel == null || !panel.shown) {
             return false;
         }
-        panel.announcement = line;
+        panel.announcement = Line.of(line);
+        panel.briefed = false;
         panel.announcedUntil = game.tick() + ticks;
         draw(player, panel.drawnMap, panel.drawnFeed, game.tick());
         return true;
@@ -117,14 +135,17 @@ final class Minimap implements Listener {
 
     /**
      * {@code lines} under the objective one after another, each for {@code ticks}, from when the line there now is
-     * over, for as long as the player stays on the field; false for a player without this line.
+     * over, for as long as the player stays on the field; false for a player without this line. {@code shown} runs once
+     * the last of them is on the screen.
      */
-    boolean brief(Player player, List<Component> lines, int ticks) {
+    boolean brief(Player player, List<Line> lines, int ticks, Runnable shown) {
         var panel = panels.get(player.getUniqueId());
         if (panel == null || !panel.shown) {
             return false;
         }
-        panel.briefing.addAll(lines);
+        for (int index = 0; index < lines.size(); index++) {
+            panel.briefing.add(new Briefed(lines.get(index), index == lines.size() - 1 ? shown : () -> { }));
+        }
         panel.briefingTicks = ticks;
         return true;
     }
@@ -210,17 +231,22 @@ final class Minimap implements Listener {
         var panel = panels.computeIfAbsent(viewer.getUniqueId(), ignored -> new Panel());
         if (!game.onField(viewer)) {
             panel.briefing.clear();
+            if (panel.briefed) panel.announcedUntil = tick;
         } else if (tick >= panel.announcedUntil && !panel.briefing.isEmpty()) {
-            panel.announcement = panel.briefing.poll();
+            var next = panel.briefing.poll();
+            panel.announcement = next.line();
+            panel.briefed = true;
+            next.shown().run();
             panel.announcedUntil = tick + panel.briefingTicks;
         }
-        var announcement = tick < panel.announcedUntil && !Scenes.isViewing(viewer) ? panel.announcement : Component.empty();
+        var announcement = tick < panel.announcedUntil && !Scenes.isViewing(viewer) ? panel.announcement : Line.NONE;
         if (!map.equals(panel.drawnMap) || !feed.equals(panel.drawnFeed) || !announcement.equals(panel.drawnAnnouncement)) {
             panel.drawnMap = List.copyOf(map);
             panel.drawnFeed = List.copyOf(feed);
             panel.drawnAnnouncement = announcement;
             var corners = MinimapLayout.render(map).append(HudPanel.render(Corner.TOP_RIGHT, MinimapLayout.FONT, feed));
-            panel.bar.name(announcement.equals(Component.empty()) ? corners : UiFont.centredOn(announcement, corners));
+            panel.bar.name(announcement.equals(Line.NONE) ? corners
+                    : UiFont.centredOn(UiFont.measured(announcement.text()), announcement.width(), corners));
         }
         if (!panel.shown) {
             viewer.showBossBar(panel.bar);

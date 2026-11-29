@@ -2,7 +2,6 @@ package me.blockcraft.sternenfront.game;
 
 import me.blockcraft.api.BlockcraftApi;
 import me.blockcraft.api.presentation.PresentationScope;
-import me.blockcraft.api.task.Tasks;
 import me.blockcraft.sternenfront.appearance.Displays;
 import org.bukkit.Location;
 import org.bukkit.Particle;
@@ -178,9 +177,11 @@ final class DropshipLanding implements Listener, AutoCloseable {
     private static final double LANDED_HEIGHT = .2;
     private static final float ARRIVAL_RING = 3;
     private static final int ARRIVAL_RING_TICKS = 10;
-    private static final int PROMPT_TICKS = 2;
-    /** The action bar fades after a few seconds, so the riders' line is sent again this often until they are set down. */
-    private static final int PROMPT_EVERY = 20;
+    /**
+     * The client shows its own prompt to dismount when it learns of the boarding, which may be some ticks after it and
+     * blanks the riders' line. So that line is sent again this often until they are set down.
+     */
+    private static final int PROMPT_EVERY = 5;
 
     private record Rider(Player player, Location spot, Consumer<Location> land) { }
 
@@ -282,11 +283,16 @@ final class DropshipLanding implements Listener, AutoCloseable {
         }
         craft.riders.add(new Rider(player, from, land));
         riding.put(player.getUniqueId(), craft);
-        // The client shows its own prompt to dismount on boarding, which a rider here cannot; this line replaces it.
-        Tasks.later(game.plugin(), PROMPT_TICKS, () -> {
-            if (riding(player)) BlockcraftApi.get().notifications().status(player, game.messages().get("deploy.landing"));
-        });
+        prompt(craft, player);
         return true;
+    }
+
+    /**
+     * What a rider reads until they are set down, so a hull that fills the view does not look like a stall. It goes
+     * straight to the client: the notifications would not repeat a line they believe is still showing.
+     */
+    private void prompt(Craft craft, Player rider) {
+        rider.sendActionBar(game.messages().get(craft.drop() > 0 ? "deploy.dropping" : "deploy.landing"));
     }
 
     /**
@@ -520,7 +526,7 @@ final class DropshipLanding implements Listener, AutoCloseable {
             SoundCue.JETPACK.play(craft.hull.getLocation(), 1.5f, age < timing.releaseAt() ? .55f : .7f);
         }
         if (age < timing.releaseAt() && age % PROMPT_EVERY == 0) {
-            craft.riders.forEach(rider -> BlockcraftApi.get().notifications().status(rider.player(), game.messages().get("deploy.landing")));
+            craft.riders.forEach(rider -> prompt(craft, rider.player()));
         }
         if (age % STEP_TICKS == 0) {
             wash(craft, craft.at(age));

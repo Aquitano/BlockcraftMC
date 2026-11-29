@@ -38,6 +38,22 @@ public final class Fighter {
             autoTick = Math.max(readyTick, autoTick);
         }
 
+        /** What a click on the deploy button confirms: whom the player deploys as, and where. */
+        public record Order(Spawn spawn, Optional<Hero> hero, Optional<Reinforcement> reinforcement) { }
+
+        /** The order the deploy screen shows while the game would send the player to {@code spawn}. */
+        public Order order(Spawn spawn) {
+            return new Order(spawn, hero, reinforcement);
+        }
+
+        /**
+         * A click on the deploy button of a screen that showed {@code displayed}, while the order stands at {@code live}.
+         * Empty when the two differ: the click confirmed something the player no longer gets, so it confirms nothing.
+         */
+        public Optional<Choosing> confirm(Order displayed, Order live) {
+            return Optional.of(displayed).filter(live::equals).map(order -> choose(order.spawn()));
+        }
+
         /** After a death the spawn is the question, so the map is what opens. */
         public static Choosing begin(long readyTick, long autoTick) {
             return new Choosing(readyTick, autoTick, Optional.empty(), Optional.empty(), Optional.empty(), false, Step.SPAWN);
@@ -62,6 +78,30 @@ public final class Fighter {
         /** A destination that waits for the deploy button, as a paid unit's does. */
         public Choosing aim(Spawn spawn) {
             return new Choosing(readyTick, autoTick, Optional.of(spawn), hero, reinforcement, false, step);
+        }
+
+        /** Whether a hero or a reinforcement is picked, payable right now or not: only the deploy button confirms its cost. */
+        public boolean paid() {
+            return hero.isPresent() || reinforcement.isPresent();
+        }
+
+        /**
+         * A click on a spawn's marker. A free class deploys there. A paid pick only takes the spawn as its destination:
+         * the destination it was confirmed for keeps the confirmation, another one needs it again.
+         */
+        public Choosing mark(Spawn spawn) {
+            if (!paid()) {
+                return choose(spawn);
+            }
+            return confirmed && chosen.equals(Optional.of(spawn)) ? this : aim(spawn);
+        }
+
+        /**
+         * The game moved the destination to {@code spawn}. A paid pick was confirmed for the old one only, so it needs
+         * another confirmation; a free class goes on as it was.
+         */
+        public Choosing reroute(Spawn spawn) {
+            return paid() ? aim(spawn) : this;
         }
 
         public Choosing show(Step step) {

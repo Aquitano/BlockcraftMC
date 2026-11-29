@@ -46,13 +46,19 @@ public final class Deployment {
     private static final int DEPLOY_SLOT = 4;
     /** The deploy screen's status line draws two digits, so no place counts higher than they can. */
     private static final long MAX_COUNTDOWN = 99;
-    /**
-     * The keys a role's first and second ability sit on, as the HUD and the deploy screen draw them. Their widths are
-     * counted, so they cannot name the player's own binding the way chat does with {@link #CONTROL_BINDINGS}.
-     */
-    public static final List<String> CONTROL_KEYS = List.of("F", "Q");
+    /** The default keys of a role's first and second ability, by whose width a control line is centred. */
+    private static final List<String> CONTROL_KEYS = List.of("F", "Q");
     /** The client's bindings for those keys, which it names in the player's own language and layout. */
     private static final List<String> CONTROL_BINDINGS = List.of("key.swapOffhand", "key.drop");
+
+    /**
+     * What Minecraft's own language files call the default attack and use bindings. The server cannot know what a
+     * client's binding is called, so a control line is centred as if it were the default one in the client's language.
+     */
+    private record ClickNames(String attack, String use) {
+        static final ClickNames GERMAN = new ClickNames("Linksklick", "Rechtsklick");
+        static final ClickNames ENGLISH = new ClickNames("Left Button", "Right Button");
+    }
 
     private final SternenfrontGame game;
     private final SpawnSpots spawnSpots;
@@ -63,13 +69,17 @@ public final class Deployment {
     /** Whose kill a dead player watches before they choose where to deploy. */
     private final Map<UUID, UUID> killers = new HashMap<>();
     private final KillCam killCam;
-    /** The abilities each player was last told about, so the chat explains them again only when they change. */
+    /** The controls each player last read on their screen, so a landing explains them again only when they change. */
     private final Map<UUID, List<String>> controls = new HashMap<>();
+    /** The controls queued for a player's screen in this life. A death before they showed leaves them untold. */
+    private final Map<UUID, List<String>> briefing = new HashMap<>();
     private final Map<UUID, Spawn> remembered = new HashMap<>();
     /** Who has boarded for a deployment this round, whose next landing is no longer their first. */
     private final Set<UUID> boarded = new HashSet<>();
-    /** Why the player's last click was refused and what to do instead, until their next choice. */
-    private final Map<UUID, List<Component>> refusals = new HashMap<>();
+    /** Why the player's last click was refused, until their next click. */
+    private final Map<UUID, Component> refusals = new HashMap<>();
+    /** Whose confirmed paid unit got another spawn, by their click or the game's, which the screen says until their next click. */
+    private final Set<UUID> retargeted = new HashSet<>();
     /** Who put each dead player on the deploy screen, for its header, until they land. */
     private final Map<UUID, Component> killerNames = new HashMap<>();
 
@@ -109,6 +119,7 @@ public final class Deployment {
      * screen begins.
      */
     void respawned(Player player) {
+        briefing.remove(player.getUniqueId());
         game.fighter(player).choosing(Optional.of(newChoosing()));
         var killer = Optional.ofNullable(killers.remove(player.getUniqueId())).map(Bukkit::getEntity)
                 .filter(LivingEntity.class::isInstance).map(LivingEntity.class::cast)
@@ -132,7 +143,7 @@ public final class Deployment {
         player.teleport(start.clone().subtract(0, player.getEyeHeight(), 0));
         presentation.black(player);
         BlockcraftApi.get().notifications().status(player, killCam.hint(player, killer));
-        refusals.remove(player.getUniqueId());
+        clearNotice(player);
         openDeploy(player);
     }
 
@@ -174,13 +185,13 @@ public final class Deployment {
     }
 
     /**
-     * The first deployment of a round or of a late joiner: the deploy screen's unit view, with no wait and with time to
-     * read it, since this is where a player chooses whom to fight as.
+     * The first deployment of a round or of a late joiner: the deploy screen's unit view, with time to read it, since
+     * this is where a player chooses whom to fight as. It has no wait, except for what is left of the round's opening
+     * chat when the intro was skipped.
      */
     void beginFirst(Player player) {
-        game.fighter(player).choosing(Optional.of(Fighter.Choosing.begin(game.tick(),
+        game.fighter(player).choosing(Optional.of(Fighter.Choosing.begin(game.tick() + game.startChatTicks(),
                 game.tick() + game.config().respawn().firstSeconds() * TICKS_PER_SECOND).show(Fighter.Choosing.Step.UNIT)));
-        game.opening(player);
         openScreen(player);
     }
 
@@ -221,7 +232,7 @@ public final class Deployment {
         ghost(player);
         player.teleport(game.map().overview());
         fighter.choosing(Optional.of(fighter.choosing().orElseGet(this::newChoosing)));
-        refusals.remove(player.getUniqueId());
+        clearNotice(player);
         openDeploy(player);
         showChoosing(player, true);
     }
@@ -274,22 +285,11 @@ public final class Deployment {
      * paid unit only takes the spawn as its destination, since the deploy button alone confirms a cost.
      */
     public void choose(Player player, Spawn spawn) {
-        choose(player, spawn, true, !paying(player));
+        choose(player, spawn, true, false);
     }
 
-    /** Whether the player picked a hero or a reinforcement they can pay for, which only the deploy button confirms. */
-    public boolean paying(Player player) {
-        var faction = game.factionOf(player);
-        var choosing = game.fighterIfAny(player).flatMap(Fighter::choosing);
-        if (faction.isEmpty() || choosing.isEmpty()) {
-            return false;
-        }
-        return choosing.get().hero().filter(hero -> game.heroes().affordable(player, faction.get(), hero)).isPresent()
-                || choosing.get().reinforcement().filter(unit -> game.reinforcementUnits().roster()
-                .affordable(player.getUniqueId(), faction.get(), unit)).isPresent();
-    }
-
-    private void choose(Player player, Spawn spawn, boolean remember, boolean confirm) {
+    /** {@code button}: the deploy button's click, which confirms whatever is picked; a marker's follows {@link Fighter.Choosing#mark}. */
+    private void choose(Player player, Spawn spawn, boolean remember, boolean button) {
         var fighter = game.fighterIfAny(player);
         var faction = game.factionOf(player);
         if (fighter.isEmpty() || fighter.get().choosing().isEmpty() || faction.isEmpty() || !deciding(player)) {
@@ -297,15 +297,17 @@ public final class Deployment {
         }
         var lock = lock(faction.get(), spawn);
         if (lock.isPresent()) {
-            refusals.put(player.getUniqueId(), refusal(player, lock.get(), spawn));
+            refusals.put(player.getUniqueId(), refusal(lock.get(), spawn));
             Sounds.MENU_DENY.play(player);
             refreshMenu(player);
             return;
         }
         if (remember) remembered.put(player.getUniqueId(), spawn);
-        var choosing = confirm ? fighter.get().choosing().get().choose(spawn) : fighter.get().choosing().get().aim(spawn);
+        var before = fighter.get().choosing().get();
+        var choosing = button ? before.choose(spawn) : before.mark(spawn);
+        if (before.confirmed() && !choosing.confirmed()) retargeted.add(player.getUniqueId());
         fighter.get().choosing(Optional.of(choosing));
-        if (confirm && game.tick() >= choosing.readyTick()) {
+        if (choosing.confirmed() && game.tick() >= choosing.readyTick()) {
             deploy(player, spawn);
         } else {
             showChoosing(player);
@@ -338,34 +340,33 @@ public final class Deployment {
         };
     }
 
-    /** Why {@code spawn} is closed, and the open spawn to take instead: the recommended one. */
-    private List<Component> refusal(Player player, Lock lock, Spawn spawn) {
-        var messages = game.messages();
-        var alternative = Placeholder.component("alternative", switch (recommended(player)) {
-            case Spawn.Headquarters ignored -> messages.get("deploy.alternative.headquarters");
-            case Spawn.Post post -> messages.get("deploy.alternative.post", game.posts().name(post.index()));
-            case Spawn.Dropship ignored -> messages.get("deploy.alternative.dropship", game.front()
-                    .map(front -> game.posts().name(front.post())).orElse(TagResolver.empty()));
-        });
+    /** Why {@code spawn} is closed. The star beside the map names the spawn to take instead. */
+    private Component refusal(Lock lock, Spawn spawn) {
         return spawn instanceof Spawn.Post post && post.index() >= 0 && post.index() < game.posts().size()
-                ? messages.getLines(lock.messageKey(), game.posts().name(post.index()), alternative)
-                : messages.getLines(lock.messageKey(), alternative);
+                ? game.messages().get(lock.messageKey(), game.posts().name(post.index())) : game.messages().get(lock.messageKey());
     }
 
-    /** Why the player's last click was refused, which the deploy screen shows until their next click; empty if it was not. */
-    public List<Component> refusal(Player player) {
-        return refusals.getOrDefault(player.getUniqueId(), List.of());
+    /** Why the player's last click was refused, which the deploy screen shows until their next click. */
+    public Optional<Component> refusal(Player player) {
+        return Optional.ofNullable(refusals.get(player.getUniqueId()));
     }
 
     /** A unit the player clicked and cannot take: the deploy screen says why, as it does for a spawn. */
-    void refuse(Player player, List<Component> reason) {
+    void refuse(Player player, Component reason) {
         refusals.put(player.getUniqueId(), reason);
         Sounds.MENU_DENY.play(player);
         refreshMenu(player);
     }
 
-    public void clearRefusal(Player player) {
+    /** Whether a confirmed paid unit got another spawn since the player's last click, which costs it the confirmation. */
+    public boolean retargeted(Player player) {
+        return retargeted.contains(player.getUniqueId());
+    }
+
+    /** A new click answers the last one's notice. */
+    public void clearNotice(Player player) {
         refusals.remove(player.getUniqueId());
+        retargeted.remove(player.getUniqueId());
     }
 
     private boolean safePost(Faction faction, int index) {
@@ -411,19 +412,23 @@ public final class Deployment {
     public Component status(Player player, TagResolver seconds) {
         var faction = game.factionOf(player);
         var unit = faction.map(side -> game.messages().get(game.fighter(player).combatClass().messageKey(side) + ".short"));
-        var target = faction.map(side -> switch (suggested(player)) {
-            case Spawn.Headquarters ignored -> game.messages().get("deploy.screen.target.headquarters");
-            case Spawn.Post post -> game.messages().get("deploy.screen.target.post", game.posts().name(post.index()));
-            case Spawn.Dropship ignored -> game.messages().get("deploy.screen.target.dropship", Placeholder.unparsed("letter",
-                    game.front().map(front -> Posts.letter(front.post())).orElse("")));
-        });
+        var target = faction.map(side -> targetName(suggested(player)));
         return game.messages().get("deploy.status-" + stage(player).name().toLowerCase(Locale.ROOT), seconds,
                 Placeholder.component("unit", unit.orElse(Component.empty())), Placeholder.component("target", target.orElse(Component.empty())));
     }
 
+    private Component targetName(Spawn spawn) {
+        return switch (spawn) {
+            case Spawn.Headquarters ignored -> game.messages().get("deploy.screen.target.headquarters");
+            case Spawn.Post post -> game.messages().get("deploy.screen.target.post", game.posts().name(post.index()));
+            case Spawn.Dropship ignored -> game.messages().get("deploy.screen.target.dropship", Placeholder.unparsed("letter",
+                    game.front().map(front -> Posts.letter(front.post())).orElse("")));
+        };
+    }
+
     /** The free class the timer deploys the player as, whatever they picked and did not confirm. */
     public TagResolver fallback(Player player) {
-        var name = game.factionOf(player).map(faction -> game.messages().get(game.fighter(player).combatClass().messageKey(faction) + ".name"));
+        var name = game.factionOf(player).map(faction -> game.messages().get(game.fighter(player).combatClass().messageKey(faction) + ".short"));
         return Placeholder.component("class", name.orElse(Component.empty()));
     }
 
@@ -443,8 +448,27 @@ public final class Deployment {
                 .filter(spawn -> available(faction, spawn)).orElseGet(() -> recommended(player));
     }
 
-    public void quickDeploy(Player player) {
-        if (game.choosing(player)) choose(player, suggested(player), false, true);
+    /** The order a deploy screen opened now shows, which its button confirms. */
+    public Optional<Fighter.Choosing.Order> order(Player player) {
+        return game.fighterIfAny(player).flatMap(Fighter::choosing).map(choosing -> choosing.order(suggested(player)));
+    }
+
+    /**
+     * A click on the deploy button of a screen that showed {@code displayed}. An order that changed since, as when its
+     * spawn closed in the moment of the click, is not confirmed and costs nothing: the screen shows the new one and
+     * waits for another click.
+     */
+    public void confirm(Player player, Fighter.Choosing.Order displayed) {
+        var choosing = game.fighterIfAny(player).flatMap(Fighter::choosing);
+        if (choosing.isEmpty() || !deciding(player)) {
+            return;
+        }
+        if (choosing.get().confirm(displayed, choosing.get().order(suggested(player))).isPresent()) {
+            choose(player, displayed.spawn(), false, true);
+        } else {
+            Sounds.MENU_DENY.play(player);
+            refreshMenu(player);
+        }
     }
 
     /** The post the minimap marks for the player: the assault's priority, the nearest one to take, or the one to hold. */
@@ -481,12 +505,31 @@ public final class Deployment {
 
     void deployWhenDue(Player player, Fighter fighter) {
         fighter.choosing().ifPresent(choosing -> {
-            if (choosing.manualReady(game.tick())) {
+            if (lostConfirmedSpawn(player, choosing)) {
+                var replacement = recommended(player);
+                fighter.choosing(Optional.of(choosing.reroute(replacement)));
+                retargeted.add(player.getUniqueId());
+                Sounds.MENU_DENY.play(player);
+                if (!menuOpen(player)) {
+                    player.sendMessage(game.messages().get("deploy.rerouted", Placeholder.component("target", targetName(replacement)),
+                            Placeholder.component("unit", paidName(choosing))));
+                }
+                showChoosing(player);
+            } else if (choosing.manualReady(game.tick())) {
                 deploy(player, choosing.chosen().orElseThrow());
             } else if (game.tick() >= choosing.autoTick()) {
                 deploy(player, suggested(player));
             }
         });
+    }
+
+    /**
+     * Whether the spawn a paid unit was confirmed for closed while the player can still confirm another. The cost was
+     * confirmed for that spawn alone, so the order must not follow to the spawn the game would pick instead.
+     */
+    private boolean lostConfirmedSpawn(Player player, Fighter.Choosing choosing) {
+        return choosing.confirmed() && choosing.paid() && deciding(player) && game.factionOf(player)
+                .filter(faction -> choosing.chosen().filter(spawn -> !available(faction, spawn)).isPresent()).isPresent();
     }
 
     void showChoosing(Player player) {
@@ -535,19 +578,41 @@ public final class Deployment {
     private record Landed(Spawn spawn, Location spot) { }
 
     /**
-     * Into a lander bound for the spawn the player would get now, which sets them down there, or onto that spawn at once
-     * where none can come down. Their deployment checks the spawn again when the lander sets them down.
+     * Into a lander bound for the spawn the player gets now, which sets them down there, or onto that spawn at once
+     * where none can come down. Their deployment checks that spawn again when the lander sets them down.
      */
     private void board(Player player, Spawn wanted) {
         var faction = game.factionOf(player);
         if (!deployable(player) || faction.isEmpty()) {
             return;
         }
-        var spawn = BattlePlan.resolve(wanted, candidate -> available(faction.get(), candidate), recommended(player));
+        var spawn = stillOpen(player, faction.get(), wanted);
         if (!presentation.land(player, faction.get(), spawn, spot(faction.get(), spawn), boarded.add(player.getUniqueId()),
-                spot -> deployNow(player, wanted, Optional.of(new Landed(spawn, spot))))) {
-            deployNow(player, wanted, Optional.empty());
+                spot -> deployNow(player, spawn, Optional.of(new Landed(spawn, spot))))) {
+            deployNow(player, spawn, Optional.empty());
         }
+    }
+
+    /**
+     * {@code wanted}, or the spawn that stands in for it once it closed, which the chat says. The player can no longer
+     * confirm anything by then, so a paid unit confirmed for {@code wanted} is dropped and they land as their free class.
+     */
+    private Spawn stillOpen(Player player, Faction faction, Spawn wanted) {
+        var spawn = BattlePlan.resolve(wanted, candidate -> available(faction, candidate), recommended(player));
+        if (spawn.equals(wanted)) {
+            return spawn;
+        }
+        var fighter = game.fighter(player);
+        var unpaid = fighter.choosing().filter(choosing -> choosing.confirmed() && choosing.paid());
+        fighter.choosing(fighter.choosing().map(choosing -> choosing.reroute(spawn)));
+        player.sendMessage(unpaid.map(choosing -> game.messages().get("deploy.lost-paid", fallback(player),
+                Placeholder.component("unit", paidName(choosing)))).orElseGet(() -> game.messages().get("deploy.lost")));
+        return spawn;
+    }
+
+    private Component paidName(Fighter.Choosing choosing) {
+        return choosing.hero().map(game.heroes()::name)
+                .or(() -> choosing.reinforcement().map(game.reinforcementUnits()::name)).orElse(Component.empty());
     }
 
     private boolean deployable(Player player) {
@@ -570,10 +635,7 @@ public final class Deployment {
         var messages = game.messages();
         game.combat().forget(player);
         player.leaveVehicle();
-        var spawn = BattlePlan.resolve(wanted, candidate -> available(faction.get(), candidate), recommended(player));
-        if (!spawn.equals(wanted)) {
-            player.sendMessage(messages.get("deploy.lost"));
-        }
+        var spawn = stillOpen(player, faction.get(), wanted);
         var spot = landed.filter(at -> at.spawn().equals(spawn)).map(Landed::spot).orElseGet(() -> spot(faction.get(), spawn));
         if (landed.isEmpty() && !(spawn instanceof Spawn.Dropship)) {
             presentation.arrive(faction.get(), spot);
@@ -585,7 +647,7 @@ public final class Deployment {
                     () -> enter(player, faction.get(), spot, spawn, picked));
             if (result == ReinforcementRoster.Deployment.DEPLOYED) {
                 var entered = messages.get("reinforcement.entered", Placeholder.component("unit", game.reinforcementUnits().name(unit)));
-                if (!game.brief(player, List.of(entered))) player.sendMessage(entered);
+                if (!game.brief(player, List.of(Minimap.Line.of(entered)))) player.sendMessage(entered);
                 return;
             }
             if (result == ReinforcementRoster.Deployment.FAILED) {
@@ -667,29 +729,45 @@ public final class Deployment {
                         : game.config().stats(blaster).mode() == Blaster.FireMode.AUTOMATIC ? "deploy.automatic-controls" : "deploy.blaster-controls"));
         var told = new ArrayList<>(keys);
         weapon.ifPresent(told::add);
-        var previous = controls.put(player.getUniqueId(), told);
-        if (told.equals(previous)) return;
-        var messages = game.messages();
-        if (!game.brief(player, controlLines(weapon, keys, previous == null, CONTROL_KEYS.stream().<Component>map(Component::text).toList()))) {
-            controlLines(weapon, keys, previous == null, CONTROL_BINDINGS.stream().<Component>map(Component::keybind).toList())
-                    .forEach(player::sendMessage);
+        var id = player.getUniqueId();
+        if (told.equals(controls.get(id)) || told.equals(briefing.get(id))) return;
+        boolean first = !controls.containsKey(id) && !briefing.containsKey(id);
+        var defaults = player.locale().getLanguage().equals("de") ? ClickNames.GERMAN : ClickNames.ENGLISH;
+        var bound = controlLines(weapon, keys, first, CONTROL_BINDINGS.stream().<Component>map(Component::keybind).toList(),
+                Component.keybind("key.attack"), Component.keybind("key.use"));
+        var assumed = controlLines(weapon, keys, first, CONTROL_KEYS.stream().<Component>map(Component::text).toList(),
+                Component.text(defaults.attack()), Component.text(defaults.use()));
+        var lines = new ArrayList<Minimap.Line>();
+        for (int index = 0; index < bound.size(); index++) {
+            lines.add(new Minimap.Line(bound.get(index), UiFont.width(assumed.get(index))));
+        }
+        briefing.put(id, told);
+        if (!game.brief(player, lines, () -> told(id, told))) {
+            bound.forEach(player::sendMessage);
+            told(id, told);
         }
     }
 
+    private void told(UUID id, List<String> told) {
+        controls.put(id, told);
+        briefing.remove(id, told);
+    }
+
     /**
-     * What the weapon's clicks do, what each ability's key does, and on a {@code first} landing what the yellow corners
-     * mean, a line each. {@code named} are the ability keys' names: the letters the HUD draws where the line's width is
-     * counted, and the client's own bindings in chat.
+     * What the weapon's clicks do, which key each ability is on by the name its tile has, and on a {@code first} landing what the yellow corners
+     * mean, a line each. {@code named}, {@code attack} and {@code use} name the keys: the client's own bindings for the
+     * line a player reads, and the default ones' names for the width the line is centred by.
      */
-    private List<Component> controlLines(Optional<String> weapon, List<String> keys, boolean first, List<Component> named) {
+    private List<Component> controlLines(Optional<String> weapon, List<String> keys, boolean first, List<Component> named,
+                                         Component attack, Component use) {
         var messages = game.messages();
         var lines = new ArrayList<Component>();
-        weapon.ifPresent(key -> lines.add(messages.get(key)));
+        weapon.ifPresent(key -> lines.add(messages.get(key, Placeholder.component("attack", attack), Placeholder.component("use", use))));
         var abilities = new ArrayList<Component>();
         for (int index = 0; index < Math.min(keys.size(), named.size()); index++) {
             var key = keys.get(index);
             abilities.add(messages.get("deploy.controls", Placeholder.component("key", named.get(index)),
-                    Placeholder.component("ability", messages.get("combat.hints." + key.substring(key.lastIndexOf('.') + 1)))));
+                    Placeholder.component("ability", messages.get(key + ".name"))));
         }
         if (!abilities.isEmpty()) {
             lines.add(Component.join(JoinConfiguration.separator(messages.get("deploy.controls-gap")), abilities));
@@ -715,9 +793,10 @@ public final class Deployment {
     void forget(Player player) {
         killCam.stop(player);
         deployMenus.remove(player.getUniqueId());
+        briefing.remove(player.getUniqueId());
         killers.remove(player.getUniqueId());
         killerNames.remove(player.getUniqueId());
-        refusals.remove(player.getUniqueId());
+        clearNotice(player);
     }
 
     void clear() {
@@ -726,8 +805,10 @@ public final class Deployment {
         killerNames.clear();
         deployMenus.clear();
         refusals.clear();
+        retargeted.clear();
         remembered.clear();
         boarded.clear();
         controls.clear();
+        briefing.clear();
     }
 }

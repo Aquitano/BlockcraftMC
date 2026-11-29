@@ -46,6 +46,51 @@ public class DeploymentChoiceTest {
     }
 
     @Test
+    public void aMarkerNeverConfirmsAPaidUnitAndKeepsOnlyTheConfirmedDestination() {
+        var headquarters = new Spawn.Headquarters();
+        var free = Fighter.Choosing.begin(100, 300).mark(headquarters);
+        assertTrue(free.manualReady(100));
+
+        var aimed = Fighter.Choosing.begin(100, 300).pick(Optional.of(Hero.JEDI)).mark(headquarters);
+        assertEquals(Optional.of(headquarters), aimed.chosen());
+        assertTrue(aimed.mark(headquarters).confirmedHero().isEmpty());
+
+        var confirmed = aimed.choose(headquarters);
+        assertEquals(Optional.of(Hero.JEDI), confirmed.mark(headquarters).confirmedHero());
+        var moved = confirmed.mark(new Spawn.Post(1));
+        assertEquals(Optional.of(new Spawn.Post(1)), moved.chosen());
+        assertTrue(moved.confirmedHero().isEmpty());
+        assertFalse(moved.manualReady(300));
+    }
+
+    @Test
+    public void aSpawnTheGameSubstitutesCostsAPaidUnitItsConfirmationAndLeavesAFreeClassQueued() {
+        var substitute = new Spawn.Headquarters();
+        var paid = Fighter.Choosing.begin(100, 300).pick(Optional.of(Hero.JEDI)).choose(new Spawn.Post(1)).reroute(substitute);
+        assertEquals(Optional.of(substitute), paid.chosen());
+        assertEquals(Optional.of(Hero.JEDI), paid.hero());
+        assertTrue(paid.confirmedHero().isEmpty());
+        assertFalse(paid.manualReady(300));
+        assertEquals(Optional.of(Hero.JEDI), paid.choose(substitute).confirmedHero());
+
+        var free = Fighter.Choosing.begin(100, 300).choose(new Spawn.Post(1));
+        assertEquals(free, free.reroute(substitute));
+    }
+
+    @Test
+    public void theDeployButtonConfirmsOnlyTheOrderItsScreenShowed() {
+        var post = new Spawn.Post(1);
+        var choosing = Fighter.Choosing.begin(100, 300).pick(Optional.of(Hero.JEDI));
+        var displayed = choosing.order(post);
+        assertEquals(Optional.of(Hero.JEDI), choosing.confirm(displayed, choosing.order(post)).orElseThrow().confirmedHero());
+        assertEquals(Optional.of(post), choosing.confirm(displayed, choosing.order(post)).orElseThrow().chosen());
+
+        assertTrue(choosing.confirm(displayed, choosing.order(new Spawn.Headquarters())).isEmpty());
+        var other = choosing.pick(Optional.of(Hero.COMMANDER));
+        assertTrue(other.confirm(displayed, other.order(post)).isEmpty());
+    }
+
+    @Test
     public void planningExtendsTheAutomaticDeploymentAndNeverShortensIt() {
         var choosing = Fighter.Choosing.begin(100, 160).choose(new Spawn.Post(1)).pick(Optional.of(Hero.JEDI));
         var planning = choosing.extend(400);
