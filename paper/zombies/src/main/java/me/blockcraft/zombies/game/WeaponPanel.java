@@ -18,26 +18,26 @@ import java.util.List;
 final class WeaponPanel {
 
     static final Key FONT = Key.key("blockcraft", "zombies/weapon");
-    static final int WIDTH = 64;
-    static final int HEIGHT = 30;
+    static final int WIDTH = 128;
+    static final int HEIGHT = 60;
     /** The panel stands on the corner's margin, below the top the shader gives a full column of Sternenfront's tiles. */
     private static final int TOP = HudPanel.BOTTOM_RIGHT_HEIGHT - HEIGHT;
     private static final int PANEL_ADVANCE = WIDTH + 1;
-    private static final int INSET = 4;
-    private static final int GUN_TOP = 5;
-    private static final int GUN_ADVANCE = 33;
-    private static final int CLIP_TOP = 3;
-    private static final int DIGIT_ADVANCE = 9;
+    private static final int INSET = 8;
+    private static final int GUN_TOP = 10;
+    private static final int GUN_ADVANCE = 65;
+    private static final int CLIP_TOP = 6;
+    private static final int DIGIT_ADVANCE = 17;
     /** A digit's dark rim overlaps the next one's. */
-    private static final int DIGIT_PITCH = 7;
-    private static final int DIGIT_WIDTH = 8;
-    private static final int RESERVE_TOP = 15;
-    private static final int COUNT_ADVANCE = 6;
-    private static final int COUNT_PITCH = 4;
-    private static final int COUNT_WIDTH = 5;
-    /** The bar's cell, whose three drawn rows lie at its foot. */
-    private static final int BAR_TOP = 20;
-    private static final int BAR_ADVANCE = 57;
+    private static final int DIGIT_PITCH = 14;
+    private static final int DIGIT_WIDTH = 16;
+    private static final int RESERVE_TOP = 30;
+    private static final int COUNT_ADVANCE = 11;
+    private static final int COUNT_PITCH = 8;
+    private static final int COUNT_WIDTH = 10;
+    /** The bar's cell, whose drawn rows lie at its foot. */
+    private static final int BAR_TOP = 40;
+    private static final int BAR_ADVANCE = 113;
     private static final int BAR_LEVELS = 28;
     /** The clip turns the bar red once it holds no more than this share of the capacity. */
     private static final double LOW_CLIP = 0.25;
