@@ -235,6 +235,7 @@ public final class SternenfrontGame implements RoundHost.Game {
         this.teams = new Teams(config.playersPerTeam());
         this.loadouts = new Loadouts(messages, config);
         this.summary = new RoundSummary(plugin, messages, new RoundSummary.Rewards(config.rewards().kill(), config.rewards().win()), stats);
+        summary.silenceKills();
         summary.withoutDefeatTitles();
         this.round = new Round(plugin, new Arena(messages, Sounds.JOIN), summary, config.capacity(), gameConfig);
         this.botConfig = BotConfig.from(plugin.getConfig(), config.playersPerTeam());
