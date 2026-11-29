@@ -201,10 +201,10 @@ enemies:
   # Its damage is what a pinned fighter takes every pulse.
   pouncer: {first-wave: 9, health: 70, damage: 3, speed: 0.24, weight: 0.8, late-weight: 2, scale: 0.45}
   ram: {first-wave: 11, health: 110, damage: 9, speed: 0.19, weight: 0.6, late-weight: 1.8, scale: 0.6}
-  # Only the Kammer 7 quest calls it. Its health is for one fighter, multiplied by bosses.exemplar7.team-health: an
-  # upgraded rifle at 40 % uptime deals about 40 a second, about 5.5 minutes alone. Its damage is a fighter's 20 health
-  # points, of which each move deals a share.
-  exemplar7: {first-wave: 1, health: 13000, damage: 20, speed: 0.21, weight: 0}
+  # Only the Kammer 7 quest calls it. Its health is for one fighter, multiplied by bosses.exemplar7.team-health and its
+  # difficulty's health; the comment that opens bosses.exemplar7 works out how long a fight takes. Its damage is a
+  # fighter's 20 health points, of which each move deals a share.
+  exemplar7: {first-wave: 1, health: 12000, damage: 20, speed: 0.21, weight: 0}
 # An exploder within trigger-range blocks of a player lights its fuse, hisses, glows and rushes; after fuse-ticks it
 # blasts everyone in sight within radius for up to its damage, less towards the edge, and throws them back. Shooting
 # it while the fuse burns kills it before it goes off.
@@ -215,10 +215,12 @@ exploder:
   radius: 4.5
   knockback: 1.1
 # Bosses fight in strings of moves; their health and damage come from enemies above. With team-health a boss ignores
-# the wave: its health is enemies.<kind>.health times the entry for the team's size (the last for a larger team) and
-# the difficulty's health, and its damage enemies.<kind>.damage times the difficulty's damage. Without it both grow
-# with the wave as every enemy's do, the health also by waves.extra-player for each player beyond the first. With
-# max-hit no single blow takes more than that share of a fighter's health, whatever the difficulty.
+# the wave and the run's difficulty factors: its health is enemies.<kind>.health times the entry for the team's size
+# (the last for a larger team), and its damage enemies.<kind>.damage. Without it both grow with the wave as every
+# enemy's do, the health also by waves.extra-player for each player beyond the first. difficulty.<normal|hard|nightmare>
+# presses harder, each key optional: health and damage multiply the boss's, windup every wind-up and pause its circling
+# between strings and the delays between links. With max-hit no single blow takes more than that share of a fighter's
+# health, whatever the difficulty.
 #
 # A move winds up for windup-ticks (20 or a range such as 20to44, rolled each time) while its zone shows on the floor in
 # outline and a fill that meets it at the strike; a rolled hold fills nearly full and snaps at the strike. Its sound
@@ -262,7 +264,8 @@ exploder:
 # next opening (out of an attack, between links or in recovery) for break-ticks with its clip; the first knife into its
 # core then deals riposte of its health. It rises with refill of its points and cannot collapse for immune-ticks.
 # weak-point: a hit from more than angle degrees off its facing strikes the core, for exposed times the damage while a
-# move or a wall's stun leaves it open and broken times while it lies collapsed.
+# move leaves it open, stunned times while a wall stuns it and broken times while it lies collapsed. While the core lies
+# open a light pulses up from its back, and a chime marks its opening and its closing.
 # footwork: after a string it circles its target at strafe-speed for strafe-ticks; after backstep-after strings in a row
 # (0 never) it hops back at backstep-speed instead. It walks at walk-speed. A target beyond far for far-ticks makes it
 # close in with one of gap-closers. The clips play on a rig.
@@ -281,7 +284,7 @@ bosses:
   inferno:
     reach-ticks: 60
     max-hit: 0.55
-    weak-point: {angle: 110, exposed: 2.5, broken: 2}
+    weak-point: {angle: 110, exposed: 2.5, stunned: 2.5, broken: 2}
     stance: {points: 30, per-fighter: 15, regen: 5, regen-delay-ticks: 120, hyperarmour: 0.4, hyperarmour-factor: 0.25,
              break-ticks: 40, refill: 0.6, immune-ticks: 200, riposte: 0.08,
              blows: {pellet: 0.25, flame: 0.1, burn: 0, knife: 4, grenade: 6, core: 2}}
@@ -309,67 +312,77 @@ bosses:
   # its 3 s, stagger likewise, so a wall stuns for 52 ticks. A clip sped up for a short wind-up sweeps faster too:
   # triple_backhand's 8 ticks play backhand at twice its pace, so its blade crosses in 3 ticks.
   exemplar7:
-    team-health: [1, 1.6, 2.2, 2.8]
+    # How long a fight takes on normal: an upgraded rifle at 40 % uptime lands about 40 a second a fighter. The core
+    # takes 4 times a hit just after a move, about 5 % of a lone fighter's damage and 15 % of a team's, whose others
+    # stand behind it, 3 times on a wall's stun (3 %) and 3 times collapsed (5 %): the guns deal 1.31 times their damage
+    # alone and 1.61 in a team, and three ripostes take 30 %. 12000 times 1, 1.35, 1.7 and 2 then falls in 2.7, 1.5,
+    # 1.2 and 1.1 minutes to one to four fighters who play the core and in 5.0, 3.4, 2.8 and 2.5 to those who do not;
+    # at the 20 a second a fighter of the first live trio, in twice that. Harder difficulties press with damage and
+    # tempo, not health.
+    team-health: [1, 1.35, 1.7, 2.0]
+    difficulty:
+      hard: {health: 1.05, damage: 1.15, windup: 0.92, pause: 0.8}
+      nightmare: {health: 1.1, damage: 1.3, windup: 0.85, pause: 0.65}
     max-hit: 0.55
     reach-ticks: 60
-    weak-point: {angle: 110, exposed: 2.5, broken: 2}
+    weak-point: {angle: 110, exposed: 4, stunned: 3, broken: 3}
     stun-clip: stagger
-    # About three collapses a fight for one to four fighters: its health times team-health takes 13000 to 36400
-    # damage, and an upgraded rifle's 20-damage shot wears 0.25 stance, 0.75 into the core. With 15 % of a lone
-    # fighter's shots and about half of a team's into the core, a seventh lost to hyperarmour and 54 a fighter from
-    # knives and grenades, a fight wears about 240, 510, 780 and 1040 stance. Points of 100 and 125 a fighter more, back
-    # at 60 % after each collapse, make that 3.3, 3.1, 3.0 and 3.0 collapses, and 25 s of immunity after the 3 s
-    # collapse never allows more than one in 28 s. A riposte takes 6 %, about a fifth of its health over a fight.
-    stance: {points: 100, per-fighter: 125, regen: 5, regen-delay-ticks: 120, hyperarmour: 0.4, hyperarmour-factor: 0.25,
-             break-ticks: 60, refill: 0.6, immune-ticks: 500, riposte: 0.06, clip: crit,
+    # About three collapses a fight for one to four fighters. An upgraded rifle's 20-damage shot wears 0.25 stance,
+    # 0.75 into the core from behind, as 15 % of a lone fighter's shots and half of a team's land. With the core's and
+    # the ripostes' share above, a fight takes 320, 350, 440 and 520 shots; less a seventh lost to hyperarmour and with
+    # 12 a fighter a minute from knives and grenades, it wears about 120, 185, 235 and 275 stance. Points of 55 and 25 a
+    # fighter more, back at 60 % after each collapse, make that 3.0, 3.2, 3.1 and 2.9 collapses, and 15 s of immunity
+    # after the 3 s collapse never allows two within 18 s. A riposte takes 10 %.
+    stance: {points: 55, per-fighter: 25, regen: 5, regen-delay-ticks: 120, hyperarmour: 0.4, hyperarmour-factor: 0.25,
+             break-ticks: 60, refill: 0.6, immune-ticks: 300, riposte: 0.10, clip: crit,
              blows: {pellet: 0.25, flame: 0.1, burn: 0, knife: 4, grenade: 6, core: 0.5}}
-    footwork: {strafe-ticks: 10to20, strafe-speed: 0.12, backstep-after: 2, backstep-ticks: 16, backstep-speed: 0.55, walk-speed: 1,
-               far: 8, far-ticks: 40, gap-closers: [charge, lunge, leap_slam], strafe-left: strafe_left, strafe-right: strafe_right,
+    footwork: {strafe-ticks: 6to14, strafe-speed: 0.12, backstep-after: 3, backstep-ticks: 16, backstep-speed: 0.55, walk-speed: 1,
+               far: 8, far-ticks: 30, gap-closers: [charge, lunge, leap_slam], strafe-left: strafe_left, strafe-right: strafe_right,
                backstep: backstep}
     aggro: {damage: 0.5, proximity: 0.3, chance: 0.2, window-ticks: 200, range: 24}
-    reads: {dodge: 2, reload-ticks: 20, reload-range: 8, reload-cooldown-ticks: 120, fast-ticks: 18}
+    reads: {dodge: 2, reload-ticks: 20, reload-range: 8, reload-cooldown-ticks: 100, fast-ticks: 18}
     # A fighter off the floor gets debris after 12 s and again every 12 s as it cools down, from 20 s the flare too.
     cheese: {debris-ticks: 240, flare-ticks: 400, debris: debris, flare: flare}
     style: {outline: "#7CFF4F", fill: "#E8FFB0", particle: item_slime, windup-sound: "minecraft:entity.ravager.ambient", strike-sound: "minecraft:entity.ravager.attack"}
     phases:
       1: {health: 1, bar: red, windup: 1, combo: 0, roar: roar}
-      2: {health: 0.7, bar: purple, windup: 1, combo: 0, roar: phase_roar}
-      3: {health: 0.35, bar: white, windup: 0.85, combo: 1, delay: 4to16, roar: phase_roar, crack: 12,
+      2: {health: 0.7, bar: purple, windup: 1, combo: 0.3, roar: phase_roar}
+      3: {health: 0.35, bar: white, windup: 0.85, combo: 1, delay: 3to12, roar: phase_roar, crack: 12,
           follow-ups: {flare: {wave: {}}, lunge: {grab_throw: {when: holding}}}}
     moves:
       # Phase 1. Close (up to 4.5 blocks): knuckle, backhand, double, overhead, feint, roar_stomp; mid (4 to 8.5): lunge,
       # overhead; far (8 and more): charge, orb; wave at any range to 10.
-      knuckle: {kind: slam, clip: slam, clip-lead-ticks: 24, sound: "minecraft:entity.ravager.ambient", windup-ticks: 20, active-ticks: 2, recover-ticks: 28, exposed-ticks: 28, turn: 12, lock-ticks: 6, damage: 0.40, knockback: 0.8, weight: 3, phases: [1, 2, 3], max-range: 4.5, radius: 3.5, offset: 2.5}
-      backhand: {kind: sweep, clip: backhand, clip-lead-ticks: 16, sound: "minecraft:entity.player.attack.sweep", windup-ticks: 16, active-ticks: 6, recover-ticks: 18, exposed-ticks: 12, turn: 8, lock-ticks: 0, active-turn: 6, damage: 0.35, knockback: 1, weight: 3, phases: [1, 2, 3], max-range: 4.5, angle: 55, range: 6.5, clearance: 1.1}
-      double: {kind: slam, clip: slam, clip-lead-ticks: 24, sound: "minecraft:entity.iron_golem.attack", windup-ticks: 18, active-ticks: 2, recover-ticks: 24, exposed-ticks: 16, turn: 12, lock-ticks: 6, damage: 0.35, knockback: 0.6, weight: 2.5, cooldown-ticks: 60, phases: [1, 2, 3], max-range: 4.5, radius: 3.5, offset: 2.5, follow-ups: {lunge: {when: dodged, delay: 4to8}, pound: {delay: 4to12}}}
-      pound: {kind: slam, clip: pound, clip-lead-ticks: 10, sound: "minecraft:block.anvil.land", windup-ticks: 10, active-ticks: 2, recover-ticks: 26, exposed-ticks: 26, turn: 12, lock-ticks: 4, damage: 0.35, knockback: 0.9, weight: 0, phases: [], radius: 3, offset: 2}
-      lunge: {kind: grab, clip: lunge, clip-lead-ticks: 15, sound: "minecraft:entity.hoglin.angry", windup-ticks: 18, active-ticks: 4, recover-ticks: 24, exposed-ticks: 24, turn: 15, lock-ticks: 6, lead-ticks: 6, damage: 0.50, knockback: 1.2, weight: 3, cooldown-ticks: 80, phases: [1, 2, 3], min-range: 4, max-range: 8.5, angle: 35, range: 5, lunge: 3.5, hold-ticks: 60, solo-hold-ticks: 30, free-share: 0.012, hold-damage: 0.05}
+      knuckle: {kind: slam, clip: slam, clip-lead-ticks: 24, sound: "minecraft:entity.ravager.ambient", windup-ticks: 20, active-ticks: 2, recover-ticks: 28, exposed-ticks: 28, turn: 12, lock-ticks: 6, damage: 0.45, knockback: 0.8, weight: 3, phases: [1, 2, 3], max-range: 4.5, radius: 3.5, offset: 2.5}
+      backhand: {kind: sweep, clip: backhand, clip-lead-ticks: 16, sound: "minecraft:entity.player.attack.sweep", windup-ticks: 16, active-ticks: 6, recover-ticks: 18, exposed-ticks: 12, turn: 8, lock-ticks: 0, active-turn: 6, damage: 0.40, knockback: 1, weight: 3, phases: [1, 2, 3], max-range: 4.5, angle: 55, range: 6.5, clearance: 1.1}
+      double: {kind: slam, clip: slam, clip-lead-ticks: 24, sound: "minecraft:entity.iron_golem.attack", windup-ticks: 18, active-ticks: 2, recover-ticks: 24, exposed-ticks: 16, turn: 12, lock-ticks: 6, damage: 0.40, knockback: 0.6, weight: 2.5, cooldown-ticks: 60, phases: [1, 2, 3], max-range: 4.5, radius: 3.5, offset: 2.5, follow-ups: {lunge: {when: dodged, delay: 3to6}, pound: {delay: 3to9}}}
+      pound: {kind: slam, clip: pound, clip-lead-ticks: 10, sound: "minecraft:block.anvil.land", windup-ticks: 10, active-ticks: 2, recover-ticks: 26, exposed-ticks: 26, turn: 12, lock-ticks: 4, damage: 0.40, knockback: 0.9, weight: 0, phases: [], radius: 3, offset: 2}
+      lunge: {kind: grab, clip: lunge, clip-lead-ticks: 15, sound: "minecraft:entity.hoglin.angry", windup-ticks: 18, active-ticks: 4, recover-ticks: 24, exposed-ticks: 24, turn: 15, lock-ticks: 6, lead-ticks: 6, damage: 0.50, knockback: 1.2, weight: 3, cooldown-ticks: 80, phases: [1, 2, 3], min-range: 4, max-range: 8.5, angle: 35, range: 5, lunge: 3.5, hold-ticks: 60, solo-hold-ticks: 30, free-share: 0.012, hold-damage: 0.06}
       charge: {kind: charge, clip: charge_windup, clip-lead-ticks: 20, active-clip: charge, sound: "minecraft:entity.ravager.step", windup-ticks: 22, active-ticks: 30, recover-ticks: 36, exposed-ticks: 36, turn: 12, lock-ticks: 14, lead-ticks: 8, damage: 0.55, knockback: 1.5, weight: 2.5, cooldown-ticks: 80, phases: [1, 2, 3], min-range: 8, max-range: 24, speed: 0.75, width: 1.8, stun-ticks: 52}
       # The delayed punish: it holds its fists up for one to two seconds and smashes down 0.1 s into the release.
-      overhead: {kind: slam, hold-clip: overhead_hold, hold-lerp-ticks: 7, clip: overhead_release, clip-lead-ticks: 2, sound: "minecraft:entity.warden.heartbeat", windup-ticks: 20to44, active-ticks: 2, recover-ticks: 30, exposed-ticks: 14, turn: 10, lock-ticks: 6, damage: 0.45, knockback: 1.1, weight: 2, cooldown-ticks: 100, phases: [1, 2, 3], max-range: 7, radius: 4, offset: 2.5}
+      overhead: {kind: slam, hold-clip: overhead_hold, hold-lerp-ticks: 7, clip: overhead_release, clip-lead-ticks: 2, sound: "minecraft:entity.warden.heartbeat", windup-ticks: 20to44, active-ticks: 2, recover-ticks: 30, exposed-ticks: 14, turn: 10, lock-ticks: 6, damage: 0.50, knockback: 1.1, weight: 2, cooldown-ticks: 100, phases: [1, 2, 3], max-range: 7, radius: 4, offset: 2.5}
       # Looks and sounds like knuckle for 8 ticks, then becomes a backhand, only within 3 s of its target dodging.
-      feint: {kind: slam, clip: slam, clip-lead-ticks: 24, sound: "minecraft:entity.ravager.ambient", windup-ticks: 20, active-ticks: 2, recover-ticks: 28, exposed-ticks: 28, turn: 12, lock-ticks: 6, damage: 0.40, knockback: 0.8, weight: 3, cooldown-ticks: 120, after-dodge-ticks: 60, phases: [1, 2, 3], max-range: 4.5, radius: 3.5, offset: 2.5, feint: {into: backhand, at-ticks: 8}}
+      feint: {kind: slam, clip: slam, clip-lead-ticks: 24, sound: "minecraft:entity.ravager.ambient", windup-ticks: 20, active-ticks: 2, recover-ticks: 28, exposed-ticks: 28, turn: 12, lock-ticks: 6, damage: 0.45, knockback: 0.8, weight: 3, cooldown-ticks: 120, after-dodge-ticks: 60, phases: [1, 2, 3], max-range: 4.5, radius: 3.5, offset: 2.5, feint: {into: backhand, at-ticks: 8}}
       wave: {kind: shockwave, clip: slam, clip-lead-ticks: 24, sound: "minecraft:block.respawn_anchor.charge", windup-ticks: 24, active-ticks: 24, recover-ticks: 24, exposed-ticks: 24, turn: 0, lock-ticks: 0, damage: 0.30, knockback: 0.9, weight: 1.5, cooldown-ticks: 160, phases: [1, 2, 3], max-range: 10, radius: 10}
-      orb: {kind: projectile, clip: throw, clip-lead-ticks: 20, sound: "minecraft:entity.slime.squish", windup-ticks: 16, active-ticks: 0, recover-ticks: 18, exposed-ticks: 10, turn: 12, lock-ticks: 4, lead-ticks: 10, damage: 0.30, knockback: 0.7, weight: 2, cooldown-ticks: 60, phases: [1, 2, 3], min-range: 8, max-range: 30, speed: 0.5, radius: 2.5, arc: 3, item: slime_ball, scale: 1.6, hazard: {phase: 2, ticks: 100, radius: 2.2, damage: 0.06}}
-      roar_stomp: {kind: roar, clip: roar, clip-lead-ticks: 16, sound: "minecraft:entity.polar_bear.warning", windup-ticks: 30, active-ticks: 0, recover-ticks: 20, exposed-ticks: 10, turn: 0, lock-ticks: 0, damage: 0.10, knockback: 1.6, weight: 1, cooldown-ticks: 300, phases: [1, 2, 3], max-range: 4.5, radius: 6}
+      orb: {kind: projectile, clip: throw, clip-lead-ticks: 20, sound: "minecraft:entity.slime.squish", windup-ticks: 16, active-ticks: 0, recover-ticks: 18, exposed-ticks: 10, turn: 12, lock-ticks: 4, lead-ticks: 10, damage: 0.35, knockback: 0.7, weight: 2, cooldown-ticks: 60, phases: [1, 2, 3], min-range: 8, max-range: 30, speed: 0.5, radius: 2.5, arc: 3, item: slime_ball, scale: 1.6, hazard: {phase: 2, ticks: 100, radius: 2.2, damage: 0.06}}
+      roar_stomp: {kind: roar, clip: roar, clip-lead-ticks: 16, sound: "minecraft:entity.polar_bear.warning", windup-ticks: 30, active-ticks: 0, recover-ticks: 20, exposed-ticks: 10, turn: 0, lock-ticks: 0, damage: 0.15, knockback: 1.6, weight: 1, cooldown-ticks: 300, phases: [1, 2, 3], max-range: 4.5, radius: 6}
       roar: {kind: roar, clip: roar, clip-lead-ticks: 16, sound: "minecraft:entity.ravager.roar", windup-ticks: 16, active-ticks: 24, recover-ticks: 8, turn: 0, lock-ticks: 0, damage: 0.10, knockback: 1.6, invulnerable: true, weight: 0, phases: [], radius: 7}
       # Phase 2 adds these. triple: slam, backhand, then pound when near or lunge when its target backed off.
-      triple: {kind: slam, clip: slam, clip-lead-ticks: 24, sound: "minecraft:entity.warden.attack_impact", windup-ticks: 12, active-ticks: 2, recover-ticks: 20, exposed-ticks: 14, turn: 12, lock-ticks: 4, damage: 0.30, knockback: 0.5, weight: 3, cooldown-ticks: 100, phases: [2, 3], max-range: 4.5, radius: 3.5, offset: 2.5, follow-ups: {triple_backhand: {delay: 4to10}}}
-      triple_backhand: {kind: sweep, clip: backhand, clip-lead-ticks: 16, sound: "minecraft:entity.player.attack.sweep", windup-ticks: 8, active-ticks: 3, recover-ticks: 18, exposed-ticks: 12, turn: 8, lock-ticks: 0, active-turn: 6, damage: 0.30, knockback: 1, weight: 0, phases: [], angle: 55, range: 6.5, clearance: 1.1, follow-ups: {triple_pound: {when: near, distance: 4.5, delay: 4to10}, lunge: {when: far, distance: 4.5, delay: 4to10}}}
-      triple_pound: {kind: slam, clip: pound, clip-lead-ticks: 10, sound: "minecraft:block.anvil.land", windup-ticks: 14, active-ticks: 2, recover-ticks: 24, exposed-ticks: 24, turn: 12, lock-ticks: 4, damage: 0.30, knockback: 0.9, weight: 0, phases: [], radius: 3, offset: 2}
-      twin_charge: {kind: charge, clip: charge_windup, clip-lead-ticks: 20, active-clip: charge, sound: "minecraft:entity.ravager.step", windup-ticks: 22, active-ticks: 30, recover-ticks: 36, exposed-ticks: 36, turn: 12, lock-ticks: 14, lead-ticks: 8, damage: 0.50, knockback: 1.5, weight: 1.5, cooldown-ticks: 200, phases: [2, 3], min-range: 8, max-range: 24, speed: 0.75, width: 1.8, stun-ticks: 52, follow-ups: {turn_charge: {delay: 0to2}}}
+      triple: {kind: slam, clip: slam, clip-lead-ticks: 24, sound: "minecraft:entity.warden.attack_impact", windup-ticks: 12, active-ticks: 2, recover-ticks: 20, exposed-ticks: 14, turn: 12, lock-ticks: 4, damage: 0.35, knockback: 0.5, weight: 3, cooldown-ticks: 100, phases: [2, 3], max-range: 4.5, radius: 3.5, offset: 2.5, follow-ups: {triple_backhand: {delay: 3to8}}}
+      triple_backhand: {kind: sweep, clip: backhand, clip-lead-ticks: 16, sound: "minecraft:entity.player.attack.sweep", windup-ticks: 8, active-ticks: 3, recover-ticks: 18, exposed-ticks: 12, turn: 8, lock-ticks: 0, active-turn: 6, damage: 0.35, knockback: 1, weight: 0, phases: [], angle: 55, range: 6.5, clearance: 1.1, follow-ups: {triple_pound: {when: near, distance: 4.5, delay: 3to8}, lunge: {when: far, distance: 4.5, delay: 3to8}}}
+      triple_pound: {kind: slam, clip: pound, clip-lead-ticks: 10, sound: "minecraft:block.anvil.land", windup-ticks: 14, active-ticks: 2, recover-ticks: 24, exposed-ticks: 24, turn: 12, lock-ticks: 4, damage: 0.35, knockback: 0.9, weight: 0, phases: [], radius: 3, offset: 2}
+      twin_charge: {kind: charge, clip: charge_windup, clip-lead-ticks: 20, active-clip: charge, sound: "minecraft:entity.ravager.step", windup-ticks: 22, active-ticks: 30, recover-ticks: 36, exposed-ticks: 36, turn: 12, lock-ticks: 14, lead-ticks: 8, damage: 0.55, knockback: 1.5, weight: 2, cooldown-ticks: 160, phases: [2, 3], min-range: 8, max-range: 24, speed: 0.75, width: 1.8, stun-ticks: 52, follow-ups: {turn_charge: {delay: 0to2}}}
       # Pivots at most 90 degrees towards its target over the 12-tick turn clip, then charges again.
-      turn_charge: {kind: charge, clip: turn, clip-lead-ticks: 12, active-clip: charge, sound: "minecraft:entity.ravager.step", windup-ticks: 12, active-ticks: 30, recover-ticks: 36, exposed-ticks: 36, turn: 7.5, lock-ticks: 0, lead-ticks: 6, damage: 0.50, knockback: 1.5, weight: 0, phases: [], speed: 0.75, width: 1.8, stun-ticks: 52}
+      turn_charge: {kind: charge, clip: turn, clip-lead-ticks: 12, active-clip: charge, sound: "minecraft:entity.ravager.step", windup-ticks: 12, active-ticks: 30, recover-ticks: 36, exposed-ticks: 36, turn: 7.5, lock-ticks: 0, lead-ticks: 6, damage: 0.55, knockback: 1.5, weight: 0, phases: [], speed: 0.75, width: 1.8, stun-ticks: 52}
       # Close in or get out: the blaze spares only those within 4 blocks of it.
-      flare: {kind: flare, clip: flare, clip-lead-ticks: 24, sound: "minecraft:entity.blaze.burn", windup-ticks: 30, active-ticks: 4, recover-ticks: 28, exposed-ticks: 20, turn: 0, lock-ticks: 0, damage: 0.40, knockback: 1.2, weight: 1, cooldown-ticks: 400, phases: [2, 3], max-range: 14, radius: 12, safe: 4}
-      debris: {kind: debris, clip: debris, clip-lead-ticks: 18, sound: "minecraft:block.deepslate.hit", windup-ticks: 24, active-ticks: 30, recover-ticks: 20, exposed-ticks: 20, turn: 6, lock-ticks: 0, damage: 0.35, knockback: 0.4, weight: 1.5, cooldown-ticks: 240, phases: [2, 3], min-range: 8, radius: 2.5, beyond: 8, pieces: 3, spread: 1.5}
-      leap_slam: {kind: leap, clip: leap, clip-lead-ticks: 22, sound: "minecraft:entity.goat.long_jump", windup-ticks: 24, active-ticks: 10, recover-ticks: 20, exposed-ticks: 20, turn: 12, lock-ticks: 6, lead-ticks: 8, damage: 0.45, knockback: 1.1, weight: 2, cooldown-ticks: 120, phases: [2, 3], min-range: 6, max-range: 18, radius: 3.5, height: 4, follow-ups: {pound: {when: near, distance: 4}}}
-      brood: {kind: roar, clip: roar, clip-lead-ticks: 16, sound: "minecraft:entity.silverfish.ambient", windup-ticks: 16, active-ticks: 24, recover-ticks: 8, exposed-ticks: 8, turn: 0, lock-ticks: 0, damage: 0, knockback: 1.2, weight: 0.8, cooldown-ticks: 900, phases: [2, 3], radius: 7, adds: {crawler: 4, runner: 2}}
+      flare: {kind: flare, clip: flare, clip-lead-ticks: 24, sound: "minecraft:entity.blaze.burn", windup-ticks: 30, active-ticks: 4, recover-ticks: 28, exposed-ticks: 20, turn: 0, lock-ticks: 0, damage: 0.45, knockback: 1.2, weight: 1.5, cooldown-ticks: 260, phases: [2, 3], max-range: 14, radius: 12, safe: 4}
+      debris: {kind: debris, clip: debris, clip-lead-ticks: 18, sound: "minecraft:block.deepslate.hit", windup-ticks: 24, active-ticks: 30, recover-ticks: 20, exposed-ticks: 20, turn: 6, lock-ticks: 0, damage: 0.40, knockback: 0.4, weight: 1.5, cooldown-ticks: 240, phases: [2, 3], min-range: 8, radius: 2.5, beyond: 8, pieces: 3, spread: 1.5}
+      leap_slam: {kind: leap, clip: leap, clip-lead-ticks: 22, sound: "minecraft:entity.goat.long_jump", windup-ticks: 24, active-ticks: 10, recover-ticks: 20, exposed-ticks: 20, turn: 12, lock-ticks: 6, lead-ticks: 8, damage: 0.50, knockback: 1.1, weight: 2.5, cooldown-ticks: 100, phases: [2, 3], min-range: 6, max-range: 18, radius: 3.5, height: 4, follow-ups: {pound: {when: near, distance: 4}}}
+      brood: {kind: roar, clip: roar, clip-lead-ticks: 16, sound: "minecraft:entity.silverfish.ambient", windup-ticks: 16, active-ticks: 24, recover-ticks: 8, exposed-ticks: 8, turn: 0, lock-ticks: 0, damage: 0, knockback: 1.2, weight: 0.8, cooldown-ticks: 700, phases: [2, 3], radius: 7, adds: {crawler: 4, runner: 2}}
       # The transition at 70 % and 35 %: three seconds untouchable, a ring that throws everyone back and a quarter of
       # every fighter's health back.
       phase_roar: {kind: roar, clip: phase_roar, clip-lead-ticks: 12, sound: "minecraft:entity.ravager.roar", windup-ticks: 12, active-ticks: 36, recover-ticks: 12, turn: 0, lock-ticks: 0, damage: 0, knockback: 1.6, invulnerable: true, weight: 0, phases: [], radius: 7, heal: 0.25}
       # Phase 3's lunge hurls whoever it holds 8 blocks ahead.
-      grab_throw: {kind: toss, clip: grab_throw, clip-lead-ticks: 16, sound: "minecraft:entity.player.attack.strong", windup-ticks: 16, active-ticks: 30, recover-ticks: 24, exposed-ticks: 24, turn: 10, lock-ticks: 0, damage: 0.25, weight: 0, phases: [], distance: 8}
+      grab_throw: {kind: toss, clip: grab_throw, clip-lead-ticks: 16, sound: "minecraft:entity.player.attack.strong", windup-ticks: 16, active-ticks: 30, recover-ticks: 24, exposed-ticks: 24, turn: 10, lock-ticks: 0, damage: 0.30, weight: 0, phases: [], distance: 8}
       # The Kammer 7 quest plays this first: a charge out of the chamber, long enough to cross the silo into the stairs
       # its arena aims it at, which then come down.
       breach: {kind: charge, clip: charge_windup, clip-lead-ticks: 20, active-clip: charge, sound: "minecraft:entity.ravager.roar", windup-ticks: 22, active-ticks: 50, recover-ticks: 36, exposed-ticks: 0, turn: 0, lock-ticks: 0, damage: 0.55, knockback: 1.5, weight: 0, phases: [], speed: 0.75, width: 1.8, stun-ticks: 52}

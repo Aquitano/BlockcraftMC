@@ -2,7 +2,6 @@ package me.blockcraft.zombies.game.boss;
 
 import me.blockcraft.zombies.game.Blow;
 import net.kyori.adventure.bossbar.BossBar;
-import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Particle;
@@ -62,12 +61,15 @@ public final class BossFight {
     private static final int BAR_TICKS = 5;
     private static final int FORGET_TICKS = 40;
     private static final int CRACK_LINES = 10;
+    private static final int PULSE_TICKS = 3;
+    private static final int[] PULSE = {3, 5, 8, 5};
 
     private final BossHost host;
     private final Mob mob;
     private final String key;
     private final BossSpec spec;
     private final double fullHealth;
+    private final BossSpec.Pressure pressure;
     private final BossBar bar;
     private final Stance stance;
     private final MovePicker picker = new MovePicker();
@@ -86,10 +88,12 @@ public final class BossFight {
     private int nextAt;
     private Optional<Player> target = Optional.empty();
     private Optional<Forced> forced = Optional.empty();
+    private Optional<UUID> wornBy = Optional.empty();
     private boolean links;
     private boolean combed;
     private boolean scripted;
     private boolean opened;
+    private boolean coreOpen;
     private int phase = 1;
     private int reached = 1;
     private int strings;
@@ -102,13 +106,16 @@ public final class BossFight {
 
     /**
      * {@code key} names the boss's texts, {@code boss.<key>.phase-<n>.bar} above all; {@code fullHealth} is its health
-     * in the points a hit deals and {@code damage} what a move with a damage share of 1 deals.
+     * in the points a hit deals and {@code damage} what a move with a damage share of 1 deals. {@code pressure} speeds
+     * its wind-ups and shortens its pauses for the run's difficulty.
      */
-    public BossFight(BossHost host, Mob mob, String key, BossSpec spec, double fullHealth, double damage, int tick) {
+    public BossFight(BossHost host, Mob mob, String key, BossSpec spec, BossSpec.Pressure pressure, double fullHealth, double damage,
+                     int tick) {
         this.host = host;
         this.mob = mob;
         this.key = key;
         this.spec = spec;
+        this.pressure = pressure;
         this.fullHealth = fullHealth;
         var telegraph = new Telegraph(spec.style());
         var hits = new Hits(host, mob, spec.style(), damage, spec.maxHit());
@@ -117,7 +124,7 @@ public final class BossFight {
         this.aggro = new Aggro(spec.aggro());
         this.missiles = new Missiles(hits, telegraph, spec.style());
         this.attack = new Attack(host, mob, spec, hits, missiles, telegraph, motion);
-        this.footwork = new Footwork(host, mob, spec.footwork());
+        this.footwork = new Footwork(host, mob, spec.footwork(), pressure.pause());
         this.bar = BossBar.bossBar(host.messages().get(barKey()), 1, spec.phase(1).bar(), BossBar.Overlay.NOTCHED_10);
         Bukkit.getServer().showBossBar(bar);
     }
@@ -259,16 +266,14 @@ public final class BossFight {
                 }
             }
         }
-        if (tick < exposedUntil && tick % 3 == 0) {
-            var back = mob.getLocation().add(facing().multiply(-0.5)).add(0, host.height(mob) * 0.6, 0);
-            mob.getWorld().spawnParticle(Particle.GLOW, back, 3, 0.25, 0.3, 0.25, 0);
-        }
+        core(tick);
     }
 
     /**
      * The damage a fighter's blow deals: none while it is invulnerable or from a grenade, more into its core from behind
      * while that lies open, and a riposte for the first knife into the core of a collapsed boss. Every blow also wears
-     * down its stance, counts for its aggro and pries at its grip on a teammate.
+     * down its stance, counts for its aggro and pries at its grip on a teammate. Here and at its collapse the host
+     * hears of each blow that struck the open core, broke it or was the riposte.
      */
     public double shot(Blow blow, int tick) {
         var shooter = blow.shooter();
@@ -276,17 +281,21 @@ public final class BossFight {
             shooter.playSound(mob.getLocation(), "minecraft:item.shield.block", SoundCategory.HOSTILE, 0.8f, 0.8f);
             return 0;
         }
-        var weak = spec.weakPoint();
-        boolean core = blow.kind() != Blow.Kind.BURN && Geometry.behind(facing(), blow.from().clone().subtract(mob.getLocation().toVector()), weak.angle());
-        double factor = !core ? 1 : stance.collapsed(tick) ? weak.broken() : tick < exposedUntil ? weak.exposed() : 1;
+        boolean core = blow.kind() != Blow.Kind.BURN && Geometry.behind(facing(), blow.from().clone().subtract(mob.getLocation().toVector()),
+                spec.weakPoint().angle());
+        double factor = core ? weakFactor(tick) : 1;
         double damage = blow.kind() == Blow.Kind.GRENADE ? 0 : blow.damage() * factor;
         if (stance.ripostes(blow.kind(), core, tick)) {
             damage = spec.stance().riposte() * fullHealth;
             riposte(shooter);
+            host.impact(mob, shooter, BossHost.Impact.RIPOSTE);
         } else if (factor > 1 && damage > 0) {
-            weakPoint(shooter);
+            weakPoint();
+            host.impact(mob, shooter, BossHost.Impact.WEAK_POINT);
         }
-        stance.take(blow.kind(), blow.count(), core, swing != null && swing.armoured(tick, spec.stance().hyperarmour()), tick);
+        if (stance.take(blow.kind(), blow.count(), core, swing != null && swing.armoured(tick, spec.stance().hyperarmour()), tick)) {
+            wornBy = Optional.of(shooter.getUniqueId());
+        }
         if (damage > 0) {
             aggro.dealt(shooter.getUniqueId(), damage, tick);
             attack.free(shooter, damage / fullHealth).ifPresent(grab -> {
@@ -540,7 +549,7 @@ public final class BossFight {
     }
 
     private void link(Move move, Optional<Vector> aim, int tick) {
-        var windup = move.timing().windup().times(spec.phase(phase).windup());
+        var windup = move.timing().windup().times(spec.phase(phase).windup() * pressure.windup());
         swing = attack.begin(move, tick, windup.roll(roll()), windup.min(), target, aim);
         next = null;
         state = State.STRING;
@@ -631,7 +640,7 @@ public final class BossFight {
         var found = FollowUp.first(clear, moment, this::roll);
         if (found.isPresent()) {
             var followUp = found.get();
-            return Optional.of(new Link(spec.moves().get(followUp.move()), current.delay().orElse(followUp.delay()).roll(roll()),
+            return Optional.of(new Link(spec.moves().get(followUp.move()), paused(current.delay().orElse(followUp.delay())),
                     followUp.when().getClass().getSimpleName().toLowerCase(Locale.ROOT)));
         }
         if (combed || roll() >= current.combo()) {
@@ -639,7 +648,11 @@ public final class BossFight {
         }
         combed = true;
         return picker.pick(spec.moves().values(), weights(distance, lane, level(prey), false, tick), tick, true, roll())
-                .map(move -> new Link(move, current.delay().orElse(Span.ZERO).roll(roll()), "extra link"));
+                .map(move -> new Link(move, paused(current.delay().orElse(Span.ZERO)), "extra link"));
+    }
+
+    private int paused(Span delay) {
+        return (int) Math.round(delay.roll(roll()) * pressure.pause());
     }
 
     /** Back to chasing: after a string it circles or hops back, and it picks its target afresh. */
@@ -703,6 +716,9 @@ public final class BossFight {
         mob.getWorld().playSound(mob.getLocation(), "minecraft:entity.iron_golem.damage", SoundCategory.HOSTILE, 1.8f, 0.4f);
         mob.getWorld().playSound(mob.getLocation(), "minecraft:entity.ravager.stunned", SoundCategory.HOSTILE, 1.8f, 0.6f);
         host.hint("boss.break-hint");
+        wornBy.flatMap(id -> fighters().stream().filter(player -> player.getUniqueId().equals(id)).findFirst())
+                .ifPresent(breaker -> host.impact(mob, breaker, BossHost.Impact.BREAK));
+        wornBy = Optional.empty();
         trace(() -> "collapses, its core open");
     }
 
@@ -815,12 +831,51 @@ public final class BossFight {
         return distance == 0 ? 0 : attack.lane(here, toward.multiply(1 / distance), distance);
     }
 
-    private void weakPoint(Player shooter) {
+    /** How much more a hit on its core deals now: most just after a move, less stunned or collapsed, nothing extra otherwise. */
+    private double weakFactor(int tick) {
+        var weak = spec.weakPoint();
+        if (stance.collapsed(tick)) {
+            return weak.broken();
+        }
+        if (state == State.STUNNED) {
+            return weak.stunned();
+        }
+        return tick < exposedUntil ? weak.exposed() : 1;
+    }
+
+    /**
+     * While its core lies open a pulsing light rises from its back, its opening flares with a chime and its closing puffs
+     * out with a lower one, so the window shows to everyone without a word in chat.
+     */
+    private void core(int tick) {
+        boolean open = tick < exposedUntil;
+        if (!open && !coreOpen) {
+            return;
+        }
+        var world = mob.getWorld();
+        var back = mob.getLocation().add(facing().multiply(-0.5)).add(0, host.height(mob) * 0.6, 0);
+        var above = back.clone().add(0, host.height(mob) * 0.3, 0);
+        if (open != coreOpen) {
+            coreOpen = open;
+            if (open) {
+                world.spawnParticle(Particle.END_ROD, above, 18, 0.3, 0.3, 0.3, 0.12);
+                world.playSound(back, "minecraft:block.amethyst_block.resonate", SoundCategory.HOSTILE, 1.8f, 1.4f);
+                world.playSound(back, "minecraft:block.note_block.chime", SoundCategory.HOSTILE, 1.4f, 1.6f);
+            } else {
+                world.spawnParticle(Particle.SMOKE, back, 10, 0.25, 0.25, 0.25, 0.02);
+                world.playSound(back, "minecraft:block.note_block.chime", SoundCategory.HOSTILE, 1.2f, 0.6f);
+            }
+        }
+        if (open && tick % PULSE_TICKS == 0) {
+            int glow = PULSE[tick / PULSE_TICKS % PULSE.length];
+            world.spawnParticle(Particle.GLOW, back, glow, 0.25, 0.3, 0.25, 0);
+            world.spawnParticle(Particle.END_ROD, above, 0, 0, 1, 0, 0.08 + 0.02 * glow);
+        }
+    }
+
+    private void weakPoint() {
         var at = mob.getLocation().add(0, host.height(mob) * 0.6, 0);
         mob.getWorld().spawnParticle(Particle.CRIT, at, 14, 0.3, 0.3, 0.3, 0.3);
-        shooter.playSound(at, "minecraft:entity.player.attack.crit", SoundCategory.HOSTILE, 1, 0.7f);
-        shooter.playSound(at, "minecraft:block.amethyst_block.break", SoundCategory.HOSTILE, 1, 1.4f);
-        host.hint("boss.weak-hint");
     }
 
     private void riposte(Player shooter) {
@@ -831,7 +886,6 @@ public final class BossFight {
         world.spawnParticle(spec.style().particle(), at, 40, 0.6, 0.6, 0.6, 0.1);
         world.playSound(at, "minecraft:item.mace.smash_ground_heavy", SoundCategory.HOSTILE, 2, 0.6f);
         world.playSound(at, "minecraft:entity.player.attack.crit", SoundCategory.HOSTILE, 2, 0.5f);
-        host.broadcast("boss.riposte", Placeholder.unparsed("player", shooter.getName()));
         trace(() -> "riposte by " + shooter.getName());
     }
 

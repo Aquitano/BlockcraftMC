@@ -45,6 +45,7 @@ public final class Footwork {
     private final BossHost host;
     private final Mob mob;
     private final Rules rules;
+    private final double pause;
     private Pace pace = Pace.STAND;
     private int since;
     private int until;
@@ -52,10 +53,12 @@ public final class Footwork {
     private boolean turned;
     private Optional<String> looping = Optional.empty();
 
-    Footwork(BossHost host, Mob mob, Rules rules) {
+    /** {@code pause} shortens or stretches its circling between strings. */
+    Footwork(BossHost host, Mob mob, Rules rules, double pause) {
         this.host = host;
         this.mob = mob;
         this.rules = rules;
+        this.pause = pause;
     }
 
     Pace pace() {
@@ -86,7 +89,7 @@ public final class Footwork {
         keep = Geometry.flat(here.toVector(), prey.get().getLocation().toVector());
         turned = false;
         since = tick;
-        until = tick + rules.strafeTicks().roll(random.nextDouble());
+        until = tick + (int) Math.round(rules.strafeTicks().roll(random.nextDouble()) * pause);
         mob.setAware(false);
         side(random.nextBoolean() ? Pace.LEFT : Pace.RIGHT);
         return pace;

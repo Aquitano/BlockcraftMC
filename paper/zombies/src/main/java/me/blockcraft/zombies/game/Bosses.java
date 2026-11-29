@@ -10,8 +10,10 @@ import me.blockcraft.zombies.game.boss.BossHost;
 import me.blockcraft.zombies.game.boss.BossSpec;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
+import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
 import org.bukkit.Location;
+import org.bukkit.SoundCategory;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.entity.Mob;
 import org.bukkit.entity.Player;
@@ -48,14 +50,15 @@ final class Bosses implements Ability, BossHost {
     }
 
     /**
-     * A boss's health from its kind's {@code base}: with team health, by the team's size and the run's rules alone;
-     * otherwise by the wave's plan and every extra player, as the Inferno grows.
+     * A boss's health from its kind's {@code base}: with team health, by the team's size and its own pressure on the
+     * run's difficulty alone; otherwise by the wave's plan and every extra player, as the Inferno grows.
      */
     double health(EnemyKind kind, double base, WavePlan plan) {
         var spec = specs().get(kind);
         return spec.teamHealth().isEmpty()
                 ? base * plan.healthMultiplier() * (1 + (game.teamSize() - 1) * game.config().waves().extraPlayer())
-                : base * spec.teamFactor(game.teamSize()) * game.rules().health();
+                        * spec.pressure(game.difficulty()).health()
+                : spec.health(base, game.teamSize(), game.difficulty());
     }
 
     Optional<BossFight> fight(Mob mob) {
@@ -84,7 +87,7 @@ final class Bosses implements Ability, BossHost {
         return nearest == null ? OptionalDouble.empty() : nearest.intercept(eye, direction, reach);
     }
 
-    /** With team health its moves deal shares of its kind's damage times the run's rules, not grown by the wave. */
+    /** With team health its moves deal shares of its kind's damage times its pressure on the run's difficulty, not grown by the wave. */
     @Override
     public void spawned(Enemies.Enemy enemy) {
         var mob = enemy.mob;
@@ -93,8 +96,9 @@ final class Bosses implements Ability, BossHost {
         if (resistance != null) {
             resistance.setBaseValue(1);
         }
-        double damage = spec.teamHealth().isEmpty() ? enemies.damage(enemy) : game.config().enemies().get(enemy.kind).damage() * game.rules().damage();
-        fights.put(enemy, new BossFight(this, mob, enemy.kind.key(), spec, mob.getHealth() * enemy.toughness, damage, game.tickNumber()));
+        var pressure = spec.pressure(game.difficulty());
+        double damage = (spec.teamHealth().isEmpty() ? enemies.damage(enemy) : game.config().enemies().get(enemy.kind).damage()) * pressure.damage();
+        fights.put(enemy, new BossFight(this, mob, enemy.kind.key(), spec, pressure, mob.getHealth() * enemy.toughness, damage, game.tickNumber()));
     }
 
     @Override
@@ -314,6 +318,20 @@ final class Bosses implements Ability, BossHost {
     @Override
     public void feedback(Player player, Component text) {
         BlockcraftApi.get().notifications().feedback(player, text);
+    }
+
+    @Override
+    public void impact(Mob boss, Player shooter, Impact impact) {
+        switch (impact) {
+            case WEAK_POINT -> {
+                var core = boss.getLocation().add(0, height(boss) * 0.6, 0);
+                shooter.playSound(core, "minecraft:entity.player.attack.crit", SoundCategory.HOSTILE, 1, 0.7f);
+                shooter.playSound(core, "minecraft:block.amethyst_block.break", SoundCategory.HOSTILE, 1, 1.4f);
+                hint("boss.weak-hint");
+            }
+            case BREAK -> { }
+            case RIPOSTE -> game.broadcast("boss.riposte", Placeholder.unparsed("player", shooter.getName()));
+        }
     }
 
     @Override
