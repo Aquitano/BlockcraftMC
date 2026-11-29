@@ -3,7 +3,6 @@ package me.blockcraft.sternenfront.game;
 import me.blockcraft.api.BlockcraftApi;
 import me.blockcraft.api.game.GamePhase;
 import me.blockcraft.api.game.PlayerReset;
-import me.blockcraft.api.scenery.FurnitureSolids;
 import me.blockcraft.api.menu.Menu;
 import me.blockcraft.api.sound.Sounds;
 import me.blockcraft.api.task.Tasks;
@@ -22,8 +21,6 @@ import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
-import org.bukkit.scheduler.BukkitRunnable;
-import org.bukkit.util.Vector;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -44,9 +41,6 @@ public final class Deployment {
 
     private static final long TICKS_PER_SECOND = 20;
     private static final int DEPLOY_SLOT = 4;
-    private static final double KILL_CAM_BACK = 2.5;
-    private static final double KILL_CAM_UP = 1;
-    private static final double KILL_CAM_CLEARANCE = 0.4;
     /**
      * The keys a role's first and second ability sit on, as the HUD and the deploy screen draw them. Their widths are
      * counted, so they cannot name the player's own binding the way chat does with {@link #CONTROL_BINDINGS}.
@@ -63,8 +57,8 @@ public final class Deployment {
     private final Map<UUID, DeployMenu> deployMenus = new HashMap<>();
     /** Whose kill a dead player watches before they choose where to deploy. */
     private final Map<UUID, UUID> killers = new HashMap<>();
-    /** Kill cams from the respawn until the deploy screen opens, which holds off the automatic deployment till then. */
-    private final Map<UUID, BukkitRunnable> killCams = new HashMap<>();
+    /** Kill cams from the respawn until their camera reaches the overview, which holds off the automatic deployment till then. */
+    private final KillCam killCam;
     /** The abilities each player was last told about, so the chat explains them again only when they change. */
     private final Map<UUID, List<String>> controls = new HashMap<>();
     private final Map<UUID, Spawn> remembered = new HashMap<>();
@@ -90,6 +84,7 @@ public final class Deployment {
         this.feel = feel;
         this.presentation = presentation;
         this.sidebarChanged = sidebarChanged;
+        this.killCam = new KillCam(game, presentation, feel.killCam(), this);
     }
 
     void killedBy(Player victim, LivingEntity killer) {
@@ -104,19 +99,16 @@ public final class Deployment {
         game.fighter(player).choosing(Optional.of(newChoosing()));
         var killer = Optional.ofNullable(killers.remove(player.getUniqueId())).map(Bukkit::getEntity)
                 .filter(LivingEntity.class::isInstance).map(LivingEntity.class::cast)
-                .filter(game::onField).filter(ignored -> feel.killCamTicks() > 0);
+                .filter(game::onField).filter(ignored -> feel.killCam().ticks() > 0);
         Tasks.sync(game.plugin(), () -> killer.ifPresentOrElse(by -> watchKiller(player, by), () -> openScreen(player)));
     }
 
     /**
-     * The kill cam, the same for a player's kill as for a bot's: the screen stays black until the camera is on the
-     * killer, fades in on the round through their eyes and cuts to the deploy screen after
-     * {@code killcam.ticks} from the respawn. The wait for the next deploy runs meanwhile. A client ignores a camera
-     * on an entity it has not been sent, which after the respawn waits on the killer's chunk, so the camera waits for
-     * that, and gives up for the deploy screen after half the kill cam. Meanwhile the player flies just behind and above
-     * the killer, looking at them, which is what a client shows where the black does not reach it, as under a shader
-     * pack: a spectator who cannot fly sinks below the death height, and the overview teleport that answers it,
-     * acknowledged while the server holds them at the killer, fails the movement check every round trip.
+     * The kill cam, the same for a player's kill as for a bot's. The wait for the next deploy runs meanwhile. The screen
+     * stays black until the camera is on the killer. Meanwhile
+     * the player flies where the camera starts, which is what a client shows where the black does not reach it, as under a
+     * shader pack: a player who cannot fly sinks below the death height, and the overview teleport that answers it,
+     * acknowledged while the server holds them at the camera, fails the movement check every round trip.
      */
     private void watchKiller(Player player, LivingEntity killer) {
         if (!player.isOnline() || game.phase() != GamePhase.INGAME || !game.isPlaying(player) || !game.choosing(player)) {
@@ -125,58 +117,26 @@ public final class Deployment {
         PlayerReset.reset(player, GameMode.SPECTATOR);
         player.setAllowFlight(true);
         player.setFlying(true);
-        player.teleport(behind(player, killer));
+        var start = killCam.film(player, killer);
+        player.teleport(start.clone().subtract(0, player.getEyeHeight(), 0));
         presentation.black(player);
         BlockcraftApi.get().notifications().status(player, game.messages().get("killcam.watching", Placeholder.component("killer", game.nameOf(killer))));
-        int ticks = feel.killCamTicks();
-        var camera = new BukkitRunnable() {
-            private int age;
-            private boolean watching;
-
-            @Override
-            public void run() {
-                if (!player.isOnline() || game.phase() != GamePhase.INGAME || !game.choosing(player) || player.getGameMode() != GameMode.SPECTATOR) {
-                    cancel();
-                    if (killCams.remove(player.getUniqueId(), this)) presentation.clearCut(player);
-                    return;
-                }
-                age++;
-                boolean there = game.onField(killer) && killer.getWorld().equals(player.getWorld());
-                if (!watching && there && killer.isTrackedBy(player)) {
-                    watching = true;
-                    player.setSpectatorTarget(killer);
-                    presentation.fadeIn(player, () -> { });
-                } else if (!watching && (!there || age >= ticks / 2)) {
-                    cancel();
-                    presentation.fadeIn(player, () -> leaveKillCam(player));
-                } else if (watching && (!there || age >= ticks || !killer.equals(player.getSpectatorTarget()))) {
-                    cancel();
-                    presentation.cut(player, () -> leaveKillCam(player));
-                }
-            }
-        };
-        Optional.ofNullable(killCams.put(player.getUniqueId(), camera)).ifPresent(BukkitRunnable::cancel);
-        camera.runTaskTimer(game.plugin(), 1, 1);
     }
 
-    /** Where {@code player}'s eyes look at the killer from behind and above, short of any wall in between. */
-    private static Location behind(Player player, LivingEntity killer) {
-        var eye = killer.getEyeLocation();
-        var back = eye.getDirection().setY(0);
-        back = back.lengthSquared() < 1.0E-4 ? new Vector(0, 0, 1) : back.normalize().multiply(-1);
-        var offset = back.multiply(KILL_CAM_BACK).setY(KILL_CAM_UP);
-        double length = offset.length();
-        var wall = FurnitureSolids.rayTrace(eye, offset.clone().multiply(1 / length), length);
-        double share = wall == null ? 1 : Math.max(0, wall.getHitPosition().distance(eye.toVector()) - KILL_CAM_CLEARANCE) / length;
-        var camera = eye.clone().add(offset.multiply(share));
-        camera.setDirection(eye.toVector().subtract(camera.toVector()));
-        return camera.subtract(0, player.getEyeHeight(), 0);
-    }
-
-    private void leaveKillCam(Player player) {
-        if (player.isOnline() && player.getGameMode() == GameMode.SPECTATOR) {
-            player.setSpectatorTarget(null);
+    /** At the overview once the kill cam's camera got there, or through black when it never found the killer. */
+    void afterKillCam(Player player, boolean throughBlack) {
+        if (throughBlack) {
+            presentation.fadeIn(player, () -> settle(player));
+        } else {
+            settle(player);
         }
+    }
+
+    private void settle(Player player) {
+        if (!player.isOnline() || game.phase() != GamePhase.INGAME || !game.isPlaying(player) || !deciding(player)) {
+            return;
+        }
+        player.teleport(game.map().overview());
         beginChoosing(player);
     }
 
@@ -234,10 +194,19 @@ public final class Deployment {
             return;
         }
         var fighter = game.fighter(player);
-        Optional.ofNullable(killCams.remove(player.getUniqueId())).ifPresent(BukkitRunnable::cancel);
+        killCam.stop(player);
+        ghost(player);
+        player.teleport(game.map().overview());
+        fighter.choosing(Optional.of(fighter.choosing().orElseGet(this::newChoosing)));
+        refusals.remove(player.getUniqueId());
+        openDeploy(player);
+        showChoosing(player);
+    }
+
+    /** Unseen, unhurt and flying, with only the deploy item. */
+    private void ghost(Player player) {
         game.lowerAim(player);
         PlayerReset.reset(player, GameMode.ADVENTURE);
-        player.teleport(game.map().overview());
         player.setGlowing(false);
         player.setAllowFlight(true);
         player.setFlying(true);
@@ -245,12 +214,8 @@ public final class Deployment {
         player.setInvulnerable(true);
         player.addPotionEffect(new PotionEffect(PotionEffectType.INVISIBILITY, PotionEffect.INFINITE_DURATION, 0, false, false, false));
         Bukkit.getOnlinePlayers().stream().filter(other -> !other.equals(player)).forEach(other -> other.hidePlayer(game.plugin(), player));
-        fighter.choosing(Optional.of(fighter.choosing().orElseGet(this::newChoosing)));
-        refusals.remove(player.getUniqueId());
         player.getInventory().setItem(DEPLOY_SLOT, game.loadouts().deployItem());
         player.getInventory().setHeldItemSlot(DEPLOY_SLOT);
-        openDeploy(player);
-        showChoosing(player);
     }
 
     public void openDeploy(Player player) {
@@ -413,7 +378,7 @@ public final class Deployment {
     }
 
     void deployWhenDue(Player player, Fighter fighter) {
-        if (killCams.containsKey(player.getUniqueId())) return;
+        if (killCam.filming(player)) return;
         fighter.choosing().ifPresent(choosing -> {
             if (choosing.manualReady(game.tick())) {
                 deploy(player, choosing.chosen().orElseThrow());
@@ -443,6 +408,7 @@ public final class Deployment {
 
     void deploy(Player player, Spawn wanted) {
         if (!deployable(player)) return;
+        killCam.stop(player);
         if (deployMenus.remove(player.getUniqueId()) != null) Menu.close(player);
         presentation.deploy(player, () -> board(player, wanted));
     }
@@ -608,15 +574,14 @@ public final class Deployment {
     }
 
     void forget(Player player) {
-        Optional.ofNullable(killCams.remove(player.getUniqueId())).ifPresent(BukkitRunnable::cancel);
+        killCam.stop(player);
         deployMenus.remove(player.getUniqueId());
         killers.remove(player.getUniqueId());
         refusals.remove(player.getUniqueId());
     }
 
     void clear() {
-        killCams.values().forEach(BukkitRunnable::cancel);
-        killCams.clear();
+        killCam.clear();
         killers.clear();
         deployMenus.clear();
         refusals.clear();

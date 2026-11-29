@@ -4,11 +4,17 @@ import me.blockcraft.api.config.BundledDefaults;
 import org.bukkit.configuration.ConfigurationSection;
 
 /**
- * How long a killed player watches their killer ({@code killcam.ticks}), how many kills in one life earn an orbital
- * strike ({@code streaks.orbital-strike}), and how aiming and a long rifle's scope slow the walk and narrow the view
+ * How a killed player watches their killer ({@code killcam}), how many kills in one life earn an orbital strike
+ * ({@code streaks.orbital-strike}), and how aiming and a long rifle's scope slow the walk and narrow the view
  * ({@code aim}).
  */
-public record FeelConfig(int killCamTicks, int orbitalStreak, int botsPerStreakKill, Aim aim) {
+public record FeelConfig(KillCam killCam, int orbitalStreak, int botsPerStreakKill, Aim aim) {
+
+    /**
+     * The kill cam runs {@code ticks} after the respawn, {@code distance} blocks behind and {@code rise} above the eyes of
+     * a killer of a player's height and farther from a bigger one, and drifts to the overview over {@code driftTicks}.
+     */
+    public record KillCam(int ticks, double distance, double rise, int driftTicks) { }
 
     /**
      * {@code zoom} is the share of the view left while aiming; a long rifle leaves {@code scopeZoom} of it and walks at
@@ -29,7 +35,8 @@ public record FeelConfig(int killCamTicks, int orbitalStreak, int botsPerStreakK
         var read = BundledDefaults.strict(config);
         double zoom = Math.clamp(read.decimal("aim.zoom"), 0.55, 1);
         return new FeelConfig(
-                Math.max(0, read.integer("killcam.ticks")),
+                new KillCam(Math.max(0, read.integer("killcam.ticks")), Math.clamp(read.decimal("killcam.distance"), 1, 16),
+                        Math.clamp(read.decimal("killcam.rise"), 0, 8), Math.clamp(read.integer("killcam.drift-ticks"), 1, 59)),
                 Math.max(1, read.integer("streaks.orbital-strike")),
                 Math.max(1, read.integer("streaks.bots-per-kill")),
                 new Aim(zoom, Math.clamp(read.decimal("aim.scope-zoom"), 0.1, 0.45),

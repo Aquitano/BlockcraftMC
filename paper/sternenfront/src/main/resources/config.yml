@@ -536,11 +536,16 @@ heroes:
     orbital-strike: {cooldown-seconds: 30, delay-ticks: 60, radius: 5, blasts: 6, damage: 24}
     rally: {cooldown-seconds: 25, radius: 12, seconds: 6}
 
-# A killed player, by a player or a bot, watches their killer until ticks after the respawn, then the screen fades
-# through black into the deploy menu; the wait to deploy counts meanwhile. Until the camera is on the killer the screen
-# stays black under the defeat title, and after half of ticks without it the deploy menu opens at once. 0 turns it off.
+# A killed player, by a player or a bot, watches their killer until ticks after the respawn from distance blocks behind
+# and rise blocks above the killer's eyes, farther from a body taller than a player's; the wait to deploy counts
+# meanwhile. Until the camera is on the killer the screen stays black, and after half of ticks without it the deploy menu
+# opens at the overview through black. When the kill cam ends, or the killer falls or leaves, the camera drifts to the
+# overview over drift-ticks and the deploy menu opens there. 0 ticks turns it off.
 killcam:
   ticks: 40
+  distance: 3.5
+  rise: 1.2
+  drift-ticks: 30
 
 # Kills in one life that earn a one-use orbital strike, and how many bots count as one kill.
 streaks:

@@ -289,13 +289,14 @@ cover, teammate safety, and self-damage. Lightning uses the saber guard without 
 
 ## Redeployment
 
-A death goes the same way whether a player or a bot made the kill. The title names the killer and the health they had
-left, and the screen stays black under it until the camera is on the killer. It then fades in on the round through the
-killer's eyes and, `killcam.ticks` after the respawn, fades through black into the deploy screen. A camera that has
-not found the killer by half that time, a killer who falls or leaves, and a death with no killer go straight to the
-deploy screen, which fades in from black. The dead player is off the field from the respawn on. The automatic
-deployment waits for the deploy screen, which every way onto the field opens with a fade-in, the first after the intro
-included.
+A death goes the same way whether a player or a bot made the kill. The kill cam is a camera only the dead player has:
+`killcam.distance` blocks behind and `killcam.rise` above the killer's eyes, farther from a body taller than a player's,
+looking at them and short of any wall or furniture between. The title names the killer and the health they had left,
+and the screen stays black under it until the client has the camera and the killer. `killcam.ticks` after the respawn,
+or when the killer falls or leaves, the camera drifts to the overview over `killcam.drift-ticks` and the deploy screen
+opens there. A camera that has not found the killer by half that time and a death with no killer go to the deploy screen
+through black. The dead player is off the field from the respawn on. The automatic deployment waits for the kill cam to
+end, and every other way onto the field opens the deploy screen with a fade-in, the first after the intro included.
 
 The deploy screen opens for a round's first deployment, and a late joiner's, as it does after every death: this is
 where a player chooses their class. That first time there is no wait, and the timer deploys them at headquarters
