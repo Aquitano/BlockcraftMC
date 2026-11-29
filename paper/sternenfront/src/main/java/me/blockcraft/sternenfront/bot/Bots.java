@@ -875,7 +875,7 @@ public final class Bots implements Listener {
         } else if (team.contactSince < 0) {
             team.contactSince = tick;
         }
-        if (team.threat == null || team.assaulting || team.holding || team.objective < 0) {
+        if (team.threat == null || team.assaulting || team.objective < 0) {
             team.bounding.reset();
             team.flanker = -1;
             return;
@@ -1095,7 +1095,7 @@ public final class Bots implements Listener {
                         .or(() -> Optional.ofNullable(soldier.life.fallBackTo))
                 : Optional.<Location>empty();
         soldier.life.fallBackTo = fallBack.orElse(null);
-        boolean pushing = team != null && team.holding && withTeam && route != null && tick >= soldier.pushBlockedUntil
+        boolean pushing = team != null && team.holding && team.assaulting && withTeam && route != null && tick >= soldier.pushBlockedUntil
                 && (team.threat != null || !game.posts().safe(soldier.life.objective, soldier.faction));
         boolean exposed = advancing || pushing || team != null && team.assaulting;
         var protectedPosition = threat.filter(enemy -> fallBack.isEmpty() && (!exposed || wounded || soldier.life.heat.venting(tick)))

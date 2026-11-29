@@ -112,7 +112,8 @@ back from the neighbouring post but not across the map. When a team moves on fro
 else a soldier or scout other than its leader, as the post's guard; it keeps one guard out at most. The guard moves
 between the post's lookouts and rejoins the team when the post falls. Once every post is held, teams hold the one nearest
 the enemy. A team at a post its side holds keeps off the capture point, which only a guard holds: it pushes attackers it
-knows of, or enemies standing in the post, and otherwise takes the post's lookouts nearest the enemy, facing them. A team near a player of its faction takes that player's order, unless that player has stayed within three blocks of one
+knows of, or enemies standing in the post, and otherwise takes the post's lookouts nearest the enemy, facing them. On its way
+there it walks the route in column and bounds under fire as it would toward any post. A team near a player of its faction takes that player's order, unless that player has stayed within three blocks of one
 spot and fired no shot for `idle-ticks`. A team coming from
 another post joins the new route nearest its inner end rather than walking back to its outer waypoints.
 
