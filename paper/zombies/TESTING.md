@@ -53,6 +53,10 @@ Neither attempt should spend gold or grant an item.
    the lobby world, nothing is left of it.
 5. Approach the window with an enemy nearby. Repair must stop. Leave one repaired board and confirm that an arriving enemy breaks it.
 6. Fire every gun at body and head height. Check wall obstruction, spread, range, cooldown, empty magazines, and finite reserves.
+   Each hit puts white corners round the crosshair with a ding, a headshot orange ones with a diamond above and a high
+   pling, a kill thick red ones with a thump. One shotgun blast or flame rings once however many it strikes, a burning
+   enemy marks nothing, and a title such as a wave clear keeps its subtitle under the mark. Without the pack only the
+   sounds play and no box appears on the crosshair.
 7. Start a reload, then buy ammo or an upgrade. Check that the pending reload does not change the refill later.
 8. Use the knife and collect each powerup. Check team-wide ammo, double gold, and instant kills.
 9. Take damage at full food. Health must stay unchanged for five seconds, then recover through the mode's regeneration.
@@ -69,8 +73,9 @@ Neither attempt should spend gold or grant an item.
     land after a leap, a cone for its breath, a lane for its charge, a ring around it for its stomp and a circle where
     its fireball will burst. Each zone fills just as the attack lands. Step out of each in time and take nothing; jump
     as the stomp's ring of flame reaches you and it passes beneath. Shoot a fireball in flight and it pops. Sidestep a
-    charge into a wall and it stands dazed. After each attack, and while dazed, glowing specks show on its back: hits
-    from behind then crack with a crit and deal far more, and the first one explains this in chat. Between attacks it
+    charge into a wall and it stands dazed. After each attack, and while dazed, a light pulses up from its back with a
+    high chime, and a low chime marks its closing: hits from behind in between crack with a crit, draw a teal diamond
+    round the crosshair and deal far more, and the first one explains this in chat. Between attacks it
     circles you and never bites. Its stance wears down: `/zdebug boss stance 0` makes it collapse once its attack is
     over, and a knife stab into its back then is a riposte. Below half health it roars, throwing you back, takes no
     damage for a moment, turns its bar purple, attacks faster, sometimes twice in a row, and its leaps and fireballs leave
@@ -127,12 +132,14 @@ step 10. The lift checklist and the Exemplar 7 checklist below go into detail. `
 5. Click the post or sneak again. Chat names who called the lift and that it waits for everyone, and the sidebar shows
    the platform's count. With every fighter on the grate an alarm sounds, the descent recording plays, and a bell rings
    each second of a five-second countdown.
-6. The lift rides down with everyone on the platform over eight seconds. Chat reports Generator B's failure.
+6. The lift jolts and creaks at the top for two seconds, sparks flying from the grate's corners, then glides down with
+   everyone on the platform in three and lands with a crash. Chat reports Generator B's failure.
 7. Halfway down the striped wall bursts: the title shows Kammer 7, and Exemplar 7 charges across the silo into the east
    gallery stairs, which come down with the south ones. Its roar follows. Its hint explains the core on its back.
 8. At the bottom everyone stands at the lift's foot. Walk out of the tunnel onto the floor: behind you it caves in.
-9. Fight it with the team. Its health bar is the same whatever the wave; with two fighters it lasts about 1.6 times as
-   long as alone. It fights in strings of attacks and circles between them; after two strings in a row it hops back.
+9. Fight it with the team. Its health bar is the same whatever the wave; two fighters face 1.35 times a lone fighter's
+   health, and on Albtraum a tenth more, while it hits harder, winds up sooner and circles for less between strings.
+   It fights in strings of attacks and circles between them; after three strings in a row it hops back.
    At 70 % and 35 % it roars for three seconds, takes no damage, throws everyone back, heals every fighter by a quarter,
    shows a title and recolours its bar; at 35 % cracks run across the floor. It never enters the lift tunnel's rubble or
    a window's tunnel, and near a wall most of its body stays out of the stone. Left standing in one spot, it returns to
@@ -157,17 +164,21 @@ Two players make most of this checkable; `/zdebug god` keeps one up while the ot
 4. Board once during an intermission and once during a wave. From the departure the timer bar stands still, enemies
    already in the arena are gone by the breakout, nothing spawns, and an intermission does not turn into the next wave
    while Exemplar 7 lives. Burrowers and pending events do not strike into the fight.
-5. The ride: the grate vanishes under the riders and a copy of it, the heavy core and the chain sinks smoothly, the chain
-   feeding down from the beam above. Chains rattle, the winch grinds and the frame creaks now and then. Sneaking does
-   not get anyone off. Enemies left on top do not fall into the shaft. At the bottom nobody stands inside a corner post,
+5. The ride: the grate vanishes under the riders and a copy of it, the heavy core and the chain jolts at the top, then
+   sinks smoothly in one glide, the chain feeding down from the beam above. Chains rattle, the winch grinds and the
+   frame creaks now and then. Sneaking does not get anyone off. With GrimAC on, a ride flags no BadPacketsN. Enemies left on top do not fall into the shaft. At the bottom nobody stands inside a corner post,
    the grate and hoist are back on top, and no copy or seat is left in the shaft.
 6. The breakout during the ride: the wall's burst, the title and the recording reach the riders. The charge's crash and
    the stairs coming down over two seconds are heard from the shaft; fragments fall without leaving blocks, and dust
    still hangs over the fallen stairs when the riders walk out. Chat says the stairs came down. Nobody on the floor can
-   climb back to the gallery.
+   climb back to the gallery. By the time the riders reach the floor, the opening in the striped wall is filled with
+   rubble flush with the silo wall, and `quest status` says the chamber is buried. `/zdebug quest breakout` while
+   standing in the opening: once Exemplar 7 has charged out you stand in front of the rubble. Walk along the whole
+   silo wall, into both window tunnels and up to the tunnel's rubble: nowhere does an invisible wall push you back.
 7. The tunnel: walk out together and it caves in with rubble right behind the last one; chat says there is no way back.
    Stay in the tunnel instead: eight seconds after the arrival you stand in front of the rubble as it closes, and a
-   downed rider still at the lift's foot is moved there with their marker. `/zdebug quest ride` with a teammate far
+   downed rider still at the lift's foot is moved there with their marker. Walk out, then straight back in as it
+   closes: you stand in front of the rubble again, never inside it. `/zdebug quest ride` with a teammate far
    away: they are brought to the floor as the tunnel closes.
 8. Returning players: let a teammate bleed out during the fight. At the 70 % roar (`/zdebug boss phase 2`) they come
    back in front of the tunnel, as does anyone downed, and chat says so. `/zdebug heal` on an out player brings them
@@ -186,48 +197,54 @@ link), its target and its stance. `/zdebug info` shows its current move and stan
 alone, `boss string <move>` plays it with its links. Each wind-up has its own sound and its zone in green dust, filling
 as it nears the strike, and the rig's clip lands its blow with the hit.
 
-1. `boss move knuckle`: a circle ahead, the slam clip, 40 % of your health. Circle around it during the wind-up: it turns
-   after you only so fast and stops turning a third of a second before the strike, so a late sidestep dodges. Its back
-   glows for 1.4 s afterwards and hits from behind crit.
+1. `boss move knuckle`: a circle ahead, the slam clip, 45 % of your health. Circle around it during the wind-up: it turns
+   after you only so fast and stops turning a third of a second before the strike, so a late sidestep dodges. As it
+   recovers a light pulses up from its back with a high chime, until a low chime 1.4 s later; hits from behind in
+   between crit for four times the damage.
 2. `boss move backhand`: a cone, the low left-to-right sweep. Jump as the blade reaches you and it passes beneath, also
    from a step higher or lower than its floor; stand still and it hits once. Run around it as it sweeps: the blade
    follows you only as far as the cone it drew.
-3. `boss string double`: slam, then a pound 4 to 12 ticks later. Repeat it and sprint-jump sideways out of the first
+3. `boss string double`: slam, then a pound 3 to 9 ticks later. Repeat it and sprint-jump sideways out of the first
    circle: the trace shows `dodged` and the second link is the lunge instead. Walking out of it is no dodge.
 4. `boss move lunge` from 5 blocks: it lunges forward and seizes you; you cannot shoot, a teammate's hits worth 1.2 % of
    its health free you and its back opens. Alone it lets go after 1.5 s. Downed or killed, it lets go at once. Behind a
    pillar or in the next room it seizes nobody.
 5. `boss move charge` from 10 blocks: a lane, a run along it; sidestep it into a wall and it stands stunned until the
-   stagger clip rises, its back open for 2.5 times the damage. Stand 10 blocks away behind a pillar: it never picks the
+   stagger clip rises, its back open for 3 times the damage. Stand 10 blocks away behind a pillar: it never picks the
    charge on its own (trace).
 6. `boss move overhead` several times: the fists stay up for a different time each time, the zone stays nearly full
    while it holds and the smash comes 0.1 s into the release.
 7. `boss move feint` right after sprint-jumping clear of a knuckle: it starts exactly like the knuckle, then switches to
    the backhand's cone. Without a dodge in the last 3 s it never picks the feint by itself.
-8. `boss move wave` (jump the ring, also on a step above its floor), `boss move orb` from 10 blocks (a lobbed orb that
-   lands where you are running to; shoot it in flight and it pops) and `boss move roar_stomp` (a ring that only throws
-   you back).
+8. `boss move orb` from 10 blocks (a lobbed orb that lands where you are running to; shoot it in flight and it pops) and
+   `boss move roar_stomp` (a ring that only throws you back).
 9. `boss stance 0`, then let an attack finish: it collapses with the crit clip, its back open. Stab it from behind with
-   the knife: a heavy sound and particles, chat names you and it loses 6 % of its health; a second stab is an ordinary
-   one. It rises after 3 s and `info` shows its stance at 60 %. `boss stance 0` again at once: it does not collapse for
-   25 s. Shoot it steadily in the middle of an attack and watch the stance in `info` drop slowly; between attacks it
-   drops four times as fast.
+   the knife: a heavy sound and particles, gold corners round a diamond on your crosshair with a bell, chat names you
+   and it loses 10 % of its health; a second stab is an ordinary one. It rises after 3 s and `info` shows its stance at
+   60 %. `boss stance 0` again at once: it does not collapse for 15 s. Shoot it steadily in the middle of an attack and
+   watch the stance in `info` drop slowly; between attacks it drops four times as fast. The shot that wears it out
+   marks violet split corners with a shield breaking as it collapses.
 10. `boss phase 2`: once its attack is over, the 3-second roar, a title, the purple bar and a quarter of your health
     back. Then `boss string triple` (slam, backhand, then pound if you are close or lunge if you backed off),
     `boss string twin_charge` (a charge, a pivot of at most 90 degrees towards you, a second charge), `boss move flare`
     (stand within 4 blocks or beyond 12 across the floor; it reaches the gallery above it too), `boss move debris` from
     9 blocks (a wide circle at your feet, then three rubble circles around where you stood land 1.5 s later, so one
-    step aside is not enough), `boss move leap_slam` (a pound follows if you are still within 4 blocks) and
-    `boss move brood` (crawlers and runners arrive).
+    step aside is not enough), `boss move leap_slam` (a pound follows if you are still within 4 blocks),
+    `boss move brood` (crawlers and runners arrive) and `boss move wave`: it roars, cracks run out across the floor as
+    the charge rises, and the ring sweeps the whole silo floor, also the far wall and the window tunnels, its dust in
+    sight all the way out and a rumble telling where it comes from. Jump as it reaches you on the screen and it passes
+    beneath, also on the barrel or a stair step above the floor; stand still or jump much too early and it takes 40 %.
+    Do it from the boss's side of the silo and from the far wall.
 11. `boss phase 3`: the floor cracks around it, every string gets one more link (trace: `extra link`), the flare
-    follows with the shockwave, and the lunge ends in a throw: you fly 8 blocks and take 25 % as you land. The grip
+    follows with the stomp, `boss string wave` sends a second ring about a second after the first has run out, and
+    the lunge ends in a throw: you fly 8 blocks and take 30 % as you land. The grip
     hurts only while the grab lasts, not while it winds up the throw. Alone it lets go instead of throwing.
 12. Reload a gun within 8 blocks of it, also while it circles you: the trace shows `reads a reload` with a fast attack,
-    which starts at once, at most once every 6 s.
+    which starts at once, at most once every 5 s.
 13. Stand far from it for more than 2 s: the trace shows `gap closer` with a charge, a lunge or from phase 2 a leaping
     slam.
 14. A whole Kammer 7 fight without `/zdebug`, once alone and once with a full team: the trace shows `collapses` two to
-    four times, never twice within 28 s.
+    four times, never twice within 18 s.
 15. `/zdebug boss reload` after changing a value in the server's config.yml: the next `/zdebug boss exemplar7` fights with
     it, and so does the next round's. A broken value is refused with its path, a file that is no longer YAML (a stray
     tab) with its line, and the running fight carries on.

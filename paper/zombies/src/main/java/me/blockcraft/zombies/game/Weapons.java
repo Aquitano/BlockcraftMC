@@ -185,9 +185,6 @@ public final class Weapons {
             }
             game.enemies().hit(player, mob, hit.body(), hit.head(), weapon == Weapon.FLAMETHROWER ? Blow.Kind.FLAME : Blow.Kind.PELLET, hit.count());
         }
-        if (!volley.hits().isEmpty()) {
-            Sounds.NOTE_PLING.note(player, volley.hits().values().stream().anyMatch(hit -> hit.head() > 0) ? 20 : 12);
-        }
         int slot = 0;
         for (var entry : survivor.weapons().entrySet()) {
             if (entry.getKey() == weapon) {

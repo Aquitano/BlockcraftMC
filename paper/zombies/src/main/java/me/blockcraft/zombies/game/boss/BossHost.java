@@ -14,6 +14,9 @@ import java.util.function.Supplier;
 /** What a {@link BossFight} needs from the running game. */
 public interface BossHost {
 
+    /** What a fighter's blow did to a boss beyond its damage. */
+    enum Impact { WEAK_POINT, BREAK, RIPOSTE }
+
     List<Player> fighters();
 
     boolean fighting(Player player);
@@ -65,6 +68,12 @@ public interface BossHost {
 
     /** A short notice, such as being let go. */
     void feedback(Player player, Component text);
+
+    /**
+     * {@code shooter}'s blow struck {@code boss}'s open core, wore its stance out as it collapses, or was the riposte:
+     * the one place each such blow reaches, to be marked for the shooter.
+     */
+    void impact(Mob boss, Player shooter, Impact impact);
 
     /** Something about bosses happened that the game explains in chat with {@code key}, the first time in a run. */
     void hint(String key);

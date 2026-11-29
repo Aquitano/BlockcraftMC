@@ -52,14 +52,16 @@ public final class Stance {
         return full;
     }
 
-    /** Wears it down by {@code count} blows of {@code kind}; a collapsed boss takes nothing more. */
-    public void take(Blow.Kind kind, int count, boolean core, boolean hyperarmour, int tick) {
+    /** Wears it down by {@code count} blows of {@code kind}; a collapsed boss takes nothing more. Whether this blow wore it out. */
+    public boolean take(Blow.Kind kind, int count, boolean core, boolean hyperarmour, int tick) {
         double amount = rules.blows().getOrDefault(kind, 0.0) * count + (core ? rules.core() : 0);
         if (collapsed(tick) || amount <= 0) {
-            return;
+            return false;
         }
+        boolean standing = points > 0;
         points = Math.max(0, points - amount * (hyperarmour ? rules.hyperarmourFactor() : 1));
         calmSince = tick;
+        return standing && points <= 0;
     }
 
     public void tick(int tick) {

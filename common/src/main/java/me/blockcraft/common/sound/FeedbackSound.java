@@ -15,7 +15,7 @@ public enum FeedbackSound {
     COUNTDOWN_GO("block.note_block.pling", 1.0f, 2.0f),
     COINS("entity.experience_orb.pickup", 0.7f, 1.4f),
     PURCHASE("entity.player.levelup", 0.8f, 1.4f, "purchase"),
-    KILL("entity.player.attack_crit", 1.0f, 1.0f),
+    KILL("entity.player.attack.crit", 1.0f, 1.0f),
     STREAK("item.trident.thunder", 0.6f, 1.3f),
     WIN("ui.toast.challenge_complete", 1.0f, 1.0f, "win"),
     LOSE("block.note_block.bass", 0.5f, 0.8f),

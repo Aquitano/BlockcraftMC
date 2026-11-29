@@ -8,7 +8,7 @@ from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 PROFILES = ('base', 'starwars')
 STACKS = {'base': ('base',), 'starwars': ('base', 'starwars')}
-HUD_TEXTURES = ('ability_', 'minimap_', 'combat_', 'crosshair_', 'damage_arcs',
+HUD_TEXTURES = ('ability_', 'minimap_', 'combat_', 'damage_arcs',
                 'readiness', 'spread_ticks', 'objective_pips', 'hits', 'overlay_sternenfront_')
 # Zombies draws these creatures, and its players load only the base archive.
 ZOMBIES_CREATURES = tuple(f'assets/{path}' for path in (

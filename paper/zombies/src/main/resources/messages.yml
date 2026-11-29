@@ -233,7 +233,7 @@ enemy-hint:
   ram: "<prefix><error>Ein Rammbock! <muted>Scharrt er mit den Füßen, stürmt er geradeaus los. Weicht zur Seite aus: Prallt er gegen eine Wand, ist er kurz betäubt und verwundbar. Von vorn hält er viel aus."
   scavenger: "<prefix><accent>Kabelratten! <muted>Solange Strom fließt, nagen sie am Generatorkabel. Erledigt sie, bevor der Strom ausfällt."
   inferno: "<prefix><error>Das Inferno! <muted>Jeder Angriff zeichnet sich vorher am Boden ab. Tretet aus der Markierung, springt über die Druckwelle und trefft seinen Rücken, solange es nach einem Angriff verschnauft."
-  exemplar7: "<prefix><error>Exemplar 7! <muted>Jeder Angriff zeichnet sich vorher am Boden ab, oft mehrere hintereinander. Weicht aus, springt über tiefe Hiebe und Druckwellen und trefft den Kern auf seinem Rücken, solange er offen liegt."
+  exemplar7: "<prefix><error>Exemplar 7! <muted>Jeder Angriff zeichnet sich vorher am Boden ab, oft mehrere hintereinander. Weicht aus, springt über tiefe Hiebe und Druckwellen und trefft den Kern auf seinem Rücken, solange er leuchtet."
 pouncer:
   caught: "<prefix><error><player> wird festgehalten! <muted>Schießt den Lauerer herunter."
   pinned: "<error>Festgehalten <dark>· <muted>Ein Mitspieler muss den Lauerer treffen"
@@ -262,12 +262,12 @@ boss:
       bar: "<error><bold>Exemplar 7 <dark>· <accent>Wütend"
       title: "<error>Exemplar 7"
       subtitle: "<accent>Wütend"
-      announce: "<prefix><error>Exemplar 7 ist wütend! <muted>Längere Schlagfolgen, zwei Sturmläufe, Trümmer auf alle Entfernten und ein Glutstoß: Rückt ihm nah auf den Leib oder lauft weit weg."
+      announce: "<prefix><error>Exemplar 7 ist wütend! <muted>Längere Schlagfolgen, zwei Sturmläufe, Trümmer auf alle Entfernten, ein Glutstoß und ein Stampfer, dessen Druckwelle den ganzen Boden überrollt: Brüllt er, springt über die Welle."
     phase-3:
       bar: "<error><bold>Exemplar 7 <dark>· <error>Rasend"
       title: "<error>Exemplar 7"
       subtitle: "<error>Rasend"
-      announce: "<prefix><error>Exemplar 7 rast! <muted>Es holt schneller aus, hängt an jede Schlagfolge noch einen Hieb und schleudert, wen es packt."
+      announce: "<prefix><error>Exemplar 7 rast! <muted>Es holt schneller aus, hängt an jede Schlagfolge noch einen Hieb, stampft zweimal hintereinander und schleudert, wen es packt."
 burrower:
   rumble: "<error>Der Boden bebt unter dir <dark>· <muted>Bleib in Bewegung"
 revive:

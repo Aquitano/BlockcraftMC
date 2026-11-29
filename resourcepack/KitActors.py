@@ -161,15 +161,16 @@ def actors():
     a.anchors.update(saddle=[0, 25, 1], muzzle=[0, 16, -28])
     yield a
     a = Actor('womp_rat', 'desert'); a.bone('body', (0, 6, 0))
+    # Zombies animates it, so a face that would share a plane with another bone's stands a tenth of a pixel off it.
     a.box('haunches', (-4.5, 3, -2), (4.5, 11, 8), 8)
-    a.box('shoulders', (-3.5, 3, -6), (3.5, 9, 1), 9)
+    a.box('shoulders', (-3.4, 3, -5.9), (3.4, 9, 1), 9)
     a.bone('head', (0, 7, -5), 'body')
     a.box('head', (-3.5, 5, -11), (3.5, 10, -5), 8, 'head')
     a.box('snout', (-2, 4, -14), (2, 7, -10), 9, 'head')
     a.box('nose', (-1, 5, -14.5), (1, 6.5, -14), 11, 'head')
     for side, x in (('left', -2.5), ('right', 2.5)):
         b = a.bone('ear_'+side, (x, 9, -6), 'head')
-        a.box('ear', (x-1.5, 9, -7), (x+1.5, 15, -5), 8, b)
+        a.box('ear', (x-1.5, 9, -7), (x+1.5, 15, -5.1), 8, b)
         a.box('ear_inner', (x-1, 10, -7.2), (x+1, 14, -7), 13, b)
         a.box('eye', (x-.5, 8, -11.2), (x+.5, 9, -11), 11, 'head')
     for side, x in (('left', -3), ('right', 3)):
@@ -178,7 +179,7 @@ def actors():
             a.box('paw', (x-1, 0, z-2), (x+1, 5, z+1), 10, b)
     a.bone('tail', (0, 5, 7), 'body')
     for i in range(4):
-        a.box('tail_'+str(i), (-1+i*.2, 3-i*.5, 7+i*4), (1-i*.2, 5-i*.5, 12+i*4), 13, 'tail')
+        a.box('tail_'+str(i), (-1+i*.2, 3.1-i*.5, 7+i*4), (1-i*.2, 5-i*.5, 12+i*4), 13, 'tail')
     a.anchors['nose'] = [0, 5.5, -14.5]
     yield a
 

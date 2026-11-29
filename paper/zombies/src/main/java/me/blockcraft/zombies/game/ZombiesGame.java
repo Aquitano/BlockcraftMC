@@ -20,6 +20,8 @@ import me.blockcraft.api.game.TimerBar;
 import me.blockcraft.api.menu.Menu;
 import me.blockcraft.api.pack.MenuIcon;
 import me.blockcraft.api.pack.UiFont;
+import me.blockcraft.api.presentation.HitMarker;
+import me.blockcraft.api.presentation.HitMarkers;
 import me.blockcraft.api.sound.Sounds;
 import me.blockcraft.api.task.Countdown;
 import me.blockcraft.common.message.Messages;
@@ -104,6 +106,7 @@ public final class ZombiesGame implements RoundHost.Game {
     private final Enemies enemies;
     private final ArenaEffects effects;
     private final ZombiesPresentation presentation;
+    private final HitMarkers hitMarkers;
     private final Notes notes;
     private final WaveEvents events;
     private final MysteryBox mysteryBox;
@@ -174,6 +177,7 @@ public final class ZombiesGame implements RoundHost.Game {
         this.enemies = new Enemies(this);
         this.effects = new ArenaEffects(plugin, this::arena);
         this.presentation = new ZombiesPresentation(this, plugin, config.presentation());
+        this.hitMarkers = new HitMarkers(config.presentation().hitMarkerTicks());
         this.events = new WaveEvents(this, effects, config.events());
         this.mysteryBox = new MysteryBox(this);
         this.racks = new WeaponRacks(this::arena, config.armory(), config.forSale());
@@ -201,6 +205,7 @@ public final class ZombiesGame implements RoundHost.Game {
     public Enemies enemies() { return enemies; }
     public Notes notes() { return notes; }
     ZombiesPresentation presentation() { return presentation; }
+    HitMarkers hitMarkers() { return hitMarkers; }
     public MysteryBox mysteryBox() { return mysteryBox; }
     public Survivor survivor(Player player) { return survivors.get(player.getUniqueId()); }
     public boolean isLobby() { return phase == Phase.LOBBY; }
@@ -263,6 +268,7 @@ public final class ZombiesGame implements RoundHost.Game {
     @Override
     public void quit(Player player) {
         presentation.forget(player);
+        hitMarkers.forget(player);
         maps.vote().withdraw(player);
         difficultyVote.withdraw(player);
         boonPicks.forget(player);
@@ -718,7 +724,7 @@ public final class ZombiesGame implements RoundHost.Game {
                 weapons.render(player);
             });
         }
-        Sounds.KILL.play(player);
+        hitMarkers.hit(player, HitMarker.KILL);
         if (powerupsThisWave < config.powerupsPerWave() && tick >= nextDropTick
                 && ThreadLocalRandom.current().nextDouble() < config.dropChance() * rules.dropChance()) {
             powerupsThisWave++;
@@ -1057,6 +1063,7 @@ public final class ZombiesGame implements RoundHost.Game {
         events.end();
         burrower.reset();
         presentation.clear();
+        hitMarkers.clear();
         enemies.clear();
         mysteryBox.clear();
         racks.clear();

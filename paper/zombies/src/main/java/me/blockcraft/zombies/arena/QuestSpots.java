@@ -1,6 +1,7 @@
 package me.blockcraft.zombies.arena;
 
 import org.bukkit.Location;
+import org.bukkit.util.BoundingBox;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -11,11 +12,12 @@ import java.util.stream.Stream;
 
 /**
  * Where a map's quest happens, from the {@code quest} section of its arena file: the freight lift down to the boss, the
- * door that opens only if the quest has to end without its boss, the wall the boss breaks, where its breakout charge
- * aims, the gallery stairs that charge brings down, and where its parts may lie.
+ * door that opens only if the quest has to end without its boss, the wall the boss breaks out of its {@code chamber},
+ * which fills with rubble once it is out, the floor in {@code front} of that wall, where its breakout charge aims, the
+ * gallery stairs that charge brings down, and where its parts may lie.
  */
-public record QuestSpots(Lift lift, String gate, BlockBox wall, Location bossSpawn, Location charge, List<BlockBox> galleryStairs,
-                         Location arenaCenter, List<Spot> parts) {
+public record QuestSpots(Lift lift, String gate, BlockBox wall, BlockBox chamber, Location front, Location bossSpawn, Location charge,
+                         List<BlockBox> galleryStairs, Location arenaCenter, List<Spot> parts) {
 
     /**
      * The lift: fighters on the {@code shaft}'s footprint at {@code top} ride the {@code grate} and its {@code hoist} down
@@ -36,6 +38,11 @@ public record QuestSpots(Lift lift, String gate, BlockBox wall, Location bossSpa
     /** Every block the quest may break, which the arena puts back as it does its doors. */
     public List<BlockBox> broken() {
         return Stream.concat(Stream.of(wall, lift.grate(), lift.hoist(), lift.rubble()), galleryStairs.stream()).toList();
+    }
+
+    /** Whether {@code body} reaches into the boss's chamber or the opening its breakout leaves in the wall. */
+    public boolean inChamber(BoundingBox body) {
+        return body.overlaps(wall.bounds()) || body.overlaps(chamber.bounds());
     }
 
     /** {@code count} of the spots, each in a room of its own while rooms are left to draw from. */

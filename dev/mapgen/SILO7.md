@@ -100,8 +100,9 @@ has no quest.
 | `quest.lift.exit` | `(0.5, -24, -13.5)` on the floor in front of the rubble, facing into the silo, where returning fighters stand |
 | `quest.stairs` | The playable way down behind `silo-gate`, which opens only if the quest ends without its boss: top `(-4.5, -1, 34.5)`, foot on the gallery `(-4.5, -12, 15.5)` |
 | `quest.boss.rig` | `sw_rancor`, which the plugin does not read; Exemplar 7 wears `zombies_exemplar7` |
-| `quest.boss.gate` | The wall the boss smashes: `x -17..-16, y -24..-17, z -3..3`, 7 wide and 8 tall, reinforced deepslate |
-| `quest.boss.chamber` | The sealed chamber behind it: `x -27..-18, y -24..-15, z -5..5` |
+| `quest.boss.gate` | The wall the boss smashes: `x -17..-16, y -24..-17, z -3..3`, 7 wide and 8 tall, reinforced deepslate. Once the boss is out on the floor it fills with rubble, flush with the silo wall |
+| `quest.boss.chamber` | The sealed chamber behind it: `x -27..-18, y -24..-15, z -5..5`. Only `x -20..-18` lies in the silo room, so a player in the open chamber would run into the move guard; whoever is in it or the opening as it caves in is moved out |
+| `quest.boss.front` | `(-13.5, -24, 0.5)` on the floor in front of the gate, facing into the silo: where those are moved and where the boss's brood comes out |
 | `quest.boss.spawn` | `(-22.5, -24, 0.5)`, facing east toward the gate |
 | `quest.boss.charge` | `(10.5, -24, 0.5)`: its breakout charge runs straight east from the chamber into the east stairs |
 | `quest.boss.stairs` | The gallery stairs above the floor, which come down after that charge: `east` `x 9..11, y -24..-14, z -6..4` and `south` `x -5..5, y -24..-14, z 9..11`, each step and the fill under it |
@@ -128,8 +129,11 @@ cannot be stood on.
   two wide.
 - Every station and note is its block in its room and reachable within 4.5 blocks; every room has a power light.
 - With the gate gone, a body 4 by 4 and 7 tall walks from the chamber onto at least 300 floor places of the silo.
-- The lift's exit is a place to stand on the silo floor. With the gate and both gallery stairs gone and the tunnel's
-  rubble in place, a player there reaches neither the gallery nor the tunnel or the shaft.
+- The lift's exit and the chamber's front are places to stand on the silo floor, and no cell of the gate stands inside
+  the silo's round floor, so its rubble lies flush with the wall. With both gallery stairs gone and the rubble in the
+  tunnel and the gate, a player at the exit reaches neither the gallery nor the tunnel or the shaft, nor any place
+  outside the silo room or inside a spawn bay, where the move guard would hold them in a recess. The window tunnels
+  end at their boards, which the game turns into barrier for players once they break.
 
 The checks do not simulate jumping timing, enemy pathfinding, lighting levels or what a client renders.
 

@@ -51,7 +51,8 @@ the womp rat and Exemplar 7, with their textures and the Sand Beast's head, list
 another base game draws needs its paths added there.
 
 The builder partitions mixed `sounds.json` events and shared bitmap font providers.
-Star Wars font definitions preserve the base providers. Base providers exclude combat, minimap, ability, and deployment textures.
+Star Wars font definitions preserve the base providers. Base providers exclude combat, minimap, ability, and deployment textures,
+but keep the crosshair's hit markers, which Zombies draws as well.
 Star Wars owns the boss-bar blanks, trigger-cell line shader, target outline pipeline and Sternenfront's panel fonts.
 Shared inventory slot highlight blanks remain in base.
 

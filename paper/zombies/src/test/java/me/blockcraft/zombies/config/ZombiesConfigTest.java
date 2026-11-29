@@ -1,13 +1,16 @@
 package me.blockcraft.zombies.config;
 
 import me.blockcraft.api.game.GameConfig;
+import me.blockcraft.zombies.game.Difficulty;
 import me.blockcraft.zombies.game.EnemyKind;
 import me.blockcraft.zombies.game.Perk;
 import me.blockcraft.zombies.game.QuestPart;
 import me.blockcraft.zombies.game.WaveEvent;
 import me.blockcraft.zombies.game.WavePlan;
 import me.blockcraft.zombies.game.Weapon;
+import me.blockcraft.zombies.game.boss.BossSpec;
 import me.blockcraft.zombies.game.boss.FollowUp;
+import me.blockcraft.zombies.game.boss.Move;
 import me.blockcraft.zombies.game.boss.Span;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.junit.Test;
@@ -128,8 +131,8 @@ public class ZombiesConfigTest {
         assertEquals(1, exemplar.phaseAt(0.71));
         assertEquals(2, exemplar.phaseAt(0.7));
         assertEquals(3, exemplar.phaseAt(0.35));
-        assertEquals(1.6, exemplar.teamFactor(2), 1e-9);
-        assertEquals(2.8, exemplar.teamFactor(6), 1e-9);
+        assertEquals(1.35, exemplar.teamFactor(2), 1e-9);
+        assertEquals(2.0, exemplar.teamFactor(6), 1e-9);
         assertEquals(20, config.enemies().get(EnemyKind.EXEMPLAR7).damage(), 1e-9);
         assertEquals(0.55, exemplar.maxHit(), 1e-9);
         assertEquals(0.55, config.bosses().get(EnemyKind.INFERNO).maxHit(), 1e-9);
@@ -140,20 +143,42 @@ public class ZombiesConfigTest {
     }
 
     @Test
-    public void exemplar7StringsItsMovesAndPhaseThreeAddsTheThrowAndTheWave() {
+    public void exemplar7StringsItsMovesAndPhaseThreeAddsTheThrowAndASecondWave() {
         var exemplar = ZombiesConfig.from(bundled()).bosses().get(EnemyKind.EXEMPLAR7);
         var moves = exemplar.moves();
         var doubled = moves.get("double").followUps();
         assertEquals(List.of("lunge", "pound"), doubled.stream().map(FollowUp::move).toList());
         assertEquals(new FollowUp.When.Dodged(), doubled.getFirst().when());
-        assertEquals(new Span(4, 12), doubled.get(1).delay());
+        assertEquals(new Span(3, 9), doubled.get(1).delay());
         assertEquals(new Span(20, 44), moves.get("overhead").timing().windup());
         assertEquals("backhand", moves.get("feint").feint().orElseThrow().into());
         assertTrue(exemplar.followUps(moves.get("lunge"), 2).isEmpty());
         assertEquals(new FollowUp.When.Holding(), exemplar.followUps(moves.get("lunge"), 3).getFirst().when());
         assertEquals("wave", exemplar.followUps(moves.get("flare"), 3).getFirst().move());
+        assertEquals(Set.of(2, 3), moves.get("wave").pick().phases());
+        assertTrue(exemplar.followUps(moves.get("wave"), 2).isEmpty());
+        assertEquals("wave_echo", exemplar.followUps(moves.get("wave"), 3).getFirst().move());
+        assertEquals(new Move.Shape.Shockwave(30, Optional.of("minecraft:entity.ravager.roar")), moves.get("wave").shape());
         assertEquals(1, exemplar.phase(3).combo(), 0);
-        assertEquals(Optional.of(new Span(4, 16)), exemplar.phase(3).delay());
+        assertEquals(Optional.of(new Span(3, 12)), exemplar.phase(3).delay());
+    }
+
+    @Test
+    public void exemplar7GrowsGentlyWithTheTeamAndHarderDifficultiesPressWithDamageAndTempoMoreThanHealth() {
+        var config = ZombiesConfig.from(bundled());
+        var exemplar = config.bosses().get(EnemyKind.EXEMPLAR7);
+        double base = config.enemies().get(EnemyKind.EXEMPLAR7).health();
+        double[] normal = {12000, 16200, 20400, 24000};
+        for (int fighters = 1; fighters <= 4; fighters++) {
+            assertEquals(normal[fighters - 1], exemplar.health(base, fighters, Difficulty.NORMAL), 1e-6);
+        }
+        assertEquals(26400, exemplar.health(base, 4, Difficulty.NIGHTMARE), 1e-6);
+        assertEquals(BossSpec.Pressure.NONE, exemplar.pressure(Difficulty.NORMAL));
+        for (var difficulty : List.of(Difficulty.HARD, Difficulty.NIGHTMARE)) {
+            var pressure = exemplar.pressure(difficulty);
+            assertTrue(difficulty.key(), pressure.damage() > pressure.health() && pressure.windup() < 1 && pressure.pause() < 1);
+        }
+        assertEquals(BossSpec.Pressure.NONE, config.bosses().get(EnemyKind.INFERNO).pressure(Difficulty.NIGHTMARE));
     }
 
     @Test
@@ -171,7 +196,8 @@ public class ZombiesConfigTest {
                 yaml -> yaml.set("bosses.inferno.moves.roar.windup-ticks", 3),
                 yaml -> yaml.set("bosses.exemplar7.moves.feint.feint.at-ticks", 17),
                 yaml -> yaml.set("bosses.exemplar7.footwork.gap-closers", List.of("charge", "missing")),
-                yaml -> yaml.set("bosses.exemplar7.team-health", List.of(1, "lots")))) {
+                yaml -> yaml.set("bosses.exemplar7.team-health", List.of(1, "lots")),
+                yaml -> yaml.set("bosses.exemplar7.difficulty.insane.damage", 2))) {
             var yaml = bundled();
             broken.accept(yaml);
             assertThrows(IllegalStateException.class, () -> ZombiesConfig.from(yaml));
@@ -185,7 +211,8 @@ public class ZombiesConfigTest {
         assertEquals(Set.of(QuestPart.values()), quest.items().keySet());
         assertEquals(150, quest.coins());
         assertEquals(100, quest.countdownTicks());
-        assertEquals(160, quest.descentTicks());
+        assertEquals(40, quest.holdTicks());
+        assertEquals(59, quest.glideTicks());
         yaml.set("quest.items.board", "no_such_item");
         assertThrows(IllegalStateException.class, () -> ZombiesConfig.from(yaml));
     }

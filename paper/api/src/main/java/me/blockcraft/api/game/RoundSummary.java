@@ -93,6 +93,7 @@ public final class RoundSummary {
     private final SerialTasks<UUID> recapWrites;
     private boolean closed;
     private boolean secretKills;
+    private boolean killSound = true;
     private boolean defeatTitles = true;
     private int coinFactor = 1;
     private boolean resultsShown;
@@ -137,6 +138,11 @@ public final class RoundSummary {
      */
     public void keepKillsSecret() {
         secretKills = true;
+    }
+
+    /** For a game that plays a kill sound of its own, which the summary's would only double. */
+    public void silenceKills() {
+        killSound = false;
     }
 
     /** For a game that shows a victim their killer another way, as a kill cam does: no title names the killer. */
@@ -202,7 +208,9 @@ public final class RoundSummary {
      * by what the kill cost them. Unless {@link #keepKillsSecret kills are secret}, then it only pays.
      */
     public void awardKill(Player killer, Player victim, Defeat defeat) {
-        Sounds.KILL.play(killer);
+        if (killSound) {
+            Sounds.KILL.play(killer);
+        }
         var score = score(killer);
         score.kills++;
         score.streak++;

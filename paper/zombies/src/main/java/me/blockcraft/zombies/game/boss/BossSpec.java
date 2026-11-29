@@ -1,5 +1,6 @@
 package me.blockcraft.zombies.game.boss;
 
+import me.blockcraft.zombies.game.Difficulty;
 import net.kyori.adventure.bossbar.BossBar;
 import org.bukkit.Color;
 import org.bukkit.Particle;
@@ -10,25 +11,38 @@ import java.util.Optional;
 
 /**
  * How one boss fights, from {@code bosses.<kind>} in config.yml. With {@code teamHealth} its health and damage ignore
- * the wave, and its health is multiplied by the entry for the team's size. No blow takes more than {@code maxHit} of a
- * fighter's health, whatever the difficulty. After {@code reachTicks} of chasing without a move or a step closer to any
- * fighter it reaches for them from where it is.
+ * the wave and the run's factors, and its health is multiplied by the entry for the team's size. {@code difficulties}
+ * presses harder on each difficulty. No blow takes more than {@code maxHit} of a fighter's health, whatever the
+ * difficulty. After {@code reachTicks} of chasing without a move or a step closer to any fighter it reaches for them
+ * from where it is.
  */
-public record BossSpec(List<Double> teamHealth, double maxHit, int reachTicks, WeakPoint weakPoint, Stance.Rules stance,
-                       Optional<String> stunClip, Footwork.Rules footwork, Aggro.Rules aggro, Reads reads,
-                       Optional<Cheese> cheese, Style style, List<Phase> phases, Map<String, Move> moves) {
+public record BossSpec(List<Double> teamHealth, Map<Difficulty, Pressure> difficulties, double maxHit, int reachTicks,
+                       WeakPoint weakPoint, Stance.Rules stance, Optional<String> stunClip, Footwork.Rules footwork,
+                       Aggro.Rules aggro, Reads reads, Optional<Cheese> cheese, Style style, List<Phase> phases,
+                       Map<String, Move> moves) {
 
     public BossSpec {
         teamHealth = List.copyOf(teamHealth);
+        difficulties = Map.copyOf(difficulties);
         phases = List.copyOf(phases);
         moves = Map.copyOf(moves);
     }
 
     /**
      * A hit on its core, from more than {@code angle} degrees off its facing, deals {@code exposed} times its damage
-     * while a move or a stun leaves the core open and {@code broken} times while it lies collapsed.
+     * while a move leaves the core open, {@code stunned} times while it stands stunned against a wall and
+     * {@code broken} times while it lies collapsed.
      */
-    public record WeakPoint(double angle, double exposed, double broken) { }
+    public record WeakPoint(double angle, double exposed, double stunned, double broken) { }
+
+    /**
+     * How hard it presses on one difficulty: {@code health} and {@code damage} multiply its own, {@code windup} every
+     * wind-up and {@code pause} its circling between strings and the delays between links.
+     */
+    public record Pressure(double health, double damage, double windup, double pause) {
+
+        public static final Pressure NONE = new Pressure(1, 1, 1, 1);
+    }
 
     /**
      * What it reads from its target: one that darted {@code dodge} blocks sideways within a few ticks of a wind-up, or
@@ -89,5 +103,14 @@ public record BossSpec(List<Double> teamHealth, double maxHit, int reachTicks, W
     /** What its health is multiplied by for a team of {@code fighters}: the entry for that size, the last for a larger one. */
     public double teamFactor(int fighters) {
         return teamHealth.isEmpty() ? 1 : teamHealth.get(Math.clamp(fighters, 1, teamHealth.size()) - 1);
+    }
+
+    public Pressure pressure(Difficulty difficulty) {
+        return difficulties.getOrDefault(difficulty, Pressure.NONE);
+    }
+
+    /** Its health from its kind's {@code base} by team health: for a team of {@code fighters} on {@code difficulty}. */
+    public double health(double base, int fighters, Difficulty difficulty) {
+        return base * teamFactor(fighters) * pressure(difficulty).health();
     }
 }

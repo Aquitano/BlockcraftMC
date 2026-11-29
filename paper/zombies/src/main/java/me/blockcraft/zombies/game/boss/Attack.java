@@ -53,7 +53,6 @@ final class Attack {
 
     private static final int SOUND_TICKS = 4;
     private static final int PULSE_TICKS = 20;
-    private static final double RING_WIDTH = 0.6;
     /** How far in front of the boss's own body a held fighter dangles. */
     private static final double HOLD_GAP = 0.5;
     private static final double LUNGE_WIDTH = 0.6;
@@ -73,6 +72,9 @@ final class Attack {
     /** Where the boss may come down around a spot: within this many blocks, from the nearest outwards. */
     private static final List<Vector> AROUND = around(4);
     private static final int[] RISES = {0, 1, -1, -2, -3};
+    private static final int CRACK_LINES = 8;
+    private static final double CRACK_FROM = 1.5;
+    private static final int RUMBLE_TICKS = 3;
 
     private final BossHost host;
     private final Mob mob;
@@ -119,6 +121,9 @@ final class Attack {
         mob.getPathfinder().stopPathfinding();
         stopLoop();
         move.clips().hold().ifPresent(clip -> loop(clip, move.clips().holdLerp()));
+        if (move.shape() instanceof Move.Shape.Shockwave wave) {
+            wave.roar().ifPresent(sound -> mob.getWorld().playSound(here, sound, SoundCategory.HOSTILE, 3, 0.7f));
+        }
         if (swing.clipAt == tick) {
             windupClip(swing);
         }
@@ -294,6 +299,9 @@ final class Attack {
             case Move.Shape.Shockwave wave -> {
                 telegraph.ring(world, origin, wave.radius());
                 telegraph.closing(world, origin, wave.radius() * (1 - fill));
+                if (wave.roar().isPresent()) {
+                    cracks(swing, origin, wave.radius() * fill);
+                }
             }
             case Move.Shape.Grab grab -> {
                 double lunge = lane(origin, facing, grab.lunge());
@@ -345,7 +353,7 @@ final class Attack {
                 swing.aim = landing(swing);
                 mob.getWorld().spawnParticle(Particle.CLOUD, here, 12, 0.5, 0.1, 0.5, 0.05);
             }
-            case Move.Shape.Shockwave ignored -> hits.impact(swing.origin, 1.5);
+            case Move.Shape.Shockwave wave -> hits.impact(swing.origin, wave.roar().isPresent() ? 3 : 1.5);
             case Move.Shape.Grab grab -> {
                 hits.sound(here);
                 if (swing.move.timing().activeTicks() == 0) {
@@ -357,7 +365,7 @@ final class Attack {
             case Move.Shape.Roar roar -> roar(swing, roar, fighters);
             case Move.Shape.Flare flare -> {
                 var world = mob.getWorld();
-                world.spawnParticle(Particle.FLASH, core(), 1);
+                world.spawnParticle(Particle.FLASH, core(), 1, 0, 0, 0, 0, spec.style().fill());
                 world.spawnParticle(Particle.FLAME, core(), 60, 1, 1, 1, 0.25);
                 hits.impact(swing.origin, flare.safe());
                 for (var fighter : fighters) {
@@ -505,24 +513,43 @@ final class Attack {
         }
     }
 
+    /**
+     * The ring runs out across the floor, drawn ahead of where it strikes by {@link Geometry#WAVE_LAG} ticks; each fighter
+     * it has yet to reach hears it rumble towards them from where it is.
+     */
     private void shockwave(Swing swing, Move.Shape.Shockwave wave, int tick, List<Player> fighters) {
         int ticks = swing.activeEnd - swing.strikeAt;
-        double radius = wave.radius() * (tick - swing.strikeAt + 1) / ticks;
-        double width = Math.max(RING_WIDTH, wave.radius() / ticks / 2);
+        int step = tick - swing.strikeAt + 1;
+        double drawn = Geometry.waveDrawn(wave.radius(), ticks, step);
+        double struck = Geometry.waveStruck(wave.radius(), ticks, step);
+        double width = Geometry.waveBand(wave.radius(), ticks);
         var world = mob.getWorld();
         var origin = swing.origin;
-        int points = Math.clamp((int) Math.ceil(2 * Math.PI * radius / 0.5), 8, 64);
+        telegraph.wave(world, origin, drawn);
+        int points = Math.clamp((int) Math.ceil(2 * Math.PI * drawn / 2), 8, 64);
         for (int point = 0; point < points; point++) {
             double angle = 2 * Math.PI * point / points;
-            world.spawnParticle(spec.style().particle(), origin.getX() + Math.cos(angle) * radius, origin.getY() + 0.2,
-                    origin.getZ() + Math.sin(angle) * radius, 1, 0, 0.05, 0, 0.005);
+            world.spawnParticle(spec.style().particle(), origin.getX() + Math.cos(angle) * drawn, origin.getY() + 0.3,
+                    origin.getZ() + Math.sin(angle) * drawn, 1, 0, 0.05, 0, 0.005);
         }
-        telegraph.closing(world, origin, radius);
         for (var fighter : fighters) {
             var feet = fighter.getLocation().toVector();
-            if (Geometry.onRing(origin, radius, width, feet) && !jumped(fighter, Geometry.JUMPED)) {
+            var away = feet.clone().subtract(origin).setY(0);
+            if (step % RUMBLE_TICKS == 0 && away.length() > drawn && away.lengthSquared() > 0) {
+                var front = origin.clone().add(away.normalize().multiply(drawn));
+                fighter.playSound(front.toLocation(world), "minecraft:block.deepslate.break", SoundCategory.HOSTILE, 1.2f, 0.5f);
+            }
+            if (Geometry.onRing(origin, struck, width, feet) && !jumped(fighter, Geometry.JUMPED)) {
                 hits.once(swing, fighter, feet.subtract(origin));
             }
+        }
+    }
+
+    /** Cracks run out from where it stands to {@code reach} as its quake winds up, turned anew for every swing. */
+    private void cracks(Swing swing, Vector origin, double reach) {
+        double turn = swing.start * 0.618 % 1;
+        for (int line = 0; line < CRACK_LINES; line++) {
+            Telegraph.crack(mob.getWorld(), origin, 2 * Math.PI * (line + turn) / CRACK_LINES, CRACK_FROM, reach, 2);
         }
     }
 

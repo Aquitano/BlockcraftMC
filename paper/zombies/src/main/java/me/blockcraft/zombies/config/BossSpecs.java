@@ -2,6 +2,7 @@ package me.blockcraft.zombies.config;
 
 import me.blockcraft.common.config.StrictConfig;
 import me.blockcraft.zombies.game.Blow;
+import me.blockcraft.zombies.game.Difficulty;
 import me.blockcraft.zombies.game.EnemyKind;
 import me.blockcraft.zombies.game.boss.Aggro;
 import me.blockcraft.zombies.game.boss.BossSpec;
@@ -40,6 +41,8 @@ final class BossSpecs {
     private static final int CLIP_SPEED = 3;
     /** The shortest wind-up whose zone shows: it is drawn every other tick. */
     private static final int SHORTEST_WINDUP = 3;
+    /** A shockwave may sweep a whole arena floor, far past any other zone. */
+    private static final double WAVE_REACH = 32;
 
     private BossSpecs() {
     }
@@ -56,7 +59,9 @@ final class BossSpecs {
     private static BossSpec boss(StrictConfig yaml) {
         var phasesSection = yaml.section("phases");
         var phases = phases(phasesSection);
-        double fastest = phases.stream().mapToDouble(BossSpec.Phase::windup).min().orElse(1);
+        var difficulties = yaml.has("difficulty") ? difficulties(yaml.section("difficulty")) : Map.<Difficulty, BossSpec.Pressure>of();
+        double fastest = phases.stream().mapToDouble(BossSpec.Phase::windup).min().orElse(1)
+                * Math.min(1, difficulties.values().stream().mapToDouble(BossSpec.Pressure::windup).min().orElse(1));
         var movesSection = yaml.section("moves");
         var moves = new LinkedHashMap<String, Move>();
         for (var id : movesSection.keys()) {
@@ -108,10 +113,10 @@ final class BossSpecs {
             throw invalid(yaml.section("cheese"), "", "naming a debris and a flare move of the boss");
         }
         var weak = yaml.section("weak-point");
-        return new BossSpec(teamHealth(yaml), yaml.has("max-hit") ? Math.clamp(yaml.decimal("max-hit"), 0.05, 1) : 1,
+        return new BossSpec(teamHealth(yaml), difficulties, yaml.has("max-hit") ? Math.clamp(yaml.decimal("max-hit"), 0.05, 1) : 1,
                 Math.max(1, yaml.integer("reach-ticks")),
                 new BossSpec.WeakPoint(Math.clamp(weak.decimal("angle"), 0, 180), Math.max(1, weak.decimal("exposed")),
-                        Math.max(1, weak.decimal("broken"))),
+                        Math.max(1, weak.decimal("stunned")), Math.max(1, weak.decimal("broken"))),
                 stance(yaml.section("stance")), text(yaml, "stun-clip"), footwork, aggro(yaml.section("aggro")),
                 reads(yaml.section("reads")), cheese, style(yaml.section("style")), phases, moves);
     }
@@ -192,7 +197,8 @@ final class BossSpecs {
             case "charge" -> new Move.Shape.Charge(Math.clamp(yaml.decimal("speed"), 0.2, 1.5), Math.clamp(yaml.decimal("width"), 0.3, 3),
                     Math.max(0, yaml.integer("stun-ticks")));
             case "leap" -> new Move.Shape.Leap(radius(yaml, "radius"), Math.clamp(yaml.decimal("height"), 0.5, 8));
-            case "shockwave" -> new Move.Shape.Shockwave(radius(yaml, "radius"));
+            case "shockwave" -> new Move.Shape.Shockwave(Math.clamp(yaml.decimal("radius"), 0.5, WAVE_REACH),
+                    yaml.has("roar") ? Optional.of(sound(yaml, "roar")) : Optional.empty());
             case "grab" -> new Move.Shape.Grab(angle(yaml), Math.clamp(yaml.decimal("range"), 1, 6),
                     yaml.has("lunge") ? Math.clamp(yaml.decimal("lunge"), 0, 8) : 0, Math.max(1, yaml.integer("hold-ticks")),
                     Math.max(1, yaml.integer("solo-hold-ticks")), Math.clamp(yaml.decimal("free-share"), 0.005, 1),
@@ -305,6 +311,23 @@ final class BossSpecs {
     private static BossSpec.Cheese cheese(StrictConfig yaml) {
         int debris = Math.max(1, yaml.integer("debris-ticks"));
         return new BossSpec.Cheese(debris, Math.max(debris, yaml.integer("flare-ticks")), yaml.text("debris"), yaml.text("flare"));
+    }
+
+    /** Keyed by difficulty, each key optional and 1 when left out; a difficulty without an entry presses as normal does. */
+    private static Map<Difficulty, BossSpec.Pressure> difficulties(StrictConfig yaml) {
+        var difficulties = new EnumMap<Difficulty, BossSpec.Pressure>(Difficulty.class);
+        for (var key : yaml.keys()) {
+            var difficulty = Arrays.stream(Difficulty.values()).filter(each -> each.key().equals(key)).findFirst()
+                    .orElseThrow(() -> invalid(yaml, key, "a difficulty: normal, hard or nightmare"));
+            var section = yaml.section(key);
+            difficulties.put(difficulty, new BossSpec.Pressure(factor(section, "health"), factor(section, "damage"), factor(section, "windup"),
+                    factor(section, "pause")));
+        }
+        return difficulties;
+    }
+
+    private static double factor(StrictConfig yaml, String key) {
+        return yaml.has(key) ? Math.clamp(yaml.decimal(key), 0.3, 3) : 1;
     }
 
     /** Multipliers of its health for one, two, ... fighters, each a positive number; none scales it by the wave. */

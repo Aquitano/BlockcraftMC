@@ -26,6 +26,14 @@ knife stab or a grenade's burst a lot, a hit on its back more. Near the end of a
 quarter counts, and left alone for six seconds the stance comes back. Worn out, the boss collapses as soon as its attack
 is over, its back wide open, and the first knife stab into its back then is a riposte that takes a share of its health.
 It rises with part of its stance and cannot collapse again for a while. A grenade never hurts a boss, only its stance.
+While a boss's core lies open, after an attack, stunned or collapsed, a light pulses up from its back, and a chime rings
+as it opens and a lower one as it closes.
+
+Every hit marks the shooter's crosshair with a sound of its own: white corners for a hit, orange ones with a diamond
+above for a headshot and thick red ones for a kill. On a boss a hit on its open core draws a teal diamond round the
+crosshair with a crystal crack, the blow that wears its stance out violet split corners with a shield breaking, and a
+riposte gold corners round the diamond with a bell. A stronger mark stays until it lapses, the pellets or flames of one
+shot ring once, and burning marks nothing. Without the pack a player hears the sounds alone.
 
 Dr. Winter speaks four radio recordings during Kammer 7: when the power first runs, when the parts are found, when the
 lift's countdown starts and at the breakout. Their words are `quest.radio` in `messages.yml`, shown in chat as subtitles, and
@@ -38,9 +46,13 @@ With all three, the lever beside the lift and its post glow through walls under 
 while the power runs repairs the lift, and a click or sneak there calls it. The lift waits until every fighter on their
 feet stands on its platform, counted in the sidebar and on the action bar, then leaves after a five-second countdown
 that anyone stepping off stops. The downed hold nobody up, and one lying on the platform rides along. Its grate turns
-into an invisible floor and a copy of the platform and its hoist sinks down the shaft for eight seconds, each rider on
-a seat that lets nobody off. Halfway down Exemplar 7 breaks through its wall and charges across the silo into the east
-gallery stairs, and both stairs come down in dust. The riders step off at the lift's foot, and once they are out of
+into an invisible floor and a copy of the platform and its hoist jolts and creaks at the top for two seconds, then
+glides down the shaft in three and lands with a crash, each rider on a seat that lets nobody off. The seats move in one
+teleport the client draws over the whole glide, since Grim flags a rider whose vehicle teleports in steps. Halfway down
+Exemplar 7 breaks through its wall and charges across the silo into the east
+gallery stairs, and both stairs come down in dust. Once it is out on the floor its chamber caves in, and rubble fills
+the opening flush with the silo wall; whoever stood inside is put in front of it, and the brood comes out there. The
+riders step off at the lift's foot, and once they are out of
 the tunnel, or eight seconds after the arrival, it caves in behind them, so the floor is a closed arena. From the
 departure until the fight ends the run waits: the wave's enemies leave the arena, nothing spawns, and neither the
 wave's nor the intermission's clock runs down. No wave ends during the fight, so whoever is down or out comes back at
@@ -48,13 +60,18 @@ each of Exemplar 7's phase roars, in front of the tunnel. The silo gate opens fo
 called, which ends the quest. It is the harder boss and fights in strings: a knuckle slam, a low backhand to jump, a double slam that turns into a
 lunge when its target dodges with a sprint-jump or a dart sideways, a lunge that seizes one fighter it can see until the others shoot them free, a charge
 that never runs at a target behind cover, an overhead
-smash held for a random time, a feint that starts like the knuckle and becomes the backhand, a shockwave, a roaring
+smash held for a random time, a feint that starts like the knuckle and becomes the backhand, a roaring
 stomp and a lobbed acid orb to shoot down. At 70 % and 35 % it roars untouchable for three seconds, throws everyone back
 and gives every fighter a quarter of their health. From 70 % it adds a triple string, a double charge, debris on every
-fighter far away, a flare that spares only those close to it, a leaping slam and the brood. From 35 % it winds up
-faster, adds a link to every string, follows its flare with the shockwave and hurls whoever it seizes, unless they
-fight alone. No hit takes more than 55 % of a fighter's health, whatever the difficulty. Its health
-depends on the team's size, not the wave. It is too big for the silo's tunnels, so its orbs and leaps reach a fighter
+fighter far away, a flare that spares only those close to it, a leaping slam, the brood and its signature stomp: it
+roars, cracks run across the floor while a charge rises, and a ring sweeps 30 blocks out over the whole silo floor
+that only a jump from one's own floor clears, struck two ticks behind where it is drawn so a late jump still counts.
+From 35 % it winds up faster, adds a link to every string, follows its flare with the stomp, sends a second ring after
+each stomp and hurls whoever it seizes, unless they fight alone. No hit takes more than 55 % of a fighter's health, whatever the difficulty. Its health
+depends on the team's size, not the wave, and grows less than the team does; Schwer and Albtraum make it hit harder,
+wind up sooner and pause less rather than last longer. Its open core takes four times the damage just after an attack
+and three times while it is stunned against a wall or collapsed, and a riposte takes a tenth of its health, so a team
+that plays the core kills it in about half the time of one that does not. It is too big for the silo's tunnels, so its orbs and leaps reach a fighter
 there, and one who stays out of its reach for 12 s brings down three pieces of debris around them, again every 12 s,
 and from 20 s the flare. It only goes after fighters in
 the silo, never through the rock to the surface. Killing it wins the run, and the first kill
@@ -187,8 +204,11 @@ one link to every string. A `feint` turns a move into another partway through it
 circles the target, hops back after a run of strings and closes the gap on a target that stays far; `aggro` picks the
 target by damage dealt, closeness and chance, and `reads` sees a dodge in a dart sideways or a sprint-jump and answers
 a fighter close by who just started a reload with a fast attack at once, even mid-circle. `stance`, `weak-point` and `cheese` (debris and flare against fighters it cannot reach) complete it. With
-`team-health` its health is fixed by the team's size and the difficulty, and its damage shares are of a fighter's 20
-health points; without it both grow with the wave. `max-hit` caps the share of a fighter's health any one blow takes,
+`team-health` its health is fixed by the team's size, and its damage shares are of a fighter's 20 health points; without
+it both grow with the wave. `difficulty` presses harder on Schwer and Albtraum: more health and damage, faster wind-ups
+and shorter pauses between strings and links. A boss reports every blow that strikes its open core, breaks its stance
+or is the riposte through `BossHost.impact`, which marks it with the api's `HitMarkers`, as `Enemies.strike` marks
+every other blow. `max-hit` caps the share of a fighter's health any one blow takes,
 after the difficulty. Its bar texts, phase titles and announcements are
 `boss.<kind>.phase-<n>` in `messages.yml`. A boss with a BetterModel rig names its clips per move: `clip-lead-ticks`
 starts the wind-up's clip that long before the strike, faster when the wind-up is shorter, so the clip's hit lands with
@@ -199,8 +219,9 @@ a low blow from the jumper's own floor. A boss that has neither moved nor come a
 its phase walks on. The quest's timings, part items, rubble and
 coins are under `quest`. The code lives in `game/boss`, and `Bosses` connects it to the waves. Kammer 7 opens the fight
 with `BossFight.script`, which plays Exemplar 7's `breach` charge towards the arena's `quest.boss.charge` before
-anything else; when the listener hears that move end, the gallery stairs come down. `addsFrom` brings its brood out of
-the chamber's opening instead of the windows.
+anything else; when the listener hears that move end, the gallery stairs come down, and once the boss's body is clear
+of `quest.boss.chamber` and the wall the chamber caves in. `addsFrom` brings its brood out at `quest.boss.front`
+instead of the windows.
 
 The squad size is sampled at the start of each wave, and temporary deaths do not reduce it. `rewards` pays network coins
 through the shared round summary, while gold stays in the match.

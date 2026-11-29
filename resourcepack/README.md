@@ -82,7 +82,9 @@ must verify changed translucency, item framing and physical behavior. [AGENTS.md
 - **Crosshair marks.** The client centres a subtitle by the advances it measures from each glyph's last inked column, and
   draws a font pixel there two GUI pixels wide. `HudArt` therefore draws the marks, arcs, spread ticks and readiness
   marks at twice the resolution, centred between the middle texels, with a nearly clear texel in each cell's last
-  column; `UiFontTest` checks that each still takes no room.
+  column; `UiFontTest` checks that each still takes no room. The hit marks (`HitMarker`: hit, headshot and kill at
+  `U+E23A` to `U+E23C`, then weak point, break and riposte at `U+E23D` to `U+E23F`) live in the base pack, since
+  Zombies draws them too; the arcs, spread ticks and readiness marks stay with Sternenfront.
 - **Sounds.** World sounds must be mono, because the client places only mono sounds in the world. Each script replaces
   only its own entries in `sounds.json`.
 - **Portraits.** `SternenfrontArt.java` renders the role cards into `resourcepack/art/sternenfront` from the class
@@ -161,6 +163,9 @@ and the wrist cuff's overlap with the vanilla hand. Automated model checks canno
 ## Model generation and runtime
 
 The art generators run during development. Imported sets are already stored as authoritative native Minecraft models. New building kits are authored as cuboids in Python. `KitPixels.py` paints their material tiles, and the generators assign face UVs at a consistent pixel density. `ModelSurfaces.py` clips hidden and competing face patches without moving their texture coordinates.
+BetterModel draws each bone as its own item display, so two cubes' faces that keep one plane flicker as a rig moves.
+`test_rig_surfaces.py` fails when a Zombies rig has such faces at rest, in a held last frame or across part of a clip;
+the generators cull each bone's hidden faces and keep faces of different bones a tenth of a pixel apart.
 
 The output is ordinary model JSON, item routes, PNG textures, and Nexo definitions. Animated actors also have `.bbmodel` rigs with named bones and animation keyframes. The client pack already contains their native bone meshes. The build checks those meshes and pack dependencies before creating the ZIPs. No model generation runs during a match.
 

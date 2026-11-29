@@ -34,6 +34,15 @@ public class StanceTest {
     }
 
     @Test
+    public void onlyTheBlowThatWearsItOutSaysSo() {
+        var stance = new Stance(RULES, 1, 0);
+        stance.set(0.05, 0);
+        assertFalse(stance.take(Blow.Kind.KNIFE, 1, false, false, 1));
+        assertTrue(stance.take(Blow.Kind.KNIFE, 1, false, false, 2));
+        assertFalse(stance.take(Blow.Kind.KNIFE, 1, false, false, 3));
+    }
+
+    @Test
     public void itComesBackOnlyOnceLeftAloneForItsDelay() {
         var stance = new Stance(RULES, 1, 0);
         stance.take(Blow.Kind.GRENADE, 2, false, false, 0);

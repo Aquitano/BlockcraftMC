@@ -90,8 +90,11 @@ public record Move(String id, Shape shape, Clips clips, Timing timing, Aim aim, 
         /** A jump of {@code height} onto where the target will stand, hurting within {@code radius} where it lands. */
         record Leap(double radius, double height) implements Shape { }
 
-        /** A ring that runs along the floor out to {@code radius} over the active ticks; jumping lets it pass beneath. */
-        record Shockwave(double radius) implements Shape { }
+        /**
+         * A ring that runs along the floor out to {@code radius} over the active ticks; jumping lets it pass beneath.
+         * With a {@code roar} the boss roars it as the wind-up begins, and cracks run out across the floor to the radius.
+         */
+        record Shockwave(double radius, Optional<String> roar) implements Shape { }
 
         /**
          * A lunge of {@code lunge} blocks over the active ticks that seizes the nearest fighter within {@code angle}
