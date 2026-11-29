@@ -126,8 +126,8 @@ docker compose up -d mariadb    # MariaDB on localhost:3306, database/user/passw
   `run/paper-zombies`. A game server stops itself after every round, which also ends the Gradle task.
 - `-Pplugins=core,lobby` limits the Paper run task to a subset. `BlockcraftAPI` is always included.
 - The run directories under `run/` are seeded from `dev/`. The run tasks accept the Minecraft EULA on your behalf and drop
-  `ranks.json.gz` next to LuckPerms. On a fresh database, run `lp import ranks` and `lp user <name> parent set owner` in
-  either console once, and `lp import ranks` again after a change to `ranks.json`.
+  `ranks.json.gz` next to LuckPerms. On a fresh database, run `lp import ranks --replace` and `lp user <name> parent set
+  owner` in either console once, and `lp import ranks --replace` again after a change to `ranks.json`.
 
 The Docker network and the lobby run task share the database, announce a server called `lobby` and run the map in
 `worlds/lobby`, so run one of them at a time.
@@ -284,9 +284,10 @@ colour, so it ends in a colour code. Its `badge` meta is a glyph of the resource
 
 `premium` inherits `default`. `youtuber`, `supporter` and `dev` inherit `premium`, `moderator` inherits `supporter`, `admin`
 inherits `dev`, and `owner` inherits `admin`. `dev` holds every `blockcraft.*` and `velocity.command.*` permission except
-`/rank`, `admin` adds `luckperms.*` and `/rank`, and `owner` adds `*`. The file lists the rest.
+`/rank` and the rank bypass, so dev and admin act only on players below them, `/sudo` included. `admin` adds `/rank`,
+and `owner` adds `*`. Only the owner and the console change LuckPerms itself. The file lists the rest.
 
-Two groups hold nodes that look odd on purpose:
+Some groups hold nodes that look odd on purpose:
 
 - `default` negates `minecraft.command.msg`, `minecraft.command.teammsg` and `minecraft.command.me`. Paper grants these
   vanilla chat commands, with their `tell`, `w` and `tm` aliases, to every player, and they reach the chat without
@@ -294,6 +295,8 @@ Two groups hold nodes that look odd on purpose:
   `/w` remain.
 - `dev` grants `velocity.command.server` by name. `default` closes `/server` to players, and LuckPerms lets such an
   exact node win over any wildcard, so `velocity.command.*` alone would not reopen it for staff.
+- `owner` grants `blockcraft.core.bypass-rank` and `blockcraft.system.bypass-rank` by name, because the exact denials it
+  inherits from `dev` would win over its `*` in the same way.
 
 `/rank <name> <group>` replaces every group a player had, except `premium` bought in the lobby shop when the new group
 lacks it. Staff change only players and groups below them by group weight, so the first owner is set from a console.
@@ -304,19 +307,20 @@ Import the file into every LuckPerms database, and again after every change to i
 the real console, so run this and read the replies in the log. The third line is only for a fresh database.
 
 ```
-docker compose exec -u 1000 lobby mc-send-to-console lp import ranks
+docker compose exec -u 1000 lobby mc-send-to-console lp import ranks --replace
 docker compose exec -u 1000 lobby mc-send-to-console lp networksync
 docker compose exec -u 1000 lobby mc-send-to-console lp user <name> parent set owner
 ```
 
 Without containers, run `gzip -k luckperms/ranks.json`, copy the `.gz` into LuckPerms' data folder and run
-`/lp import ranks`.
+`/lp import ranks --replace`.
 
 - The import does not notify the other servers. Without `networksync`, the proxy keeps the groups it loaded at startup.
   On a fresh database those are empty, so every permission check there fails, which also hides all tab completion.
 - A player who is online while their rank changes has to rejoin before the client shows completions again.
-- The import replaces each group's permissions with the file's and leaves players' groups alone. A permission set by
-  hand in game is gone after the next import unless it is in the file.
+- `--replace` makes each group's permissions the file's and leaves players' groups alone. A permission set by hand in
+  game is gone after the next import unless it is in the file. Without it LuckPerms only adds, so a node removed from
+  the file stays live: YouTubers kept `/send` that way from 2026-10-17 to 2026-11-29.
 
 ## Config and messages
 
@@ -439,10 +443,9 @@ one. BlockcraftCore turns its `[staff] %vl%` lines into one staff notice on the 
 punishment group, so the count can be lower. If Grim's API changes under core, core logs it and runs on without the
 notices. If the database stalls and the write queue fills, new `/anticheat history` entries are dropped with a warning.
 
-`owner` negates `grim.alerts`, `grim.exempt`, `grim.disabled`, `grim.nosetback` and `grim.nomodifypacket`, because `*`
-would grant them. Those denials cover only the global permissions. The owner's `*` still grants `grim.exempt.<check>`,
-`grim.nosetback.<check>` and `grim.nomodifypacket.<check>`, so the owner currently bypasses individual checks. Admins and
-the other ranks have no such bypass and can be flagged.
+`owner` negates `grim.alerts`, `grim.exempt`, `grim.disabled`, `grim.nosetback` and `grim.nomodifypacket`, and the
+per-check `grim.exempt.*`, `grim.nosetback.*` and `grim.nomodifypacket.*`, because `*` would grant them. LuckPerms
+prefers the most specific wildcard, so these win over `*`, and every rank is flagged and set back alike.
 
 The network's own movement needs no exemptions, because Grim follows what the server sends the client. Plugin knockback,
 flight for spectators and staff mode, `/speed` and teleports are all predicted.
