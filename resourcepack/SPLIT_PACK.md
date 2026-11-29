@@ -46,9 +46,9 @@ waiting lobby places some of it, and TTT, Zombies and the other gameplay weapons
 The `props/starwars` subtree belongs to Star Wars.
 Star Wars contains all `sternenfront`, `deploy`, and `battle` subtrees, imported Star Wars props, and BetterModel assets.
 New `sternenfront/objectives` models, item routes, and textures follow this rule without enumeration.
-BetterModel output belongs to Star Wars, except the creatures Zombies draws: the Nexu and its cub, the Acklay, the Reek
-and the womp rat, with their textures and the Sand Beast's head, listed in `ZOMBIES_CREATURES`. A rig another base game
-draws needs its paths added there.
+BetterModel output belongs to Star Wars, except the creatures Zombies draws: the Nexu and its cub, the Acklay, the Reek,
+the womp rat and Exemplar 7, with their textures and the Sand Beast's head, listed in `ZOMBIES_CREATURES`. A rig
+another base game draws needs its paths added there.
 
 The builder partitions mixed `sounds.json` events and shared bitmap font providers.
 Star Wars font definitions preserve the base providers. Base providers exclude combat, minimap, ability, and deployment textures.

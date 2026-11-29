@@ -24,6 +24,8 @@ def native_assets(name: str, model: dict) -> dict[str, bytes]:
             for cube in visible:
                 element = {key: [round((value - pivot[axis]) / scale + 8, 6)
                                  for axis, value in enumerate(cube[key])] for key in ('from', 'to')}
+                if cube.get('light_emission'):
+                    element['light_emission'] = cube['light_emission']
                 if any(cube['rotation']):
                     element['rotation'] = dict(origin=[round((value - pivot[axis]) / scale + 8, 6)
                                                         for axis, value in enumerate(cube['origin'])],

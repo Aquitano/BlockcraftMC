@@ -10,10 +10,11 @@ PROFILES = ('base', 'starwars')
 STACKS = {'base': ('base',), 'starwars': ('base', 'starwars')}
 HUD_TEXTURES = ('ability_', 'minimap_', 'combat_', 'crosshair_', 'damage_arcs',
                 'readiness', 'spread_ticks', 'objective_pips', 'hits', 'overlay_sternenfront_')
-# Zombies draws these Star Wars creatures, and its players load only the base archive.
+# Zombies draws these creatures, and its players load only the base archive.
 ZOMBIES_CREATURES = tuple(f'assets/{path}' for path in (
     'bettermodel/items/model/sw_nexu_', 'bettermodel/items/model/sw_acklay_', 'bettermodel/items/model/sw_reek_',
-    'bettermodel/items/model/kit_womp_rat_',
+    'bettermodel/items/model/kit_womp_rat_', 'bettermodel/items/model/zombies_exemplar7_',
+    'bettermodel/models/model/zombies_exemplar7_', 'bettermodel/textures/item/zombies_exemplar7_',
     'blockcraft/models/item/props/starwars/rig/nexu/', 'blockcraft/models/item/props/starwars/rig/nexu_cub/',
     'blockcraft/models/item/props/starwars/rig/acklay/', 'blockcraft/models/item/props/starwars/rig/reek/',
     'blockcraft/textures/item/props/starwars/monsters_', 'blockcraft/textures/item/props/starwars/nexu_',
