@@ -24,7 +24,6 @@ import org.bukkit.event.Listener;
 import org.bukkit.event.block.Action;
 import org.bukkit.event.block.BlockDamageAbortEvent;
 import org.bukkit.event.player.PlayerDropItemEvent;
-import org.bukkit.event.player.PlayerInteractAtEntityEvent;
 import org.bukkit.event.player.PlayerInteractEntityEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.event.player.PlayerSwapHandItemsEvent;
@@ -172,8 +171,7 @@ public final class CombatListener implements Listener {
         }
         event.setCancelled(true);
         if (game.triggerBox().owns(player, event.getRightClicked())) {
-            // The client sends an aimed click and a plain one for the same press.
-            if (event.getHand() == EquipmentSlot.HAND && !(event instanceof PlayerInteractAtEntityEvent)) {
+            if (event.getHand() == EquipmentSlot.HAND) {
                 var behind = entityLookedAt(player);
                 if (behind == null || !game.speeders().board(player, behind)) {
                     rightClick(player, lookedAt(player));

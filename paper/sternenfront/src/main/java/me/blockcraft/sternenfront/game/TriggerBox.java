@@ -7,7 +7,9 @@ import org.bukkit.entity.Player;
 import org.bukkit.plugin.Plugin;
 
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -19,6 +21,9 @@ import java.util.UUID;
  * The box rides a display the server moves to the eyes each tick: a passenger follows its vehicle on the client, and
  * Grim checks no reach on a passenger. It is wide enough that the eyes stay inside while the server's idea of them lags
  * a sprint behind the client's.
+ * <p>
+ * The client puts a cell it looks out of a hair further off than a box it stands in, so the box would always win the
+ * look. While the cells are there, the box is hidden from its player.
  */
 public final class TriggerBox {
 
@@ -34,16 +39,23 @@ public final class TriggerBox {
 
     private final Plugin plugin;
     private final Map<UUID, Box> boxes = new HashMap<>();
+    private final Set<UUID> hidden = new HashSet<>();
 
     public TriggerBox(Plugin plugin) {
         this.plugin = plugin;
     }
 
-    public void show(Player player) {
+    /** Moves the box to {@code player}'s eyes, where their clicks meet it unless {@code clickable} is false. */
+    public void show(Player player, boolean clickable) {
         var at = player.getEyeLocation().subtract(0, SIZE / 2, 0);
         var shown = boxes.get(player.getUniqueId());
         if (shown != null && shown.carrier().isValid() && shown.carrier().getWorld().equals(at.getWorld())) {
             shown.carrier().teleport(at);
+            if (clickable && hidden.remove(player.getUniqueId())) {
+                player.showEntity(plugin, shown.box());
+            } else if (!clickable && hidden.add(player.getUniqueId())) {
+                player.hideEntity(plugin, shown.box());
+            }
             return;
         }
         hide(player);
@@ -61,7 +73,11 @@ public final class TriggerBox {
         });
         carrier.addPassenger(box);
         player.showEntity(plugin, carrier);
-        player.showEntity(plugin, box);
+        if (clickable) {
+            player.showEntity(plugin, box);
+        } else {
+            hidden.add(player.getUniqueId());
+        }
         boxes.put(player.getUniqueId(), new Box(carrier, box));
     }
 
@@ -75,6 +91,7 @@ public final class TriggerBox {
     }
 
     public void forget(UUID player) {
+        hidden.remove(player);
         var shown = boxes.remove(player);
         if (shown != null) {
             shown.remove();
@@ -84,5 +101,6 @@ public final class TriggerBox {
     public void clear() {
         boxes.values().forEach(Box::remove);
         boxes.clear();
+        hidden.clear();
     }
 }
