@@ -19,6 +19,9 @@ public record Move(String id, Shape shape, Clips clips, Timing timing, Aim aim, 
                    Optional<String> sound, boolean invulnerable, Optional<Hazard> hazard, List<FollowUp> followUps,
                    Optional<Feint> feint) {
 
+    /** How much of the way to its target a charge needs clear, so it never runs into cover just short of them. */
+    private static final double CLEAR_RUN = 0.7;
+
     public Move {
         followUps = List.copyOf(followUps);
     }
@@ -123,6 +126,14 @@ public record Move(String id, Shape shape, Clips clips, Timing timing, Aim aim, 
          * {@code beyond}, within {@code radius} of where they stood at the strike, sight or not.
          */
         record Debris(double radius, double beyond) implements Shape { }
+    }
+
+    /**
+     * Whether it may go for a target {@code distance} away with {@code lane} blocks clear towards them: always, but a charge
+     * only with its min-range and most of the way clear, as one into cover would stun itself for free.
+     */
+    boolean runs(double lane, double distance) {
+        return !(shape instanceof Shape.Charge) || lane >= Math.max(pick.minRange(), CLEAR_RUN * distance);
     }
 
     /** Whether it reaches a fighter off the boss's own floor, such as on a gallery above it. */

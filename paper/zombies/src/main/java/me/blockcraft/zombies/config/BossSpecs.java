@@ -97,7 +97,8 @@ final class BossSpecs {
             throw invalid(yaml.section("cheese"), "", "naming a debris and a flare move of the boss");
         }
         var weak = yaml.section("weak-point");
-        return new BossSpec(teamHealth(yaml), Math.max(1, yaml.integer("reach-ticks")),
+        return new BossSpec(teamHealth(yaml), yaml.has("max-hit") ? Math.clamp(yaml.decimal("max-hit"), 0.05, 1) : 1,
+                Math.max(1, yaml.integer("reach-ticks")),
                 new BossSpec.WeakPoint(Math.clamp(weak.decimal("angle"), 0, 180), Math.max(1, weak.decimal("exposed")),
                         Math.max(1, weak.decimal("broken"))),
                 stance(yaml.section("stance")), text(yaml, "stun-clip"), footwork, aggro(yaml.section("aggro")),

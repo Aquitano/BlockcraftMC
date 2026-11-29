@@ -27,18 +27,26 @@ final class Attack {
     /** Where a swing stands after a tick. */
     enum Beat { WINDUP, FEINT, ACTIVE, WALLED, RELEASED, RECOVERING, DONE }
 
+    /**
+     * Its hold on {@code victim} from {@code since}, which hurts them each second until {@code until}. A {@code solo}
+     * victim has nobody to free them, so the grip never carries them into another link.
+     */
     private static final class Grip {
         final Player victim;
         final Move move;
         final Move.Shape.Grab shape;
         final int since;
+        final int until;
+        final boolean solo;
         double freed;
 
-        Grip(Player victim, Move move, Move.Shape.Grab shape, int since) {
+        Grip(Player victim, Move move, Move.Shape.Grab shape, int since, int until, boolean solo) {
             this.victim = victim;
             this.move = move;
             this.shape = shape;
             this.since = since;
+            this.until = until;
+            this.solo = solo;
         }
     }
 
@@ -53,8 +61,11 @@ final class Attack {
     /** A thrown fighter is not taken as landed before this many ticks, while they still leave the ground. */
     private static final int TOSS_GRACE = 4;
     private static final double MAX_CLIP_SPEED = 3;
-    /** How many recent ticks of a fighter's height count when a low sweep passes, to forgive the client's delay. */
+    /** How many recent ticks of a fighter's height count when a low blow passes, to forgive the client's delay. */
     private static final int JUMP_SAMPLES = 2;
+    /** How far below a fighter's feet the floor is looked for; any farther and they are in the air. */
+    private static final double FLOOR_DEPTH = 3;
+    private static final double FLOOR_INSET = 0.05;
     private static final double[] SHINS_AND_SHOULDERS = {0.3, 1.2};
     /** Where the boss may come down around a spot: within this many blocks, from the nearest outwards. */
     private static final List<Vector> AROUND = around(4);
@@ -111,6 +122,7 @@ final class Attack {
         return swing;
     }
 
+    /** {@code fighters} are those in its room, the only ones its moves reach. */
     Beat run(Swing swing, int tick, int phase, List<Player> fighters) {
         if (swing.recovering()) {
             return tick >= swing.endAt ? Beat.DONE : Beat.RECOVERING;
@@ -125,7 +137,7 @@ final class Attack {
         if (tick == swing.strikeAt) {
             strike(swing, tick, phase, fighters);
         }
-        if (tick < swing.activeEnd && act(swing, tick, phase, fighters)) {
+        if (tick < swing.activeEnd && mob.isValid() && act(swing, tick, phase, fighters)) {
             return Beat.WALLED;
         }
         return tick >= swing.activeEnd ? Beat.RELEASED : Beat.ACTIVE;
@@ -153,8 +165,9 @@ final class Attack {
         }
     }
 
-    boolean holding() {
-        return grip != null;
+    /** Whether its grip may carry into the next link: it holds someone a teammate could still free. */
+    boolean carries() {
+        return grip != null && !grip.solo;
     }
 
     boolean holds(Player player) {
@@ -179,7 +192,10 @@ final class Attack {
         return Optional.of(move);
     }
 
-    /** Keeps a seized fighter dangling in front of it, hurting them each second, until it lets go or they fall. */
+    /**
+     * Keeps a seized fighter dangling in front of it until it lets go or they fall, hurting them each second while the
+     * grab lasts but not while they wait for a throw.
+     */
     void hold(int tick) {
         if (grip == null) {
             return;
@@ -201,7 +217,7 @@ final class Attack {
         victim.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS, 10, 6, false, false));
         if ((tick - grip.since) % PULSE_TICKS == 0) {
             host.status(victim, host.messages().get("boss.grab.held"));
-            if (tick > grip.since) {
+            if (tick > grip.since && tick < grip.until) {
                 hits.hurt(victim, grip.shape.holdDamage());
             }
         }
@@ -305,6 +321,7 @@ final class Attack {
             }
             case Move.Shape.Sweep sweep -> {
                 hits.sound(here);
+                swing.blade = -sweep.angle();
                 if (swing.move.timing().activeTicks() == 0) {
                     blade(swing, sweep, swing.yaw - sweep.angle(), swing.yaw + sweep.angle(), fighters);
                 }
@@ -331,7 +348,7 @@ final class Attack {
                 hits.impact(swing.origin, flare.safe());
                 for (var fighter : fighters) {
                     var feet = fighter.getLocation().toVector();
-                    if (host.within(mob, fighter.getLocation()) && Geometry.inFlare(swing.origin, flare.safe(), flare.radius(), feet)) {
+                    if (Geometry.inFlare(swing.origin, flare.safe(), flare.radius(), feet)) {
                         hits.once(swing, fighter, feet.subtract(swing.origin));
                     }
                 }
@@ -369,37 +386,57 @@ final class Attack {
         return false;
     }
 
-    /** The blade crosses its stretch of the cone for this tick, turning on after its target while it does. */
+    /**
+     * The blade crosses on from where it reached last tick, within the cone it showed, turning on after its target while
+     * it does.
+     */
     private void sweep(Swing swing, Move.Shape.Sweep sweep, int tick, List<Player> fighters) {
         if (swing.move.aim().activeTurn() > 0) {
             track(swing, mob.getLocation(), swing.move.aim().activeTurn(), 0);
             face(swing.yaw);
         }
-        int ticks = Math.max(1, swing.move.timing().activeTicks());
-        int step = tick - swing.strikeAt;
-        double from = swing.yaw - sweep.angle() + 2 * sweep.angle() * step / ticks;
-        double to = swing.yaw - sweep.angle() + 2 * sweep.angle() * (step + 1) / ticks;
-        var edge = Geometry.facing((float) to);
+        float struck = Geometry.yaw(swing.direction);
+        double from = swing.blade;
+        swing.blade = Geometry.blade(from, Geometry.wrap(swing.yaw - struck), sweep.angle(), tick - swing.strikeAt + 1,
+                Math.max(1, swing.move.timing().activeTicks()));
+        var edge = Geometry.facing((float) (struck + swing.blade));
         var world = mob.getWorld();
         for (double along = 1; along <= sweep.range(); along += 1.2) {
             world.spawnParticle(spec.style().particle(), swing.origin.getX() + edge.getX() * along, swing.origin.getY() + 0.6,
                     swing.origin.getZ() + edge.getZ() * along, 2, 0.1, 0.2, 0.1, 0.01);
         }
-        blade(swing, sweep, from, to, fighters);
+        blade(swing, sweep, struck + from, struck + swing.blade, fighters);
     }
 
     private void blade(Swing swing, Move.Shape.Sweep sweep, double from, double to, List<Player> fighters) {
         for (var fighter : fighters) {
             var feet = fighter.getLocation().toVector();
-            if (Geometry.inSector(swing.origin, from, to, sweep.range(), feet) && !jumped(fighter, sweep, swing.origin.getY())) {
+            if (Geometry.inSector(swing.origin, from, to, sweep.range(), feet) && (sweep.clearance() == 0 || !jumped(fighter, sweep.clearance()))) {
                 hits.once(swing, fighter, feet.subtract(swing.origin));
             }
         }
     }
 
-    private boolean jumped(Player fighter, Move.Shape.Sweep sweep, double floor) {
-        return sweep.clearance() > 0
-                && motion.highest(fighter.getUniqueId(), JUMP_SAMPLES, fighter.getLocation().getY()) - floor > sweep.clearance();
+    /** Whether {@code fighter}'s feet were lately more than {@code clearance} over the floor beneath them, not the boss's. */
+    private boolean jumped(Player fighter, double clearance) {
+        return Geometry.jumped(motion.highest(fighter.getUniqueId(), JUMP_SAMPLES, fighter.getLocation().getY()), floor(fighter), clearance);
+    }
+
+    /** The top of the floor beneath any corner of {@code fighter}'s feet, or {@link #FLOOR_DEPTH} below them over a drop. */
+    private static double floor(Player fighter) {
+        var box = fighter.getBoundingBox();
+        var world = fighter.getWorld();
+        double floor = box.getMinY() - FLOOR_DEPTH;
+        for (double x : new double[] {box.getMinX() + FLOOR_INSET, box.getMaxX() - FLOOR_INSET}) {
+            for (double z : new double[] {box.getMinZ() + FLOOR_INSET, box.getMaxZ() - FLOOR_INSET}) {
+                var hit = world.rayTraceBlocks(new Location(world, x, box.getMinY() + FLOOR_INSET, z), new Vector(0, -1, 0),
+                        FLOOR_DEPTH + FLOOR_INSET, FluidCollisionMode.NEVER, true);
+                if (hit != null) {
+                    floor = Math.max(floor, hit.getHitPosition().getY());
+                }
+            }
+        }
+        return floor;
     }
 
     private boolean charge(Swing swing, Move.Shape.Charge charge, int tick, List<Player> fighters) {
@@ -461,7 +498,7 @@ final class Attack {
         telegraph.closing(world, origin, radius);
         for (var fighter : fighters) {
             var feet = fighter.getLocation().toVector();
-            if (Geometry.onRing(origin, radius, width, feet)) {
+            if (Geometry.onRing(origin, radius, width, feet) && !jumped(fighter, Geometry.JUMPED)) {
                 hits.once(swing, fighter, feet.subtract(origin));
             }
         }
@@ -489,10 +526,12 @@ final class Attack {
         }
     }
 
+    /** Seizes the nearest fighter in its claw's reach that it can see, never one behind a wall. */
     private void seize(Swing swing, Move.Shape.Grab grab, int tick, List<Player> fighters) {
         var here = mob.getLocation().toVector();
-        var caught = fighters.stream()
+        var caught = fighters.stream().filter(host::fighting)
                 .filter(fighter -> Geometry.inCone(here, swing.direction, grab.angle(), grab.range(), fighter.getLocation().toVector()))
+                .filter(mob::hasLineOfSight)
                 .min(Comparator.comparingDouble(fighter -> fighter.getLocation().toVector().distanceSquared(here)));
         mob.getWorld().playSound(mob.getLocation(), "minecraft:entity.evoker_fangs.attack", SoundCategory.HOSTILE, 1.4f, 0.6f);
         if (caught.isEmpty()) {
@@ -500,11 +539,12 @@ final class Attack {
             return;
         }
         var victim = caught.get();
-        grip = new Grip(victim, swing.move, grab, tick);
+        boolean solo = host.fighters().size() == 1;
+        swing.activeEnd = tick + 1 + (solo ? grab.soloHoldTicks() : grab.holdTicks());
+        grip = new Grip(victim, swing.move, grab, tick, swing.activeEnd, solo);
         swing.struck.add(victim.getUniqueId());
-        swing.activeEnd = tick + 1 + (fighters.size() == 1 ? grab.soloHoldTicks() : grab.holdTicks());
-        hits.hurt(victim, swing.move.damage());
         host.broadcast("boss.grab.caught", Placeholder.unparsed("player", victim.getName()));
+        hits.hurt(victim, swing.move.damage());
     }
 
     /** Hurls the fighter in its grip ahead, to land the toss's distance away. */
@@ -549,16 +589,15 @@ final class Attack {
         }
         roar.adds().forEach((kind, count) -> addsFrom.ifPresentOrElse(at -> host.summonAt(kind, count, at), () -> host.summon(kind, count, here)));
         if (roar.heal() > 0) {
-            fighters.forEach(fighter -> host.heal(fighter, roar.heal()));
+            host.fighters().forEach(fighter -> host.heal(fighter, roar.heal()));
         }
     }
 
-    /** The fighters debris falls on: in its room, and off its floor or far from it. */
+    /** The fighters in its room that debris falls on: those off its floor or far from it. */
     private List<Player> buried(Move.Shape.Debris debris, List<Player> fighters) {
         var here = mob.getLocation();
-        return fighters.stream().filter(fighter -> host.within(mob, fighter.getLocation())
-                && (Math.abs(fighter.getLocation().getY() - here.getY()) >= Geometry.REACH
-                || Geometry.flat(fighter.getLocation().toVector(), here.toVector()) >= debris.beyond())).toList();
+        return fighters.stream().filter(fighter -> Math.abs(fighter.getLocation().getY() - here.getY()) >= Geometry.REACH
+                || Geometry.flat(fighter.getLocation().toVector(), here.toVector()) >= debris.beyond()).toList();
     }
 
     private void windupClip(Swing swing) {
@@ -646,7 +685,7 @@ final class Attack {
     }
 
     /** How far a run from {@code origin} goes before the first wall, up to {@code length}. */
-    private double lane(Vector origin, Vector direction, double length) {
+    double lane(Vector origin, Vector direction, double length) {
         if (length <= 0) {
             return 0;
         }

@@ -35,10 +35,15 @@ public class GeometryTest {
     }
 
     @Test
-    public void aShockwaveHitsWhoeverItReachesOnTheGroundButPassesBeneathAJump() {
+    public void aShockwaveRunsAlongItsFloorAndAJumpCountsFromTheFightersOwnFloor() {
         assertTrue(Geometry.onRing(BOSS, 5, 0.6, new Vector(5.4, 64, 0)));
+        assertTrue(Geometry.onRing(BOSS, 5, 0.6, new Vector(5, 65, 0)));
         assertFalse(Geometry.onRing(BOSS, 5, 0.6, new Vector(3, 64, 0)));
-        assertFalse(Geometry.onRing(BOSS, 5, 0.6, new Vector(5, 64.8, 0)));
+        assertFalse(Geometry.onRing(BOSS, 5, 0.6, new Vector(5, 76, 0)));
+        assertFalse(Geometry.jumped(65, 65, Geometry.JUMPED));
+        assertTrue(Geometry.jumped(65.5, 65, Geometry.JUMPED));
+        assertTrue(Geometry.jumped(65.25, 64, 1.1));
+        assertFalse(Geometry.jumped(65.25, 64.16, 1.1));
     }
 
     @Test
@@ -60,6 +65,29 @@ public class GeometryTest {
         assertTrue(Geometry.inSector(BOSS, -15, 15, 6.5, new Vector(0, 64, 4)));
         assertFalse(Geometry.inSector(BOSS, -15, 15, 6.5, new Vector(0, 64, 7)));
         assertTrue(Geometry.inSector(BOSS, 170, 190, 6.5, new Vector(0, 64, -4)));
+    }
+
+    @Test
+    public void aTurningBladeSweepsOnFromWhereItWasAndNeverPastTheConeItShowed() {
+        double blade = -55;
+        double turned = 0;
+        for (int step = 1; step <= 6; step++) {
+            turned += 8;
+            double next = Geometry.blade(blade, turned, 55, step, 6);
+            assertTrue(next >= blade && next <= 55);
+            blade = next;
+        }
+        assertEquals(55, blade, 1e-9);
+        assertEquals(-30.67, Geometry.blade(-55, 6, 55, 1, 6), 0.01);
+        assertEquals(55, Geometry.blade(42, 30, 55, 5, 6), 1e-9);
+        assertEquals(-20, Geometry.blade(-20, -40, 55, 2, 6), 1e-9);
+    }
+
+    @Test
+    public void aFlareReachesAGalleryAboveWithinItsRingButSparesThoseCloseBy() {
+        assertTrue(Geometry.inFlare(BOSS, 4, 12, new Vector(11, 76, 4)));
+        assertFalse(Geometry.inFlare(BOSS, 4, 12, new Vector(12.5, 76, 0)));
+        assertFalse(Geometry.inFlare(BOSS, 4, 12, new Vector(3, 76, 0)));
     }
 
     @Test

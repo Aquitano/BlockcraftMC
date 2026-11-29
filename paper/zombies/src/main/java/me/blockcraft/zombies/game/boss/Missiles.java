@@ -18,6 +18,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.OptionalDouble;
 import java.util.concurrent.ThreadLocalRandom;
+import java.util.function.Predicate;
 
 /**
  * What a boss throws and leaves behind: orbs in flight, which a shot pops, rubble falling onto its zone, and burning
@@ -69,6 +70,7 @@ final class Missiles {
     private final List<Orb> orbs = new ArrayList<>();
     private final List<Rubble> rubble = new ArrayList<>();
     private final List<Burning> burning = new ArrayList<>();
+    private boolean cleared;
 
     Missiles(Hits hits, Telegraph telegraph, BossSpec.Style style) {
         this.hits = hits;
@@ -112,9 +114,9 @@ final class Missiles {
     }
 
     void tick(int tick, List<Player> fighters) {
-        orbs.removeIf(orb -> fly(orb, tick, fighters));
-        rubble.removeIf(each -> fall(each, tick, fighters));
-        burning.removeIf(zone -> smoulder(zone, tick, fighters));
+        each(orbs, orb -> fly(orb, tick, fighters));
+        each(rubble, piece -> fall(piece, tick, fighters));
+        each(burning, zone -> smoulder(zone, tick, fighters));
     }
 
     /** How far along a shot in {@code direction} first meets one of the orbs, if within {@code reach}. */
@@ -142,11 +144,24 @@ final class Missiles {
     }
 
     void clear() {
+        cleared = true;
         orbs.forEach(orb -> orb.display.remove());
         rubble.forEach(each -> each.display().remove());
         orbs.clear();
         rubble.clear();
         burning.clear();
+    }
+
+    /** Runs through a copy of {@code list}, since a hit that ends the round clears it, and drops each that {@code ended}. */
+    private <T> void each(List<T> list, Predicate<T> ended) {
+        for (var each : List.copyOf(list)) {
+            if (cleared) {
+                return;
+            }
+            if (ended.test(each)) {
+                list.remove(each);
+            }
+        }
     }
 
     private Optional<Orb> nearest(Vector eye, Vector direction, double reach) {

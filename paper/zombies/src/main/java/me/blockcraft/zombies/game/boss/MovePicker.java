@@ -36,13 +36,12 @@ public final class MovePicker {
     }
 
     /**
-     * For a fighter the boss cannot walk up to: a leap or projectile of the phase, by weight and whatever the distance,
-     * else the phase's {@code roar} as long as it calls no adds, which would flood the arena.
+     * For a fighter the boss cannot walk up to: a leap or projectile of the phase, by weight and whatever the distance.
+     * Never a roar: a phase's roar is its transition, which may heal the fighters or call adds.
      */
-    public Optional<Move> reach(Collection<Move> moves, int phase, Optional<Move> roar, int tick, double roll) {
+    public Optional<Move> reach(Collection<Move> moves, int phase, int tick, double roll) {
         return pick(moves, move -> (move.shape() instanceof Move.Shape.Leap || move.shape() instanceof Move.Shape.Projectile)
-                && move.pick().phases().contains(phase) ? move.pick().weight() : 0, tick, false, roll)
-                .or(() -> roar.filter(move -> !(move.shape() instanceof Move.Shape.Roar call && !call.adds().isEmpty())));
+                && move.pick().phases().contains(phase) ? move.pick().weight() : 0, tick, false, roll);
     }
 
     public boolean ready(Move move, int tick) {

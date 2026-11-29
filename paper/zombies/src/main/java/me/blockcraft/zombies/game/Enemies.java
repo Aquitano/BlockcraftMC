@@ -574,10 +574,9 @@ public final class Enemies {
         }
     }
 
-    void stop(Enemy enemy, String animation) {
-        if (enemy.body.isPresent()) {
-            bodies.stop(enemy.mob, animation);
-        }
+    /** Stops a looping clip on {@code mob}'s body, even once it is no longer counted, as a boss's loops end with its death. */
+    void stop(Mob mob, String animation) {
+        bodies.stop(mob, animation);
     }
 
     public void hit(Player player, Mob mob, double damage, Blow.Kind kind) {

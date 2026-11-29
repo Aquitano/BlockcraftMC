@@ -11,7 +11,7 @@ import java.util.OptionalDouble;
 public final class Geometry {
 
     static final double REACH = 2;
-    /** How far above the floor a fighter's feet must be for a shockwave to pass beneath them. */
+    /** How far above their floor a fighter's feet must be for a shockwave to pass beneath them. */
     static final double JUMPED = 0.4;
     private static final double GRAVITY = 0.08;
     private static final double FALL_DRAG = 0.98;
@@ -70,9 +70,19 @@ public final class Geometry {
         return along <= toYaw - fromYaw + 1e-6;
     }
 
-    /** Beyond {@code safe} across the floor yet within {@code radius} of {@code center}, whatever the height. */
+    /** Beyond {@code safe} yet within {@code radius} of {@code center} across the floor, whatever the height. */
     public static boolean inFlare(Vector center, double safe, double radius, Vector feet) {
-        return flat(center, feet) >= safe && center.distance(feet) <= radius;
+        double distance = flat(center, feet);
+        return distance >= safe && distance <= radius;
+    }
+
+    /**
+     * How far round a blade sweeping {@code angle} degrees either side of the facing it struck at has come after
+     * {@code step} of its {@code ticks}, in degrees off that facing: on with the boss's turn of {@code turned} since the
+     * strike, never back from {@code from}, never past the cone it showed, and at its far edge by the last tick.
+     */
+    static double blade(double from, double turned, double angle, int step, int ticks) {
+        return step >= ticks ? angle : Math.clamp(turned - angle + 2 * angle * step / ticks, from, angle);
     }
 
     /** Along the {@code length} from {@code start} in {@code direction}, no more than {@code width} to either side. */
@@ -89,10 +99,14 @@ public final class Geometry {
         return along >= -width && along <= length + width && across <= width;
     }
 
-    /** On the band {@code width} either side of a ring of {@code radius}, standing on its floor rather than jumping over it. */
+    /** On the band {@code width} either side of a ring of {@code radius} on its floor; whether they jumped it is {@link #jumped}. */
     public static boolean onRing(Vector center, double radius, double width, Vector feet) {
-        double height = feet.getY() - center.getY();
-        return height > -REACH && height < JUMPED && Math.abs(flat(center, feet) - radius) <= width;
+        return level(center, feet) && Math.abs(flat(center, feet) - radius) <= width;
+    }
+
+    /** Whether feet at height {@code feet} are more than {@code clearance} above their own floor at {@code floor}, jumping a low blow. */
+    static boolean jumped(double feet, double floor, double clearance) {
+        return feet - floor > clearance;
     }
 
     /** Whether {@code toShooter} lies more than {@code angle} degrees off {@code facing}, at the boss's back. */

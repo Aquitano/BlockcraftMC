@@ -262,10 +262,7 @@ final class Bosses implements Ability, BossHost {
 
     @Override
     public void stop(Mob mob, String clip) {
-        var enemy = enemies.enemy(mob);
-        if (enemy != null) {
-            enemies.stop(enemy, clip);
-        }
+        enemies.stop(mob, clip);
     }
 
     /** The adds come in through the windows of the boss's room, or through any when its room has none. */

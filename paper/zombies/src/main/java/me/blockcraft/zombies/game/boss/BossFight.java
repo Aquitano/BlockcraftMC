@@ -111,7 +111,7 @@ public final class BossFight {
         this.spec = spec;
         this.fullHealth = fullHealth;
         var telegraph = new Telegraph(spec.style());
-        var hits = new Hits(mob, spec.style(), damage);
+        var hits = new Hits(host, mob, spec.style(), damage, spec.maxHit());
         this.stance = new Stance(spec.stance(), host.teamSize(), tick);
         this.pursuit = new Pursuit(spec.reachTicks(), tick);
         this.aggro = new Aggro(spec.aggro());
@@ -224,40 +224,39 @@ public final class BossFight {
             return;
         }
         var fighters = fighters();
+        var room = fighters.stream().filter(player -> host.within(mob, player.getLocation())).toList();
         sample(fighters, tick);
         if (tick % BAR_TICKS == 0) {
             bar.progress((float) Math.clamp(healthShare(), 0, 1));
             Bukkit.getServer().showBossBar(bar);
         }
-        missiles.tick(tick, fighters);
+        missiles.tick(tick, room);
         if (!mob.isValid()) {
             return;
         }
         stance.tick(tick);
         reached = Math.max(reached, spec.phaseAt(healthShare()));
         attack.hold(tick);
-        switch (state) {
-            case CHASE -> chase(tick, engaged, fighters);
-            case STRING -> string(tick, fighters);
-            case STUNNED -> {
-                dazed(tick);
-                if (tick >= stunUntil) {
-                    calm(tick, false, fighters);
-                }
-            }
-            case BROKEN -> {
-                dazed(tick);
-                if (!stance.collapsed(tick)) {
-                    stance.rise(tick);
-                    calm(tick, false, fighters);
-                }
-            }
+        if (!mob.isValid()) {
+            return;
         }
-        if (opening()) {
-            if (stance.spent(tick)) {
-                collapse(tick);
-            } else if (reached > phase) {
-                enter(reached, tick, fighters);
+        if (!turns(tick, fighters)) {
+            switch (state) {
+                case CHASE -> chase(tick, engaged, fighters);
+                case STRING -> string(tick, room);
+                case STUNNED -> {
+                    dazed(tick);
+                    if (tick >= stunUntil) {
+                        calm(tick, false, fighters);
+                    }
+                }
+                case BROKEN -> {
+                    dazed(tick);
+                    if (!stance.collapsed(tick)) {
+                        stance.rise(tick);
+                        calm(tick, false, fighters);
+                    }
+                }
             }
         }
         if (tick < exposedUntil && tick % 3 == 0) {
@@ -278,7 +277,7 @@ public final class BossFight {
             return 0;
         }
         var weak = spec.weakPoint();
-        boolean core = Geometry.behind(facing(), blow.from().clone().subtract(mob.getLocation().toVector()), weak.angle());
+        boolean core = blow.kind() != Blow.Kind.BURN && Geometry.behind(facing(), blow.from().clone().subtract(mob.getLocation().toVector()), weak.angle());
         double factor = !core ? 1 : stance.collapsed(tick) ? weak.broken() : tick < exposedUntil ? weak.exposed() : 1;
         double damage = blow.kind() == Blow.Kind.GRENADE ? 0 : blow.damage() * factor;
         if (stance.ripostes(blow.kind(), core, tick)) {
@@ -402,13 +401,14 @@ public final class BossFight {
         }
         var prey = target.get();
         double distance = flat(prey);
+        double lane = lane(prey);
         var rules = spec.footwork();
         farSince = distance <= rules.far() ? -1 : farSince < 0 ? tick : farSince;
         boolean gap = farSince >= 0 && tick - farSince >= rules.farTicks();
         boolean reads = reads(prey, distance, tick);
-        var move = picker.pick(spec.moves().values(), weights(distance, level(prey), gap, reads, tick), tick, false, roll());
+        var move = picker.pick(spec.moves().values(), weights(distance, lane, level(prey), gap, reads, tick), tick, false, roll());
         if (move.isEmpty() && gap) {
-            move = picker.pick(spec.moves().values(), weights(distance, level(prey), false, reads, tick), tick, false, roll());
+            move = picker.pick(spec.moves().values(), weights(distance, lane, level(prey), false, reads, tick), tick, false, roll());
         }
         if (move.isPresent()) {
             var picked = move.get();
@@ -420,13 +420,16 @@ public final class BossFight {
         }
     }
 
-    /** How likely each move is for a target {@code distance} away, 0 for one that does not fit. */
-    private ToDoubleFunction<Move> weights(double distance, boolean level, boolean gap, boolean reads, int tick) {
+    /**
+     * How likely each move is for a target {@code distance} away, 0 for one that does not fit, such as a charge with only
+     * {@code lane} blocks clear towards them.
+     */
+    private ToDoubleFunction<Move> weights(double distance, double lane, boolean level, boolean gap, boolean reads, int tick) {
         var gapClosers = spec.footwork().gapClosers();
         var read = spec.reads();
         return move -> {
             var pick = move.pick();
-            if (!pick.fits(phase, distance) || !level && !move.reachesOffFloor() || gap && !gapClosers.contains(move.id())
+            if (!pick.fits(phase, distance) || !move.runs(lane, distance) || !level && !move.reachesOffFloor() || gap && !gapClosers.contains(move.id())
                     || pick.afterDodgeTicks() > 0 && tick - lastDodge > pick.afterDodgeTicks()) {
                 return 0;
             }
@@ -471,7 +474,7 @@ public final class BossFight {
             var present = fighters.stream().map(Player::getUniqueId).collect(Collectors.toSet());
             unreachable.keySet().retainAll(present);
         }
-        var ids = longest >= cheese.flareTicks() ? List.of(cheese.flare(), cheese.debris())
+        var ids = longest >= cheese.flareTicks() ? List.of(cheese.debris(), cheese.flare())
                 : longest >= cheese.debrisTicks() ? List.of(cheese.debris()) : List.<String>of();
         for (var id : ids) {
             var move = spec.moves().get(id);
@@ -488,7 +491,7 @@ public final class BossFight {
 
     /**
      * A chase that has gained nothing on the fighters for its patience reaches for the nearest of them in its own room, seen or not:
-     * with a leap that finds floor near them or a thrown orb, else with its phase's roar; failing both it chases on.
+     * with a leap that finds floor near them or a thrown orb; failing both it chases on.
      */
     private boolean reach(int tick, List<Player> fighters) {
         var at = mob.getLocation();
@@ -501,10 +504,10 @@ public final class BossFight {
         var prey = nearest.get();
         var moves = spec.moves().values().stream()
                 .filter(move -> !(move.shape() instanceof Move.Shape.Leap) || attack.land(prey.getLocation().toVector(), move).isPresent()).toList();
-        var move = picker.reach(moves, phase, spec.phase(phase).roar().map(spec.moves()::get), tick, roll());
+        var move = picker.reach(moves, phase, tick, roll());
         move.ifPresent(found -> {
             trace(() -> "reaches for " + prey.getName() + " with " + found.id());
-            start(found, found.reachesOffFloor() ? Optional.of(prey) : Optional.empty(), Optional.empty(), false, tick);
+            start(found, Optional.of(prey), Optional.empty(), false, tick);
         });
         return move.isPresent();
     }
@@ -529,6 +532,7 @@ public final class BossFight {
         }
     }
 
+    /** {@code fighters} are those in its room, the only ones its moves reach. */
     private void string(int tick, List<Player> fighters) {
         if (swing == null) {
             if (next == null) {
@@ -541,7 +545,11 @@ public final class BossFight {
             return;
         }
         var current = swing;
-        switch (attack.run(current, tick, phase, fighters)) {
+        var beat = attack.run(current, tick, phase, fighters);
+        if (!mob.isValid()) {
+            return;
+        }
+        switch (beat) {
             case FEINT -> {
                 var into = spec.moves().get(current.move.feint().orElseThrow().into());
                 trace(() -> current.move.id() + " feints into " + into.id());
@@ -598,9 +606,12 @@ public final class BossFight {
         }
         var prey = target.get();
         var toward = prey.getLocation().toVector().subtract(mob.getLocation().toVector());
-        var moment = new FollowUp.Moment(flat(prey), Geometry.angleTo(facing(), toward), dodged, attack.holding());
+        double distance = flat(prey);
+        double lane = lane(prey);
+        var moment = new FollowUp.Moment(distance, Geometry.angleTo(facing(), toward), dodged, attack.carries());
         var current = spec.phase(phase);
-        var found = FollowUp.first(spec.followUps(done.move, phase), moment, this::roll);
+        var clear = spec.followUps(done.move, phase).stream().filter(followUp -> spec.moves().get(followUp.move()).runs(lane, distance)).toList();
+        var found = FollowUp.first(clear, moment, this::roll);
         if (found.isPresent()) {
             var followUp = found.get();
             return Optional.of(new Link(spec.moves().get(followUp.move()), current.delay().orElse(followUp.delay()).roll(roll()),
@@ -610,7 +621,7 @@ public final class BossFight {
             return Optional.empty();
         }
         combed = true;
-        return picker.pick(spec.moves().values(), weights(moment.distance(), level(prey), false, false, tick), tick, true, roll())
+        return picker.pick(spec.moves().values(), weights(distance, lane, level(prey), false, false, tick), tick, true, roll())
                 .map(move -> new Link(move, current.delay().orElse(Span.ZERO).roll(roll()), "extra link"));
     }
 
@@ -642,6 +653,25 @@ public final class BossFight {
 
     private boolean opening() {
         return state == State.CHASE || state == State.STRING && (swing == null || swing.recovering());
+    }
+
+    /**
+     * At an opening a spent stance collapses it and lost health moves it into its next phase, before anything else it
+     * could start there would put either off for a whole move; whether one did.
+     */
+    private boolean turns(int tick, List<Player> fighters) {
+        if (!opening()) {
+            return false;
+        }
+        if (stance.spent(tick)) {
+            collapse(tick);
+            return true;
+        }
+        if (reached > phase) {
+            enter(reached, tick, fighters);
+            return true;
+        }
+        return false;
     }
 
     private void collapse(int tick) {
@@ -758,6 +788,14 @@ public final class BossFight {
 
     private double flat(Player player) {
         return Geometry.flat(player.getLocation().toVector(), mob.getLocation().toVector());
+    }
+
+    /** How far it could run at {@code player} before a wall, up to where they stand. */
+    private double lane(Player player) {
+        var here = mob.getLocation().toVector();
+        var toward = player.getLocation().toVector().subtract(here).setY(0);
+        double distance = toward.length();
+        return distance == 0 ? 0 : attack.lane(here, toward.multiply(1 / distance), distance);
     }
 
     private void weakPoint(Player shooter) {

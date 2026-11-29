@@ -189,19 +189,22 @@ as it nears the strike, and the rig's clip lands its blow with the hit.
 1. `boss move knuckle`: a circle ahead, the slam clip, 40 % of your health. Circle around it during the wind-up: it turns
    after you only so fast and stops turning a third of a second before the strike, so a late sidestep dodges. Its back
    glows for 1.4 s afterwards and hits from behind crit.
-2. `boss move backhand`: a cone, the low left-to-right sweep. Jump as the blade reaches you and it passes beneath; stand
-   still and it hits once.
+2. `boss move backhand`: a cone, the low left-to-right sweep. Jump as the blade reaches you and it passes beneath, also
+   from a step higher or lower than its floor; stand still and it hits once. Run around it as it sweeps: the blade
+   follows you only as far as the cone it drew.
 3. `boss string double`: slam, then a pound 4 to 12 ticks later. Repeat it and dodge far out of the first circle: the
    trace shows `dodged` and the second link is the lunge instead.
 4. `boss move lunge` from 5 blocks: it lunges forward and seizes you; you cannot shoot, a teammate's hits worth 1.2 % of
-   its health free you and its back opens. Alone it lets go after 1.5 s. Downed or killed, it lets go at once.
-5. `boss move charge` from 10 blocks: a lane, a run along it; sidestep it into a wall and it stands stunned, its back
-   open for 2.5 times the damage.
+   its health free you and its back opens. Alone it lets go after 1.5 s. Downed or killed, it lets go at once. Behind a
+   pillar or in the next room it seizes nobody.
+5. `boss move charge` from 10 blocks: a lane, a run along it; sidestep it into a wall and it stands stunned until the
+   stagger clip rises, its back open for 2.5 times the damage. Stand 10 blocks away behind a pillar: it never picks the
+   charge on its own (trace).
 6. `boss move overhead` several times: the fists stay up for a different time each time, the zone stays nearly full
    while it holds and the smash comes 0.1 s into the release.
 7. `boss move feint` right after dodging a knuckle: it starts exactly like the knuckle, then switches to the backhand's
    cone. Without a dodge in the last 3 s it never picks the feint by itself.
-8. `boss move wave` (jump the ring), `boss move orb` from 10 blocks (a lobbed orb that lands where you are running to;
+8. `boss move wave` (jump the ring, also on a step above its floor), `boss move orb` from 10 blocks (a lobbed orb that lands where you are running to;
    shoot it in flight and it pops) and `boss move roar_stomp` (a ring that only throws you back).
 9. `boss stance 0`, then let an attack finish: it collapses with the crit clip, its back open. Stab it from behind with
    the knife: a heavy sound and particles, chat names you and it loses 8 % of its health; a second stab is an ordinary
@@ -211,11 +214,12 @@ as it nears the strike, and the rig's clip lands its blow with the hit.
 10. `boss phase 2`: once its attack is over, the 3-second roar, a title, the purple bar and a quarter of your health
     back. Then `boss string triple` (slam, backhand, then pound if you are close or lunge if you backed off),
     `boss string twin_charge` (a charge, a pivot of at most 90 degrees towards you, a second charge), `boss move flare`
-    (stand within 4 blocks or beyond 12), `boss move debris` from 9 blocks (circles at your feet, rubble 1.5 s later)
+    (stand within 4 blocks or beyond 12 across the floor; it reaches the gallery above it too), `boss move debris` from 9 blocks (circles at your feet, rubble 1.5 s later)
     and `boss move leap_slam` (a pound follows if you are still within 4 blocks) and `boss move brood` (crawlers and
     runners arrive).
 11. `boss phase 3`: the floor cracks around it, every string gets one more link (trace: `extra link`), the flare
-    follows with the shockwave, and the lunge ends in a throw: you fly 8 blocks and take 25 % as you land.
+    follows with the shockwave, and the lunge ends in a throw: you fly 8 blocks and take 25 % as you land. The grip
+    hurts only while the grab lasts, not while it winds up the throw. Alone it lets go instead of throwing.
 12. Reload a gun within 8 blocks of it: the trace shows `reads a reload` and a fast move follows, at most once every 6 s.
 13. Stand far from it for more than 2 s: the trace shows `gap closer` with a charge, a lunge or from phase 2 a leaping
     slam.

@@ -51,7 +51,7 @@ public record FollowUp(String move, When when, Span delay, double chance) {
             }
         }
 
-        /** The boss still has a fighter in its grip. */
+        /** The boss still has a fighter in its grip whom a teammate could free; it never carries a lone fighter on. */
         record Holding() implements When {
             public boolean holds(Moment moment) {
                 return moment.holding();

@@ -10,10 +10,11 @@ import java.util.Optional;
 
 /**
  * How one boss fights, from {@code bosses.<kind>} in config.yml. With {@code teamHealth} its health and damage ignore
- * the wave, and its health is multiplied by the entry for the team's size. After {@code reachTicks} of chasing without
- * a move or a step closer to any fighter it reaches for them from where it is.
+ * the wave, and its health is multiplied by the entry for the team's size. No blow takes more than {@code maxHit} of a
+ * fighter's health, whatever the difficulty. After {@code reachTicks} of chasing without a move or a step closer to any
+ * fighter it reaches for them from where it is.
  */
-public record BossSpec(List<Double> teamHealth, int reachTicks, WeakPoint weakPoint, Stance.Rules stance,
+public record BossSpec(List<Double> teamHealth, double maxHit, int reachTicks, WeakPoint weakPoint, Stance.Rules stance,
                        Optional<String> stunClip, Footwork.Rules footwork, Aggro.Rules aggro, Reads reads,
                        Optional<Cheese> cheese, Style style, List<Phase> phases, Map<String, Move> moves) {
 

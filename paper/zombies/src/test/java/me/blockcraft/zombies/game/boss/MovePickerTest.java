@@ -1,6 +1,5 @@
 package me.blockcraft.zombies.game.boss;
 
-import me.blockcraft.zombies.game.EnemyKind;
 import org.bukkit.Material;
 import org.junit.Test;
 
@@ -65,20 +64,27 @@ public class MovePickerTest {
     }
 
     @Test
-    public void aBossThatCannotWalkUpReachesOffItsFloorWhateverTheRangeElseRoarsUnlessTheRoarCallsAdds() {
+    public void aBossThatCannotWalkUpReachesOffItsFloorWhateverTheRangeButNeverWithARoar() {
         var picker = new MovePicker();
         var orb = move("orb", new Move.Shape.Projectile(0.4, 2, Material.SLIME_BALL, 1, 0), Set.of(2), 8, 30);
         var jump = move("jump", new Move.Shape.Leap(3, 4), Set.of(2), 6, 18);
-        var roar = move("roar", new Move.Shape.Roar(6, Map.of(), 0), Set.of(), 0, 100);
-        var brood = move("brood", new Move.Shape.Roar(6, Map.of(EnemyKind.CRAWLER, 6), 0), Set.of(), 0, 100);
+        var roar = move("roar", new Move.Shape.Roar(6, Map.of(), 0.25), Set.of(1, 2), 0, 100);
         var moves = List.of(SLAM, orb, jump, roar);
         for (double roll = 0; roll < 1; roll += 0.05) {
-            var reaching = picker.reach(moves, 2, Optional.of(roar), 0, roll).orElseThrow();
+            var reaching = picker.reach(moves, 2, 0, roll).orElseThrow();
             assertTrue(reaching == orb || reaching == jump);
         }
-        assertEquals(Optional.of(roar), picker.reach(moves, 1, Optional.of(roar), 0, 0.5));
-        assertTrue(picker.reach(moves, 1, Optional.of(brood), 0, 0.5).isEmpty());
-        assertTrue(picker.reach(moves, 1, Optional.empty(), 0, 0.5).isEmpty());
+        assertTrue(picker.reach(moves, 1, 0, 0.5).isEmpty());
+    }
+
+    @Test
+    public void aChargeGoesOnlyForATargetWithMostOfTheWayClear() {
+        var charge = move("charge", new Move.Shape.Charge(0.75, 1.8, 52), Set.of(1), 8, 24);
+        assertTrue(charge.runs(20, 20));
+        assertTrue(charge.runs(14, 20));
+        assertFalse(charge.runs(13, 20));
+        assertFalse(charge.runs(7.5, 9));
+        assertTrue(SLAM.runs(0, 3));
     }
 
     private static ToDoubleFunction<Move> fitting(int phase, double distance) {

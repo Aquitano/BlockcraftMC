@@ -30,6 +30,8 @@ final class Swing {
     float yaw;
     Vector origin = new Vector();
     Vector direction = new Vector();
+    /** How far round a sweep's blade has come, in degrees off the facing it struck at. */
+    double blade;
     int activeEnd;
     /** When its recovery ends, once it has begun; until then negative. */
     int endAt = -1;

@@ -46,12 +46,14 @@ departure until the fight ends the run waits: the wave's enemies leave the arena
 wave's nor the intermission's clock runs down. No wave ends during the fight, so whoever is down or out comes back at
 each of Exemplar 7's phase roars, in front of the tunnel. The silo gate opens for free only when the boss cannot be
 called, which ends the quest. It is the harder boss and fights in strings: a knuckle slam, a low backhand to jump, a double slam that turns into a
-lunge when its target dodges, a lunge that seizes one fighter until the others shoot them free, a charge, an overhead
+lunge when its target dodges, a lunge that seizes one fighter it can see until the others shoot them free, a charge
+that never runs at a target behind cover, an overhead
 smash held for a random time, a feint that starts like the knuckle and becomes the backhand, a shockwave, a roaring
 stomp and a lobbed acid orb to shoot down. At 70 % and 35 % it roars untouchable for three seconds, throws everyone back
 and gives every fighter a quarter of their health. From 70 % it adds a triple string, a double charge, debris on every
 fighter far away, a flare that spares only those close to it, a leaping slam and the brood. From 35 % it winds up
-faster, adds a link to every string, follows its flare with the shockwave and hurls whoever it seizes. Its health
+faster, adds a link to every string, follows its flare with the shockwave and hurls whoever it seizes, unless they
+fight alone. No hit takes more than 55 % of a fighter's health, whatever the difficulty. Its health
 depends on the team's size, not the wave. It is too big for the silo's tunnels, so its orbs and leaps reach a fighter
 there, and one who stays out of its reach long enough brings down debris and the flare. It only goes after fighters in
 the silo, never through the rock to the surface. Killing it wins the run, and the first kill
@@ -185,13 +187,15 @@ circles the target, hops back after a run of strings and closes the gap on a tar
 target by damage dealt, closeness and chance, and `reads` makes fast moves likelier against a fighter who just started a
 reload. `stance`, `weak-point` and `cheese` (debris and flare against fighters it cannot reach) complete it. With
 `team-health` its health is fixed by the team's size and the difficulty, and its damage shares are of a fighter's 20
-health points; without it both grow with the wave. Its bar texts, phase titles and announcements are
+health points; without it both grow with the wave. `max-hit` caps the share of a fighter's health any one blow takes,
+after the difficulty. Its bar texts, phase titles and announcements are
 `boss.<kind>.phase-<n>` in `messages.yml`. A boss with a BetterModel rig names its clips per move: `clip-lead-ticks`
 starts the wind-up's clip that long before the strike, faster when the wind-up is shorter, so the clip's hit lands with
-the move's; `hold-clip` and `active-clip` loop. Without a rig the telegraphs carry the fight alone. A move reaches a
-fighter above or below the boss only as a leap, projectile, flare or debris. A boss that has neither moved nor come a
-block closer to any fighter for `reach-ticks` leaps at the open floor nearest them or throws its projectile, whatever
-the range; with neither in its phase it roars, unless that roar calls adds. The quest's timings, part items, rubble and
+the move's; `hold-clip` and `active-clip` loop. Without a rig the telegraphs carry the fight alone. A move reaches only
+fighters in the boss's room, and one above or below the boss only as a leap, projectile, flare or debris; a jump clears
+a low blow from the jumper's own floor. A boss that has neither moved nor come a block closer to any fighter for
+`reach-ticks` leaps at the open floor nearest them or throws its projectile, whatever the range, and with neither in
+its phase walks on. The quest's timings, part items, rubble and
 coins are under `quest`. The code lives in `game/boss`, and `Bosses` connects it to the waves. Kammer 7 opens the fight
 with `BossFight.script`, which plays Exemplar 7's `breach` charge towards the arena's `quest.boss.charge` before
 anything else; when the listener hears that move end, the gallery stairs come down. `addsFrom` brings its brood out of
