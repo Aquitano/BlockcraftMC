@@ -39,8 +39,11 @@ public record BotConfig(boolean enabled, int perTeam, double range, double visio
      */
     public record RetreatFire(double chance, int shots, int maxTicks, int cooldownTicks) { }
 
-    /** A smart bot walks in on a wounded or venting enemy within {@code pushRange} blocks. */
-    public record Smart(double pushRange) { }
+    /**
+     * A smart bot walks in on a wounded or venting enemy within {@code pushRange} blocks and throws its explosives at one
+     * that stayed in one spot for {@code campTicks}.
+     */
+    public record Smart(double pushRange, int campTicks) { }
 
     /**
      * A profile's burst doubles for a target {@code close} blocks off or nearer and shrinks to its {@code farShare} from
@@ -121,7 +124,8 @@ public record BotConfig(boolean enabled, int perTeam, double range, double visio
                         Math.clamp(config.getInt("bots.retreat-fire.shots"), 1, 8),
                         Math.clamp(config.getInt("bots.retreat-fire.max-ticks"), 10, 100),
                         Math.clamp(config.getInt("bots.retreat-fire.cooldown-ticks"), 20, 1200)),
-                new Smart(Math.clamp(config.getDouble("bots.smart.push-range"), 0, 64)),
+                new Smart(Math.clamp(config.getDouble("bots.smart.push-range"), 0, 64),
+                        Math.clamp(config.getInt("bots.smart.camp-ticks"), 20, 600)),
                 new Voice(config.getBoolean("bots.voice.enabled"),
                         Math.clamp(config.getDouble("bots.voice.range"), 4, 32),
                         (float) Math.clamp(config.getDouble("bots.voice.volume"), 0, 1),

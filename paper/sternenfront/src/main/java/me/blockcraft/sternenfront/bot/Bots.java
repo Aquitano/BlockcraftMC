@@ -206,6 +206,9 @@ public final class Bots implements Listener {
         private long attackedUntil;
         private Vector tracked;
         private long trackedAt;
+        private final Stillness targetStillness = new Stillness(Stillness.REACH);
+        /** How long the target has stood in one spot while this bot watched it. */
+        private long targetStill;
         private int side = 1;
         private long sideUntil;
         private boolean sprinting;
@@ -593,6 +596,7 @@ public final class Bots implements Listener {
                     : at.clone().subtract(soldier.life.tracked).setY(0).multiply(1.0 / (tick - soldier.life.trackedAt));
             soldier.life.tracked = at;
             soldier.life.trackedAt = tick;
+            soldier.life.targetStill = soldier.life.targetStillness.update(at, tick);
             var eye = mob.getEyeLocation();
             var chest = enemy.getLocation().add(0, enemy.getHeight() * 0.6, 0);
             var relative = (BotCover.blocked(eye, chest) ? enemy.getEyeLocation().subtract(0, BELOW_EYES, 0) : chest).toVector()
@@ -840,7 +844,10 @@ public final class Bots implements Listener {
                 && here.distanceSquared(routes.get(soldier.navigation.route()).peek()) <= PEEK_REACH * PEEK_REACH;
     }
 
-    /** Lobs an explosive at an enemy dug in where blaster fire cannot reach it, as {@code toss} throws it. */
+    /**
+     * Lobs an explosive at an enemy dug in where blaster fire cannot reach it, or for a smart bot one camping in one spot,
+     * as {@code toss} throws it.
+     */
     private boolean lob(Soldier soldier, Optional<LivingEntity> target, long tick, SternenfrontConfig.Grenade stats,
                         Predicate<Vector> toss) {
         var mob = soldier.body;
@@ -850,7 +857,8 @@ public final class Bots implements Listener {
             return false;
         }
         var at = aimedAt.get();
-        boolean dugIn = target.isEmpty() || game.map().posts().stream().anyMatch(post -> post.contains(at));
+        boolean dugIn = target.isEmpty() || game.map().posts().stream().anyMatch(post -> post.contains(at))
+                || tuning.smart() && soldier.life.targetStill >= config.smart().campTicks();
         if (!BotTactics.throwsAt(dugIn, mob.getLocation().distance(at), stats.radius())) {
             return false;
         }
@@ -1733,6 +1741,8 @@ public final class Bots implements Listener {
         soldier.life.reactAt = tick + reaction + ThreadLocalRandom.current().nextInt(reaction + 1);
         soldier.life.acquiredAt = tick;
         soldier.life.tracked = null;
+        soldier.life.targetStillness.clear();
+        soldier.life.targetStill = 0;
         soldier.life.flicking = true;
         soldier.life.flick = null;
         soldier.misaimAngle = ThreadLocalRandom.current().nextDouble(2 * Math.PI);

@@ -150,7 +150,8 @@ A bot whose profile is `smart` walks in, firing, on an enemy it sees within `sma
 health or venting, unless it is a guard or wounded or venting itself.
 When a member falls, its teammates take the killer's position as contact for
 `alarm-ticks`; a bot with nothing in sight turns toward enemy fire within `hearing-range`. Soldiers and heavies throw their
-explosives at enemies dug into a post or hidden behind cover, at the angle that leaves the explosive lying at the enemy's
+explosives at enemies dug into a post or hidden behind cover, and smart ones also at an enemy they watched stand within
+1.5 blocks of one spot for `smart.camp-ticks`, at the angle that leaves the explosive lying at the enemy's
 feet when its fuse runs out, thrown down at the floor for a near enemy. A heavy holding open ground under fire raises its
 shield wall. A bot's aim scatters on a fresh target and settles over `aim-settle-ticks`, and its first shots go to one side
 of the target, closing in over the same ticks. It opens up while the bot walks and as its blaster heats, by the same
