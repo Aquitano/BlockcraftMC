@@ -628,7 +628,7 @@ public final class BossFight {
         double width = Math.max(RING_WIDTH, wave.radius() / ticks / 2);
         var world = mob.getWorld();
         var origin = current.origin;
-        int points = Math.max(8, (int) Math.ceil(2 * Math.PI * radius / 0.5));
+        int points = Math.clamp((int) Math.ceil(2 * Math.PI * radius / 0.5), 8, 64);
         for (int point = 0; point < points; point++) {
             double angle = 2 * Math.PI * point / points;
             world.spawnParticle(spec.style().particle(), origin.getX() + Math.cos(angle) * radius, origin.getY() + 0.2,

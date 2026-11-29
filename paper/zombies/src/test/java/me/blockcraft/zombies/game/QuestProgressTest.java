@@ -25,7 +25,11 @@ public class QuestProgressTest {
         assertFalse(progress.depart());
         assertTrue(progress.arrive());
         assertTrue(progress.breakOut());
+        assertTrue(progress.rearm());
+        assertEquals(QuestProgress.Step.AWAKENING, progress.step());
+        assertTrue(progress.breakOut());
         assertTrue(progress.defeat());
+        assertFalse(progress.rearm());
         assertFalse(progress.underway());
         assertFalse(progress.hook());
         assertFalse(progress.defeat());

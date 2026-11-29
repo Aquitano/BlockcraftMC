@@ -115,6 +115,7 @@ public final class DebugControls {
         if (number < 1 || number > total) {
             return refused("Waves run from 1 to " + total);
         }
+        used = true;
         game.startWave(number);
         return done("Wave " + number + " started");
     }
@@ -140,13 +141,18 @@ public final class DebugControls {
         if (windows.isEmpty()) {
             return refused("No window is open to spawn through");
         }
+        var place = ahead(caller);
+        if (boss && place.isEmpty()) {
+            return refused("Stand in an open room of the arena to call a boss");
+        }
         if (!game.inWave()) {
+            used = true;
             game.startWave(game.wave() + 1);
         }
         int spawned = 0;
         for (int each = 0; each < count; each++) {
             var window = windows.get(ThreadLocalRandom.current().nextInt(windows.size()));
-            boolean came = boss ? game.enemies().summonBoss(kind, ahead(caller)).isPresent()
+            boolean came = boss ? game.enemies().summonBoss(kind, place.orElseThrow()).isPresent()
                     : game.enemies().summon(kind, window, window.spawn(), false) != null;
             if (came) {
                 spawned++;
@@ -188,6 +194,7 @@ public final class DebugControls {
             return refused("Kammer 7 is past " + step.key() + " already: " + quest.status());
         }
         if (step == QuestStep.BREAKOUT && !game.inWave()) {
+            used = true;
             game.startWave(game.wave() + 1);
         }
         var reached = quest.skipTo(step.reaches, caller);
@@ -345,17 +352,19 @@ public final class DebugControls {
     }
 
     /** A few blocks along the caller's view, facing them, or where they stand if a wall or a closed room is there. */
-    private Location ahead(Player caller) {
+    /** A few blocks in front of the caller, else where they stand; nowhere outside the arena's open rooms. */
+    private Optional<Location> ahead(Player caller) {
         var at = caller.getLocation();
         var forward = at.getDirection().setY(0);
-        if (forward.lengthSquared() == 0) {
-            return at;
+        if (forward.lengthSquared() > 0) {
+            forward.normalize();
+            var spot = at.clone().add(forward.clone().multiply(AHEAD));
+            spot.setDirection(forward.multiply(-1));
+            if (game.arena().enterable(spot) && spot.getBlock().isPassable() && spot.clone().add(0, 1, 0).getBlock().isPassable()) {
+                return Optional.of(spot);
+            }
         }
-        forward.normalize();
-        var spot = at.clone().add(forward.clone().multiply(AHEAD));
-        spot.setDirection(forward.multiply(-1));
-        boolean clear = game.arena().enterable(spot) && spot.getBlock().isPassable() && spot.clone().add(0, 1, 0).getBlock().isPassable();
-        return clear ? spot : at;
+        return game.arena().enterable(at.clone().add(0, 0.5, 0)) ? Optional.of(at) : Optional.empty();
     }
 
     private Reply done(String text) {

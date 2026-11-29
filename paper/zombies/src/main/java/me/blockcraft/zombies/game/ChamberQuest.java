@@ -74,6 +74,7 @@ final class ChamberQuest {
     private int repairTicks;
     private int departAt;
     private int breakoutAt;
+    private Optional<BossFight> fight = Optional.empty();
 
     ChamberQuest(ZombiesGame game, QuestSpots spots, ZombiesConfig.Quest config, Logger log) {
         this.game = game;
@@ -137,7 +138,8 @@ final class ChamberQuest {
             case REPAIR -> repair(tick);
             case DESCENT -> descend(tick);
             case AWAKENING -> awaken(tick);
-            case DORMANT, READY, FIGHT, DONE -> { }
+            case FIGHT -> rearm(tick);
+            case DORMANT, READY, DONE -> { }
         }
     }
 
@@ -382,7 +384,8 @@ final class ChamberQuest {
         game.cancelPendingEvent();
         shatter();
         game.announce("quest.breakout", Sounds.CORE_DESTROYED);
-        game.enemies().summonBoss(EnemyKind.EXEMPLAR7, spots.bossSpawn()).ifPresentOrElse(fight -> fight.listen(new BossFight.Listener() {
+        fight = game.enemies().summonBoss(EnemyKind.EXEMPLAR7, spots.bossSpawn());
+        fight.ifPresentOrElse(called -> called.listen(new BossFight.Listener() {
             @Override
             public void defeated() {
                 victory();
@@ -423,13 +426,24 @@ final class ChamberQuest {
         world.playSound(wall, Sound.ENTITY_RAVAGER_ROAR, SoundCategory.HOSTILE, 4, 0.5f);
     }
 
+    /** A real death has already moved the quest on, so a boss still missing here left without one. */
+    private void rearm(int tick) {
+        if (fight.map(called -> !called.mob().isValid()).orElse(true) && progress.rearm()) {
+            fight = Optional.empty();
+            breakoutAt = tick + config.breakoutTicks();
+            game.refreshSidebar();
+        }
+    }
+
     private void victory() {
         if (!progress.defeat()) {
             return;
         }
         var title = Title.title(game.messages().get("quest.won.title"), game.messages().get("quest.won.subtitle"), TITLE_TIMES);
         Bukkit.getOnlinePlayers().forEach(player -> BlockcraftApi.get().notifications().important(player, title, Sounds.WIN));
-        game.team().forEach(this::reward);
+        if (!game.debug().used()) {
+            game.team().forEach(this::reward);
+        }
         game.winByQuest(config.victoryTicks());
         game.refreshSidebar();
     }

@@ -69,6 +69,11 @@ final class QuestProgress {
         return advance(Step.AWAKENING, Step.FIGHT);
     }
 
+    /** A boss gone without a death, as a forced wave takes it, breaks out again. */
+    boolean rearm() {
+        return advance(Step.FIGHT, Step.AWAKENING);
+    }
+
     boolean defeat() {
         return advance(Step.FIGHT, Step.DONE);
     }
