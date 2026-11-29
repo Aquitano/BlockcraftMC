@@ -357,7 +357,7 @@ final class Attack {
             case Move.Shape.Roar roar -> roar(swing, roar, fighters);
             case Move.Shape.Flare flare -> {
                 var world = mob.getWorld();
-                world.spawnParticle(Particle.FLASH, core(), 1);
+                world.spawnParticle(Particle.FLASH, core(), 1, 0, 0, 0, 0, spec.style().fill());
                 world.spawnParticle(Particle.FLAME, core(), 60, 1, 1, 1, 0.25);
                 hits.impact(swing.origin, flare.safe());
                 for (var fighter : fighters) {
