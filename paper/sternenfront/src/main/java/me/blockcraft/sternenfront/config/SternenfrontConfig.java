@@ -36,10 +36,11 @@ public record SternenfrontConfig(int playersPerTeam, int fullSeconds, int roundS
 
     /**
      * {@code screenSettleTicks} keep the deploy screen from closing on the click that opened it, and an enemy within
-     * {@code enemyClearance} blocks a spawn.
+     * {@code enemyClearance} blocks a spawn. Enemies within {@code fightRadius} of a post attack it, and a post taken less
+     * than {@code takenSeconds} ago counts as just taken.
      */
     public record Respawn(int seconds, int autoSeconds, int planningSeconds, int firstSeconds, int protectionSeconds,
-                          int screenSettleTicks, double enemyClearance) { }
+                          int screenSettleTicks, double enemyClearance, double fightRadius, int takenSeconds) { }
 
     public record Regen(int delaySeconds, double perSecond) { }
 
@@ -90,7 +91,8 @@ public record SternenfrontConfig(int playersPerTeam, int fullSeconds, int roundS
                 new Respawn(Math.max(0, respawn.integer("seconds")), Math.max(1, respawn.integer("auto-seconds")),
                         Math.max(1, respawn.integer("planning-seconds")), Math.max(1, respawn.integer("first-seconds")),
                         Math.max(0, respawn.integer("protection-seconds")), Math.clamp(respawn.integer("screen-settle-ticks"), 0, 200),
-                        Math.clamp(respawn.decimal("enemy-clearance"), 0, 64)),
+                        Math.clamp(respawn.decimal("enemy-clearance"), 0, 64), Math.clamp(respawn.decimal("fight-radius"), 0, 128),
+                        Math.clamp(respawn.integer("taken-seconds"), 0, 600)),
                 Math.max(0, config.decimal("headquarters.enemy-damage")),
                 new Regen(Math.max(1, config.integer("regen.delay-seconds")), Math.max(0, config.decimal("regen.per-second"))),
                 new Relic(Math.max(0, relic.integer("first-seconds")), Math.max(1, relic.integer("respawn-seconds")),

@@ -10,9 +10,11 @@ import java.util.Map;
 
 /**
  * Sternenfront's deploy screen: a window wider and taller than the chest it is drawn behind, with a loadout column left
- * of the slots and a spawn column right of them. The window is three glyphs, each under the client's 256-pixel limit
- * for a font texture, and each faction has its own colours. Everything that changes is drawn by the server from the
- * fonts written here: one font per text line, because a font places its glyphs at one height only.
+ * of the slots and a column right of them. It has two views, one decision each: the unit view with the cards in the
+ * chest, and the map view with the spawn map there. Under either, a card sums up the other view's choice and leads to
+ * it, and the deploy button spans the hotbar. A window is three glyphs, each under the client's 256-pixel limit for a
+ * font texture, and each faction has its own colours. Everything that changes is drawn by the server from the fonts
+ * written here: one font per text line, because a font places its glyphs at one height only.
  * <p>
  * Coordinates are the chest screen's own, from its top-left corner, where the title line starts at y 6. A glyph's top
  * lies at {@code 13 - ascent}, so its ascent follows from where it is drawn.
@@ -37,8 +39,16 @@ public final class DeployArt {
     static final int SPECIAL_COLUMNS = 3;
     /** The chest's top-right slot, which answers for the small close mark drawn on the strip above the cards. */
     static final int CLOSE = 8;
+    /** The map view's map fills the chest under its heading. */
+    static final int MAP = 9;
     static final int MAP_COLUMNS = 9;
-    static final int MAP_ROWS = 3;
+    static final int MAP_ROWS = 5;
+    /** The card under either view for the other one's choice, in the player's inventory below the chest. */
+    static final int SUMMARY_COLUMNS = 9;
+    static final int SUMMARY_ROWS = 2;
+    /** The bar at the card's right that says a click changes that choice; the server writes its word on it. */
+    static final int CHANGE_WIDTH = 46;
+    static final int[] CHANGE = {0xFF4A5468, 0xFF2B3342, 0xFF6F7C95};
 
     static final int SLOT = 18;
     static final int COLUMNS = 9;
@@ -47,7 +57,7 @@ public final class DeployArt {
     static final int SLOT_TOP = 18;
     /** Where the player's inventory below the six-row chest draws its first item. */
     static final int INVENTORY_TOP = 139;
-    /** Where the hotbar under the map draws its items; the deploy button spans the whole row. */
+    /** Where the hotbar draws its items; the deploy button spans the whole row. */
     static final int HOTBAR_TOP = INVENTORY_TOP + 3 * 18 + 4;
     /**
      * The deploy button's label line, and where on an item of it the countdown's digits draw: a two-digit field that
@@ -59,18 +69,19 @@ public final class DeployArt {
     static final int[] DIGIT_LEFTS = {0, 4, 2};
     static final int BUTTON_INK = 0xFF1B1E26;
     /**
-     * The numbered badges of the screen's two steps, which Sternenfront's DeployScreen writes its headings beside: the
-     * unit over the cards, the spawn over the map. The second stands right of where the client prints the
-     * player-inventory label, which would otherwise show on it.
+     * The numbered badges of the two views, 1 for the unit and 2 for the spawn, which Sternenfront's DeployScreen writes
+     * its headings beside: the open view's filled over the chest, the other's as an outline over its card. That one
+     * stands right of where the client prints the player-inventory label, which would otherwise show on it.
      */
     static final int STEP_SIZE = 10;
-    static final int UNIT_STEP_LEFT = SLOT_LEFT;
-    static final int SPAWN_STEP_LEFT = 114;
+    static final int STEP_LEFT = SLOT_LEFT;
+    static final int OTHER_STEP_LEFT = 114;
 
     /** Tops of the server's text lines; Sternenfront's DeployScreen draws on no others. */
-    static final int[] LINES = {-3, 19, 21, 32, 34, 35, 38, 39, 40, 47, 48, 49, 50, 52, 54, 55, 62, 64, 65, 70, 71, 72, 74, 75, 76, 77, 79, 80, 86, 87, 92, 94, 95, 99, 107, 109, 110, 111, 112, 114, 115, 118, 122, 124, 125, 130, 134, 144, 154, 168, 178, 196, 197, 203, 206, 214, 218};
+    static final int[] LINES = {-3, 19, 21, 32, 34, 35, 38, 39, 40, 47, 48, 49, 50, 52, 54, 55, 59, 62, 64, 65, 68, 70, 71, 72, 74, 75, 76, 77, 79, 80, 82, 84, 86, 87, 92, 94, 95, 96, 98, 99, 107, 109, 110, 111, 112, 114, 115, 118, 122, 124, 125, 127, 130, 134, 144, 149, 151, 153, 154, 162, 168, 178, 180, 196, 197, 203, 206, 214};
 
     static final String[] FACTIONS = {"kolonien", "hegemonie"};
+    static final String[] VIEWS = {"unit", "map"};
     static final int[] ACCENTS = {0xFF3D8BFF, 0xFFE8473F};
 
     static final int BORDER = 0xFF07080B;
@@ -81,7 +92,7 @@ public final class DeployArt {
     static final int PANEL = 0xFF171A22;
     static final int CARD = 0xFF222836;
     static final int CARD_EDGE = 0xFF343C4E;
-    static final int MAP = 0xFF0C161D;
+    static final int MAP_GROUND = 0xFF0C161D;
     static final int MAP_LINE = 0xFF142530;
     static final int MAP_CROSS = 0xFF1F3946;
     /** The colour the client prints the player-inventory label in; the label vanishes on it. */
@@ -106,6 +117,7 @@ public final class DeployArt {
     static final int MINIS = 0xE050;
     static final int CLASS_SELECTION = 0xE060;
     static final int SPECIAL_SELECTION = 0xE062;
+    static final int SUMMARY_PORTRAITS = 0xE070;
     static final int LABEL_GLYPHS = 0xE000;
     static final int ICON_GLYPHS = 0xE100;
     static final int ABILITY_GLYPHS = 0xE120;
@@ -129,7 +141,7 @@ public final class DeployArt {
             new Icon("confirmed", "#########", "#.......#", "#.......#", "#.......#", "#.......#", "#.......#", "#.......#", "#.......#", "#########"),
             new Icon("locked", "...###...", "..#...#..", "..#...#..", ".#######.", ".#######.", ".###.###.", ".###.###.", ".#######.", "........."),
             new Icon("contested", "#.#.#.#.#", ".........", "#.......#", ".........", "#.......#", ".........", "#.......#", ".........", "#.#.#.#.#"),
-            new Icon("headquarters", "#####....", "#####....", "#####....", "#........", "#........", "#........", "#........", "#........", "###......"),
+            new Icon("headquarters", "##.......", "########.", "#######..", "######...", "#######..", "########.", "##.......", "##.......", "##......."),
             new Icon("dropship", "....#....", "...###...", "...###...", "..#####..", "..#####..", "..##.##..", ".##...##.", ".#.###.#.", "...#.#..."),
             new Icon("damage", ".........", ".........", "..###....", "#######..", "#########", ".##.#....", ".##......", ".##......", "........."),
             new Icon("speed", "..####...", "..####...", "..####...", "..####...", "..#####..", "..######.", ".########", ".########", "........."),
@@ -151,16 +163,19 @@ public final class DeployArt {
         Files.createDirectories(fonts);
         var artGlyphs = new ArrayList<String>();
         for (int faction = 0; faction < FACTIONS.length; faction++) {
-            var window = window(ACCENTS[faction]);
-            int[][] pieces = {{LEFT, 0}, {0, CHEST_WIDTH}, {CHEST_WIDTH, RIGHT}};
-            String[] names = {"left", "center", "right"};
-            for (int piece = 0; piece < pieces.length; piece++) {
-                String file = "frame_" + names[piece] + "_" + FACTIONS[faction] + ".png";
-                var image = window.getSubimage(pieces[piece][0] - LEFT, 0, pieces[piece][1] - pieces[piece][0], BOTTOM - TOP);
-                var copy = new BufferedImage(image.getWidth(), image.getHeight(), BufferedImage.TYPE_INT_ARGB);
-                copy.createGraphics().drawImage(image, 0, 0, null);
-                PackArt.write(copy, textures.resolve(file));
-                artGlyphs.add(bitmap("deploy/" + file, TOP, BOTTOM - TOP, escape(WINDOW + faction * pieces.length + piece)));
+            for (int view = 0; view < VIEWS.length; view++) {
+                var window = window(ACCENTS[faction], view == 1);
+                int[][] pieces = {{LEFT, 0}, {0, CHEST_WIDTH}, {CHEST_WIDTH, RIGHT}};
+                String[] names = {"left", "center", "right"};
+                for (int piece = 0; piece < pieces.length; piece++) {
+                    String file = "frame_" + VIEWS[view] + "_" + names[piece] + "_" + FACTIONS[faction] + ".png";
+                    var image = window.getSubimage(pieces[piece][0] - LEFT, 0, pieces[piece][1] - pieces[piece][0], BOTTOM - TOP);
+                    var copy = new BufferedImage(image.getWidth(), image.getHeight(), BufferedImage.TYPE_INT_ARGB);
+                    copy.createGraphics().drawImage(image, 0, 0, null);
+                    PackArt.write(copy, textures.resolve(file));
+                    artGlyphs.add(bitmap("deploy/" + file, TOP, BOTTOM - TOP,
+                            escape(WINDOW + (faction * VIEWS.length + view) * pieces.length + piece)));
+                }
             }
         }
         PackArt.write(sheet(art, "_dossier.png", 64, 64), textures.resolve("dossiers.png"));
@@ -179,6 +194,7 @@ public final class DeployArt {
         }
         PackArt.write(selection(span(SPECIAL_COLUMNS) + 2, span(1) + 2), textures.resolve("selected_special.png"));
         artGlyphs.add(bitmap("deploy/selected_special.png", specialTop - 1, span(1) + 2, escape(SPECIAL_SELECTION)));
+        artGlyphs.add(bitmap("deploy/cards.png", INVENTORY_TOP + 1, span(SUMMARY_ROWS) - 2, run(SUMMARY_PORTRAITS, UNITS.size())));
         Files.writeString(fonts.resolve("art.json"), font(artGlyphs));
 
         PackArt.write(labels(), textures.resolve("labels.png"));
@@ -263,8 +279,8 @@ public final class DeployArt {
                 """.formatted(String.join(",\n    ", places)));
     }
 
-    /** The whole window, faction-coloured, before it is cut into its three glyphs. */
-    static BufferedImage window(int accent) {
+    /** The whole window of the unit view or the map view, faction-coloured, before it is cut into its three glyphs. */
+    static BufferedImage window(int accent, boolean map) {
         var image = new BufferedImage(RIGHT - LEFT, BOTTOM - TOP, BufferedImage.TYPE_INT_ARGB);
         var canvas = new Canvas(image);
         canvas.fill(LEFT, TOP, RIGHT - LEFT, BOTTOM - TOP, BODY);
@@ -293,11 +309,29 @@ public final class DeployArt {
 
         canvas.fill(SLOT_LEFT - 1, 17, span(COLUMNS) + 2, 12, EDGE);
         canvas.fill(SLOT_LEFT, 18, span(COLUMNS), 10, HEADER);
-        step(canvas, '1', UNIT_STEP_LEFT, 18, accent);
+        step(canvas, map ? '2' : '1', STEP_LEFT, 18, accent, true);
         PackArt.button(image, SLOT_LEFT - LEFT, HOTBAR_TOP - TOP, span(COLUMNS), PackArt.BUTTONS[1]);
 
+        canvas.fill(7, 126, 162, 1, 0xFF2A2A2A);
+        canvas.fill(7, 127, 162, 10, LABEL_GREY);
+        canvas.fill(7, 137, 162, 1, 0xFF262626);
+        step(canvas, map ? '1' : '2', OTHER_STEP_LEFT, 127, accent, false);
+        summary(canvas, accent);
+
+        if (map) {
+            map(canvas, accent);
+        } else {
+            for (int divider : new int[] {54, 112}) {
+                canvas.fill(181, divider, 113, 1, EDGE);
+            }
+            cards(canvas, accent);
+        }
+        return image;
+    }
+
+    static void cards(Canvas canvas, int accent) {
         for (int slot : CLASS_CARDS) {
-            card(canvas, slotX(slot), slotY(slot), accent);
+            card(canvas, slotX(slot), slotY(slot), span(CLASS_CARD_COLUMNS), span(CLASS_CARD_ROWS), accent);
         }
         canvas.fill(87, 38, 2, 66, 0xFF20242D);
         for (int slot : SPECIALS) {
@@ -308,18 +342,16 @@ public final class DeployArt {
             canvas.fill(x + 1, y + 1, span(SPECIAL_COLUMNS) - 2, 1, CARD_EDGE);
             canvas.fill(x + 1, y + 1, span(1) - 2, span(1) - 2, WELL);
         }
+    }
 
-        canvas.fill(7, 126, 162, 1, 0xFF2A2A2A);
-        canvas.fill(7, 127, 162, 10, LABEL_GREY);
-        canvas.fill(7, 137, 162, 1, 0xFF262626);
-        step(canvas, '2', SPAWN_STEP_LEFT, 127, accent);
-
-        int mapLeft = SLOT_LEFT - 1;
-        int mapTop = INVENTORY_TOP - 1;
+    /** The spawn map: a cell per chest slot under the heading, with a cross where four meet and the faction's corners. */
+    static void map(Canvas canvas, int accent) {
+        int mapLeft = slotX(MAP) - 1;
+        int mapTop = slotY(MAP) - 1;
         int mapWidth = MAP_COLUMNS * SLOT;
         int mapHeight = MAP_ROWS * SLOT;
         canvas.fill(mapLeft - 1, mapTop - 1, mapWidth + 2, mapHeight + 2, BORDER);
-        canvas.fill(mapLeft, mapTop, mapWidth, mapHeight, MAP);
+        canvas.fill(mapLeft, mapTop, mapWidth, mapHeight, MAP_GROUND);
         for (int column = 1; column < MAP_COLUMNS; column++) {
             canvas.fill(mapLeft + column * SLOT, mapTop, 1, mapHeight, MAP_LINE);
         }
@@ -340,26 +372,46 @@ public final class DeployArt {
             canvas.fill(Math.min(corner[0], corner[0] + corner[2] * 5), corner[1], 6, 1, accent);
             canvas.fill(corner[0], Math.min(corner[1], corner[1] + corner[3] * 5), 1, 6, accent);
         }
-        return image;
     }
 
-    /** A step's number in the button's ink on the faction's colour. */
-    static void step(Canvas canvas, char number, int x, int y, int accent) {
+    /**
+     * The other view's choice as a card like a class card, its picture in the well, with a grey bar at its right whose
+     * arrow says a click leads there.
+     */
+    static void summary(Canvas canvas, int accent) {
+        int x = SLOT_LEFT;
+        int y = INVENTORY_TOP;
+        int width = span(SUMMARY_COLUMNS);
+        card(canvas, x, y, width, span(SUMMARY_ROWS), accent);
+        int left = x + width - 3 - CHANGE_WIDTH;
+        int top = y + (span(SUMMARY_ROWS) - 16) / 2;
+        PackArt.button(canvas.image(), left - LEFT, top - TOP, CHANGE_WIDTH, CHANGE);
+        for (int[] corner : new int[][] {{left, top}, {left + CHANGE_WIDTH - 1, top}, {left, top + 15}, {left + CHANGE_WIDTH - 1, top + 15}}) {
+            canvas.set(corner[0], corner[1], CARD);
+        }
+        for (int row = 0; row < 7; row++) {
+            canvas.fill(left + CHANGE_WIDTH - 7, top + 4 + row, 4 - Math.abs(3 - row), 1, PackArt.WHITE);
+        }
+    }
+
+    /** A view's number: in the button's ink on the faction's colour for the open view, as an outline for the other. */
+    static void step(Canvas canvas, char number, int x, int y, int accent, boolean open) {
         canvas.fill(x, y, STEP_SIZE, STEP_SIZE, accent);
+        if (!open) {
+            canvas.fill(x + 1, y + 1, STEP_SIZE - 2, STEP_SIZE - 2, BUTTON_INK);
+        }
         String pixels = EXTRA_LABELS.getOrDefault(number, PackArt.TileArt.LETTER_PIXELS.get(number));
         for (int row = 0; row < 5; row++) {
             for (int column = 0; column < 3; column++) {
                 if (pixels.charAt(row * 3 + column) == '1') {
-                    canvas.set(x + 3 + column, y + 3 + row, BUTTON_INK);
+                    canvas.set(x + 3 + column, y + 3 + row, open ? BUTTON_INK : accent);
                 }
             }
         }
     }
 
-    /** A class card: a sunk well for the portrait on the left, the name and abilities on the right. */
-    static void card(Canvas canvas, int x, int y, int accent) {
-        int width = span(CLASS_CARD_COLUMNS);
-        int height = span(CLASS_CARD_ROWS);
+    /** A card: a sunk well for the portrait on the left, the name and what goes with it on the right. */
+    static void card(Canvas canvas, int x, int y, int width, int height, int accent) {
         canvas.fill(x, y, width, height, BORDER);
         canvas.fill(x + 1, y + 1, width - 2, height - 2, CARD);
         canvas.fill(x + 1, y + 1, PORTRAIT_WELL, height - 2, WELL);

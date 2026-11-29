@@ -46,10 +46,10 @@ import static me.blockcraft.sternenfront.menu.DeployScreen.CLASS_CARDS;
 import static me.blockcraft.sternenfront.menu.DeployScreen.SPECIALS;
 
 /**
- * Where a dead player chooses whom to deploy as and where, on one screen: the class cards, the reinforcement and the
- * heroes in the chest, the spawns on a map in the player's own inventory, which the menu borrows while it is open, and
- * the deploy button across the hotbar under it, one of whose slots draws the seconds left. The
- * pack draws {@link DeployScreen} around it. That picture is fixed while the chest is open, so a choice or a change
+ * Where a dead player chooses whom to deploy as and where, one decision to a view: the class cards, the reinforcement
+ * and the heroes in the chest, or the spawns on a map there. Under either, in the player's own inventory, which the
+ * menu borrows while it is open, a card names the other view's choice and leads to it, and the deploy button spans the
+ * hotbar, one of whose slots draws the seconds left. The pack draws {@link DeployScreen} around it. That picture is fixed while the chest is open, so a choice or a change
  * it shows, such as the player's battle points, opens the menu again with a new one. A spawn locking, opening or
  * becoming the recommendation must hold for a while first, since an enemy at a post's edge flips it back and forth and
  * every reopening swallows a click; its marker shows the change at once.
@@ -58,11 +58,13 @@ public final class DeployMenu extends Menu {
 
     private static final int ROWS = 6;
     private static final int CLOSE = DeployScreen.CLOSE;
-    /** The map's top-left cell, the first slot the menu borrows from the player. */
-    private static final int MAP = ROWS * 9;
-    /** The hotbar under the map, all of it the deploy button. */
-    private static final int BUTTON = MAP + TacticalLayout.COLUMNS * TacticalLayout.ROWS;
-    private static final int BUTTON_SLOTS = TacticalLayout.COLUMNS;
+    private static final int COLUMNS = 9;
+    /** The card for the other view's choice, from the first slot the menu borrows from the player. */
+    private static final int SUMMARY = ROWS * COLUMNS;
+    private static final int SUMMARY_SLOTS = DeployScreen.SUMMARY_COLUMNS * DeployScreen.SUMMARY_ROWS;
+    /** The hotbar, all of it the deploy button. */
+    private static final int BUTTON = SUMMARY + 3 * COLUMNS;
+    private static final int BUTTON_SLOTS = COLUMNS;
     private static final Key COUNTDOWN = Key.key("blockcraft", "deploy/countdown");
     /** The countdown item's places for a digit in each field: the field's left and right, and its middle for one alone. */
     private static final int DIGIT_PLACES = 3;
@@ -74,6 +76,7 @@ public final class DeployMenu extends Menu {
     private final SternenfrontGame game;
     private final Player viewer;
     private final Optional<DeployScreen.View> shown;
+    private final Fighter.Choosing.Step step;
     private final Map<Spawn, Integer> mapSlots;
     private final long settleTicks;
     /** A change of spawn marks the title does not show yet, and since when it holds. */
@@ -85,10 +88,13 @@ public final class DeployMenu extends Menu {
         this.game = game;
         this.viewer = viewer;
         this.shown = view();
-        this.mapSlots = shown.map(view -> mapSlots(view.faction())).orElse(Map.of());
+        this.step = shown.map(DeployScreen.View::step).orElse(Fighter.Choosing.Step.SPAWN);
+        this.mapSlots = step == Fighter.Choosing.Step.SPAWN ? shown.map(view -> mapSlots(view.faction())).orElse(Map.of()) : Map.of();
         this.settleTicks = game.config().respawn().screenSettleTicks();
-        CLASS_CARDS.forEach(slot -> area(slot, DeployScreen.CLASS_CARD_COLUMNS, DeployScreen.CLASS_CARD_ROWS));
-        SPECIALS.forEach(slot -> area(slot, DeployScreen.SPECIAL_COLUMNS, 1));
+        if (step == Fighter.Choosing.Step.UNIT) {
+            CLASS_CARDS.forEach(slot -> area(slot, DeployScreen.CLASS_CARD_COLUMNS, DeployScreen.CLASS_CARD_ROWS));
+            SPECIALS.forEach(slot -> area(slot, DeployScreen.SPECIAL_COLUMNS, 1));
+        }
         draw();
     }
 
@@ -146,6 +152,36 @@ public final class DeployMenu extends Menu {
             }
             set(BUTTON + column, slot);
         }
+        switch (view.step()) {
+            case UNIT -> {
+                otherView(Material.COMPASS, messages.get("deploy.to-map", Placeholder.component("target", targetName(suggested))),
+                        messages.getLines("deploy.to-map-lore"));
+                cards(view, confirmed);
+            }
+            case SPAWN -> {
+                otherView(Material.IRON_HELMET, messages.get("deploy.to-units", Placeholder.component("unit", role)),
+                        messages.getLines("deploy.to-units-lore"));
+                var cost = paid.map(special -> messages.get("deploy.spawn-cost", Placeholder.unparsed("unit", special.name()),
+                        Formatter.number("cost", special.cost())));
+                var places = view.places().stream().collect(Collectors.toMap(DeployScreen.Place::spawn, place -> place));
+                var reason = reason(deployment.recommendation(viewer));
+                mapSlots.forEach((spawn, slot) -> set(slot, Optional.ofNullable(places.get(spawn))
+                        .map(place -> marker(faction, place, suggested, cost, reason)).orElse(null)));
+            }
+        }
+    }
+
+    /** The card under the open view: every slot of it names the other view's choice and leads there. */
+    private void otherView(Material fallback, Component name, List<Component> lore) {
+        var item = Items.of(fallback).model(MenuIcon.EMPTY_MODEL).name(name).lore(lore).hideAttributes().build();
+        for (int slot = SUMMARY; slot < SUMMARY + SUMMARY_SLOTS; slot++) {
+            set(slot, item);
+        }
+    }
+
+    private void cards(DeployScreen.View view, boolean confirmed) {
+        var faction = view.faction();
+        var messages = game.messages();
         var classes = CombatClass.values();
         for (int index = 0; index < classes.length && index < CLASS_CARDS.size(); index++) {
             boolean selected = view.classes().get(index).selected();
@@ -159,11 +195,6 @@ public final class DeployMenu extends Menu {
             set(SPECIALS.get(index + 1), game.heroes().card(viewer, faction, heroes.get(index),
                     view.specials().get(index + 1).selected(), confirmed));
         }
-        var cost = paid.map(special -> messages.get("deploy.spawn-cost", Placeholder.unparsed("unit", special.name()),
-                Formatter.number("cost", special.cost())));
-        var places = view.places().stream().collect(Collectors.toMap(DeployScreen.Place::spawn, place -> place));
-        mapSlots.forEach((spawn, slot) -> set(slot, Optional.ofNullable(places.get(spawn))
-                .map(place -> marker(faction, place, suggested, cost)).orElse(null)));
     }
 
     /**
@@ -232,7 +263,8 @@ public final class DeployMenu extends Menu {
             specials.add(new DeployScreen.Special(plain("hero." + hero.key() + ".short"), DeployScreen.Portrait.of(hero),
                     game.heroes().cost(side), game.heroes().affordable(viewer, side, hero), picked.filter(hero::equals).isPresent()));
         }
-        var recommended = game.deployment().recommended(viewer);
+        var recommendation = game.deployment().recommendation(viewer);
+        var recommended = recommendation.spawn();
         var places = new ArrayList<DeployScreen.Place>();
         places.add(place(side, new Spawn.Headquarters(), plain("deploy.headquarters"), recommended));
         for (int index : game.posts().indices()) {
@@ -240,8 +272,9 @@ public final class DeployMenu extends Menu {
         }
         game.front().ifPresent(front -> places.add(place(side, new Spawn.Dropship(), plain("deploy.screen.dropship",
                 Placeholder.unparsed("letter", Posts.letter(front.post()))), recommended)));
-        return Optional.of(new DeployScreen.View(side, game.messages().get("deploy.title"), plain("deploy.screen.units"),
-                button(fighter), role, cards, specials, places, hint(specials)));
+        var open = fighter.choosing().map(Fighter.Choosing::step).orElse(Fighter.Choosing.Step.SPAWN);
+        return Optional.of(new DeployScreen.View(side, open, game.messages().get("deploy.title"),
+                button(fighter), role, cards, specials, places, hint(open, specials, recommendation)));
     }
 
     /**
@@ -262,14 +295,35 @@ public final class DeployMenu extends Menu {
         return new DeployScreen.Place(spawn, name, colour(side, spawn), open, open && spawn.equals(recommended), selection);
     }
 
-    /** Why the last click on a spawn was refused, else what a click on one costs while a paid pick waits, else how to choose. */
-    private DeployScreen.Hint hint(List<DeployScreen.Special> specials) {
+    /**
+     * Why the last click on a spawn was refused, else what deploying costs while a paid pick waits, else on the map why
+     * the star stands where it does, else how the open view chooses.
+     */
+    private DeployScreen.Hint hint(Fighter.Choosing.Step open, List<DeployScreen.Special> specials, BattlePlan.Recommendation recommendation) {
+        String view = open.name().toLowerCase(Locale.ROOT);
         var paid = specials.stream().filter(special -> special.selected() && special.open()).findFirst();
         return game.deployment().refusal(viewer)
                 .map(reason -> new DeployScreen.Hint(PlainTextComponentSerializer.plainText().serialize(reason), DeployScreen.Hint.Tone.REFUSED))
-                .or(() -> paid.map(special -> new DeployScreen.Hint(plain("deploy.screen.hint-paid", Placeholder.unparsed("unit", special.name()),
+                .or(() -> paid.map(special -> new DeployScreen.Hint(plain("deploy.screen.hint-paid." + view, Placeholder.unparsed("unit", special.name()),
                         Formatter.number("cost", special.cost())), DeployScreen.Hint.Tone.COST)))
-                .orElseGet(() -> new DeployScreen.Hint(plain("deploy.screen.hint"), DeployScreen.Hint.Tone.HELP));
+                .orElseGet(() -> open == Fighter.Choosing.Step.SPAWN
+                        ? new DeployScreen.Hint(plain("deploy.screen.recommendation", Placeholder.component("reason", reason(recommendation))),
+                        DeployScreen.Hint.Tone.ADVICE)
+                        : new DeployScreen.Hint(plain("deploy.screen.hint"), DeployScreen.Hint.Tone.HELP));
+    }
+
+    /** Why a spawn is the recommended one, in a few words. */
+    private Component reason(BattlePlan.Recommendation recommendation) {
+        var messages = game.messages();
+        return switch (recommendation.reason()) {
+            case BattlePlan.Reason.Attacked attacked -> messages.get("deploy.reason.attacked", game.posts().name(attacked.post()));
+            case BattlePlan.Reason.Taken ignored -> messages.get("deploy.reason.taken");
+            case BattlePlan.Reason.Remembered ignored -> messages.get("deploy.reason.remembered");
+            case BattlePlan.Reason.Priority ignored -> messages.get("deploy.reason.priority");
+            case BattlePlan.Reason.Forward ignored -> messages.get("deploy.reason.forward");
+            case BattlePlan.Reason.Nearest nearest -> messages.get("deploy.reason.nearest", game.posts().name(nearest.target()));
+            case BattlePlan.Reason.NoSafePost ignored -> messages.get("deploy.reason.no-safe-post");
+        };
     }
 
     /** The colour of a spawn's badge: its owner's, white for a neutral post or the dropship. */
@@ -371,7 +425,7 @@ public final class DeployMenu extends Menu {
         return PlainTextComponentSerializer.plainText().serialize(game.messages().get(key, resolvers));
     }
 
-    /** Posts and headquarters where the map puts them, north up and east right, and the dropship in its own cell. */
+    /** Posts and headquarters where the map puts them in the chest, north up and east right, and the dropship in its own cell. */
     private Map<Spawn, Integer> mapSlots(Faction faction) {
         var markers = new ArrayList<TacticalLayout.Marker>();
         var headquarters = game.map().headquarters().get(faction).zone().getCenter();
@@ -380,8 +434,8 @@ public final class DeployMenu extends Menu {
             var center = game.map().posts().get(index).center();
             markers.add(new TacticalLayout.Marker(new Spawn.Post(index), new BattlePlan.Point(center.getX(), center.getZ())));
         }
-        var slots = new HashMap<>(TacticalLayout.project(markers, MAP));
-        slots.put(new Spawn.Dropship(), MAP + TacticalLayout.DROPSHIP_CELL);
+        var slots = new HashMap<>(TacticalLayout.project(markers, DeployScreen.MAP));
+        slots.put(new Spawn.Dropship(), DeployScreen.MAP + TacticalLayout.DROPSHIP_CELL);
         return Map.copyOf(slots);
     }
 
@@ -391,7 +445,7 @@ public final class DeployMenu extends Menu {
      * land at names the seconds to it. Without the pack its block says what the badge says: a banner for a spawn,
      * glass for a locked one, concrete for a contested one.
      */
-    private ItemStack marker(Faction faction, DeployScreen.Place place, Spawn suggested, Optional<Component> cost) {
+    private ItemStack marker(Faction faction, DeployScreen.Place place, Spawn suggested, Optional<Component> cost, Component reason) {
         var messages = game.messages();
         var deployment = game.deployment();
         var spawn = place.spawn();
@@ -407,7 +461,7 @@ public final class DeployMenu extends Menu {
         var lore = new ArrayList<Component>();
         if (!available) lore.add(messages.get("deploy.locked"));
         lore.addAll(state(faction, spawn, owner, available, embattled));
-        if (recommended) lore.add(messages.get("deploy.recommended"));
+        if (recommended) lore.add(messages.get("deploy.recommended", Placeholder.component("reason", reason)));
         if (landing) lore.add(messages.get("deploy.countdown", Formatter.number("seconds", countdown)));
         if (available) lore.add(messages.get(!selected ? "deploy.choose" : confirmed ? "deploy.chosen" : "deploy.pending"));
         if (available) cost.ifPresent(lore::add);
@@ -432,9 +486,14 @@ public final class DeployMenu extends Menu {
             case Spawn.Post ignored -> {
                 return marker;
             }
-            case Spawn.Headquarters ignored -> Items.of(marker).model(Key.key("blockcraft",
-                    "sternenfront/spawn_headquarters_" + faction.blocks().name().toLowerCase(Locale.ROOT)));
-            case Spawn.Dropship ignored -> Items.of(marker).model(Key.key("blockcraft", "sternenfront/spawn_dropship"));
+            case Spawn.Headquarters ignored -> {
+                Items.of(marker).model(Key.key("blockcraft", "sternenfront/spawn_headquarters_" + faction.blocks().name().toLowerCase(Locale.ROOT)));
+                look.addColor(Color.fromRGB(place.colour()));
+            }
+            case Spawn.Dropship ignored -> {
+                Items.of(marker).model(Key.key("blockcraft", "sternenfront/spawn_dropship"));
+                look.addColor(Color.fromRGB(place.colour()));
+            }
         }
         marker.setData(DataComponentTypes.CUSTOM_MODEL_DATA, look.build());
         return marker;
@@ -477,7 +536,8 @@ public final class DeployMenu extends Menu {
     @Override
     protected boolean automaticClickSound(int slot, InventoryClickEvent event) {
         var faction = game.factionOf(viewer);
-        return !CLASS_CARDS.contains(slot) && !SPECIALS.contains(slot) && spawnAt(slot)
+        boolean card = step == Fighter.Choosing.Step.UNIT && (CLASS_CARDS.contains(slot) || SPECIALS.contains(slot));
+        return !card && spawnAt(slot)
                 .filter(spawn -> faction.filter(side -> !game.deployment().available(side, spawn)).isPresent()).isEmpty();
     }
 
@@ -499,6 +559,14 @@ public final class DeployMenu extends Menu {
             game.deployment().quickDeploy(player);
             return;
         }
+        if (slot >= SUMMARY && slot < SUMMARY + SUMMARY_SLOTS) {
+            game.deployment().show(player, step == Fighter.Choosing.Step.UNIT ? Fighter.Choosing.Step.SPAWN : Fighter.Choosing.Step.UNIT);
+            return;
+        }
+        if (step == Fighter.Choosing.Step.SPAWN) {
+            spawnAt(slot).ifPresent(spawn -> game.deployment().choose(player, spawn));
+            return;
+        }
         int classIndex = CLASS_CARDS.indexOf(slot);
         if (classIndex >= 0) {
             var selected = CombatClass.values()[classIndex];
@@ -518,8 +586,6 @@ public final class DeployMenu extends Menu {
         var heroes = game.factionOf(player).map(Hero::of).orElse(List.of());
         if (heroIndex >= 0 && heroIndex < heroes.size()) {
             game.chooseHero(player, heroes.get(heroIndex));
-            return;
         }
-        spawnAt(slot).ifPresent(spawn -> game.deployment().choose(player, spawn));
     }
 }

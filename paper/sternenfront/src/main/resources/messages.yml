@@ -411,6 +411,14 @@ deploy:
     - "<muted>Du schaust weiter von oben zu, der Countdown läuft."
     - "<muted>Das Einsatz-Item öffnet dieses Menü wieder."
   deploy: "<accent>Einsetzen <dark>· <target>"
+  to-map: "<accent>Einsatzort <dark>· <target>"
+  to-map-lore:
+    - "<muted>Der gelbe Knopf setzt dich hier ein."
+    - "<click>Karte öffnen und einen anderen Ort wählen"
+  to-units: "<accent>Einheit <dark>· <unit>"
+  to-units-lore:
+    - "<click>Klasse, Elite oder Held wechseln"
+    - "<muted>Der automatische Einsatz wartet dann länger."
   countdown: "<muted>Einsatz hier in <accent><seconds> s"
   target-headquarters: "<white>HQ"
   target-post: "<white>Posten <accent><letter>"
@@ -422,7 +430,15 @@ deploy:
   quick-lore: "<click>Mit dieser Klasse am gezeigten Ort einsetzen"
   confirm-paid: "<click>Einsatz und Kosten bestätigen"
   auto-free: "<muted>Ohne Klick startest du automatisch mit deiner kostenlosen Klasse."
-  recommended: "<success>Empfohlener sicherer Einsatzort"
+  recommended: "<success>Empfohlen: <reason>"
+  reason:
+    attacked: "Posten <letter> wird angegriffen"
+    taken: "gerade eingenommen"
+    remembered: "zuletzt gewählt"
+    priority: "Schwerpunkt des Angriffs"
+    forward: "vorderster Posten"
+    nearest: "am nächsten an Posten <letter>"
+    no-safe-post: "kein Posten ist sicher"
   post-own: "<success>Deine Fraktion hält diesen Posten."
   headquarters: "<white>Hauptquartier"
   post: "<white>Posten <accent><letter> <white><post>"
@@ -451,7 +467,21 @@ deploy:
     cost: "Kosten"
     balance: "Deine Kampfpunkte"
     units: "Einheit wählen"
+    spawns: "Einsatzort wählen"
+    unit: "Einheit"
     map: "Einsatzort"
+    summary:
+      recommended: "Empfohlen"
+      chosen: "Gewählt"
+      open: "<count> Orte offen"
+      open-one: "1 Ort offen"
+      to-map: "Karte"
+      to-units: "Wechseln"
+    points-title: "Kampfpunkte"
+    points-for: "Elite und Helden"
+    points-earned:
+      - "Abschüsse, Posten und"
+      - "Hilfe bringen Punkte."
     button:
       waiting: "Einsetzen in"
       ready: "Jetzt einsetzen · auto in"
@@ -461,8 +491,11 @@ deploy:
     places: "Einsatzorte"
     post: "<post>"
     dropship: "Landung bei <letter>"
-    hint: "Oben Einheit wählen · unten Ort anklicken"
-    hint-paid: "Ort anklicken: als <unit> für <cost> KP"
+    hint: "Einheit anklicken · dann einsetzen"
+    recommendation: "Empfohlen: <reason>"
+    hint-paid:
+      unit: "Einsetzen als <unit> kostet <cost> KP"
+      spawn: "Ort anklicken: als <unit> für <cost> KP"
     orientation: "Norden oben · Osten rechts"
     kind:
       class: "Klasse"
@@ -706,7 +739,7 @@ minimap:
       medic: "B1-<number>"
 
 killcam:
-  watching: "<muted>Besiegt von <white><killer>"
+  watching: "<muted>Besiegt von <white><killer> <dark>· <muted>Schleichen: <accent>Einsatzmenü"
 
 streak:
   earned: "<success><kills> Kills in Folge! <muted>Mit <accent>Shift+F <muted>rufst du deinen <accent>Orbitalschlag<muted>."

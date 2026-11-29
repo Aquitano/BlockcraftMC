@@ -5,6 +5,7 @@ import me.blockcraft.common.message.Messages;
 import me.blockcraft.sternenfront.game.AbilityIcon;
 import me.blockcraft.sternenfront.game.CombatClass;
 import me.blockcraft.sternenfront.game.Faction;
+import me.blockcraft.sternenfront.game.Fighter;
 import me.blockcraft.sternenfront.game.Spawn;
 import me.blockcraft.sternenfront.game.StatIcon;
 import me.blockcraft.sternenfront.hero.Hero;
@@ -87,8 +88,11 @@ public class DeployScreenTest {
         assertEquals(List.of(String.valueOf(DeployScreen.CLOSE)), generator("CLOSE"));
         var sizes = Map.of("CLASS_CARD_COLUMNS", DeployScreen.CLASS_CARD_COLUMNS, "CLASS_CARD_ROWS", DeployScreen.CLASS_CARD_ROWS,
                 "SPECIAL_COLUMNS", DeployScreen.SPECIAL_COLUMNS, "MAP_COLUMNS", TacticalLayout.COLUMNS, "MAP_ROWS", TacticalLayout.ROWS,
-                "STEP_SIZE", DeployScreen.STEP_SIZE, "SPAWN_STEP_LEFT", DeployScreen.SPAWN_STEP_LEFT);
+                "STEP_SIZE", DeployScreen.STEP_SIZE, "OTHER_STEP_LEFT", DeployScreen.OTHER_STEP_LEFT);
+        var summary = Map.of("MAP", DeployScreen.MAP, "SUMMARY_COLUMNS", DeployScreen.SUMMARY_COLUMNS,
+                "SUMMARY_ROWS", DeployScreen.SUMMARY_ROWS, "CHANGE_WIDTH", DeployScreen.CHANGE_WIDTH);
         sizes.forEach((name, size) -> assertEquals(name, List.of(String.valueOf(size)), generator(name)));
+        summary.forEach((name, size) -> assertEquals(name, List.of(String.valueOf(size)), generator(name)));
     }
 
     /** The icons are numbered by their order, so both sides must list them alike. */
@@ -136,35 +140,56 @@ public class DeployScreenTest {
         var places = new java.util.ArrayList<>(view.places());
         var post = places.get(1);
         places.set(1, new DeployScreen.Place(post.spawn(), post.name(), post.colour(), !post.open(), !post.recommended(), post.selection()));
-        var flipped = new DeployScreen.View(view.faction(), view.title(), view.heading(), view.button(), view.role(), view.classes(),
+        var flipped = new DeployScreen.View(view.faction(), view.step(), view.title(), view.button(), view.role(), view.classes(),
                 view.specials(), List.copyOf(places), view.hint());
         places.set(1, new DeployScreen.Place(post.spawn(), post.name(), post.colour(), post.open(), post.recommended(), DeployScreen.Selection.PENDING));
-        var chosen = new DeployScreen.View(view.faction(), view.title(), view.heading(), view.button(), view.role(), view.classes(),
+        var chosen = new DeployScreen.View(view.faction(), view.step(), view.title(), view.button(), view.role(), view.classes(),
                 view.specials(), places, view.hint());
 
         assertEquals(view.withoutSpawnMarks(), flipped.withoutSpawnMarks());
         assertNotEquals(view.withoutSpawnMarks(), chosen.withoutSpawnMarks());
     }
 
+    /** The unit view names the spawn the deploy button lands the player at: their own open choice before the recommended one. */
+    @Test
+    public void theUnitViewsTargetIsThePlayersOpenChoiceThenTheRecommendedSpawn() {
+        var headquarters = new DeployScreen.Place(new Spawn.Headquarters(), "Hauptquartier", 0xFF3434, true, false, DeployScreen.Selection.NONE);
+        var recommended = new DeployScreen.Place(new Spawn.Post(0), "Raffinerie", 0xFFFFFF, true, true, DeployScreen.Selection.NONE);
+        var chosen = new DeployScreen.Place(new Spawn.Post(1), "Wrack", 0xFFFFFF, true, false, DeployScreen.Selection.PENDING);
+        var lost = new DeployScreen.Place(new Spawn.Post(1), "Wrack", 0xFFFFFF, false, false, DeployScreen.Selection.CONFIRMED);
+
+        assertEquals(Optional.of(chosen), withPlaces(headquarters, recommended, chosen).target());
+        assertEquals(Optional.of(recommended), withPlaces(headquarters, recommended, lost).target());
+        assertEquals(Optional.of(headquarters), withPlaces(headquarters, lost).target());
+    }
+
+    private DeployScreen.View withPlaces(DeployScreen.Place... places) {
+        var view = view(0, false);
+        return new DeployScreen.View(view.faction(), view.step(), view.title(), view.button(), view.role(), view.classes(),
+                view.specials(), List.of(places), view.hint());
+    }
+
     /**
-     * The headquarters with up to five posts, with and without the dropship, so every line of the list is drawn on, and
-     * each of the deploy button's lines.
+     * Both views with the headquarters and up to five posts, with and without the dropship, so every line of the list
+     * is drawn on, and each of the deploy button's lines.
      */
     private List<DeployScreen.View> views() {
         var views = new java.util.ArrayList<DeployScreen.View>();
         var states = List.of("waiting", "ready", "queued");
-        for (int posts = 0; posts <= 5; posts++) {
-            views.add(view(posts, false, states.get(posts % states.size())));
-            views.add(view(posts, true, states.get((posts + 1) % states.size())));
+        for (var step : Fighter.Choosing.Step.values()) {
+            for (int posts = 0; posts <= 5; posts++) {
+                views.add(view(step, posts, false, states.get(posts % states.size())));
+                views.add(view(step, posts, true, states.get((posts + 1) % states.size())));
+            }
         }
         return views;
     }
 
     private DeployScreen.View view(int posts, boolean dropship) {
-        return view(posts, dropship, "ready");
+        return view(Fighter.Choosing.Step.SPAWN, posts, dropship, "ready");
     }
 
-    private DeployScreen.View view(int posts, boolean dropship, String state) {
+    private DeployScreen.View view(Fighter.Choosing.Step step, int posts, boolean dropship, String state) {
         var role = new DeployScreen.Role("Klasse", "Klonsoldat", DeployScreen.Portrait.KOLONIEN_SOLDIER,
                 List.of(new DeployScreen.Stat("Gesundheit", "10", Optional.of(StatIcon.HEALTH)),
                         new DeployScreen.Stat("Tempo", "100 %", Optional.of(StatIcon.SPEED)),
@@ -175,7 +200,7 @@ public class DeployScreenTest {
                 List.of(new DeployScreen.Stat("Kosten", "Kostenlos", Optional.empty()),
                         new DeployScreen.Stat("Deine Kampfpunkte", "1340 KP", Optional.empty())));
         var card = new DeployScreen.ClassCard("Soldat", DeployScreen.Portrait.KOLONIEN_SOLDIER, List.of(AbilityIcon.GRENADE, AbilityIcon.RALLY), true);
-        var special = new DeployScreen.Special("ARC", DeployScreen.Portrait.ARC_TROOPER, 1250, true, true);
+        var special = new DeployScreen.Special("ARC", DeployScreen.Portrait.ARC_TROOPER, 1250, posts % 2 == 0, true);
         var spawns = new java.util.ArrayList<>(List.of(new DeployScreen.Place(new Spawn.Headquarters(), "Hauptquartier", 0xFF3434,
                 true, false, DeployScreen.Selection.NONE)));
         for (int post = 0; post < posts; post++) {
@@ -188,7 +213,7 @@ public class DeployScreenTest {
         }
         var hint = new DeployScreen.Hint("Ort anklicken: als Obi-Wan für 1250 KP", DeployScreen.Hint.Tone.values()[posts % 3]);
         var button = new DeployScreen.Button(plain("deploy.screen.button." + state), plain("deploy.screen.button.seconds"));
-        return new DeployScreen.View(Faction.HEGEMONIE, Component.empty(), plain("deploy.screen.units"), button, role,
+        return new DeployScreen.View(Faction.HEGEMONIE, step, Component.empty(), button, role,
                 List.of(card, card, card, card), List.of(special, special, special), spawns, hint);
     }
 

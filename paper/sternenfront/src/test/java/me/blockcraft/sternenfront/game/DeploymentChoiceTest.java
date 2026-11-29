@@ -57,6 +57,14 @@ public class DeploymentChoiceTest {
     }
 
     @Test
+    public void aDeathOpensTheMapAndTheOpenViewOutlastsEveryChoice() {
+        var choosing = Fighter.Choosing.begin(100, 300);
+        assertEquals(Fighter.Choosing.Step.SPAWN, choosing.step());
+        var units = choosing.show(Fighter.Choosing.Step.UNIT);
+        assertEquals(Fighter.Choosing.Step.UNIT, units.pick(Optional.of(Hero.JEDI)).extend(500).choose(new Spawn.Post(1)).retry(650).step());
+    }
+
+    @Test
     public void aNewLifeKeepsTheFreeClassWithoutRepurchasingTheLastHero() {
         var fighter = new Fighter(new Heat.Rules(5, 1, 20, 0.2, 0.25), ability -> new Charges(1, 1));
         fighter.combatClass(CombatClass.MEDIC);
