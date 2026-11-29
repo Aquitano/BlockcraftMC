@@ -196,9 +196,10 @@ What this costs, and what keeps it small:
 
 - The client outlines a block it may break, here the cell around the player's head, and shader packs (Iris) replace
   every core shader that could hide it. So the cells are there only from a click until the button comes up. Between
-  holds, `TriggerBox` keeps an `interaction` box around the player's eyes that only they have: a click meets the box,
-  the server fires and sends the cells, and a button still down starts breaking one a round trip later. A click into
-  open air would instead make the client ignore the button for ten ticks, and an entity gets no outline. The box rides
+  holds, `TriggerBox` keeps an `interaction` box around the eyes of a player holding any blaster, which only they have:
+  a click meets the box, the server fires and sends the cells, and a button still down starts breaking one a round trip
+  later. A click into open air would instead make the client ignore the button for ten ticks, which also dropped the
+  clicks of a single-shot blaster fired faster than twice a second, and an entity gets no outline. The box rides
   a display that the server moves to the eyes every tick, since a passenger follows its vehicle on the client and Grim
   checks no reach on a passenger. A right click on the box goes on to the speeder or block the player looks at.
 - Without a shader pack the outline is hidden during a hold as well. Each Sternenfront map carries the datapack

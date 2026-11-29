@@ -1223,12 +1223,8 @@ public final class SternenfrontGame implements RoundHost.Game {
             triggerBox.hide(player);
             return;
         }
+        triggerBox.show(player);
         boolean automatic = firing(player, held.get()).mode() == Blaster.FireMode.AUTOMATIC;
-        if (automatic) {
-            triggerBox.show(player);
-        } else {
-            triggerBox.hide(player);
-        }
         boolean holding = automatic && trigger.held(tick);
         if (holding) {
             fighter.holdAim(tick);

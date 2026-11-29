@@ -11,10 +11,10 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * What a click with an automatic blaster meets while its {@link TriggerCells} are away: an interaction box around the
- * player's eyes that only they have. A 26.3 client ignores the attack button for half a second after a click into open
- * air, but not after one on an entity, so the hold that follows reaches the cells at once. Unlike a cell, an entity gets
- * no outline under any renderer.
+ * What a click with a blaster meets while there are no {@link TriggerCells}: an interaction box around the player's
+ * eyes that only they have. A 26.3 client ignores the attack button for half a second after a click into open air, but
+ * not after one on an entity, so a single-shot blaster takes every click and an automatic one's hold reaches the cells
+ * at once. Unlike a cell, an entity gets no outline under any renderer.
  * <p>
  * The box rides a display the server moves to the eyes each tick: a passenger follows its vehicle on the client, and
  * Grim checks no reach on a passenger. It is wide enough that the eyes stay inside while the server's idea of them lags
