@@ -1,7 +1,6 @@
 package me.blockcraft.zombies.game;
 
 import me.blockcraft.api.BlockcraftApi;
-import me.blockcraft.api.game.BlockChanges;
 import me.blockcraft.api.game.GameSidebar;
 import me.blockcraft.api.sound.Sounds;
 import me.blockcraft.common.shop.UnlockRewards;
@@ -13,18 +12,19 @@ import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
 import net.kyori.adventure.title.Title;
 import org.bukkit.Bukkit;
+import org.bukkit.Color;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.Particle;
 import org.bukkit.Sound;
 import org.bukkit.SoundCategory;
 import org.bukkit.block.Block;
-import org.bukkit.block.data.BlockData;
+import org.bukkit.block.BlockFace;
+import org.bukkit.entity.BlockDisplay;
 import org.bukkit.entity.Display;
-import org.bukkit.entity.FallingBlock;
+import org.bukkit.entity.Entity;
 import org.bukkit.entity.ItemDisplay;
 import org.bukkit.entity.Player;
-import org.bukkit.event.player.PlayerTeleportEvent;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.util.Transformation;
 import org.bukkit.util.Vector;
@@ -34,29 +34,43 @@ import org.slf4j.Logger;
 
 import java.time.Duration;
 import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 /**
  * The secret of Silo 7: the first power start plays Dr. Winter's recording, the team finds three parts for the freight
- * lift in the workshop and repairs it, and the ride down wakes Exemplar 7. It breaks through its wall with the next
- * wave, which then sends nobody more and has no time limit, and killing it wins the run.
+ * lift in the workshop and repairs it at its lever, and the lift leaves once every fighter on their feet stands on its
+ * platform. Halfway down Exemplar 7 breaks through its wall and charges the gallery stairs down, the tunnel caves in
+ * behind the riders, and the silo floor is their arena. The run waits for the fight, and killing it wins.
  */
 final class ChamberQuest {
 
     static final String SECRET = "zombies.secret.exemplar7";
     private static final String RADIO = "blockcraft:zombies.radio.winter.";
+    /** Exemplar 7's opening move: a charge out of its chamber, which the arena aims across the silo into the stairs. */
+    private static final String BREACH = "breach";
     private static final int CHECK_TICKS = 5;
     private static final int SPIN_TICKS = 10;
     private static final int SPIN_TURN_TICKS = 120;
     private static final int RUMBLE_TICKS = 40;
+    private static final int MARK_TICKS = 3;
+    private static final int DUST_TICKS = 8;
+    private static final int TUNNEL_STAGES = 3;
+    private static final int TUNNEL_TICKS = 6;
+    /** Past the breach's wind-up and longest run: the stairs come down by then even if its end went unheard. */
+    private static final int STAIRS_LATEST = 100;
+    private static final double HALFWAY = 0.5;
     private static final float PART_SCALE = 0.6f;
+    private static final float MARK_GROWTH = 0.02f;
     private static final double RIDE_HEIGHT = 1.5;
-    private static final double FRAGMENT_SHARE = 0.2;
     private static final double DEBUG_RIDE_RADIUS = 8;
+    private static final double DEBUG_SPREAD = 2;
+    private static final Color MARK = Color.fromRGB(0xFFD24A);
     private static final Display.Brightness LIT = new Display.Brightness(15, 15);
     private static final Title.Times TITLE_TIMES = Title.Times.times(Duration.ofMillis(300), Duration.ofSeconds(3), Duration.ofMillis(600));
 
@@ -69,30 +83,61 @@ final class ChamberQuest {
     private final UnlockRewards rewards = new UnlockRewards(BlockcraftApi.get().database());
     private final QuestProgress progress = new QuestProgress();
     private final List<Shown> shown = new ArrayList<>();
+    private final List<BlockDisplay> marker = new ArrayList<>();
     private final Location controls;
     private final Location wall;
+    private final Location opening;
+    private final BossFight.Listener listener = new BossFight.Listener() {
+        @Override
+        public void defeated() {
+            victory();
+        }
+
+        @Override
+        public void scripted(String move, Location at) {
+            bringDownStairs(at, game.tickNumber());
+        }
+
+        @Override
+        public void phase(int phase) {
+            bringBack();
+        }
+    };
     private UUID repairer;
     private int repairTicks;
-    private int departAt;
+    private Boarding boarding;
+    private Optional<Boarding.State> boarded = Optional.empty();
+    private boolean radioed;
+    private Optional<LiftRide> ride = Optional.empty();
+    private int arrivedAt = -1;
+    private int brokeOutAt = -1;
     private int breakoutAt;
     private Optional<BossFight> fight = Optional.empty();
+    private Optional<Collapse> stairs = Optional.empty();
+    private Optional<Collapse> tunnel = Optional.empty();
 
     ChamberQuest(ZombiesGame game, QuestSpots spots, ZombiesConfig.Quest config, Logger log) {
         this.game = game;
         this.spots = spots;
         this.config = config;
         this.log = log;
-        this.controls = spots.controls().toBlockLocation().add(0.5, 0, 0.5);
+        this.controls = spots.lift().controls().toBlockLocation().add(0.5, 0, 0.5);
         var box = spots.wall();
-        this.wall = new Location(spots.controls().getWorld(), (box.minX() + box.maxX() + 1) / 2.0, (box.minY() + box.maxY() + 1) / 2.0,
+        this.wall = new Location(controls.getWorld(), (box.minX() + box.maxX() + 1) / 2.0, (box.minY() + box.maxY() + 1) / 2.0,
                 (box.minZ() + box.maxZ() + 1) / 2.0);
+        this.opening = new Location(controls.getWorld(), wall.getX(), box.minY(), wall.getZ());
     }
 
-    /** Telling items from blocks needs the server's registries, so the config's parts are checked here. */
+    /** Telling items and blocks apart needs the server's registries, so the config's parts and rubble are checked here. */
     static void check(ZombiesConfig.Quest config) {
         config.items().forEach((part, item) -> {
             if (!item.isItem()) {
                 throw new IllegalStateException("config.yml: quest.items." + part.key() + " must be an item, not " + item);
+            }
+        });
+        config.rubble().forEach(block -> {
+            if (!block.isBlock()) {
+                throw new IllegalStateException("config.yml: quest.rubble must name blocks, not " + block);
             }
         });
     }
@@ -134,14 +179,24 @@ final class ChamberQuest {
                 at.getWorld().spawnParticle(Particle.END_ROD, at, 1, 0.25, 0.25, 0.25, 0.005);
             }
         }
+        if (!marker.isEmpty() && tick % MARK_TICKS == 0) {
+            var random = ThreadLocalRandom.current();
+            controls.getWorld().spawnParticle(Particle.END_ROD, controls.clone().add(0, random.nextDouble(1.4, 5), 0), 0, 0, 1, 0, 0.04, null, true);
+        }
         switch (progress.step()) {
             case SEARCH -> search(tick);
             case REPAIR -> repair(tick);
-            case DESCENT -> descend(tick);
+            case BOARDING -> {
+                if (tick % CHECK_TICKS == 0) {
+                    board(tick);
+                }
+            }
             case AWAKENING -> awaken(tick);
             case FIGHT -> rearm(tick);
-            case DORMANT, READY, DONE -> { }
+            case DORMANT, READY, DESCENT, DONE -> { }
         }
+        ride(tick);
+        collapse(tick);
     }
 
     QuestProgress.Step step() {
@@ -150,23 +205,19 @@ final class ChamberQuest {
 
     /**
      * Plays every step before {@code target} as it would end, with {@code caller} as the one who did it; the ride takes
-     * whoever stands on the platform or near the caller. A breakout needs a running wave. Returns the step it got to.
+     * whoever stands on the platform or near the caller, put onto it, at once. Returns the step it got to.
      */
     QuestProgress.Step skipTo(QuestProgress.Step target, Player caller) {
         while (progress.step().compareTo(target) < 0) {
             var before = progress.step();
+            int tick = game.tickNumber();
             switch (before) {
                 case DORMANT -> hook();
                 case SEARCH -> List.copyOf(shown).forEach(each -> take(each, caller));
                 case REPAIR -> repaired(caller);
-                case READY -> depart();
-                case DESCENT -> arrive(game.fighters().stream().filter(fighter -> riding(fighter.getLocation())
-                        || near(fighter, caller)).toList(), game.tickNumber());
-                case AWAKENING -> {
-                    if (game.inWave() && progress.breakOut()) {
-                        breakOut();
-                    }
-                }
+                case READY -> call(caller);
+                case BOARDING -> depart(debugRiders(caller), tick);
+                case DESCENT, AWAKENING -> breakOut(tick);
                 case FIGHT, DONE -> { }
             }
             if (progress.step() == before) {
@@ -179,12 +230,18 @@ final class ChamberQuest {
     /** One line on where the quest stands, for /zdebug. */
     String status() {
         int now = game.tickNumber();
-        return switch (progress.step()) {
+        var line = new StringBuilder(switch (progress.step()) {
             case SEARCH -> "search, parts " + progress.found() + "/" + QuestPart.values().length;
-            case DESCENT -> "descent, arrives in " + Math.max(0, departAt - now) / 20 + " s";
-            case AWAKENING -> "awakening, breakout in " + Math.max(0, breakoutAt - now) / 20 + " s" + (game.inWave() ? "" : " once a wave runs");
+            case BOARDING -> "boarding, " + boarded.map(state -> state.aboard() + "/" + state.needed() + " on the platform"
+                    + (state.counting() ? ", leaves in " + seconds(state) + " s" : "")).orElse("the lift is called");
+            case AWAKENING -> "awakening, breakout in " + Math.max(0, breakoutAt - now) / 20 + " s";
             default -> progress.step().key();
-        };
+        });
+        ride.ifPresent(running -> line.append(", the lift arrives in ").append(Math.max(0, running.arrivesAt() - now) / 20).append(" s"));
+        if (brokeOutAt >= 0) {
+            line.append(stairs.isPresent() ? ", stairs down" : ", stairs standing").append(tunnel.isPresent() ? ", tunnel buried" : ", tunnel open");
+        }
+        return line.toString();
     }
 
     /** A click on the lift's controls; whether it was one. */
@@ -196,7 +253,7 @@ final class ChamberQuest {
         switch (progress.step()) {
             case SEARCH -> game.feedback(player, "quest.lift-broken");
             case REPAIR -> game.feedback(player, "quest.lift-repair");
-            case READY -> depart();
+            case READY -> call(player);
             default -> { }
         }
         return true;
@@ -204,23 +261,34 @@ final class ChamberQuest {
 
     void sneaked(Player player) {
         if (progress.step() == QuestProgress.Step.READY && atControls(player)) {
-            depart();
+            call(player);
         }
     }
 
-    /** Whether the player is repairing the lift, which keeps the action bar for its progress. */
+    /** Whether the player is repairing the lift. */
     boolean holding(Player player) {
         return player.getUniqueId().equals(repairer);
     }
 
-    /** Only while someone fights it below: a team that stays up top still runs out of time. */
-    boolean holdsClock() {
-        if (progress.step() != QuestProgress.Step.FIGHT) {
-            return false;
-        }
-        var silo = game.arena().roomAt(spots.liftBottom());
-        return silo.isPresent() && game.fighters().stream()
-                .anyMatch(fighter -> game.arena().roomAt(fighter.getLocation().add(0, 0.5, 0)).equals(silo));
+    /** Whether the quest's line holds the player's action bar: repairing, waiting on the platform or riding down. */
+    boolean ownsActionBar(Player player) {
+        return holding(player) || progress.step() == QuestProgress.Step.BOARDING && aboard(player.getLocation())
+                || ride.filter(running -> running.riding(player)).isPresent();
+    }
+
+    /** From the lift's departure until Exemplar 7 falls, the run waits for the quest. */
+    boolean holdsRun() {
+        return progress.holdsRun();
+    }
+
+    /** Where a fighter who comes back during the fight stands: in front of the tunnel, inside the boss's arena. */
+    Optional<Location> floor() {
+        return arrivedAt >= 0 && progress.holdsRun() ? Optional.of(spots.lift().exit().clone()) : Optional.empty();
+    }
+
+    /** Whether the lift keeps {@code player} on {@code vehicle} on its way down. */
+    boolean keepsRiding(Player player, Entity vehicle) {
+        return ride.filter(running -> running.holds(player, vehicle)).isPresent();
     }
 
     Optional<GameSidebar.Section> section(Player viewer) {
@@ -228,15 +296,19 @@ final class ChamberQuest {
             return Optional.empty();
         }
         var messages = game.messages();
-        var value = messages.get("quest.step." + progress.step().key(), Formatter.number("found", progress.found()),
-                Formatter.number("total", QuestPart.values().length),
-                Formatter.number("seconds", Math.max(0, departAt - game.tickNumber() + 19) / 20));
+        var value = progress.step() == QuestProgress.Step.BOARDING && boarded.isPresent()
+                ? messages.get(boarded.get().counting() ? "quest.step.departing" : "quest.step.boarding", counts(boarded.get()))
+                : messages.get("quest.step." + progress.step().key(), Formatter.number("found", progress.found()),
+                        Formatter.number("total", QuestPart.values().length));
         return Optional.of(new GameSidebar.Section(messages.get("scoreboard.quest", GameSidebar.icons(viewer)), value));
     }
 
     void clear() {
         shown.forEach(each -> each.display().remove());
         shown.clear();
+        unmark();
+        ride.ifPresent(LiftRide::clear);
+        ride = Optional.empty();
         repairer = null;
     }
 
@@ -268,8 +340,30 @@ final class ChamberQuest {
         if (progress.step() == QuestProgress.Step.REPAIR) {
             game.broadcast("quest.parts-complete");
             radio("parts");
+            mark();
         }
         game.refreshSidebar();
+    }
+
+    /** The lever and its post glow through walls, so the team finds where the parts go from anywhere near the lift. */
+    private void mark() {
+        var post = controls.getBlock();
+        for (var block : List.of(post, post.getRelative(BlockFace.UP))) {
+            marker.add(block.getWorld().spawn(block.getLocation(), BlockDisplay.class, display -> {
+                display.setBlock(block.getBlockData());
+                display.setTransformation(new Transformation(new Vector3f(-MARK_GROWTH / 2), new Quaternionf(), new Vector3f(1 + MARK_GROWTH),
+                        new Quaternionf()));
+                display.setBrightness(LIT);
+                display.setGlowing(true);
+                display.setGlowColorOverride(MARK);
+                display.setPersistent(false);
+            }));
+        }
+    }
+
+    private void unmark() {
+        marker.forEach(Entity::remove);
+        marker.clear();
     }
 
     /** Like the generator after an outage: progress grows while one fighter sneaks at the controls and resets when nobody does. */
@@ -307,69 +401,123 @@ final class ChamberQuest {
             return;
         }
         repairer = null;
+        unmark();
         controls.getWorld().playSound(controls, Sound.BLOCK_BEACON_ACTIVATE, SoundCategory.MASTER, 1.5f, 1.2f);
         Sounds.PURCHASE.play(player);
         game.broadcast("quest.repaired", Placeholder.unparsed("player", player.getName()));
         game.refreshSidebar();
     }
 
-    private void depart() {
+    /** A pull of the lever calls the lift, which then waits for everyone. */
+    private void call(Player player) {
+        if (!progress.board()) {
+            return;
+        }
+        boarding = new Boarding(config.countdownTicks());
+        controls.getWorld().playSound(controls, Sound.BLOCK_LEVER_CLICK, SoundCategory.BLOCKS, 1, 0.6f);
+        var top = spots.lift().top();
+        top.getWorld().playSound(top, Sound.BLOCK_PISTON_EXTEND, SoundCategory.BLOCKS, 1.5f, 0.5f);
+        game.broadcast("quest.boarding", Placeholder.unparsed("player", player.getName()));
+        board(game.tickNumber());
+    }
+
+    /**
+     * Counts who of those on their feet stands on the platform; with all of them there, the countdown runs and its end
+     * sends the lift down with everyone on it, the downed as well.
+     */
+    private void board(int tick) {
+        var standing = game.fighters();
+        var aboard = standing.stream().filter(player -> aboard(player.getLocation())).toList();
+        var before = boarded;
+        var now = boarding.check(ids(standing), ids(aboard), tick);
+        boarded = Optional.of(now);
+        if (now.leaves()) {
+            depart(riders(), tick);
+            return;
+        }
+        var top = spots.lift().top();
+        boolean started = now.counting() && before.map(state -> !state.counting()).orElse(true);
+        if (started) {
+            Sounds.CORE_ALARM.playToAll();
+            if (!radioed) {
+                radioed = true;
+                radio("descent");
+            }
+        }
+        if (!now.counting() && before.filter(Boarding.State::counting).isPresent()) {
+            top.getWorld().playSound(top, Sound.BLOCK_NOTE_BLOCK_BASS, SoundCategory.BLOCKS, 1.5f, 0.5f);
+            standing.forEach(player -> game.feedback(player, "quest.boarding-cancelled"));
+        }
+        if (now.counting() && (started || before.map(state -> seconds(state) != seconds(now)).orElse(true))) {
+            top.getWorld().playSound(top, Sound.BLOCK_BELL_USE, SoundCategory.MASTER, 2, 0.6f);
+            aboard.forEach(player -> Sounds.countdownTick(player, seconds(now)));
+        }
+        var line = game.messages().get(now.counting() ? "quest.departing" : "quest.aboard", counts(now));
+        aboard.forEach(player -> game.status(player, line));
+        if (before.map(state -> state.aboard() != now.aboard() || state.needed() != now.needed() || seconds(state) != seconds(now)).orElse(true)) {
+            game.refreshSidebar();
+        }
+    }
+
+    /** Everyone still in the run on the platform, standing or down. */
+    private List<Player> riders() {
+        return game.team().stream().filter(this::inGame).filter(player -> aboard(player.getLocation())).toList();
+    }
+
+    /** For /zdebug: whoever stands on the platform and every fighter near the caller, put onto it. */
+    private List<Player> debugRiders(Player caller) {
+        var riders = game.team().stream().filter(this::inGame)
+                .filter(player -> aboard(player.getLocation()) || game.fighting(player) && near(player, caller)).toList();
+        for (int index = 0; index < riders.size(); index++) {
+            var rider = riders.get(index);
+            if (!aboard(rider.getLocation())) {
+                var spot = spots.lift().top().clone().add((index % 3 - 1) * DEBUG_SPREAD, 0, (index / 3 % 3 - 1) * DEBUG_SPREAD);
+                spot.setYaw(rider.getLocation().getYaw());
+                spot.setPitch(rider.getLocation().getPitch());
+                rider.teleport(spot);
+            }
+        }
+        return riders;
+    }
+
+    private void depart(List<Player> riders, int tick) {
         if (!progress.depart()) {
             return;
         }
-        departAt = game.tickNumber() + config.countdownTicks();
-        game.broadcast("quest.countdown", Formatter.number("seconds", config.countdownTicks() / 20));
-        Sounds.CORE_ALARM.playToAll();
-        radio("descent");
-        game.refreshSidebar();
-    }
-
-    private void descend(int tick) {
-        if ((departAt - tick) % 20 == 0) {
-            spots.liftTop().getWorld().playSound(spots.liftTop(), Sound.BLOCK_BELL_USE, SoundCategory.MASTER, 2, 0.6f);
-            game.refreshSidebar();
+        boarded = Optional.empty();
+        if (!radioed) {
+            radioed = true;
+            radio("descent");
         }
-        if (tick >= departAt) {
-            arrive(game.fighters().stream().filter(fighter -> riding(fighter.getLocation())).toList(), tick);
-        }
-    }
-
-    /** The lift reaches the bottom with {@code riders}; one who was not on its platform lands at the shaft's foot. */
-    private void arrive(List<Player> riders, int tick) {
-        if (!progress.arrive()) {
-            return;
-        }
-        game.arena().doors().stream().filter(door -> door.id().equals(spots.gate()) && !game.arena().opened(door)).findFirst()
-                .ifPresent(door -> {
-                    game.openDoor(door);
-                    game.broadcast("quest.gate-open");
-                });
-        var top = spots.liftTop();
-        top.getWorld().playSound(top, Sound.BLOCK_PISTON_CONTRACT, SoundCategory.MASTER, 2, 0.5f);
-        top.getWorld().playSound(top, Sound.BLOCK_CHAIN_FALL, SoundCategory.MASTER, 2, 0.6f);
-        for (var rider : riders) {
-            var feet = rider.getLocation();
-            var below = spots.liftBottom().clone().add(riding(feet) ? feet.toVector().subtract(top.toVector()) : new Vector());
-            if (!below.getBlock().isPassable() || !below.clone().add(0, 1, 0).getBlock().isPassable()) {
-                below = spots.liftBottom().clone();
-            }
-            below.setYaw(feet.getYaw());
-            below.setPitch(feet.getPitch());
-            rider.teleport(below, PlayerTeleportEvent.TeleportCause.PLUGIN);
-        }
-        spots.liftBottom().getWorld().playSound(spots.liftBottom(), Sound.BLOCK_ANVIL_LAND, SoundCategory.MASTER, 1.5f, 0.5f);
+        game.arena().roomAt(spots.lift().bottom()).ifPresent(room -> game.arena().unlock(room.id()));
+        ride = Optional.of(new LiftRide(game, spots.lift(), riders, config.descentTicks(), tick));
         game.broadcast("quest.generator");
         game.fighters().forEach(player -> player.playSound(player, Sound.BLOCK_BEACON_DEACTIVATE, SoundCategory.MASTER, 1, 0.5f));
-        breakoutAt = tick + config.breakoutTicks();
         game.refreshSidebar();
+    }
+
+    /** Halfway down the boss breaks out; at the bottom the riders step off. */
+    private void ride(int tick) {
+        if (ride.isEmpty()) {
+            return;
+        }
+        var running = ride.get();
+        if (progress.step() == QuestProgress.Step.DESCENT && running.progress(tick) >= HALFWAY) {
+            breakOut(tick);
+        }
+        if (!running.tick(tick)) {
+            ride = Optional.empty();
+            arrivedAt = tick;
+            game.refreshSidebar();
+        }
     }
 
     /** On the lift's platform: within the shaft's footprint, standing at its top. */
-    private boolean riding(Location feet) {
-        var top = spots.liftTop();
+    private boolean aboard(Location feet) {
+        var top = spots.lift().top();
         var level = feet.clone();
-        level.setY(spots.shaft().minY());
-        return feet.getWorld().equals(top.getWorld()) && spots.shaft().contains(level) && Math.abs(feet.getY() - top.getY()) <= RIDE_HEIGHT;
+        level.setY(spots.lift().shaft().minY());
+        return feet.getWorld().equals(top.getWorld()) && spots.lift().shaft().contains(level) && Math.abs(feet.getY() - top.getY()) <= RIDE_HEIGHT;
     }
 
     private void awaken(int tick) {
@@ -377,8 +525,8 @@ final class ChamberQuest {
             wall.getWorld().playSound(wall, Sound.ENTITY_WARDEN_HEARTBEAT, SoundCategory.HOSTILE, 4, 0.5f);
             wall.getWorld().spawnParticle(Particle.BLOCK, wall, 20, 0.6, 2, 2, Material.REINFORCED_DEEPSLATE.createBlockData());
         }
-        if (tick >= breakoutAt && game.inWave() && progress.breakOut()) {
-            breakOut();
+        if (tick >= breakoutAt) {
+            breakOut(tick);
         }
     }
 
@@ -389,52 +537,132 @@ final class ChamberQuest {
         game.arena().world().getPlayers().forEach(player -> player.playSound(player, RADIO + key, SoundCategory.VOICE, 1, 1));
     }
 
-    private void breakOut() {
-        game.enemies().stopSpawning();
-        game.cancelPendingEvent();
-        shatter();
-        game.announce("quest.breakout", Sounds.CORE_DESTROYED);
-        radio("breakout");
-        fight = game.enemies().summonBoss(EnemyKind.EXEMPLAR7, spots.bossSpawn());
-        fight.ifPresentOrElse(called -> called.listen(new BossFight.Listener() {
-            @Override
-            public void defeated() {
-                victory();
-            }
-        }), () -> {
+    /**
+     * The wall bursts and Exemplar 7 comes out charging into the stairs, its brood following through the opening; the
+     * wave waits meanwhile. Without a boss to call the quest ends here, and the gate opens for the way back up.
+     */
+    private void breakOut(int tick) {
+        if (!progress.breakOut()) {
+            return;
+        }
+        var called = game.enemies().summonBoss(EnemyKind.EXEMPLAR7, spots.bossSpawn());
+        if (called.isEmpty()) {
             log.warn("Exemplar 7 could not be called; the Kammer 7 quest ends here");
             progress.abandon();
-        });
+            openGate();
+            game.refreshSidebar();
+            return;
+        }
+        fight = called;
+        brokeOutAt = tick;
+        game.pauseWave();
+        Rubble.shatter(wall.getWorld(), spots.wall(), wall, spots.arenaCenter().toVector().subtract(wall.toVector()).setY(0).normalize());
+        game.announce("quest.breakout", Sounds.CORE_DESTROYED);
+        radio("breakout");
+        var boss = called.get();
+        boss.listen(listener);
+        boss.addsFrom(opening);
+        if (stairs.isEmpty() && !boss.script(BREACH, spots.charge().toVector())) {
+            log.warn("Exemplar 7 has no {} move; the gallery stairs come down at once", BREACH);
+            bringDownStairs(spots.charge(), tick);
+        }
         game.refreshSidebar();
     }
 
-    /** The wall goes the replay-safe way, and a few of its blocks fly into the silo. */
-    private void shatter() {
-        var world = wall.getWorld();
-        var blocks = new LinkedHashMap<Block, BlockData>();
-        spots.wall().blocks(world).stream().filter(block -> !block.getType().isAir()).forEach(block -> blocks.put(block, block.getBlockData()));
-        BlockChanges.set(blocks.keySet(), Material.AIR);
-        var toward = spots.arenaCenter().toVector().subtract(wall.toVector()).setY(0).normalize();
-        var random = ThreadLocalRandom.current();
-        blocks.forEach((block, data) -> {
-            var at = block.getLocation().add(0.5, 0.5, 0.5);
-            world.spawnParticle(Particle.BLOCK, at, 6, 0.4, 0.4, 0.4, data);
-            if (random.nextDouble() < FRAGMENT_SHARE) {
-                world.spawn(at, FallingBlock.class, fragment -> {
-                    fragment.setBlockData(data);
-                    fragment.setCancelDrop(true);
-                    fragment.setDropItem(false);
-                    fragment.setHurtEntities(false);
-                    fragment.setPersistent(false);
-                    fragment.setVelocity(toward.clone().multiply(random.nextDouble(0.4, 0.9))
-                            .add(new Vector(random.nextDouble(-0.2, 0.2), random.nextDouble(0.2, 0.5), random.nextDouble(-0.2, 0.2))));
+    private void openGate() {
+        game.arena().doors().stream().filter(door -> door.id().equals(spots.gate()) && !game.arena().opened(door)).findFirst()
+                .ifPresent(door -> {
+                    game.openDoor(door);
+                    game.broadcast("quest.gate-open");
                 });
+    }
+
+    /** The stairs giving way and their dust, and the tunnel caving in once the riders are out. */
+    private void collapse(int tick) {
+        var world = wall.getWorld();
+        if (stairs.isEmpty() && brokeOutAt >= 0 && tick >= brokeOutAt + STAIRS_LATEST) {
+            bringDownStairs(spots.charge(), tick);
+        }
+        stairs.ifPresent(falling -> {
+            var due = falling.due(tick);
+            if (!due.isEmpty()) {
+                Rubble.crumble(world, due);
+            }
+            if (falling.done() && tick < falling.endsAt() + config.dustTicks() && tick % DUST_TICKS == 0) {
+                Rubble.dust(world, falling.cells());
             }
         });
-        world.spawnParticle(Particle.EXPLOSION_EMITTER, wall, 2, 0.5, 2, 2);
-        world.playSound(wall, Sound.ENTITY_GENERIC_EXPLODE, SoundCategory.HOSTILE, 4, 0.5f);
-        world.playSound(wall, Sound.ENTITY_WITHER_BREAK_BLOCK, SoundCategory.HOSTILE, 4, 0.6f);
-        world.playSound(wall, Sound.ENTITY_RAVAGER_ROAR, SoundCategory.HOSTILE, 4, 0.5f);
+        if (tunnel.isEmpty() && arrivedAt >= 0 && tick % CHECK_TICKS == 0) {
+            seal(tick);
+        }
+        tunnel.ifPresent(burying -> {
+            var due = burying.due(tick);
+            if (!due.isEmpty()) {
+                Rubble.bury(world, due, config.rubble(), towardFloor());
+            }
+        });
+    }
+
+    /** The gallery stairs come down in a ripple from {@code from}, where the charge struck them. */
+    private void bringDownStairs(Location from, int tick) {
+        if (stairs.isPresent() || !progress.holdsRun()) {
+            return;
+        }
+        var world = from.getWorld();
+        var stages = Collapse.stages(spots.galleryStairs(), cell -> !world.getBlockAt(cell.blockX(), cell.blockY(), cell.blockZ()).getType().isAir(),
+                from.toVector(), Math.max(1, config.collapseTicks() / 2));
+        stairs = Optional.of(new Collapse(stages, config.collapseTicks(), tick));
+        Rubble.quake(world, from);
+        game.broadcast("quest.stairs-down");
+    }
+
+    /**
+     * The tunnel caves in once nobody on their feet is left in it, or at the latest a few seconds after the arrival.
+     * Whoever is still behind the rubble then, standing or down, is put in front of it first, and so is anyone on their
+     * feet outside the silo, who would have no way down.
+     */
+    private void seal(int tick) {
+        if (!progress.holdsRun()) {
+            return;
+        }
+        var behind = game.team().stream().filter(this::inGame).filter(this::behind).toList();
+        if (behind.stream().anyMatch(game::fighting) && tick < arrivedAt + config.tunnelTicks()) {
+            return;
+        }
+        var lift = spots.lift();
+        var silo = game.arena().roomAt(lift.bottom());
+        var astray = game.fighters().stream().filter(player -> !behind.contains(player)
+                && !game.arena().roomAt(player.getLocation().add(0, 0.5, 0)).equals(silo)).toList();
+        Stream.concat(behind.stream(), astray.stream()).forEach(player -> {
+            var exit = lift.exit().clone();
+            exit.setPitch(player.getLocation().getPitch());
+            game.place(player, exit);
+        });
+        var world = lift.bottom().getWorld();
+        var stages = Collapse.stages(List.of(lift.rubble()), cell -> world.getBlockAt(cell.blockX(), cell.blockY(), cell.blockZ()).getType().isAir(),
+                lift.bottom().toVector(), TUNNEL_STAGES);
+        tunnel = Optional.of(new Collapse(stages, TUNNEL_TICKS, tick));
+        game.broadcast("quest.tunnel-down");
+    }
+
+    /** In the shaft or the tunnel, where the rubble will close off. */
+    private boolean behind(Player player) {
+        var lift = spots.lift();
+        var body = player.getBoundingBox();
+        return player.getWorld().equals(lift.bottom().getWorld()) && (body.overlaps(lift.shaft().bounds()) || body.overlaps(lift.tunnel().bounds()));
+    }
+
+    private Vector towardFloor() {
+        var rubble = spots.lift().rubble().bounds().getCenter();
+        return spots.lift().exit().toVector().subtract(rubble).setY(0).normalize();
+    }
+
+    /** At each of Exemplar 7's phase roars whoever is down or out comes back in front of the tunnel, as a wave's end would. */
+    private void bringBack() {
+        if (arrivedAt >= 0 && game.needsRevive()) {
+            game.teamRevive();
+            game.broadcast("quest.returned");
+        }
     }
 
     /** A real death has already moved the quest on, so a boss still missing here left without one. */
@@ -472,6 +700,23 @@ final class ChamberQuest {
                 player.sendMessage(game.messages().get("quest.secret", tags));
             }
         });
+    }
+
+    private boolean inGame(Player player) {
+        return game.fighting(player) || game.downed(player);
+    }
+
+    private static TagResolver counts(Boarding.State state) {
+        return TagResolver.resolver(Formatter.number("aboard", state.aboard()), Formatter.number("needed", state.needed()),
+                Formatter.number("seconds", seconds(state)));
+    }
+
+    private static int seconds(Boarding.State state) {
+        return (state.left().orElse(0) + 19) / 20;
+    }
+
+    private static Set<UUID> ids(List<Player> players) {
+        return players.stream().map(Player::getUniqueId).collect(Collectors.toSet());
     }
 
     private static boolean near(Player fighter, Player caller) {

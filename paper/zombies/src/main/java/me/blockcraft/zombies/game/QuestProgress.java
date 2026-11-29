@@ -11,7 +11,7 @@ import java.util.Set;
 final class QuestProgress {
 
     enum Step {
-        DORMANT, SEARCH, REPAIR, READY, DESCENT, AWAKENING, FIGHT, DONE;
+        DORMANT, SEARCH, REPAIR, READY, BOARDING, DESCENT, AWAKENING, FIGHT, DONE;
 
         String key() {
             return name().toLowerCase(Locale.ROOT);
@@ -38,6 +38,11 @@ final class QuestProgress {
         return step != Step.DORMANT && step != Step.DONE;
     }
 
+    /** From the lift's departure until the boss falls, the run waits for the quest. */
+    boolean holdsRun() {
+        return step == Step.DESCENT || step == Step.AWAKENING || step == Step.FIGHT;
+    }
+
     boolean hook() {
         return advance(Step.DORMANT, Step.SEARCH);
     }
@@ -57,16 +62,18 @@ final class QuestProgress {
         return advance(Step.REPAIR, Step.READY);
     }
 
+    /** The lift is called and waits for the team. */
+    boolean board() {
+        return advance(Step.READY, Step.BOARDING);
+    }
+
     boolean depart() {
-        return advance(Step.READY, Step.DESCENT);
+        return advance(Step.BOARDING, Step.DESCENT);
     }
 
-    boolean arrive() {
-        return advance(Step.DESCENT, Step.AWAKENING);
-    }
-
+    /** The boss breaks out during the ride down, or again after it left without dying. */
     boolean breakOut() {
-        return advance(Step.AWAKENING, Step.FIGHT);
+        return advance(Step.DESCENT, Step.FIGHT) || advance(Step.AWAKENING, Step.FIGHT);
     }
 
     /** A boss gone without a death, as a forced wave takes it, breaks out again. */

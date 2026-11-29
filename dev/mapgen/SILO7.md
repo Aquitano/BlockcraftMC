@@ -91,19 +91,26 @@ has no quest.
 | Key | Value |
 | --- | --- |
 | `quest.lift.shaft` | Shaft `x -3..3, y -25..-1, z -34..-28`, under the Werkstatt |
-| `quest.lift.grate` | The copper grate over the shaft at y -1; it stays, and fighters standing on it ride down |
+| `quest.lift.grate` | The copper grate over the shaft at y -1, which fighters ride down on; during the ride it is barrier, so nothing else falls in |
+| `quest.lift.hoist` | The heavy core at `(0, 2, -31)` and the chain above it up to the beam at y 8, which ride down with the grate |
 | `quest.lift.top`, `quest.lift.bottom` | Platform centres `(0.5, 0, -30.5)` and `(0.5, -24, -30.5)` |
-| `quest.lift.controls` | The lever post `(5, 0, -27)` beside the shaft, where the lift is repaired and started |
-| `quest.stairs` | The playable way down behind `silo-gate`, which the ride opens: top `(-4.5, -1, 34.5)`, foot on the gallery `(-4.5, -12, 15.5)` |
+| `quest.lift.controls` | The lever post `(5, 0, -27)` beside the shaft, where the lift is repaired and called |
+| `quest.lift.tunnel` | The passage from the lift's foot to the floor, `x -2..2, y -24..-21, z -27..-16`; whoever is in it when it caves in is moved out |
+| `quest.lift.rubble` | Its last three rows, `z -18..-16`, which fill with rubble behind the riders |
+| `quest.lift.exit` | `(0.5, -24, -13.5)` on the floor in front of the rubble, facing into the silo, where returning fighters stand |
+| `quest.stairs` | The playable way down behind `silo-gate`, which opens only if the quest ends without its boss: top `(-4.5, -1, 34.5)`, foot on the gallery `(-4.5, -12, 15.5)` |
 | `quest.boss.rig` | `sw_rancor`, which the plugin does not read; Exemplar 7 wears `zombies_exemplar7` |
 | `quest.boss.gate` | The wall the boss smashes: `x -17..-16, y -24..-17, z -3..3`, 7 wide and 8 tall, reinforced deepslate |
 | `quest.boss.chamber` | The sealed chamber behind it: `x -27..-18, y -24..-15, z -5..5` |
 | `quest.boss.spawn` | `(-22.5, -24, 0.5)`, facing east toward the gate |
+| `quest.boss.charge` | `(10.5, -24, 0.5)`: its breakout charge runs straight east from the chamber into the east stairs |
+| `quest.boss.stairs` | The gallery stairs above the floor, which come down after that charge: `east` `x 9..11, y -24..-14, z -6..4` and `south` `x -5..5, y -24..-14, z 9..11`, each step and the fill under it |
 | `quest.boss.arena` | Centre `(0, -24, 0)`, radius 14, ceiling y -3; the wall's fragments fly towards the centre |
 | `quest.parts` | Not written: without it the three parts float over the notes outside the yard and the silo |
 
 The lift foot opens through a 5-wide tunnel onto the silo floor. The gallery is 4 wide and 11 blocks above the floor,
-so the floor under it stays clear for the boss.
+so the floor under it stays clear for the boss. Each stair's lowest step lies flush in the floor and stays when the
+stairs come down.
 
 ## Checks
 
@@ -121,6 +128,8 @@ cannot be stood on.
   two wide.
 - Every station and note is its block in its room and reachable within 4.5 blocks; every room has a power light.
 - With the gate gone, a body 4 by 4 and 7 tall walks from the chamber onto at least 300 floor places of the silo.
+- The lift's exit is a place to stand on the silo floor. With the gate and both gallery stairs gone and the tunnel's
+  rubble in place, a player there reaches neither the gallery nor the tunnel or the shaft.
 
 The checks do not simulate jumping timing, enemy pathfinding, lighting levels or what a client renders.
 

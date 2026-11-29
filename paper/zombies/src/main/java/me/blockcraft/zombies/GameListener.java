@@ -26,6 +26,7 @@ import org.bukkit.event.entity.EntityCombustEvent;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.entity.EntityDeathEvent;
+import org.bukkit.event.entity.EntityDismountEvent;
 import org.bukkit.event.entity.EntityExplodeEvent;
 import org.bukkit.event.entity.EntityPickupItemEvent;
 import org.bukkit.event.entity.EntityTargetLivingEntityEvent;
@@ -258,6 +259,13 @@ public final class GameListener implements Listener {
             to.setYaw(event.getTo().getYaw());
             to.setPitch(event.getTo().getPitch());
             event.setTo(to);
+        }
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onDismount(EntityDismountEvent event) {
+        if (event.isCancellable() && event.getEntity() instanceof Player player && game.keepsRiding(player, event.getDismounted())) {
+            event.setCancelled(true);
         }
     }
 

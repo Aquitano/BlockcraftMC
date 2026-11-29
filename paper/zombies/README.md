@@ -28,26 +28,33 @@ is over, its back wide open, and the first knife stab into its back then is a ri
 It rises with part of its stance and cannot collapse again for a while. A grenade never hurts a boss, only its stance.
 
 Dr. Winter speaks four radio recordings during Kammer 7: when the power first runs, when the parts are found, when the
-lift leaves and at the breakout. Their words are `quest.radio` in `messages.yml`, shown in chat as subtitles, and
+lift's countdown starts and at the breakout. Their words are `quest.radio` in `messages.yml`, shown in chat as subtitles, and
 `resourcepack/ZombiesRadio.py` renders the recordings, recording new takes with an ElevenLabs key when a line changes.
 
 Silo 7 hides a quest, Kammer 7. When the power first runs, a recording of Dr. Winter asks for three parts for the
 freight lift in the workshop: a Seilwinde, a Steuerplatine and a Getriebe. They float, glowing, above three note
 lecterns outside the yard and the silo, each in another room, and a fighter who walks up to one takes it for the team.
-With all three, sneaking at the lift's controls while the power runs repairs the lift, and a click or sneak there starts
-a ten-second ride that wakes Exemplar 7. Whoever stands on the platform rides down; Generator B fails and the silo gate
-opens for the others. Once a wave runs, Exemplar 7 breaks through its wall. That wave sends nobody more, and its time
-limit stops while a fighter is down in the silo with the boss; a team that stays on the surface still runs out of time.
-It is the harder boss and fights in strings: a knuckle slam, a low backhand to jump, a double slam that turns into a
+With all three, the lever beside the lift and its post glow through walls under a slow column of sparks. Sneaking there
+while the power runs repairs the lift, and a click or sneak there calls it. The lift waits until every fighter on their
+feet stands on its platform, counted in the sidebar and on the action bar, then leaves after a five-second countdown
+that anyone stepping off stops. The downed hold nobody up, and one lying on the platform rides along. Its grate turns
+into an invisible floor and a copy of the platform and its hoist sinks down the shaft for eight seconds, each rider on
+a seat that lets nobody off. Halfway down Exemplar 7 breaks through its wall and charges across the silo into the east
+gallery stairs, and both stairs come down in dust. The riders step off at the lift's foot, and once they are out of
+the tunnel, or eight seconds after the arrival, it caves in behind them, so the floor is a closed arena. From the
+departure until the fight ends the run waits: the wave's enemies leave the arena, nothing spawns, and neither the
+wave's nor the intermission's clock runs down. No wave ends during the fight, so whoever is down or out comes back at
+each of Exemplar 7's phase roars, in front of the tunnel. The silo gate opens for free only when the boss cannot be
+called, which ends the quest. It is the harder boss and fights in strings: a knuckle slam, a low backhand to jump, a double slam that turns into a
 lunge when its target dodges, a lunge that seizes one fighter until the others shoot them free, a charge, an overhead
 smash held for a random time, a feint that starts like the knuckle and becomes the backhand, a shockwave, a roaring
 stomp and a lobbed acid orb to shoot down. At 70 % and 35 % it roars untouchable for three seconds, throws everyone back
 and gives every fighter a quarter of their health. From 70 % it adds a triple string, a double charge, debris on every
 fighter far away, a flare that spares only those close to it, a leaping slam and the brood. From 35 % it winds up
 faster, adds a link to every string, follows its flare with the shockwave and hurls whoever it seizes. Its health
-depends on the team's size, not the wave. It is too big for the silo's stairs, gallery and tunnels, so its orbs and
-leaps reach a fighter there, and one who stays up there long enough brings down debris and the flare. It only goes
-after fighters in the silo, never through the rock to the surface. Killing it wins the run, and the first kill
+depends on the team's size, not the wave. It is too big for the silo's tunnels, so its orbs and leaps reach a fighter
+there, and one who stays out of its reach long enough brings down debris and the flare. It only goes after fighters in
+the silo, never through the rock to the surface. Killing it wins the run, and the first kill
 unlocks `zombies.secret.exemplar7` with `quest.coins` network coins. The sidebar follows the quest under KAMMER 7.
 The quest comes from the arena's `quest` section, which Außenposten lacks; a `quest.parts` list of points there
 replaces the lecterns as the parts' spots.
@@ -155,11 +162,12 @@ Edit `rooms`, `windows`, `stations`, and `notes` in the map-owned file to change
   wave the click only files it, and `/zombies` shows every filed note under the rules. The first read unlocks
   `zombies.note.<id>` and pays `rewards.note` network coins.
 - A `quest` section places the Kammer 7 quest, as [SILO7.md](../../dev/mapgen/SILO7.md#quest-spots) lists for Silo 7.
-  Its `stairs.gate` must name a door, which the ride opens.
+  Its `stairs.gate` must name a door, which opens only when the quest has to end without its boss.
 
 Use `/setup lobby`, `/setup spawn`, and `/setup spectator` while standing at each desired position.
 Run `/setup check` to check the layout and spawn, then `/map save` to publish the map template.
-A map save writes the intact doors, barricades and quest wall, even during a match. It restores the live match state before returning.
+A map save writes the intact doors, barricades and what Kammer 7 breaks (its wall, the lift's grate and hoist, the
+tunnel and the gallery stairs), even during a match. A round on the main world puts those back as it ends. It restores the live match state before returning.
 
 ## Tune the match
 
@@ -183,10 +191,11 @@ starts the wind-up's clip that long before the strike, faster when the wind-up i
 the move's; `hold-clip` and `active-clip` loop. Without a rig the telegraphs carry the fight alone. A move reaches a
 fighter above or below the boss only as a leap, projectile, flare or debris. A boss that has neither moved nor come a
 block closer to any fighter for `reach-ticks` leaps at the open floor nearest them or throws its projectile, whatever
-the range; with neither in its phase it roars, unless that roar calls adds. The quest's timings, part items and coins
-are under `quest`. The code lives in `game/boss`, and `Bosses` connects it to the waves. For the Kammer 7 lift,
-`BossFight.script` makes the boss play one move towards a point first, its listener hears when that move's active part
-ends, and `addsFrom` brings a roar's adds out at a spot instead of the windows.
+the range; with neither in its phase it roars, unless that roar calls adds. The quest's timings, part items, rubble and
+coins are under `quest`. The code lives in `game/boss`, and `Bosses` connects it to the waves. Kammer 7 opens the fight
+with `BossFight.script`, which plays Exemplar 7's `breach` charge towards the arena's `quest.boss.charge` before
+anything else; when the listener hears that move end, the gallery stairs come down. `addsFrom` brings its brood out of
+the chamber's opening instead of the windows.
 
 The squad size is sampled at the start of each wave, and temporary deaths do not reduce it. `rewards` pays network coins
 through the shared round summary, while gold stays in the match.
@@ -212,8 +221,8 @@ player; the rest also run from the console.
 | `boss stance <0-100>` | Sets the nearest boss's stance to that percent; at 0 it collapses as soon as its attack is over. |
 | `boss trace` | Toggles chat lines for the caller on every choice a boss makes: the move or step and why, its target and its stance. It changes nothing in the round. |
 | `boss reload` | Reads `bosses` from config.yml again, as strictly as at the start, for the next fight of this round; a broken section is refused with its error. |
-| `quest <hook\|parts\|repair\|ride\|breakout>` | On Silo 7, plays Kammer 7 up to that step as if the team had done the ones before it: the recording, every part found by the caller, the lift repaired, the ride down for whoever is on the platform or within eight blocks of the caller, and Exemplar 7's breakout, which starts a wave if none runs. After `ride` the breakout follows with its usual delay. |
-| `quest status` | Where Kammer 7 stands. |
+| `quest <hook\|parts\|repair\|board\|ride\|breakout>` | On Silo 7, plays Kammer 7 up to that step as if the team had done the ones before it: the recording, every part found by the caller, the lift repaired, the lift called, the ride down at once for whoever is on the platform and every fighter within eight blocks of the caller, put onto it, and Exemplar 7's breakout at once instead of halfway down. Before the first wave `board` and later start one, since the boss needs a wave to be called. Fighters left on top are brought to the silo floor when the tunnel caves in. |
+| `quest status` | Where Kammer 7 stands: the platform's count while the lift boards, when the ride arrives, and whether the stairs and the tunnel came down. |
 | `power` | Turns the power on as the generator does, which also plays Kammer 7's recording. |
 | `doors` | Opens every door and unlocks every room. |
 | `gold <amount>` | Adds gold to the caller. |

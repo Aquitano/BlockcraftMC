@@ -107,11 +107,12 @@ Each event shows a title with a sound and a chat line, and its name and goal app
 ## Kammer 7 on Silo 7
 
 Play Silo 7 (`/forcemap silo7`). For a short check, `/zdebug` reaches each step: `power` for step 2, `quest parts`
-for step 4, `quest repair` for step 5, `quest ride` for the arrival in step 5 and the breakout in step 6, and
-`quest breakout` for step 6 at once. Each plays the steps before it, so check the chat lines they print as well.
-`boss phase 2` and `boss phase 3` reach step 7's phases, `boss move <move>` plays one attack, and `boss kill` gives
-step 8. The Exemplar 7 checklist below goes through every move. `gold <amount>` stands in for a raised `gold.start`. Step 3's walk to a part and step 4's sneak at the post
-still need playing once.
+for step 4, `quest repair` for step 5, `quest board` for the waiting lift in step 5, `quest ride` for step 6 and
+`quest breakout` for step 7 at once. Each plays the steps before it, so check the chat lines they print as well, and
+`quest status` shows the platform's count, the ride's arrival and whether the stairs and the tunnel came down.
+`boss phase 2` and `boss phase 3` reach step 9's phases, `boss move <move>` plays one attack, and `boss kill` gives
+step 10. The lift checklist and the Exemplar 7 checklist below go into detail. `gold <amount>` stands in for a raised
+`gold.start`. Step 3's walk to a part and step 4's sneak at the post still need playing once.
 
 1. On Außenposten, buy the power: no recording plays and the sidebar shows no KAMMER 7.
 2. On Silo 7, buy the power. Dr. Winter's recording plays as three short chat lines with a radio sound, and the sidebar
@@ -119,26 +120,61 @@ still need playing once.
    rooms, never in the yard or the silo. A second run puts them elsewhere.
 3. Walk up to one. It vanishes for the whole team with a sound, chat names who found it and the count rises. Clicking
    the lift's lever post in the workshop before all three are found names the parts it needs.
-4. With all three, sneak beside the lever post. The action bar counts to 100 % as at the generator, and letting go resets
-   it. During a power outage it shows that the power is out and waits. At 100 % chat names who repaired the lift.
-5. Click the post or sneak again. Chat warns that the ride wakes Exemplar 7, an alarm sounds, a bell rings every second
-   and the sidebar counts ten seconds down. Fighters on the grate over the shaft then stand at the shaft's foot; the
-   others stay on top. Chat reports Generator B's failure, and a closed silo gate opens for free.
-6. A few seconds later, with a wave running, a heartbeat sounds behind the striped wall, which then bursts: blocks fly
-   into the silo, a title shows Kammer 7, and Exemplar 7 walks out after its roar. Its hint explains the core on its
-   back. The wave sends nobody more and its timer stops. Ride down during an intermission and it waits for the next wave.
-7. Fight it with the team. Its health bar is the same whatever the wave; with two fighters it lasts about 1.6 times as
+4. With all three, Dr. Winter asks for them at the lever beside the lift, and the lever and its post glow gold through
+   walls under a slow column of sparks; walk into the workshop and find it from the lift. Sneak beside the post. The
+   action bar counts to 100 % as at the generator, and letting go resets it. During a power outage it shows that the
+   power is out and waits. At 100 % chat names who repaired the lift, and the glow and the sparks are gone.
+5. Click the post or sneak again. Chat names who called the lift and that it waits for everyone, and the sidebar shows
+   the platform's count. With every fighter on the grate an alarm sounds, the descent recording plays, and a bell rings
+   each second of a five-second countdown.
+6. The lift rides down with everyone on the platform over eight seconds. Chat reports Generator B's failure.
+7. Halfway down the striped wall bursts: the title shows Kammer 7, and Exemplar 7 charges across the silo into the east
+   gallery stairs, which come down with the south ones. Its roar follows. Its hint explains the core on its back.
+8. At the bottom everyone stands at the lift's foot. Walk out of the tunnel onto the floor: behind you it caves in.
+9. Fight it with the team. Its health bar is the same whatever the wave; with two fighters it lasts about 1.6 times as
    long as alone. It fights in strings of attacks and circles between them; after two strings in a row it hops back.
    At 70 % and 35 % it roars for three seconds, takes no damage, throws everyone back, heals every fighter by a quarter,
-   shows a title and recolours its bar; at 35 % cracks run across the floor. A fighter on the gallery gets orbs and
-   leaps, never a slam from below, and after 12 seconds up there debris, after 20 the flare. It never climbs the stairs
-   or enters the lift tunnel or a window's tunnel, and near a wall most of its body stays out of the stone. Ride back
-   up: it stays in the silo and does not come for you. Left standing in one spot, it returns to the middle of the silo.
-8. Kill it. A title shows that it is dead, nobody takes damage, and five seconds later the run ends as a win with the
-   usual rewards. The console's round line names the outcome `quest`, followed by `, debug` after any `/zdebug`. The first kill per player shows a secret title and pays
-   150 coins; a second kill on another run pays nothing more.
-9. Let the team wipe during the fight: the round is an ordinary loss. Run `/map save` after the wall broke on the
-   editable world: the saved wall is intact.
+   shows a title and recolours its bar; at 35 % cracks run across the floor. It never enters the lift tunnel's rubble or
+   a window's tunnel, and near a wall most of its body stays out of the stone. Left standing in one spot, it returns to
+   the middle of the silo.
+10. Kill it. A title shows that it is dead, nobody takes damage, and five seconds later the run ends as a win with the
+    usual rewards. The console's round line names the outcome `quest`, followed by `, debug` after any `/zdebug`. The
+    first kill per player shows a secret title and pays 150 coins; a second kill on another run pays nothing more.
+11. Let the team wipe during the fight: the round is an ordinary loss.
+
+### The lift and the closed arena
+
+Two players make most of this checkable; `/zdebug god` keeps one up while the other tests being downed.
+
+1. Boarding: call the lift with one player on the grate and one off it. That player's action bar and the sidebar show
+   1/2 on the platform. With both on it the countdown runs; step off during it: a low note, everyone reads that the
+   departure was called off, and the count waits again. Step back on: the full five seconds start afresh.
+2. A downed fighter: let one be downed beside the shaft. The other's count reads 1/1 and the lift leaves without the
+   downed one, who stays on top. Next run, let one be downed on the grate: they ride down lying, and at the bottom
+   they lie at the lift's foot with their marker, and a teammate revives them there.
+3. Leaving: quit during the countdown with the others aboard, and it goes on for them. Quit during the ride: the others
+   ride on, and nothing is left hanging in the shaft.
+4. Board once during an intermission and once during a wave. From the departure the timer bar stands still, enemies
+   already in the arena are gone by the breakout, nothing spawns, and an intermission does not turn into the next wave
+   while Exemplar 7 lives. Burrowers and pending events do not strike into the fight.
+5. The ride: the grate vanishes under the riders and a copy of it, the heavy core and the chain sinks smoothly, the chain
+   feeding down from the beam above. Chains rattle, the winch grinds and the frame creaks now and then. Sneaking does
+   not get anyone off. Enemies left on top do not fall into the shaft. At the bottom nobody stands inside a corner post,
+   the grate and hoist are back on top, and no copy or seat is left in the shaft.
+6. The breakout during the ride: the wall's burst, the title and the recording reach the riders. The charge's crash and
+   the stairs coming down over two seconds are heard from the shaft; fragments fall without leaving blocks, and dust
+   still hangs over the fallen stairs when the riders walk out. Chat says the stairs came down. Nobody on the floor can
+   climb back to the gallery.
+7. The tunnel: walk out together and it caves in with rubble right behind the last one; chat says there is no way back.
+   Stay in the tunnel instead: eight seconds after the arrival you stand in front of the rubble as it closes, and a
+   downed rider still at the lift's foot is moved there with their marker. `/zdebug quest ride` with a teammate far
+   away: they are brought to the floor as the tunnel closes.
+8. Returning players: let a teammate bleed out during the fight. At the 70 % roar (`/zdebug boss phase 2`) they come
+   back in front of the tunnel, as does anyone downed, and chat says so. `/zdebug heal` on an out player brings them
+   there as well.
+9. Restore: break out on the editable main world and run `/map save`: the saved wall, grate, hoist, tunnel and both
+   stairs are intact while the live round keeps them broken. End such a round: all of them stand again. End a round
+   during the ride: no seat, copy or invisible floor is left, and the grate is back.
 
 Without Exemplar 7's rig it is a large bare zombie; check the clips' timing once the rig is in the pack.
 

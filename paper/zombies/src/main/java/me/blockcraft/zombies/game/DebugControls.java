@@ -32,7 +32,7 @@ public final class DebugControls {
     /** The Kammer 7 steps /zdebug skips to, each played as if the team had done the ones before it. */
     public enum QuestStep {
         HOOK(QuestProgress.Step.SEARCH), PARTS(QuestProgress.Step.REPAIR), REPAIR(QuestProgress.Step.READY),
-        RIDE(QuestProgress.Step.AWAKENING), BREAKOUT(QuestProgress.Step.FIGHT);
+        BOARD(QuestProgress.Step.BOARDING), RIDE(QuestProgress.Step.DESCENT), BREAKOUT(QuestProgress.Step.FIGHT);
 
         private final QuestProgress.Step reaches;
 
@@ -249,9 +249,9 @@ public final class DebugControls {
         if (before.compareTo(step.reaches) >= 0) {
             return refused("Kammer 7 is past " + step.key() + " already: " + quest.status());
         }
-        if (step == QuestStep.BREAKOUT && !game.inWave()) {
+        if (step.compareTo(QuestStep.BOARD) >= 0 && game.wave() == 0) {
             used = true;
-            game.startWave(game.wave() + 1);
+            game.startWave(1);
         }
         var reached = quest.skipTo(step.reaches, caller);
         if (reached == before) {

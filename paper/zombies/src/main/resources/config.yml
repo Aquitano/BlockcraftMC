@@ -354,16 +354,28 @@ bosses:
       phase_roar: {kind: roar, clip: phase_roar, clip-lead-ticks: 12, sound: "minecraft:entity.ravager.roar", windup-ticks: 12, active-ticks: 36, recover-ticks: 12, turn: 0, lock-ticks: 0, damage: 0, knockback: 1.6, invulnerable: true, weight: 0, phases: [], radius: 7, heal: 0.25}
       # Phase 3's lunge hurls whoever it holds 8 blocks ahead.
       grab_throw: {kind: toss, clip: grab_throw, clip-lead-ticks: 16, sound: "minecraft:entity.player.attack.strong", windup-ticks: 16, active-ticks: 30, recover-ticks: 24, exposed-ticks: 24, turn: 10, lock-ticks: 0, damage: 0.25, weight: 0, phases: [], distance: 8}
+      # The Kammer 7 quest plays this first: a charge out of the chamber, long enough to cross the silo into the stairs
+      # its arena aims it at, which then come down.
+      breach: {kind: charge, clip: charge_windup, clip-lead-ticks: 20, active-clip: charge, sound: "minecraft:entity.ravager.roar", windup-ticks: 22, active-ticks: 50, recover-ticks: 36, exposed-ticks: 0, turn: 0, lock-ticks: 0, damage: 0.55, knockback: 1.5, weight: 0, phases: [], speed: 0.75, width: 1.8, stun-ticks: 40}
 # The Kammer 7 quest on a map whose arena has a quest section. The power's first start plays Dr. Winter's recording;
 # the three parts, shown as items, float at random spots from the arena's and a fighter within pickup-radius takes one
 # for the team. Sneaking within controls-radius of the lift controls for repair-seconds with the power on repairs the
-# lift; a click or sneak there then starts the ride after countdown-seconds. Exemplar 7 breaks out breakout-seconds
-# after the ride, once a wave runs, and victory-seconds after it falls the run is won. Its first kill pays coins.
+# lift; a click or sneak there then calls it, and once every fighter on their feet stands on the platform it leaves
+# after countdown-seconds and rides down for descent-seconds. Halfway down Exemplar 7 breaks out with the bosses'
+# breach move; the gallery stairs it rams come down over collapse-ticks and their dust hangs for dust-seconds. The
+# lift tunnel caves in with blocks from rubble once the riders are out, at the latest tunnel-seconds after the
+# arrival. A boss that leaves without dying breaks out again after breakout-seconds, and victory-seconds after it
+# falls the run is won. Its first kill pays coins.
 quest:
   pickup-radius: 1.5
   controls-radius: 2.5
   repair-seconds: 6
-  countdown-seconds: 10
+  countdown-seconds: 5
+  descent-seconds: 8
+  collapse-ticks: 40
+  dust-seconds: 10
+  tunnel-seconds: 8
+  rubble: [cobbled_deepslate, tuff, light_gray_concrete, cracked_deepslate_bricks]
   breakout-seconds: 6
   victory-seconds: 5
   coins: 150

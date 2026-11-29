@@ -155,7 +155,7 @@ public final class Enemies {
 
     public void tick(int tick) {
         var waves = game.config().waves();
-        if (unspawned > 0 && (tick >= nextSpawn || enemies.isEmpty()) && enemies.size() < waves.maxAlive()) {
+        if (unspawned > 0 && !game.held() && (tick >= nextSpawn || enemies.isEmpty()) && enemies.size() < waves.maxAlive()) {
             var windows = game.arena().activeWindows();
             if (!windows.isEmpty()) {
                 int before = unspawned;
@@ -287,9 +287,23 @@ public final class Enemies {
         return Optional.ofNullable(summon(kind, windows.getFirst(), at, true)).flatMap(enemy -> abilities.bosses().fight(enemy.mob));
     }
 
-    /** The wave sends nobody more; those already in stay, and it clears once they are dead. */
-    void stopSpawning() {
-        unspawned = 0;
+    /**
+     * Takes the wave's enemies out of the arena, bosses aside, to be spawned again once it goes on; never as many as it
+     * began with, which in a boss wave would send its boss a second time.
+     */
+    void shelve() {
+        int shelved = 0;
+        for (var iterator = enemies.values().iterator(); iterator.hasNext(); ) {
+            var enemy = iterator.next();
+            if (!abilities.boss(enemy.kind)) {
+                enemy.mob.remove();
+                iterator.remove();
+                shelved++;
+            }
+        }
+        if (shelved > 0) {
+            unspawned = Math.min(unspawned + shelved, plan.enemies() - 1);
+        }
     }
 
     private EnemyKind choose() {

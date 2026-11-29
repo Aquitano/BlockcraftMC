@@ -156,9 +156,11 @@ public final class ArenaMap {
                 ? yaml.getMapList("quest.parts").stream().map(this::part).toList()
                 : notes.stream().filter(note -> !note.room().equals("yard") && !note.room().equals(below.id()))
                         .map(note -> new QuestSpots.Spot(note.room(), note.location().clone().add(0.5, PART_HEIGHT, 0.5))).toList();
-        return new QuestSpots(box("quest.lift.shaft"), point("quest.lift.top"), bottom, point("quest.lift.controls"),
-                yaml.getString("quest.stairs.gate", ""), box("quest.boss.gate"), point("quest.boss.spawn"),
-                point("quest.boss.arena.center"), parts);
+        var lift = new QuestSpots.Lift(box("quest.lift.shaft"), box("quest.lift.grate"), box("quest.lift.hoist"), point("quest.lift.top"),
+                bottom, point("quest.lift.controls"), box("quest.lift.tunnel"), box("quest.lift.rubble"), point("quest.lift.exit"));
+        var stairs = section("quest.boss.stairs").getKeys(false).stream().map(key -> box("quest.boss.stairs." + key)).toList();
+        return new QuestSpots(lift, yaml.getString("quest.stairs.gate", ""), box("quest.boss.gate"), point("quest.boss.spawn"),
+                point("quest.boss.charge"), stairs, point("quest.boss.arena.center"), parts);
     }
 
     private QuestSpots.Spot part(Map<?, ?> point) {
@@ -311,7 +313,7 @@ public final class ArenaMap {
             block.setBlockData(windowData, false);
             originals.add(block.getState());
         }));
-        quest.ifPresent(spots -> spots.wall().blocks(world).forEach(block -> originals.add(block.getState())));
+        quest.ifPresent(spots -> spots.broken().forEach(box -> box.blocks(world).forEach(block -> originals.add(block.getState()))));
         rooms.values().stream()
                 .flatMap(room -> room.bounds().find(world, type -> type.createBlockData() instanceof CopperBulb).stream())
                 .forEach(block -> {

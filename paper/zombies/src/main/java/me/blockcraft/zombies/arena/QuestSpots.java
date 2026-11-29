@@ -7,20 +7,35 @@ import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.random.RandomGenerator;
+import java.util.stream.Stream;
 
 /**
  * Where a map's quest happens, from the {@code quest} section of its arena file: the freight lift down to the boss, the
- * door the rest of the team follows through, the wall the boss breaks and where its parts may lie. Fighters on the
- * {@code shaft}'s footprint at {@code liftTop} ride down to {@code liftBottom}.
+ * door that opens only if the quest has to end without its boss, the wall the boss breaks, where its breakout charge
+ * aims, the gallery stairs that charge brings down, and where its parts may lie.
  */
-public record QuestSpots(BlockBox shaft, Location liftTop, Location liftBottom, Location controls, String gate,
-                         BlockBox wall, Location bossSpawn, Location arenaCenter, List<Spot> parts) {
+public record QuestSpots(Lift lift, String gate, BlockBox wall, Location bossSpawn, Location charge, List<BlockBox> galleryStairs,
+                         Location arenaCenter, List<Spot> parts) {
+
+    /**
+     * The lift: fighters on the {@code shaft}'s footprint at {@code top} ride the {@code grate} and its {@code hoist} down
+     * to {@code bottom}, then walk the {@code tunnel} onto the boss's floor, whose {@code rubble} closes behind them at
+     * the floor's {@code exit}. The lever post at {@code controls} repairs and starts it.
+     */
+    public record Lift(BlockBox shaft, BlockBox grate, BlockBox hoist, Location top, Location bottom, Location controls,
+                       BlockBox tunnel, BlockBox rubble, Location exit) { }
 
     /** Where a part may float, in the room a fighter has to open to reach it. */
     public record Spot(String room, Location location) { }
 
     public QuestSpots {
+        galleryStairs = List.copyOf(galleryStairs);
         parts = List.copyOf(parts);
+    }
+
+    /** Every block the quest may break, which the arena puts back as it does its doors. */
+    public List<BlockBox> broken() {
+        return Stream.concat(Stream.of(wall, lift.grate(), lift.hoist(), lift.rubble()), galleryStairs.stream()).toList();
     }
 
     /** {@code count} of the spots, each in a room of its own while rooms are left to draw from. */

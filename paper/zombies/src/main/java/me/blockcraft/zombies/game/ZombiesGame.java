@@ -46,6 +46,7 @@ import org.bukkit.block.BlockFace;
 import org.bukkit.block.data.BlockData;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.entity.Display;
+import org.bukkit.entity.Entity;
 import org.bukkit.entity.Item;
 import org.bukkit.entity.Mob;
 import org.bukkit.entity.Player;
@@ -366,7 +367,7 @@ public final class ZombiesGame implements RoundHost.Game {
                 BossBar.Overlay.NOTCHED_10);
         timerBar = new TimerBar(messages, "timer.wave", config.waveSeconds());
         clock = round.clock(timerBar, remaining -> {
-            if (questWonAt > 0 || quest.filter(ChamberQuest::holdsClock).isPresent()) {
+            if (held()) {
                 clock.remaining(remaining + 1);
             }
             refreshSidebar();
@@ -391,9 +392,22 @@ public final class ZombiesGame implements RoundHost.Game {
         nextWave();
     }
 
-    /** An event still waiting in this wave would strike into the boss's entrance. */
-    void cancelPendingEvent() {
+    /**
+     * While the Kammer 7 quest's lift and fight run, and after its boss fell until the run is won, the wave sends nobody,
+     * ends for nobody and neither clock runs down.
+     */
+    boolean held() {
+        return questWonAt > 0 || quest.filter(ChamberQuest::holdsRun).isPresent();
+    }
+
+    /**
+     * The quest's boss broke out: the wave's enemies leave the arena to come again once it spawns on, and nothing that
+     * waited in it strikes into the boss's entrance.
+     */
+    void pauseWave() {
+        enemies.shelve();
         events.cancelPending();
+        burrower.reset();
     }
 
     private void clearWave() {
@@ -427,7 +441,9 @@ public final class ZombiesGame implements RoundHost.Game {
     private void intermission() {
         timerBar = new TimerBar(messages, "timer.intermission", config.intermissionSeconds());
         clock = round.clock(timerBar, remaining -> {
-            if (remaining <= 3 && remaining > 0) {
+            if (held()) {
+                clock.remaining(remaining + 1);
+            } else if (remaining <= 3 && remaining > 0) {
                 Sounds.countdownTick(remaining);
             }
             refreshSidebar();
@@ -452,12 +468,16 @@ public final class ZombiesGame implements RoundHost.Game {
         grenades.tick();
         racks.tick(tick);
         quest.ifPresent(each -> each.tick(tick));
-        if (inWave()) {
+        if (inWave() || held()) {
             weapons.burn(tick);
             enemies.tick(tick);
+        }
+        if (inWave()) {
             events.tick(tick);
-            burrower.tick(tick, wave);
-            if (inWave() && enemies.remaining() == 0 && questWonAt == 0) {
+            if (!held()) {
+                burrower.tick(tick, wave);
+            }
+            if (inWave() && enemies.remaining() == 0 && !held()) {
                 clearWave();
             }
         }
@@ -592,13 +612,31 @@ public final class ZombiesGame implements RoundHost.Game {
         removeCorpse(player.getUniqueId());
         player.setGameMode(GameMode.ADVENTURE);
         player.setCollidable(true);
-        player.teleport(respawn ? arena.point("spawn") : location);
+        player.teleport(respawn ? quest.flatMap(ChamberQuest::floor).orElseGet(() -> arena.point("spawn")) : location);
         applyHealth(player);
         player.setHealth(respawn ? maxHealth(player) : maxHealth(player) / 2);
         protectedUntil.put(player.getUniqueId(), tick + config.protectionTicks());
         weapons.render(player);
         Sounds.HEAL.play(player);
         if (!respawn) presentation.recovered(player);
+    }
+
+    /** Moves a fighter, or a downed one with the spot they are revived at and their marker. */
+    void place(Player player, Location at) {
+        var id = player.getUniqueId();
+        var lying = downed.get(id);
+        if (lying == null) {
+            player.teleport(at);
+            return;
+        }
+        standUp(player, lying);
+        player.teleport(at);
+        downed.put(id, at.clone());
+        lieDown(player);
+        var corpse = corpses.get(id);
+        if (corpse != null) {
+            corpse.teleport(at.clone().add(0, 1.2, 0));
+        }
     }
 
     /** A player's own client decides its pose, so a ceiling only it sees makes it crawl; the fixed pose shows everyone else the same. */
@@ -783,6 +821,11 @@ public final class ZombiesGame implements RoundHost.Game {
         quest.ifPresent(ChamberQuest::hook);
     }
 
+    /** Whether the quest's lift keeps {@code player} on {@code vehicle}, their seat on the way down. */
+    public boolean keepsRiding(Player player, Entity vehicle) {
+        return quest.filter(each -> each.keepsRiding(player, vehicle)).isPresent();
+    }
+
     /** A click on the quest's lift controls; whether it was one. */
     public boolean useQuest(Player player, Block block) {
         return fighting(player) && quest.filter(each -> each.click(player, block)).isPresent();
@@ -886,7 +929,7 @@ public final class ZombiesGame implements RoundHost.Game {
     private void hud() {
         for (var player : fighters()) {
             if (reviving.contains(player.getUniqueId()) || events.holding(player) || enemies.abilities().pinned(player)
-                    || quest.filter(each -> each.holding(player)).isPresent()) {
+                    || quest.filter(each -> each.ownsActionBar(player)).isPresent()) {
                 continue;
             }
             var held = weapons.held(player);
