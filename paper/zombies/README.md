@@ -5,8 +5,8 @@ the match, buy doors, power, perks and guns, and hold out until the final wave. 
 weapons, and returns the player at the next intermission. In solo play, Quick Revive is consumed to survive one lethal
 hit. Losing the last fighter or exceeding a wave's time limit ends the match.
 
-Four kinds wear creature models through BetterModel, and each asks the team for something else. Hellhound waves send
-Nexus. The Lauerer leaps on a fighter with no teammate close, and holds them so they cannot shoot until a teammate hits
+Three kinds wear creature models through BetterModel, and each asks the team for something else; hellhound waves
+send plain black wolves. The Lauerer leaps on a fighter with no teammate close, and holds them so they cannot shoot until a teammate hits
 it. The Rammbock paws the ground and charges in a straight line: a fighter who steps aside sends it into a wall, where
 it stands stunned and takes double damage; outside a window its charge smashes every board at once. Kabelratten run for
 the generator while the power is on and cut it as the outage event does. From wave 4 something lives under the floor:
