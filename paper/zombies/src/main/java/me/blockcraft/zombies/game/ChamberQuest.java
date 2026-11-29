@@ -167,8 +167,14 @@ final class ChamberQuest {
     }
 
     /** While Exemplar 7 lives the wave has no time limit. */
+    /** Only while someone fights it below: a team that stays up top still runs out of time. */
     boolean holdsClock() {
-        return progress.step() == QuestProgress.Step.FIGHT;
+        if (progress.step() != QuestProgress.Step.FIGHT) {
+            return false;
+        }
+        var silo = game.arena().roomAt(spots.liftBottom());
+        return silo.isPresent() && game.fighters().stream()
+                .anyMatch(fighter -> game.arena().roomAt(fighter.getLocation().add(0, 0.5, 0)).equals(silo));
     }
 
     Optional<GameSidebar.Section> section(Player viewer) {
@@ -319,6 +325,7 @@ final class ChamberQuest {
 
     private void breakOut() {
         game.enemies().stopSpawning();
+        game.cancelPendingEvent();
         shatter();
         game.announce("quest.breakout", Sounds.CORE_DESTROYED);
         game.enemies().summonBoss(EnemyKind.EXEMPLAR7, spots.bossSpawn()).ifPresentOrElse(fight -> fight.listen(new BossFight.Listener() {

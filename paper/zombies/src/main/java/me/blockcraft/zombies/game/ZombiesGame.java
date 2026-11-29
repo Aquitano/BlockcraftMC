@@ -355,6 +355,11 @@ public final class ZombiesGame implements RoundHost.Game {
         }, () -> finish(Outcome.TIMED_OUT));
     }
 
+    /** An event still waiting in this wave would strike into the boss's entrance. */
+    void cancelPendingEvent() {
+        events.cancelPending();
+    }
+
     private void clearWave() {
         events.end();
         burrower.reset();
