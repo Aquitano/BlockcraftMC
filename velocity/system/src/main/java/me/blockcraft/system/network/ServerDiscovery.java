@@ -9,6 +9,7 @@ import me.blockcraft.common.network.ServerRepository;
 import org.slf4j.Logger;
 
 import java.net.InetSocketAddress;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -17,7 +18,9 @@ import java.util.Set;
 
 /**
  * Mirrors {@code bc_servers} into the proxy's server list: backends appear when their heartbeat does and vanish
- * when it goes stale. Servers listed in velocity.toml are left alone.
+ * when it goes stale. Servers listed in velocity.toml are left alone. A server that stops cleanly, as after every round
+ * and when the waker puts it to sleep, deletes its row on the way down, so one that vanishes with its row still there
+ * crashed, was killed or lost the database, and is recorded as an incident.
  */
 public final class ServerDiscovery implements Runnable {
 
@@ -26,6 +29,7 @@ public final class ServerDiscovery implements Runnable {
     private final ServerDirectory directory;
     private final LobbyAlert lobbyAlert;
     private final LagAlert lagAlert;
+    private final Incidents incidents;
     private final int staleSeconds;
     private final Runnable afterPoll;
     private final Logger logger;
@@ -34,12 +38,13 @@ public final class ServerDiscovery implements Runnable {
 
     /** {@code afterPoll} runs once the directory holds a fresh read, as on-demand servers need it to decide. */
     public ServerDiscovery(ProxyServer proxy, ServerRepository servers, ServerDirectory directory, LobbyAlert lobbyAlert,
-                           LagAlert lagAlert, int staleSeconds, Runnable afterPoll, Logger logger) {
+                           LagAlert lagAlert, Incidents incidents, int staleSeconds, Runnable afterPoll, Logger logger) {
         this.proxy = proxy;
         this.servers = servers;
         this.directory = directory;
         this.lobbyAlert = lobbyAlert;
         this.lagAlert = lagAlert;
+        this.incidents = incidents;
         this.staleSeconds = staleSeconds;
         this.afterPoll = afterPoll;
         this.logger = logger;
@@ -57,19 +62,35 @@ public final class ServerDiscovery implements Runnable {
             return;
         }
         var aliveNames = alive.stream().map(ServerRecord::name).toList();
+        var gone = new ArrayList<String>();
         registered.keySet().removeIf(name -> {
             if (aliveNames.contains(name) || unreadable.contains(name)) {
                 return false;
             }
             proxy.unregisterServer(registered.get(name));
             logger.info("Unregistered {}", name);
+            gone.add(name);
             return true;
         });
+        recordUnclean(gone);
         alive.forEach(server -> register(server.identity()));
         directory.update(alive);
         lobbyAlert.check();
         lagAlert.check(alive);
         afterPoll.run();
+    }
+
+    private void recordUnclean(List<String> gone) {
+        if (gone.isEmpty()) {
+            return;
+        }
+        try {
+            servers.all().stream().filter(entry -> gone.contains(entry.server().name())).forEach(entry ->
+                    incidents.report(Incidents.Kind.SERVER_LOST, entry.server().name(), "no heartbeat for "
+                            + entry.heartbeatAge().toSeconds() + "s and no clean shutdown: crashed, killed or lost the database"));
+        } catch (DatabaseException e) {
+            logger.warn("Could not tell whether {} stopped cleanly", gone, e);
+        }
     }
 
     /**

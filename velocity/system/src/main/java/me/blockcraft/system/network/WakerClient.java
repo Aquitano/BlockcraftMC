@@ -11,8 +11,8 @@ import java.util.concurrent.CompletableFuture;
 
 /**
  * The proxy's line to the waker service, which starts and stops game servers (README, "Server discovery and groups").
- * A group's server is the compose service of the same name. Every answer is true or false; why a call failed goes to
- * the log.
+ * A group's server is the compose service of the same name. Every answer is true or false; why a call failed is
+ * recorded as an incident.
  */
 public final class WakerClient {
 
@@ -24,11 +24,13 @@ public final class WakerClient {
     private final HttpClient http = HttpClient.newBuilder().connectTimeout(CONNECT_TIMEOUT).build();
     private final URI base;
     private final String token;
+    private final Incidents incidents;
     private final Logger logger;
 
-    public WakerClient(URI base, String token, Logger logger) {
+    public WakerClient(URI base, String token, Incidents incidents, Logger logger) {
         this.base = base;
         this.token = token;
+        this.incidents = incidents;
         this.logger = logger;
     }
 
@@ -49,10 +51,12 @@ public final class WakerClient {
         return http.sendAsync(request, HttpResponse.BodyHandlers.discarding()).handle((response, error) -> {
             if (error != null) {
                 logger.warn("Could not {} {}: {}", action, group, error.toString());
+                incidents.report(Incidents.Kind.WAKER_FAILED, group, action + " failed: " + error);
                 return false;
             }
             if (response.statusCode() / 100 != 2) {
                 logger.warn("The waker answered {} to {} {}", response.statusCode(), action, group);
+                incidents.report(Incidents.Kind.WAKER_FAILED, group, action + " failed: HTTP " + response.statusCode());
                 return false;
             }
             logger.info("The waker did {} {}", action, group);

@@ -51,15 +51,27 @@ server-health:
   mspt-warn: 40
   mspt-critical: 50
 
-# Discord webhook that is told when no lobby is joinable any more and when one is back; empty disables it. It also
-# hears when a server's milliseconds per tick stay above lag-mspt for lag-polls discovery polls in a row, and when
-# they drop back. Each kind of alert waits min-interval-seconds after its last one. BLOCKCRAFT_ALERTS_WEBHOOK_URL
-# overrides webhook-url when set.
+# Incidents: no lobby is joinable any more and one is back, a server's milliseconds per tick stay above lag-mspt for
+# lag-polls discovery polls in a row and drop back, the waker fails to start or stop a game, a server vanishes without
+# a clean shutdown, the host runs short of memory, and a Grim check flags many players at once. Each goes to a line in
+# incidents/incidents-<UTC date>.log in this plugin's directory, kept incident-days days, and to the Discord webhook
+# when webhook-url is set, each kind at most once per min-interval-seconds. BLOCKCRAFT_ALERTS_WEBHOOK_URL overrides
+# webhook-url when set. Memory and Grim are checked every poll-seconds: memory is short while the host's MemAvailable
+# is below min-available-mb or it swaps in more than max-swap-in-mb-per-minute (0 ignores swap), and the spell ends
+# after min-interval-seconds without either. A check counts once it flagged players distinct players within minutes.
 alerts:
   webhook-url: ""
   min-interval-seconds: 300
   lag-mspt: 50
   lag-polls: 6
+  incident-days: 14
+  poll-seconds: 30
+  memory:
+    min-available-mb: 1024
+    max-swap-in-mb-per-minute: 60
+  anticheat-burst:
+    players: 3
+    minutes: 10
 
 # The network resource pack (README "Resource pack"): every client loads base and the addons its server group lists
 # under groups; a group not listed loads base alone. Each archive is blockcraft-<name>.zip in this plugin's

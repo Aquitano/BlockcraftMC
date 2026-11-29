@@ -12,6 +12,7 @@ import com.velocitypowered.api.plugin.Plugin;
 import com.velocitypowered.api.plugin.annotation.DataDirectory;
 import com.velocitypowered.api.proxy.ProxyServer;
 import me.blockcraft.build.BuildConstants;
+import me.blockcraft.common.anticheat.AnticheatEvidenceRepository;
 import me.blockcraft.common.calendar.ForcedOccasions;
 import me.blockcraft.common.chat.ChatFilter;
 import me.blockcraft.common.coins.CoinsRepository;
@@ -108,6 +109,9 @@ import me.blockcraft.system.moderation.PunishmentService;
 import me.blockcraft.system.report.Reports;
 import me.blockcraft.system.motd.MotdListener;
 import me.blockcraft.system.motd.ReturningPlayers;
+import me.blockcraft.system.network.AnticheatBursts;
+import me.blockcraft.system.network.HostMemory;
+import me.blockcraft.system.network.Incidents;
 import me.blockcraft.system.network.LagAlert;
 import me.blockcraft.system.network.LobbyAlert;
 import me.blockcraft.system.network.OnDemand;
@@ -148,6 +152,7 @@ public final class SystemPlugin {
     private Database database;
     private CompletableFuture<Void> occupancyWrites = CompletableFuture.completedFuture(null);
     private Optional<NetworkPack> pack = Optional.empty();
+    private Optional<Incidents> incidents = Optional.empty();
 
     @Inject
     public SystemPlugin(ProxyServer proxy, Logger logger, @DataDirectory Path dataDirectory) {
@@ -173,6 +178,8 @@ public final class SystemPlugin {
         database.migrate();
         var repositories = ModerationRepositories.create(database);
         var servers = new ServerRepository(database);
+        var incidents = new Incidents(dataDirectory.resolve("incidents"), config, messages, logger);
+        this.incidents = Optional.of(incidents);
         var discordLinks = new DiscordLinkRepository(database);
         var nicks = new NickRepository(database);
         var playerSettings = new PlayerSettingRepository(database);
@@ -199,8 +206,8 @@ public final class SystemPlugin {
         var groupStates = new GroupStateRepository(database);
         var onDemand = config.onDemand().enabled()
                 ? Optional.of(new OnDemandServers(proxy, new OnDemand(config.onDemand().settings()),
-                        new WakerClient(config.onDemand().url(), config.onDemand().token(), logger), directory, groupStates,
-                        messages, logger))
+                        new WakerClient(config.onDemand().url(), config.onDemand().token(), incidents, logger), directory,
+                        groupStates, messages, logger))
                 : Optional.<OnDemandServers>empty();
         if (onDemand.isEmpty()) {
             // Off: no game is shown asleep or starting, whatever an earlier run left in the table.
@@ -355,11 +362,18 @@ public final class SystemPlugin {
             register(InfoCommand.create(support, info.name(), messages), info.aliases().toArray(String[]::new));
         }
 
-        var lobbyAlert = new LobbyAlert(proxy, directory, config, messages, logger);
-        var lagAlert = new LagAlert(config, messages, logger);
-        proxy.getScheduler().buildTask(this, new ServerDiscovery(proxy, servers, directory, lobbyAlert, lagAlert,
+        var lobbyAlert = new LobbyAlert(proxy, directory, config, messages, incidents, logger);
+        var lagAlert = new LagAlert(config, messages, incidents, logger);
+        proxy.getScheduler().buildTask(this, new ServerDiscovery(proxy, servers, directory, lobbyAlert, lagAlert, incidents,
                         config.discovery().staleSeconds(), () -> onDemand.ifPresent(OnDemandServers::poll), logger))
                 .repeat(config.discovery().pollSeconds(), TimeUnit.SECONDS)
+                .schedule();
+        proxy.getScheduler().buildTask(this, new HostMemory(config.alerts(), incidents, logger))
+                .repeat(config.alerts().pollSeconds(), TimeUnit.SECONDS)
+                .schedule();
+        proxy.getScheduler().buildTask(this, new AnticheatBursts(new AnticheatEvidenceRepository(database),
+                        config.alerts().anticheatBurst(), incidents, logger))
+                .repeat(config.alerts().pollSeconds(), TimeUnit.SECONDS)
                 .schedule();
         proxy.getScheduler().buildTask(this, tabHeader)
                 .repeat(config.tabRefreshSeconds(), TimeUnit.SECONDS)
@@ -399,6 +413,7 @@ public final class SystemPlugin {
     @Subscribe
     public void onShutdown(ProxyShutdownEvent event) {
         pack.ifPresent(NetworkPack::stop);
+        incidents.ifPresent(Incidents::close);
         if (database != null) {
             database.close();
         }

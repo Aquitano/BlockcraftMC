@@ -11,24 +11,33 @@ import java.util.Locale;
 import java.util.stream.Collectors;
 
 /**
- * Tells the Discord webhook when a server keeps lagging and when it runs smoothly again. Changes the rate limit
- * swallows are sent together with the next alert that gets through.
+ * Records when a server keeps lagging and when it runs smoothly again, and tells the Discord webhook. Changes the rate
+ * limit swallows are sent there together with the next alert that gets through.
  */
 public final class LagAlert {
 
     private final SystemConfig config;
     private final Messages messages;
+    private final Incidents incidents;
     private final AlertWebhook webhook;
+    private final LagWatch recorded;
     private final LagWatch watch;
 
-    public LagAlert(SystemConfig config, Messages messages, Logger logger) {
+    public LagAlert(SystemConfig config, Messages messages, Incidents incidents, Logger logger) {
         this.config = config;
         this.messages = messages;
+        this.incidents = incidents;
         this.webhook = new AlertWebhook(config.alerts(), logger, Instant.EPOCH);
+        this.recorded = new LagWatch(config.alerts().lagMspt(), config.alerts().lagPolls());
         this.watch = new LagWatch(config.alerts().lagMspt(), config.alerts().lagPolls());
     }
 
     void check(List<ServerRecord> alive) {
+        var toRecord = recorded.poll(alive);
+        toRecord.forEach(change -> incidents.record(change.lagging() ? Incidents.Kind.LAG : Incidents.Kind.LAG_OVER,
+                change.server().name(), String.format(Locale.ROOT, "%.1f mspt, %.1f tps",
+                        change.server().status().mspt(), change.server().status().tps())));
+        recorded.announced(toRecord);
         var changes = watch.poll(alive);
         if (changes.isEmpty()) {
             return;

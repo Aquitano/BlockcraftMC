@@ -954,6 +954,7 @@ alerts:
   lobby-back: "Auf <ip> ist wieder eine Lobby erreichbar. Online: <online> Spieler."
   lag: "<server> auf <ip> laggt: <mspt> ms pro Tick, <tps> TPS."
   lag-over: "<server> auf <ip> läuft wieder flüssig: <mspt> ms pro Tick, <tps> TPS."
+  incident: "Störung auf <ip>: <incident>"
 
 # A first join (welcome in config.yml): everyone else on a server of welcome.groups sees announcement, the newcomer
 # sees newcomer, and once the greeting window closes the newcomer hears who said hello, joined with the separators.
