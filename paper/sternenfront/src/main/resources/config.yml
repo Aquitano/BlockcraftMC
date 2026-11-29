@@ -33,10 +33,12 @@ bots:
   medic: {heal-ticks: 60, heal-amount: 3, pursuit-ticks: 80, retry-ticks: 100}
   # A bot sees enemies within sight-range blocks and vision-angle degrees of where it aims, and keeps a target in mind for
   # memory-ticks after losing sight of it. It sees an enemy that hit it within memory-ticks all round, and as far as its
-  # own blaster reaches.
+  # own blaster reaches. Once it forgets an enemy it lost sight of, a bot standing still keeps watching where that enemy
+  # was for recheck-ticks.
   sight-range: 32
   vision-angle: 120
   memory-ticks: 40
+  recheck-ticks: 100
   # A bot with a long rifle sees marksman.sight-range blocks instead, and aims with aim-share of its profile's aim-spread.
   marksman: {sight-range: 56, aim-share: 0.4}
   # A bolt that hits a bot throws its aim off: a headshot as far back as a fresh target, a body hit hit-flinch of the
@@ -65,8 +67,10 @@ bots:
   # after max-ticks. A wounded or venting bot never stops.
   retreat-fire: {chance: 0.1, shots: 3, max-ticks: 40, cooldown-ticks: 200}
   # What a smart profile's bots do: walk in, firing, on an enemy they see within push-range blocks who is wounded or
-  # venting, and throw their explosives at one that has stood within 1.5 blocks of one spot for camp-ticks.
-  smart: {push-range: 24, camp-ticks: 60}
+  # venting, and throw their explosives at one that has stood within 1.5 blocks of one spot for camp-ticks. Within
+  # recheck-ticks of losing an enemy, they react to one that shows itself within repeek-reach blocks of that spot in
+  # repeek-reaction of their usual time.
+  smart: {push-range: 24, camp-ticks: 60, repeek-reach: 3, repeek-reaction: 0.25}
   voice: {enabled: true, range: 18, volume: 0.65, soldier-cooldown-ticks: 360, global-cooldown-ticks: 100}
   # A hit bot clanks (droids) or grunts (clones), at most once per cooldown-ticks so a burst sounds once.
   hurt-sound: {volume: 0.8, cooldown-ticks: 6}

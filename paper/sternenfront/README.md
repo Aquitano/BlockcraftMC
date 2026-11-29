@@ -172,7 +172,10 @@ bolts also hides whoever stands behind it from a bot.
 
 A bot turns on whoever shoots it. An enemy that hit it within `memory-ticks` counts as half as far away when it picks a
 target, and it sees that enemy behind it too and as far as its own blaster reaches; turning on it takes half the usual
-reaction time. A bot whose profile is `smart` also counts the enemy its fireteam last engaged as half as far away, so a
+reaction time. Once a bot has forgotten an enemy it lost sight of, it keeps watching where that enemy was for
+`recheck-ticks` while it stands. A `smart` bot reacts in `smart.repeek-reaction` of its usual time to an enemy showing
+itself within `smart.repeek-reach` blocks of that spot meanwhile, so peeking one corner twice is punished. A bot whose
+profile is `smart` also counts the enemy its fireteam last engaged as half as far away, so a
 veteran team focuses its fire. A bot forgets a target at once when that target dies or leaves the field.
 
 ## Arena template

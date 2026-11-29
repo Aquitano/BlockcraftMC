@@ -177,6 +177,9 @@ public final class Bots implements Listener {
         private final Volley volley = new Volley();
         private Location lastSeen;
         private long seenUntil;
+        /** Where this bot lost sight of an enemy that lived on, which it watches until {@code recheckUntil}. */
+        private Location lostAt;
+        private long recheckUntil;
         private int waypoint;
         private Vector idleAim;
         private Sight sight;
@@ -584,8 +587,7 @@ public final class Bots implements Listener {
         if (target.isPresent()) {
             var enemy = target.get();
             if (!enemy.getUniqueId().equals(soldier.life.target)) {
-                pick(soldier, enemy.getUniqueId(), tick,
-                        attackedBy(soldier, enemy, tick) ? tuning.reactionTicks() / 2 : tuning.reactionTicks());
+                pick(soldier, enemy.getUniqueId(), tick, reaction(soldier, enemy, tick));
                 call(soldier, "contact", tick);
             }
             soldier.life.lastSeen = enemy.getLocation();
@@ -634,13 +636,18 @@ public final class Bots implements Listener {
                     soldier.life.idleAim = toward;
                 }
             } else {
+                if (soldier.life.target != null && soldier.life.lastSeen != null) {
+                    soldier.life.lostAt = soldier.life.lastSeen;
+                    soldier.life.recheckUntil = tick + config.recheckTicks();
+                }
                 soldier.life.target = null;
                 soldier.life.lastSeen = null;
                 var movement = mob.getVelocity().setY(0);
                 soldier.life.moving = BotAim.moving(soldier.life.moving, movement);
                 var team = soldier.team;
                 var alert = team != null && team.threat != null && soldier.guarding < 0 ? team.threat
-                        : tick < soldier.life.heardUntil ? soldier.life.heard : null;
+                        : tick < soldier.life.heardUntil ? soldier.life.heard
+                        : !soldier.life.moving && tick < soldier.life.recheckUntil ? soldier.life.lostAt : null;
                 if (alert != null) {
                     var toward = alert.clone().add(0, 1, 0).toVector().subtract(mob.getEyeLocation().toVector());
                     if (toward.lengthSquared() > 0.01) {
@@ -739,6 +746,19 @@ public final class Bots implements Listener {
             soldier.life.lastSeen = null;
             soldier.life.seenUntil = 0;
         }
+    }
+
+    /**
+     * How long a bot takes to turn on a fresh enemy: half as long for one that shot it and, for a smart bot, a share of it
+     * for one showing itself again where it lost one.
+     */
+    private int reaction(Soldier soldier, LivingEntity enemy, long tick) {
+        int reaction = attackedBy(soldier, enemy, tick) ? tuning.reactionTicks() / 2 : tuning.reactionTicks();
+        var lost = soldier.life.lostAt;
+        double reach = config.smart().repeekReach();
+        boolean repeek = tuning.smart() && lost != null && tick < soldier.life.recheckUntil
+                && lost.getWorld().equals(enemy.getWorld()) && lost.distanceSquared(enemy.getLocation()) <= reach * reach;
+        return repeek ? (int) Math.round(reaction * config.smart().repeekReaction()) : reaction;
     }
 
     /** Vanilla sight passes through the colliders of solid furniture, which stop bolts. */
