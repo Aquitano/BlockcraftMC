@@ -537,12 +537,13 @@ heroes:
     rally: {cooldown-seconds: 25, radius: 12, seconds: 6}
 
 # A killed player, by a player or a bot, watches their killer until ticks after the respawn from distance blocks behind
-# and rise blocks above the killer's eyes, farther from a body taller than a player's; the wait to deploy counts
-# meanwhile. Until the camera is on the killer the screen stays black, and after half of ticks without it the deploy menu
-# opens at the overview through black. When the kill cam ends, or the killer falls or leaves, the camera drifts to the
-# overview over drift-ticks and the deploy menu opens there. 0 ticks turns it off.
+# and rise blocks above the killer's eyes, farther from a body taller than a player's. The deploy menu opens over it at
+# the respawn; closing the menu shows the camera and sneaking opens it again. The wait to deploy counts meanwhile.
+# Until the camera is on the killer the screen stays black, and after half of ticks without it the camera goes to the
+# overview. When the kill cam ends, or the killer falls or leaves, the camera drifts there over drift-ticks. 0 ticks
+# turns it off.
 killcam:
-  ticks: 40
+  ticks: 100
   distance: 3.5
   rise: 1.2
   drift-ticks: 30

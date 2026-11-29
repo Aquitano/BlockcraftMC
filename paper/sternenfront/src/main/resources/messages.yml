@@ -739,7 +739,7 @@ minimap:
       medic: "B1-<number>"
 
 killcam:
-  watching: "<muted>Besiegt von <white><killer>"
+  watching: "<muted>Besiegt von <white><killer> <dark>· <muted>Schleichen: <accent>Einsatzmenü"
 
 streak:
   earned: "<success><kills> Kills in Folge! <muted>Mit <accent>Shift+F <muted>rufst du deinen <accent>Orbitalschlag<muted>."

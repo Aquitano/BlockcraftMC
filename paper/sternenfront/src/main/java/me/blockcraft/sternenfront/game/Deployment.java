@@ -57,7 +57,6 @@ public final class Deployment {
     private final Map<UUID, DeployMenu> deployMenus = new HashMap<>();
     /** Whose kill a dead player watches before they choose where to deploy. */
     private final Map<UUID, UUID> killers = new HashMap<>();
-    /** Kill cams from the respawn until their camera reaches the overview, which holds off the automatic deployment till then. */
     private final KillCam killCam;
     /** The abilities each player was last told about, so the chat explains them again only when they change. */
     private final Map<UUID, List<String>> controls = new HashMap<>();
@@ -104,8 +103,8 @@ public final class Deployment {
     }
 
     /**
-     * The kill cam, the same for a player's kill as for a bot's. The wait for the next deploy runs meanwhile. The screen
-     * stays black until the camera is on the killer. Meanwhile
+     * The kill cam, the same for a player's kill as for a bot's, with the deploy menu open over it from the respawn on,
+     * so the wait for the next deploy runs meanwhile. The screen stays black until the camera is on the killer. Meanwhile
      * the player flies where the camera starts, which is what a client shows where the black does not reach it, as under a
      * shader pack: a player who cannot fly sinks below the death height, and the overview teleport that answers it,
      * acknowledged while the server holds them at the camera, fails the movement check every round trip.
@@ -114,13 +113,13 @@ public final class Deployment {
         if (!player.isOnline() || game.phase() != GamePhase.INGAME || !game.isPlaying(player) || !game.choosing(player)) {
             return;
         }
-        PlayerReset.reset(player, GameMode.SPECTATOR);
-        player.setAllowFlight(true);
-        player.setFlying(true);
+        ghost(player);
         var start = killCam.film(player, killer);
         player.teleport(start.clone().subtract(0, player.getEyeHeight(), 0));
         presentation.black(player);
         BlockcraftApi.get().notifications().status(player, game.messages().get("killcam.watching", Placeholder.component("killer", game.nameOf(killer))));
+        refusals.remove(player.getUniqueId());
+        openDeploy(player);
     }
 
     /** At the overview once the kill cam's camera got there, or through black when it never found the killer. */
@@ -137,7 +136,16 @@ public final class Deployment {
             return;
         }
         player.teleport(game.map().overview());
-        beginChoosing(player);
+        if (player.getGameMode() == GameMode.SPECTATOR) {
+            beginChoosing(player);
+            return;
+        }
+        if (!menuOpen(player)) openDeploy(player);
+        showChoosing(player);
+    }
+
+    private boolean menuOpen(Player player) {
+        return player.getOpenInventory().getTopInventory().getHolder(false) instanceof DeployMenu;
     }
 
     /** The deploy screen, faded in from black: after the intro's black frame, a death without a kill cam or a rejoin. */
@@ -218,13 +226,32 @@ public final class Deployment {
         player.getInventory().setHeldItemSlot(DEPLOY_SLOT);
     }
 
+    /**
+     * The deploy menu. A spectator's clicks never reach it, so a player watching the kill cam waits where the camera is
+     * while it is open.
+     */
     public void openDeploy(Player player) {
         if (!deciding(player)) {
             return;
         }
+        if (player.getGameMode() == GameMode.SPECTATOR) {
+            if (!killCam.filming(player)) return;
+            leaveCamera(player);
+        }
         var menu = new DeployMenu(game, player);
         deployMenus.put(player.getUniqueId(), menu);
         menu.open(player);
+    }
+
+    /**
+     * Into adventure mode where the kill cam's camera is. The server held the spectator there while the client stayed
+     * where the shot began, and the teleport tells the client.
+     */
+    private void leaveCamera(Player player) {
+        if (player.getGameMode() != GameMode.SPECTATOR) return;
+        var camera = killCam.camera(player);
+        ghost(player);
+        camera.ifPresent(spot -> player.teleport(spot.subtract(0, player.getEyeHeight(), 0)));
     }
 
     /** A spawn chosen in the deploy menu: taken at once when the wait is over, else as soon as it is. */
@@ -378,7 +405,6 @@ public final class Deployment {
     }
 
     void deployWhenDue(Player player, Fighter fighter) {
-        if (killCam.filming(player)) return;
         fighter.choosing().ifPresent(choosing -> {
             if (choosing.manualReady(game.tick())) {
                 deploy(player, choosing.chosen().orElseThrow());
@@ -408,6 +434,7 @@ public final class Deployment {
 
     void deploy(Player player, Spawn wanted) {
         if (!deployable(player)) return;
+        leaveCamera(player);
         killCam.stop(player);
         if (deployMenus.remove(player.getUniqueId()) != null) Menu.close(player);
         presentation.deploy(player, () -> board(player, wanted));

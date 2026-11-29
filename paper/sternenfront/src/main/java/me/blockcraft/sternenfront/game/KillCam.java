@@ -1,29 +1,41 @@
 package me.blockcraft.sternenfront.game;
 
+import com.destroystokyo.paper.event.player.PlayerStopSpectatingEntityEvent;
+import me.blockcraft.api.BlockcraftApi;
 import me.blockcraft.api.game.GamePhase;
+import me.blockcraft.api.menu.Menu;
 import me.blockcraft.api.scenery.FurnitureSolids;
+import me.blockcraft.api.task.Tasks;
 import me.blockcraft.sternenfront.config.FeelConfig;
+import me.blockcraft.sternenfront.menu.DeployMenu;
+import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
 import org.bukkit.entity.ItemDisplay;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.Listener;
+import org.bukkit.event.inventory.InventoryCloseEvent;
 import org.bukkit.scheduler.BukkitRunnable;
 import org.bukkit.util.Vector;
 
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.UUID;
 
 /**
  * A killed player's look at their killer: a display only they have follows behind and above the killer, looking at
- * them, and the player watches through it. A client spectates only an entity it has been sent, so the camera is spawned
- * where the player already is and the screen stays black until the player tracks it and the killer. When the shot ends
- * the camera drifts to the overview, where the deploy screen opens without a cut.
+ * them, and the player watches through it while their deploy menu is closed. A spectator's clicks never reach a menu, so
+ * with the menu open they wait in adventure mode where the camera was, and sneaking, which would leave the camera, opens
+ * the menu instead. A client spectates only an entity it has been sent, so the camera is spawned where the player
+ * already is and the screen stays black until the player tracks it and the killer. When the shot ends the camera
+ * drifts to the overview, where the deploy screen goes on without a cut.
  */
-final class KillCam {
+final class KillCam implements Listener {
 
     private static final double PLAYER_HEIGHT = 1.8;
     /** The camera stops this far short of a wall or a piece of furniture between it and the killer. */
@@ -86,7 +98,7 @@ final class KillCam {
             watch();
         }
 
-        /** Onto the camera once the client has it. */
+        /** Onto the camera while the menu is closed, once the client has it. */
         private void watch() {
             if (seen && viewer.getGameMode() == GameMode.SPECTATOR && !camera.equals(viewer.getSpectatorTarget()) && camera.isTrackedBy(viewer)) {
                 viewer.setSpectatorTarget(camera);
@@ -99,6 +111,7 @@ final class KillCam {
         this.presentation = presentation;
         this.settings = settings;
         this.deployment = deployment;
+        game.plugin().getServer().getPluginManager().registerEvents(this, game.plugin());
     }
 
     /** Starts the shot of {@code killer} and returns where its camera starts, for the player's eyes to be there too. */
@@ -119,6 +132,11 @@ final class KillCam {
 
     boolean filming(Player viewer) {
         return shots.containsKey(viewer.getUniqueId());
+    }
+
+    /** Where the camera is, for the player to wait at while their menu covers the shot. */
+    Optional<Location> camera(Player viewer) {
+        return Optional.ofNullable(shots.get(viewer.getUniqueId())).map(shot -> shot.camera.getLocation());
     }
 
     /** Ends the shot and removes its camera, at once: the player deploys, leaves or the round ends. */
@@ -152,5 +170,42 @@ final class KillCam {
         var camera = eye.clone().add(offset.multiply(share));
         var aim = killer.getLocation().add(0, killer.getHeight() * AIM, 0);
         return camera.setDirection(aim.toVector().subtract(camera.toVector()));
+    }
+
+    /** Closing the deploy menu during the shot shows the camera behind it. */
+    @EventHandler
+    public void onClose(InventoryCloseEvent event) {
+        if (!(event.getPlayer() instanceof Player viewer) || !(event.getInventory().getHolder(false) instanceof DeployMenu)
+                || event.getReason() == InventoryCloseEvent.Reason.OPEN_NEW || !filming(viewer)) {
+            return;
+        }
+        Tasks.sync(game.plugin(), () -> {
+            var shot = shots.get(viewer.getUniqueId());
+            if (shot == null || !viewer.isOnline() || !deployment.deciding(viewer) || viewer.getGameMode() == GameMode.SPECTATOR
+                    || viewer.getOpenInventory().getTopInventory().getHolder(false) instanceof Menu) {
+                return;
+            }
+            viewer.setGameMode(GameMode.SPECTATOR);
+            viewer.setAllowFlight(true);
+            viewer.setFlying(true);
+            shot.watch();
+            BlockcraftApi.get().notifications().status(viewer, game.messages().get("killcam.watching",
+                    Placeholder.component("killer", game.nameOf(shot.killer))));
+        });
+    }
+
+    /** Sneaking would leave the camera; during the shot it opens the deploy menu instead. */
+    @EventHandler
+    public void onStopSpectating(PlayerStopSpectatingEntityEvent event) {
+        var viewer = event.getPlayer();
+        var shot = shots.get(viewer.getUniqueId());
+        if (shot == null || !shot.camera.equals(event.getSpectatorTarget()) || !viewer.isSneaking()
+                || viewer.getGameMode() != GameMode.SPECTATOR) {
+            return;
+        }
+        event.setCancelled(true);
+        Tasks.sync(game.plugin(), () -> {
+            if (viewer.getGameMode() == GameMode.SPECTATOR && filming(viewer)) deployment.openDeploy(viewer);
+        });
     }
 }

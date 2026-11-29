@@ -289,14 +289,17 @@ cover, teammate safety, and self-damage. Lightning uses the saber guard without 
 
 ## Redeployment
 
-A death goes the same way whether a player or a bot made the kill. The kill cam is a camera only the dead player has:
-`killcam.distance` blocks behind and `killcam.rise` above the killer's eyes, farther from a body taller than a player's,
-looking at them and short of any wall or furniture between. The title names the killer and the health they had left,
-and the screen stays black under it until the client has the camera and the killer. `killcam.ticks` after the respawn,
-or when the killer falls or leaves, the camera drifts to the overview over `killcam.drift-ticks` and the deploy screen
-opens there. A camera that has not found the killer by half that time and a death with no killer go to the deploy screen
-through black. The dead player is off the field from the respawn on. The automatic deployment waits for the kill cam to
-end, and every other way onto the field opens the deploy screen with a fade-in, the first after the intro included.
+A death goes the same way whether a player or a bot made the kill. The deploy screen opens at the respawn over the kill
+cam, a camera only the dead player has: `killcam.distance` blocks behind and `killcam.rise` above the killer's eyes,
+farther from a body taller than a player's, looking at them and short of any wall or furniture between. The title names
+the killer and the health they had left, and the screen stays black under it until the client has the camera and the
+killer. Closing the menu shows the camera, and sneaking opens the menu again. A spectator's clicks never reach a menu, so
+while it is open the player waits in adventure mode where the camera was. `killcam.ticks` after the respawn, or when the
+killer falls or leaves, the camera drifts to the overview over `killcam.drift-ticks` and the deploy screen goes on there,
+opened again if it was closed. A camera that has not found the killer by half that time goes to the overview through
+black, and a death with no killer opens the deploy screen with a fade-in from black. The dead player is off the field
+from the respawn on. Deploying ends the kill cam at once, and every other way onto the field opens the deploy screen with
+a fade-in, the first after the intro included.
 
 The deploy screen opens for a round's first deployment, and a late joiner's, as it does after every death: this is
 where a player chooses their class. That first time there is no wait, and the timer deploys them at headquarters
@@ -316,8 +319,8 @@ spending battle points. Opening the unit view, or selecting a class, a reinforce
 `respawn.planning-seconds` after the death, so changing the unit never costs the time to pick a spawn. Selecting a different paid unit, or going back from one to a class, drops the confirmation,
 including when a spawn was already queued, so the spawn needs another click. A failed teleport also drops it and restarts
 the automatic countdown, leaving the menu open for another choice. The small red cross at the right of the strip above
-the cards, `Schließen` on hover, closes the menu; the countdown goes on, the deploy item opens it again, and the menu
-stays closed until then.
+the cards, `Schließen` on hover, closes the menu; the countdown goes on, the deploy item opens it again, or sneaking during
+the kill cam, and the menu stays closed until then.
 
 The suggestion keeps an explicitly chosen spawn for the current deployment if it is still safe. Otherwise the starred
 recommendation, which the automatic deployment uses too, is the first open spawn of these: a post with enemies within
