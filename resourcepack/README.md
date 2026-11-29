@@ -205,8 +205,8 @@ Production profile delivery must be enabled separately; packaging does not activ
 `ExemplarArt.py` authors Zombies' boss rig `zombies_exemplar7` from cubes, writes its bone meshes with `RigExport` and
 renders its key poses to `build/previews/exemplar`. Its family is `exemplar` (`:resourcepack:generateExemplarArt`).
 Zombies times damage and hitboxes to the clip moments in `MOMENTS`, so generation fails when one of them is not a
-keyframe, or when the creature outgrows its sizes or a doorway 7 blocks wide and 8 tall in any clip. The core's cubes
-set `light_emission`, which the software previews do not show.
+keyframe or sinks more than 0.3 blocks into the floor, or when the creature outgrows its sizes or a doorway 7 blocks
+wide and 8 tall in any clip. The core's cubes set `light_emission`, which the software previews do not show.
 
 ## Sturmwerft shipyard props
 
