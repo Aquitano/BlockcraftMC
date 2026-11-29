@@ -184,7 +184,7 @@ public class DeployScreenTest {
 
     private static DeployScreen.View withPlaces(DeployScreen.View view, List<DeployScreen.Place> places) {
         return new DeployScreen.View(view.faction(), view.step(), view.title(), view.killer(), view.button(), view.order(), view.status(),
-                view.role(), view.classes(), view.specials(), places, view.hint(), view.help());
+                view.role(), view.classes(), view.specials(), places, view.hint(), view.advice(), view.help());
     }
 
     /**
@@ -230,14 +230,14 @@ public class DeployScreenTest {
             spawns.add(new DeployScreen.Place(new Spawn.Dropship(), "Landung bei A", 0xFFFFFF, true, true, DeployScreen.Selection.CONFIRMED));
         }
         var lines = List.of("Posten A ist neutral.", "Wähle das Hauptquartier.");
-        var hint = new DeployScreen.Hint(lines.subList(0, 1 + posts % 2), DeployScreen.Hint.Tone.values()[posts % 4]);
+        var hint = new DeployScreen.Hint(lines.subList(0, 1 + posts % 2), DeployScreen.Hint.Tone.values()[posts % 3]);
         var around = plain("deploy.status-" + state).split("<seconds>");
         var status = new DeployScreen.Status(around[0].strip(), around[1].strip(), DeployScreen.Status.State.valueOf(state.toUpperCase(Locale.ROOT)));
         var order = new DeployScreen.Order("B1-Droide · Hauptquartier · Kostenlos", DeployScreen.Order.Tone.values()[posts % 4]);
         return new DeployScreen.View(Faction.HEGEMONIE, step, Component.empty(), Optional.of("B1-Kampfdroide 10").filter(ignored -> dropship),
                 plain("deploy.screen.button." + state + ".headquarters"), order, status, role,
                 List.of(card, card, card, card), List.of(special, special, special), spawns, hint,
-                List.of("Klicke auf einen offenen", "Ort, um den Einsatz dort", "vorzumerken."));
+                List.of("Landung bei A empfohlen", "nah an Posten B"), List.of("Klicke auf einen offenen", "Ort, um den Einsatz dort", "vorzumerken."));
     }
 
     private String plain(String key) {

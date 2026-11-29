@@ -2184,7 +2184,8 @@ public final class PackArt {
          * names and keys the server writes beside them, and a rule left of the stats it writes at the right.
          */
         static BufferedImage classOverlay() {
-            var image = overlay(false);
+            var image = overlay(true);
+            PackArt.fill(image, columnX(3), rowY(0), 52, 16, PackArt.BODY);
             PackArt.fill(image, 7, rowY(3) - 1, 162, 54, TROUGH);
             PackArt.fill(image, 7, rowY(3) - 1, 162, 1, PackArt.BORDER);
             for (int row = 3; row <= 5; row++) {

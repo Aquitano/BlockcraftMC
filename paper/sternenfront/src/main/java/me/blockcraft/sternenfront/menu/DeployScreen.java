@@ -109,7 +109,9 @@ final class DeployScreen {
     /** The header's right end, where a dead player reads who put them here. */
     private static final int HEADER_RIGHT = 290;
     private static final int HEADER_TEXT = 5;
-    /** The map view's help under the list of spawns, a line every nine pixels. */
+    /** Under the list of spawns, a line every nine pixels: the starred spawn and why it is starred, then the map view's help. */
+    private static final int ADVICE_TOP = 145;
+    private static final int ADVICE_ROWS = 2;
     private static final int HELP_TOP = 166;
     private static final int HELP_ROWS = 3;
     private static final int LINE_PITCH = 9;
@@ -198,11 +200,11 @@ final class DeployScreen {
     }
 
     /**
-     * The notice above the order, in one line or two: how the open view chooses, what happens without a confirmation,
-     * why a click was refused and what to do instead, or why the star stands where it does.
+     * The notice above the order, in one line or two: how the unit view chooses, what happens without a confirmation,
+     * or why a click was refused and what to do instead.
      */
     record Hint(List<String> lines, Tone tone) {
-        enum Tone { HELP, COST, REFUSED, ADVICE }
+        enum Tone { HELP, COST, REFUSED }
     }
 
     /** Whom the player deploys as, where and for how much, in one line. */
@@ -219,18 +221,18 @@ final class DeployScreen {
     }
 
     /**
-     * {@code killer} is who put the player on this screen, {@code button} what a click on the deploy button does and
-     * where, and {@code help} the map view's instruction beside the map.
+     * {@code killer} is who put the player on this screen and {@code button} what a click on the deploy button does.
+     * Beside the map, {@code advice} names the starred spawn and why it is starred, and {@code help} says what a click
+     * on a spawn does.
      */
     record View(Faction faction, Fighter.Choosing.Step step, Component title, Optional<String> killer, String button, Order order,
                 Status status, Role role, List<ClassCard> classes, List<Special> specials, List<Place> places, Hint hint,
-                List<String> help) {
+                List<String> advice, List<String> help) {
 
         /** This view without what the battle flips on its own: which spawns are locked, which one is recommended and why. */
         View withoutSpawnMarks() {
             return new View(faction, step, title, killer, button, order, status, role, classes, specials,
-                    places.stream().map(Place::unmarked).toList(),
-                    hint.tone() == Hint.Tone.ADVICE ? new Hint(List.of(), Hint.Tone.ADVICE) : hint, help);
+                    places.stream().map(Place::unmarked).toList(), hint, List.of(), help);
         }
 
         /** Where a click on the deploy button lands the player as the screen shows it: their open choice, else the recommended spawn. */
@@ -310,7 +312,7 @@ final class DeployScreen {
         var hint = view.hint();
         int tone = switch (hint.tone()) {
             case HELP -> WHITE;
-            case COST, ADVICE -> GOLD;
+            case COST -> GOLD;
             case REFUSED -> RED;
         };
         for (int index = 0; index < hint.lines().size() && index < 2; index++) {
@@ -454,6 +456,13 @@ final class DeployScreen {
             badge(182, top, place);
             text(199, top + 3, place.name(), place.open() ? WHITE : MUTED);
             marks(top + 2, place);
+        }
+        if (!view.advice().isEmpty()) {
+            icon(182, ADVICE_TOP - 1, Icon.RECOMMENDED, GOLD);
+            label(182 + ICON_ADVANCE + 2, ADVICE_TOP, view.advice().getFirst(), GOLD, 110 - ICON_ADVANCE - 2);
+        }
+        for (int index = 1; index < view.advice().size() && index < ADVICE_ROWS; index++) {
+            label(182, ADVICE_TOP + index * LINE_PITCH, view.advice().get(index), GOLD, 110);
         }
         for (int index = 0; index < view.help().size() && index < HELP_ROWS; index++) {
             label(182, HELP_TOP + index * LINE_PITCH, view.help().get(index), WHITE, 110);

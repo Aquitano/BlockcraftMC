@@ -33,9 +33,10 @@ import java.util.function.Consumer;
  * The lobby's look at the four roles as the shown faction fields them, as portrait cards with the shown one framed.
  * Under them the chest's title writes what that role carries, as the deploy screen does: its blaster, both abilities
  * with their keys and its stats. The title is fixed once the chest is open, so a click on a card or on the blaster
- * opens the menu anew. Nothing is decided here: the deploy screen asks whom to fight as and marks the role looked at
- * last, which the chest's foot says. A player without a faction yet sees the one that would seat them now; the
- * faction's name stands beside its banner in the toolbar, and the banner's tooltip says which of the two it is.
+ * opens the menu anew. A card only shows its role. The toolbar's right button makes the shown role the start class,
+ * the one the round's first deploy screen marks, and says once it is; the chest's foot names the start class. A
+ * player without a faction yet sees the one that would seat them now; the faction's name stands in the toolbar's
+ * middle, and its tooltip says which of the two it is.
  */
 public final class ClassMenu extends Menu {
 
@@ -52,9 +53,11 @@ public final class ClassMenu extends Menu {
     private static final int STATS_LEFT = 97;
     private static final int RIGHT = 168;
     private static final int LINE = 8;
-    /** The faction's name right of its banner, a word to a line, and the line at the chest's foot. */
-    private static final int FACTION_LEFT = 118;
-    private static final int FACTION_TOP = 20;
+    /** The toolbar's two lines: the faction's name in its middle, a word to a line, and the start button's label on its right. */
+    private static final int FACTION_LEFT = 64;
+    private static final int TOOLBAR_TOP = 20;
+    private static final int START_LEFT = 116;
+    private static final int START_WIDTH = 52;
     private static final int FOOT_TOP = 129;
     private static final int CHEST_WIDTH = 176;
 
@@ -63,28 +66,39 @@ public final class ClassMenu extends Menu {
     private final SternenfrontConfig config;
     private final Faction faction;
     private final CombatClass shown;
+    private final CombatClass start;
     private final Blaster weapon;
     private final Consumer<Player> cycleWeapon;
-    private final BiConsumer<Player, CombatClass> choose;
+    private final BiConsumer<Player, CombatClass> show;
     private final Consumer<Player> reopen;
 
+    /** {@code show} turns the viewer to a role, and {@code makeStart} makes one the {@code start} class. */
     public ClassMenu(Messages messages, Loadouts loadouts, SternenfrontConfig config, Faction faction, boolean factionChosen,
-                     CombatClass shown, Blaster weapon, BiConsumer<Player, CombatClass> choose, Consumer<Player> cycleWeapon,
-                     Consumer<Player> reopen) {
+                     CombatClass shown, CombatClass start, Blaster weapon, BiConsumer<Player, CombatClass> show,
+                     BiConsumer<Player, CombatClass> makeStart, Consumer<Player> cycleWeapon, Consumer<Player> reopen) {
         super(ROWS, messages.get("class.title"));
         this.messages = messages;
         this.title = messages.get("class.title");
         this.config = config;
         this.faction = faction;
         this.shown = shown;
+        this.start = start;
         this.weapon = weapon;
-        this.choose = choose;
+        this.show = show;
         this.cycleWeapon = cycleWeapon;
         this.reopen = reopen;
         closeButton(ToolbarButton.LEFT);
         var name = Placeholder.component("faction", messages.get("faction." + faction.key() + ".name").colorIfAbsent(faction.text()));
-        toolbar(ToolbarButton.MIDDLE, Items.of(Material.valueOf(faction.blocks().name() + "_BANNER")).name(messages.get("class.faction", name))
-                .lore(messages.getLines(factionChosen ? "class.faction-chosen" : "class.faction-likely")).hideAttributes().build(), ignored -> { });
+        toolbar(ToolbarButton.MIDDLE, unseen(Items.of(Material.valueOf(faction.blocks().name() + "_BANNER")).name(messages.get("class.faction", name))
+                .lore(messages.getLines(factionChosen ? "class.faction-chosen" : "class.faction-likely")).hideAttributes().build()), ignored -> { });
+        var role = Placeholder.component("class", messages.get(shown.messageKey(faction) + ".name"));
+        toolbar(ToolbarButton.RIGHT, unseen(Items.of(Material.NAME_TAG).name(messages.get(isStart() ? "class.start.set" : "class.start.make", role))
+                .lore(messages.getLines(isStart() ? "class.start.set-lore" : "class.start.make-lore", role)).build()), player -> {
+            if (!isStart()) {
+                makeStart.accept(player, shown);
+                reopen.accept(player);
+            }
+        });
         var classes = CombatClass.values();
         for (int index = 0; index < classes.length; index++) {
             boolean chosen = classes[index] == shown;
@@ -119,6 +133,10 @@ public final class ClassMenu extends Menu {
         return Items.of(item).model(MenuIcon.EMPTY_MODEL).build();
     }
 
+    private boolean isStart() {
+        return shown == start;
+    }
+
     private boolean cyclable() {
         return shown.weapons(faction).size() > 1;
     }
@@ -138,10 +156,17 @@ public final class ClassMenu extends Menu {
         }
         var words = plain("faction." + faction.key() + ".name").split(" ");
         for (int index = 0; index < words.length && index < 2; index++) {
-            screen.append(DeployScreen.labelAt(FACTION_LEFT, FACTION_TOP + (words.length == 1 ? LINE / 2 : index * LINE), words[index],
-                    faction.text().value(), RIGHT - FACTION_LEFT));
+            screen.append(DeployScreen.labelAt(FACTION_LEFT, TOOLBAR_TOP + (words.length == 1 ? LINE / 2 : index * LINE), words[index],
+                    faction.text().value(), START_LEFT - FACTION_LEFT));
         }
-        String later = plain("class.screen.later");
+        var button = messages.getLines(isStart() ? "class.screen.start-set" : "class.screen.start-make").stream()
+                .map(line -> PlainTextComponentSerializer.plainText().serialize(line)).toList();
+        for (int index = 0; index < button.size() && index < 2; index++) {
+            int width = DeployScreen.labelWidth(button.get(index));
+            screen.append(DeployScreen.labelAt(START_LEFT + (START_WIDTH - width) / 2, TOOLBAR_TOP + index * LINE, button.get(index),
+                    DeployScreen.WHITE, START_WIDTH));
+        }
+        String later = plain("class.screen.later", Placeholder.component("class", messages.get(start.messageKey(faction) + ".short")));
         screen.append(DeployScreen.labelAt((CHEST_WIDTH - DeployScreen.labelWidth(later)) / 2, FOOT_TOP, later, DeployScreen.WHITE, CHEST_WIDTH));
         int top = DeployScreen.y(BLASTER_SLOT);
         screen.append(DeployScreen.statAt(DeployScreen.x(BLASTER_SLOT) + 4, top + 4, StatIcon.DAMAGE));
@@ -190,7 +215,7 @@ public final class ClassMenu extends Menu {
         }
         int index = SLOTS.indexOf(slot);
         if (index >= 0 && CombatClass.values()[index] != shown) {
-            choose.accept(player, CombatClass.values()[index]);
+            show.accept(player, CombatClass.values()[index]);
             reopen.accept(player);
         }
     }

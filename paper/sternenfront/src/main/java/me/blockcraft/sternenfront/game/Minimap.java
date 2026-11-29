@@ -24,6 +24,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -41,7 +42,8 @@ import java.util.UUID;
  * <p>
  * The line stays for as long as a player with the pack is in the round, empty while dead or behind a cutscene, so the
  * capture and hero bars below it keep their slots. Its own text, centred like any boss bar's, is a short announcement,
- * under the objective at the chat's size where a subtitle would cross the crosshair.
+ * under the objective at the chat's size where a subtitle would cross the crosshair. A landing's controls follow it
+ * there line by line, since the chat's backing would dim the meters beside it.
  */
 final class Minimap implements Listener {
 
@@ -59,6 +61,8 @@ final class Minimap implements Listener {
         private List<Glyph> drawnFeed = List.of();
         private Component announcement = Component.empty();
         private long announcedUntil;
+        private final ArrayDeque<Component> briefing = new ArrayDeque<>();
+        private int briefingTicks;
         private Component drawnAnnouncement = Component.empty();
         private boolean shown;
     }
@@ -108,6 +112,20 @@ final class Minimap implements Listener {
         panel.announcement = line;
         panel.announcedUntil = game.tick() + ticks;
         draw(player, panel.drawnMap, panel.drawnFeed, game.tick());
+        return true;
+    }
+
+    /**
+     * {@code lines} under the objective one after another, each for {@code ticks}, from when the line there now is
+     * over, for as long as the player stays on the field; false for a player without this line.
+     */
+    boolean brief(Player player, List<Component> lines, int ticks) {
+        var panel = panels.get(player.getUniqueId());
+        if (panel == null || !panel.shown) {
+            return false;
+        }
+        panel.briefing.addAll(lines);
+        panel.briefingTicks = ticks;
         return true;
     }
 
@@ -190,6 +208,12 @@ final class Minimap implements Listener {
 
     private void draw(Player viewer, List<Glyph> map, List<Glyph> feed, long tick) {
         var panel = panels.computeIfAbsent(viewer.getUniqueId(), ignored -> new Panel());
+        if (!game.onField(viewer)) {
+            panel.briefing.clear();
+        } else if (tick >= panel.announcedUntil && !panel.briefing.isEmpty()) {
+            panel.announcement = panel.briefing.poll();
+            panel.announcedUntil = tick + panel.briefingTicks;
+        }
         var announcement = tick < panel.announcedUntil && !Scenes.isViewing(viewer) ? panel.announcement : Component.empty();
         if (!map.equals(panel.drawnMap) || !feed.equals(panel.drawnFeed) || !announcement.equals(panel.drawnAnnouncement)) {
             panel.drawnMap = List.copyOf(map);
