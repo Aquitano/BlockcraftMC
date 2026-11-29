@@ -346,6 +346,7 @@ stafflog:
   # One label per action key; a key without one shows as it is.
   labels:
     "back": "Zurückteleportiert"
+    "broadcast": "BlockCast gesendet"
     "build.on": "Baumodus an"
     "build.off": "Baumodus aus"
     "clear": "Inventar geleert"
@@ -517,6 +518,7 @@ chatslow:
   disabled: "<prefix><muted>Der Chat ist nicht mehr <accent>verlangsamt<muted>."
 bc:
   usage: "<prefix><muted>Verwende <error>/bc \\<Nachricht>"
+  cooldown: "<prefix><muted>Du kannst diesen Befehl erst wieder in <error><bold><seconds> <reset><muted>Sekunden nutzen!"
   format:
     - ""
     - "<error>BlockCast <dark><bold>•» <reset><muted><message>"

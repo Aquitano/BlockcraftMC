@@ -298,7 +298,7 @@ public final class SystemPlugin {
         register(new ClearChatCommand(support, messages).create(), "clearchat");
         register(new GlobalMuteCommand(support, proxy, settings, messages).create());
         register(new ChatSlowCommand(support, proxy, settings, messages).create());
-        register(new BroadcastCommand(support, proxy, messages).create());
+        register(new BroadcastCommand(support, proxy, staffActions, config.broadcastCooldown(), messages, logger).create());
         register(new WartungenCommand(this, support, proxy, settings, messages).create());
         register(new RestartCommand(this, support, proxy, messages).create());
         if (proxy.getPluginManager().isLoaded("luckperms")) {
