@@ -66,7 +66,7 @@ val downloadViaVersion = downloadPlugin(
 // Modrinth addresses a file by its version id, so a new Grim build changes that id along with `grimac`.
 val downloadGrimAC = downloadPlugin(
     "GrimAC",
-    "https://cdn.modrinth.com/data/LJNGWSvH/versions/QNc4r5Qj/grimac-bukkit-${libs.versions.grimac.get()}.jar",
+    "https://cdn.modrinth.com/data/LJNGWSvH/versions/ffdTOsfX/grimac-bukkit-${libs.versions.grimac.get()}.jar",
 )
 val downloadBetterModel = downloadPlugin(
     "BetterModel",
