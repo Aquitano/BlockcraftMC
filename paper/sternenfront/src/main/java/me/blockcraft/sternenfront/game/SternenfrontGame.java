@@ -234,6 +234,7 @@ public final class SternenfrontGame implements RoundHost.Game {
         this.teams = new Teams(config.playersPerTeam());
         this.loadouts = new Loadouts(messages, config);
         this.summary = new RoundSummary(plugin, messages, new RoundSummary.Rewards(config.rewards().kill(), config.rewards().win()), stats);
+        summary.withoutDefeatTitles();
         this.round = new Round(plugin, new Arena(messages, Sounds.JOIN), summary, config.capacity(), gameConfig);
         this.botConfig = BotConfig.from(plugin.getConfig(), config.playersPerTeam());
         this.mapArt = VoteScreen.MapArt.from(plugin.getConfig().getConfigurationSection("vote.maps"));
@@ -1830,8 +1831,6 @@ public final class SternenfrontGame implements RoundHost.Game {
                         .filter(LivingEntity.class::isInstance).map(LivingEntity.class::cast));
         killFeed.add(victim.getUniqueId(), KillFeed.Kind.DEATH, killedBy.flatMap(this::named), tick);
         killedBy.ifPresent(killer -> deployment.killedBy(victim, killer));
-        killedBy.filter(killer -> !(killer instanceof Player))
-                .ifPresent(bot -> summary.defeated(victim, nameOf(bot), bot.getHealth(), Defeat.RESPAWN));
         support.killed(victim, victimNamed, death.killer().filter(killer -> !killer.equals(victim)), heroes.config().points().kill());
         death.killer().filter(killer -> !killer.equals(victim)).ifPresent(killer -> {
             killFeed.add(killer.getUniqueId(), dealingHeadshot ? KillFeed.Kind.HEADSHOT : KillFeed.Kind.KILL, Optional.of(victimNamed), tick);
