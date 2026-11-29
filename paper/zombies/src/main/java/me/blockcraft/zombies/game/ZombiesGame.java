@@ -75,7 +75,13 @@ public final class ZombiesGame implements RoundHost.Game {
 
     private enum Phase { LOBBY, WAVE, INTERMISSION, ENDING }
     private enum Outcome { WON, QUEST, WIPED, TIMED_OUT, ABANDONED }
-    public enum Powerup { MAX_AMMO, DOUBLE_GOLD, INSTANT_KILL, GRENADES }
+    public enum Powerup {
+        MAX_AMMO, DOUBLE_GOLD, INSTANT_KILL, GRENADES;
+
+        public String key() {
+            return name().toLowerCase(java.util.Locale.ROOT);
+        }
+    }
     private record Drop(Item item, Powerup kind, int expires) { }
 
     private static final BlockData CEILING = Material.BARRIER.createBlockData();
@@ -104,6 +110,7 @@ public final class ZombiesGame implements RoundHost.Game {
     private final DifficultyVote difficultyVote;
     private final BoonPicks boonPicks = new BoonPicks(this);
     private final Grenades grenades = new Grenades(this);
+    private final DebugControls debug = new DebugControls(this);
     private final Map<UUID, Survivor> survivors = new LinkedHashMap<>();
     private final Map<UUID, Location> downed = new HashMap<>();
     private final Map<UUID, TextDisplay> corpses = new HashMap<>();
@@ -195,7 +202,13 @@ public final class ZombiesGame implements RoundHost.Game {
     public boolean instantKill() { return tick < instantKillUntil; }
     public int teamSize() { return teamSize; }
     public int tickNumber() { return tick; }
+    public DebugControls debug() { return debug; }
     int wave() { return wave; }
+    Difficulty difficulty() { return difficulty; }
+    String situation() { return situation; }
+    WaveEvents events() { return events; }
+    BoonPicks boonPicks() { return boonPicks; }
+    Optional<ChamberQuest> quest() { return quest; }
 
     public boolean fighting(Player player) {
         var survivor = survivor(player);
@@ -243,6 +256,7 @@ public final class ZombiesGame implements RoundHost.Game {
         maps.vote().withdraw(player);
         difficultyVote.withdraw(player);
         boonPicks.forget(player);
+        debug.forget(player);
         var survivor = survivors.remove(player.getUniqueId());
         boolean participated = survivor != null;
         notes.forget(player);
@@ -285,9 +299,9 @@ public final class ZombiesGame implements RoundHost.Game {
         }
         play(maps.prepared());
         quest = arena.quest().map(spots -> new ChamberQuest(this, spots, config.quest(), plugin.getSLF4JLogger()));
-        difficulty = difficultyVote.decide();
+        difficulty = debug.difficulty().orElseGet(difficultyVote::decide);
         var situations = List.copyOf(config.situations().keySet());
-        situation = situations.get(ThreadLocalRandom.current().nextInt(situations.size()));
+        situation = debug.situation().orElseGet(() -> situations.get(ThreadLocalRandom.current().nextInt(situations.size())));
         rules = config.difficulties().get(difficulty).and(config.situations().get(situation));
         round.enter(GamePhase.INGAME);
         phase = Phase.INTERMISSION;
@@ -353,6 +367,24 @@ public final class ZombiesGame implements RoundHost.Game {
             }
             refreshSidebar();
         }, () -> finish(Outcome.TIMED_OUT));
+    }
+
+    /** Ends the running wave without its rewards, or the intermission, and starts wave {@code number} at once. */
+    void startWave(int number) {
+        if (!running()) {
+            return;
+        }
+        if (inWave()) {
+            events.end();
+            burrower.reset();
+            enemies.clear();
+            hideWaveBar();
+        }
+        clock.cancel();
+        timerBar.hide();
+        phase = Phase.INTERMISSION;
+        wave = number - 1;
+        nextWave();
     }
 
     /** An event still waiting in this wave would strike into the boss's entrance. */
@@ -468,7 +500,7 @@ public final class ZombiesGame implements RoundHost.Game {
     }
 
     private boolean vulnerable(Player player, double damage) {
-        return fighting(player) && tick >= protectedUntil.getOrDefault(player.getUniqueId(), 0) && damage > 0;
+        return fighting(player) && tick >= protectedUntil.getOrDefault(player.getUniqueId(), 0) && damage > 0 && !debug.godMode(player);
     }
 
     private void wound(Player player, double damage) {
@@ -643,20 +675,23 @@ public final class ZombiesGame implements RoundHost.Game {
                 && ThreadLocalRandom.current().nextDouble() < config.dropChance() * rules.dropChance()) {
             powerupsThisWave++;
             nextDropTick = tick + config.powerupGapTicks();
-            var kind = nextPowerup();
-            var item = arena.world().dropItem(location, ItemStack.of(switch (kind) {
-                case MAX_AMMO -> Material.FIREWORK_STAR;
-                case DOUBLE_GOLD -> Material.GOLD_INGOT;
-                case INSTANT_KILL -> Material.SKELETON_SKULL;
-                case GRENADES -> Material.FIRE_CHARGE;
-            }));
-            item.customName(messages.get("powerup." + kind.name().toLowerCase(java.util.Locale.ROOT)));
-            item.setCustomNameVisible(true);
-            item.setGlowing(true);
-            item.setPersistent(false);
-            item.setVelocity(new org.bukkit.util.Vector());
-            drops.put(item.getUniqueId(), new Drop(item, kind, tick + config.powerupTicks()));
+            drop(nextPowerup(), location);
         }
+    }
+
+    void drop(Powerup kind, Location location) {
+        var item = arena.world().dropItem(location, ItemStack.of(switch (kind) {
+            case MAX_AMMO -> Material.FIREWORK_STAR;
+            case DOUBLE_GOLD -> Material.GOLD_INGOT;
+            case INSTANT_KILL -> Material.SKELETON_SKULL;
+            case GRENADES -> Material.FIRE_CHARGE;
+        }));
+        item.customName(messages.get("powerup." + kind.key()));
+        item.setCustomNameVisible(true);
+        item.setGlowing(true);
+        item.setPersistent(false);
+        item.setVelocity(new org.bukkit.util.Vector());
+        drops.put(item.getUniqueId(), new Drop(item, kind, tick + config.powerupTicks()));
     }
 
     private Powerup nextPowerup() {
@@ -685,7 +720,7 @@ public final class ZombiesGame implements RoundHost.Game {
                 case INSTANT_KILL -> instantKillUntil = tick + config.powerupTicks();
                 case GRENADES -> fighters().forEach(fighter -> grenades.give(fighter, config.grenades().perDrop()));
             }
-            broadcast("powerup.collected", Placeholder.component("powerup", messages.get("powerup." + drop.kind().name().toLowerCase(java.util.Locale.ROOT))));
+            broadcast("powerup.collected", Placeholder.component("powerup", messages.get("powerup." + drop.kind().key())));
             Sounds.PURCHASE.playToAll();
         }
         return true;
@@ -779,6 +814,17 @@ public final class ZombiesGame implements RoundHost.Game {
 
     public void teamRevive() {
         round.players().stream().filter(player -> !survivor(player).fighting()).forEach(player -> recover(player, true));
+    }
+
+    /** Back on their feet at full health, from down or out as well. */
+    void heal(Player player) {
+        var survivor = survivor(player);
+        if (!survivor.fighting()) {
+            recover(player, survivor.life() == Survivor.Life.OUT);
+        }
+        player.setHealth(maxHealth(player));
+        player.setFireTicks(0);
+        player.setFreezeTicks(0);
     }
 
     public boolean needsRevive() {
@@ -915,15 +961,15 @@ public final class ZombiesGame implements RoundHost.Game {
         Sounds.MENU_DENY.play(player);
     }
 
-    /** The console line per round is what balance work reads: who played what, how far they got and how it ended. */
+    /** The console line per round is what balance work reads: who played what, how far they got, how it ended and whether /zdebug forced any of it. */
     private void finish(Outcome outcome) {
         if (!running()) {
             return;
         }
         boolean won = outcome == Outcome.WON || outcome == Outcome.QUEST;
-        plugin.getSLF4JLogger().info("Round over: {}, {} players, {}, {}, wave {}/{}, {} after {} min", arena.name(), startingTeam,
+        plugin.getSLF4JLogger().info("Round over: {}, {} players, {}, {}, wave {}/{}, {} after {} min{}", arena.name(), startingTeam,
                 difficulty.key(), situation, wave, config.waves().total(), outcome.name().toLowerCase(java.util.Locale.ROOT),
-                String.format(java.util.Locale.ROOT, "%.1f", (tick - startedTick) / 1200.0));
+                String.format(java.util.Locale.ROOT, "%.1f", (tick - startedTick) / 1200.0), debug.used() ? ", debug" : "");
         phase = Phase.ENDING;
         clearArena();
         if (!won) {
@@ -952,6 +998,7 @@ public final class ZombiesGame implements RoundHost.Game {
     }
 
     private void clearArena() {
+        debug.end();
         quest.ifPresent(ChamberQuest::clear);
         events.end();
         burrower.reset();

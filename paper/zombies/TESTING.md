@@ -58,15 +58,18 @@ Neither attempt should spend gold or grant an item.
 13. Reach wave 7. It sends only black hellhounds under its own title. Get slowed by a Giftzombie from wave 12 on.
 14. When three enemies remain in a wave, check that they speed up, and that a wave with nobody alive spawns its next enemy at once.
 15. Let an Exploder come within four blocks. It hisses, glows, smokes and rushes for 1.5 seconds. Shoot one before it goes off and nothing explodes; let another go off and the blast hurts less at its edge and throws you back. A wave drops at most two powerups.
-16. Fight the Inferno on wave 10, alone with the pistol and one bought gun. A red bar names it. Before each attack its zone
-    shows on the floor in orange dust while a blaze's hiss rises: a circle where it will land after a leap, a cone for its
-    breath, a lane for its charge, a ring around it for its stomp and a circle where its fireball will burst. Each zone
-    fills just as the attack lands. Step out of each in time and take nothing; jump as the stomp's ring of flame reaches
-    you and it passes beneath. Shoot a fireball in flight and it pops. Sidestep a charge into a wall and it stands dazed.
-    After each attack, and while dazed, glowing specks show on its back: hits from behind then crack with a crit and
-    deal far more, and the first one explains this in chat. Enough damage in a few seconds staggers it. Below half health
-    it roars, throwing you back, takes no damage for a moment, turns its bar purple, attacks faster, sometimes twice in a
-    row, and its leaps and fireballs leave burning ground. Grenades and instant kills leave it unhurt.
+16. Fight the Inferno on wave 10, alone with the pistol and one bought gun; `/zdebug wave 10` gets there, and
+    `/zdebug boss inferno` calls it on any wave. `/zdebug boss move <move>` plays each attack below on demand,
+    `/zdebug boss phase 2` skips to half health, and `/zdebug god` keeps you up while you watch. A red bar names it.
+    Before each attack its zone shows on the floor in orange dust while a blaze's hiss rises: a circle where it will
+    land after a leap, a cone for its breath, a lane for its charge, a ring around it for its stomp and a circle where
+    its fireball will burst. Each zone fills just as the attack lands. Step out of each in time and take nothing; jump
+    as the stomp's ring of flame reaches you and it passes beneath. Shoot a fireball in flight and it pops. Sidestep a
+    charge into a wall and it stands dazed. After each attack, and while dazed, glowing specks show on its back: hits
+    from behind then crack with a crit and deal far more, and the first one explains this in chat. Enough damage in a
+    few seconds staggers it. Below half health it roars, throwing you back, takes no damage for a moment, turns its bar
+    purple, attacks faster, sometimes twice in a row, and its leaps and fireballs leave burning ground. Grenades and
+    instant kills leave it unhurt.
 
 ## Special enemies
 
@@ -83,7 +86,9 @@ Each kind joins the mix at its `first-wave`. To meet one early, set its `first-w
 
 ## Wave events
 
-To force one event, set `events.from-wave: 1`, `events.chance: 1` and every other event's `weight: 0`.
+To force one event, run `/zdebug event <event>` during a wave; `/zdebug power` and `/zdebug doors` meet the outage's
+and the fog's conditions. To have the waves roll only one, set `events.from-wave: 1`, `events.chance: 1` and every other
+event's `weight: 0`.
 Each event shows a title with a sound and a chat line, and its name and goal appear in the sidebar under EREIGNIS until it ends.
 
 1. Blutmond: the wave starts with a red title and a deeper horn instead of the normal one. The sky turns to midnight, red dust drifts around the fighters and the enemies, and the enemies move visibly faster. Each kill pays double gold. When the wave ends, the sky returns to dusk.
@@ -94,7 +99,12 @@ Each event shows a title with a sound and a chat line, and its name and goal app
 
 ## Kammer 7 on Silo 7
 
-Play Silo 7 (`/forcemap silo7`). For a short check, raise `gold.start` in the server's Zombies `config.yml`.
+Play Silo 7 (`/forcemap silo7`). For a short check, `/zdebug` reaches each step: `power` for step 2, `quest parts`
+for step 4, `quest repair` for step 5, `quest ride` for the arrival in step 5 and the breakout in step 6, and
+`quest breakout` for step 6 at once. Each plays the steps before it, so check the chat lines they print as well.
+`boss phase 2` and `boss phase 3` reach step 7's phases, `boss move <move>` plays one attack, and `boss kill` gives
+step 8. `gold <amount>` stands in for a raised `gold.start`. Step 3's walk to a part and step 4's sneak at the post
+still need playing once.
 
 1. On Außenposten, buy the power: no recording plays and the sidebar shows no KAMMER 7.
 2. On Silo 7, buy the power. Dr. Winter's recording plays as three short chat lines with a radio sound, and the sidebar
@@ -115,7 +125,7 @@ Play Silo 7 (`/forcemap silo7`). For a short check, raise `gold.start` in the se
    orb that can be shot down and otherwise leaves a burning pool. At 30 % it roars again, attacks faster and in
    combos and stomps a ring to jump. A fighter on the gallery gets leaps and orbs, never a slam from below.
 8. Kill it. A title shows that it is dead, nobody takes damage, and five seconds later the run ends as a win with the
-   usual rewards. The console's round line ends in `quest`. The first kill per player shows a secret title and pays
+   usual rewards. The console's round line names the outcome `quest`, followed by `, debug` after any `/zdebug`. The first kill per player shows a secret title and pays
    150 coins; a second kill on another run pays nothing more.
 9. Let the team wipe during the fight: the round is an ordinary loss. Run `/map save` after the wall broke on the
    editable world: the saved wall is intact.

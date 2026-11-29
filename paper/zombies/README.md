@@ -157,6 +157,38 @@ items and coins are under `quest`. The code lives in
 The squad size is sampled at the start of each wave, and temporary deaths do not reduce it. `rewards` pays network coins
 through the shared round summary, while gold stays in the match.
 
+## Debugging
+
+`/zdebug` forces a run's state, so a feature can be tested without playing up to it. It needs
+`blockcraft.zombies.debug`, which operators hold and the `dev` group and above get through `blockcraft.*`. Every use goes
+to the console as `[zdebug] <name>: <command>`, and the round line of a round in which one changed anything ends in
+`, debug`, so balance work can leave it out. Subcommands that work on a position or on the caller's own fighter need a
+player; the rest also run from the console.
+
+| Subcommand | What it does |
+| --- | --- |
+| `info`, or none | Wave, phase, difficulty, situation, the run's multipliers, enemies alive and left, power, event, quest step and each boss's phase and health. In the lobby, what the next round is forced to. |
+| `wave <n>` | Ends the running wave without its rewards, or the intermission, and starts wave `n` at once with its own scaling, kinds and boss. |
+| `wave skip` | Removes the wave's enemies, so it clears as usual with its gold, coins and boon pick. |
+| `boss <inferno\|exemplar7>` | Spawns that boss five blocks ahead, or where the caller stands if a wall is there. In an intermission the next wave starts first. |
+| `boss phase <n>` | Drops the nearest boss's health just below phase `n`, which it enters on its next tick with that phase's roar. |
+| `boss kill` | Kills the nearest boss as a hit would, so Kammer 7 counts it as won. |
+| `boss move <move>` | The nearest boss plays that move next, whatever its range and phase. |
+| `quest <hook\|parts\|repair\|ride\|breakout>` | On Silo 7, plays Kammer 7 up to that step as if the team had done the ones before it: the recording, every part found by the caller, the lift repaired, the ride down for whoever is on the platform or within eight blocks of the caller, and Exemplar 7's breakout, which starts a wave if none runs. After `ride` the breakout follows with its usual delay. |
+| `quest status` | Where Kammer 7 stands. |
+| `power` | Turns the power on as the generator does, which also plays Kammer 7's recording. |
+| `doors` | Opens every door and unlocks every room. |
+| `gold <amount>` | Adds gold to the caller. |
+| `god` | Toggles whether the caller takes damage, and so whether they can go down. It ends when they leave or the round ends. |
+| `heal` | Full health for the caller, standing them up first if they are down or out. |
+| `powerup <max_ammo\|double_gold\|instant_kill\|grenades>` | Drops that power-up at the caller's feet. |
+| `grenades <n>` | Gives the caller `n` grenades, up to `grenades.max`. |
+| `boon <boon>` | Grants the caller that boon. |
+| `boons` | Opens a boon pick for the caller now. |
+| `event <blood_moon\|power_outage\|bounty\|toxic_fog>` | Starts that event in the running wave, unless another one runs, an outage lacks power or the fog lacks a second open room. |
+| `situation <key>`, `difficulty <normal\|hard\|nightmare>` | In the lobby only: what the next round plays, over the draw and the vote. |
+| `spawn <kind> [count]` | Sends enemies of that kind in through random open windows as part of the wave, a boss ahead of the caller. In an intermission the next wave starts first. |
+
 ## Validate changes
 
 ```powershell

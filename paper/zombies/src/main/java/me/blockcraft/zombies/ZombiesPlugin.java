@@ -85,6 +85,7 @@ public final class ZombiesPlugin extends JavaPlugin {
         });
         services.commands(commands -> {
             commands.register(StartCommand.of(host).build());
+            commands.register(new DebugCommand(host, config, getSLF4JLogger()).node());
             commands.register(ForceMapCommand.create(messages, maps.vote()::keys, () -> host.current().isLobby() && maps.vote().open(),
                     maps.vote()::force));
             var setup = SetupCommand.root().executes(context -> {

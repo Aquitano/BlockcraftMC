@@ -55,6 +55,7 @@ final class ChamberQuest {
     private static final float PART_SCALE = 0.6f;
     private static final double RIDE_HEIGHT = 1.5;
     private static final double FRAGMENT_SHARE = 0.2;
+    private static final double DEBUG_RIDE_RADIUS = 8;
     private static final Display.Brightness LIT = new Display.Brightness(15, 15);
     private static final Title.Times TITLE_TIMES = Title.Times.times(Duration.ofMillis(300), Duration.ofSeconds(3), Duration.ofMillis(600));
 
@@ -138,6 +139,49 @@ final class ChamberQuest {
             case AWAKENING -> awaken(tick);
             case DORMANT, READY, FIGHT, DONE -> { }
         }
+    }
+
+    QuestProgress.Step step() {
+        return progress.step();
+    }
+
+    /**
+     * Plays every step before {@code target} as it would end, with {@code caller} as the one who did it; the ride takes
+     * whoever stands on the platform or near the caller. A breakout needs a running wave. Returns the step it got to.
+     */
+    QuestProgress.Step skipTo(QuestProgress.Step target, Player caller) {
+        while (progress.step().compareTo(target) < 0) {
+            var before = progress.step();
+            switch (before) {
+                case DORMANT -> hook();
+                case SEARCH -> List.copyOf(shown).forEach(each -> take(each, caller));
+                case REPAIR -> repaired(caller);
+                case READY -> depart();
+                case DESCENT -> arrive(game.fighters().stream().filter(fighter -> riding(fighter.getLocation())
+                        || near(fighter, caller)).toList(), game.tickNumber());
+                case AWAKENING -> {
+                    if (game.inWave() && progress.breakOut()) {
+                        breakOut();
+                    }
+                }
+                case FIGHT, DONE -> { }
+            }
+            if (progress.step() == before) {
+                break;
+            }
+        }
+        return progress.step();
+    }
+
+    /** One line on where the quest stands, for /zdebug. */
+    String status() {
+        int now = game.tickNumber();
+        return switch (progress.step()) {
+            case SEARCH -> "search, parts " + progress.found() + "/" + QuestPart.values().length;
+            case DESCENT -> "descent, arrives in " + Math.max(0, departAt - now) / 20 + " s";
+            case AWAKENING -> "awakening, breakout in " + Math.max(0, breakoutAt - now) / 20 + " s" + (game.inWave() ? "" : " once a wave runs");
+            default -> progress.step().key();
+        };
     }
 
     /** A click on the lift's controls; whether it was one. */
@@ -251,7 +295,13 @@ final class ChamberQuest {
             }
             return;
         }
-        progress.repair();
+        repaired(player);
+    }
+
+    private void repaired(Player player) {
+        if (!progress.repair()) {
+            return;
+        }
         repairer = null;
         controls.getWorld().playSound(controls, Sound.BLOCK_BEACON_ACTIVATE, SoundCategory.MASTER, 1.5f, 1.2f);
         Sounds.PURCHASE.play(player);
@@ -274,7 +324,14 @@ final class ChamberQuest {
             spots.liftTop().getWorld().playSound(spots.liftTop(), Sound.BLOCK_BELL_USE, SoundCategory.MASTER, 2, 0.6f);
             game.refreshSidebar();
         }
-        if (tick < departAt || !progress.arrive()) {
+        if (tick >= departAt) {
+            arrive(game.fighters().stream().filter(fighter -> riding(fighter.getLocation())).toList(), tick);
+        }
+    }
+
+    /** The lift reaches the bottom with {@code riders}; one who was not on its platform lands at the shaft's foot. */
+    private void arrive(List<Player> riders, int tick) {
+        if (!progress.arrive()) {
             return;
         }
         game.arena().doors().stream().filter(door -> door.id().equals(spots.gate()) && !game.arena().opened(door)).findFirst()
@@ -285,17 +342,15 @@ final class ChamberQuest {
         var top = spots.liftTop();
         top.getWorld().playSound(top, Sound.BLOCK_PISTON_CONTRACT, SoundCategory.MASTER, 2, 0.5f);
         top.getWorld().playSound(top, Sound.BLOCK_CHAIN_FALL, SoundCategory.MASTER, 2, 0.6f);
-        for (var fighter : game.fighters()) {
-            var feet = fighter.getLocation();
-            if (riding(feet)) {
-                var below = spots.liftBottom().clone().add(feet.toVector().subtract(top.toVector()));
-                if (!below.getBlock().isPassable() || !below.clone().add(0, 1, 0).getBlock().isPassable()) {
-                    below = spots.liftBottom().clone();
-                }
-                below.setYaw(feet.getYaw());
-                below.setPitch(feet.getPitch());
-                fighter.teleport(below, PlayerTeleportEvent.TeleportCause.PLUGIN);
+        for (var rider : riders) {
+            var feet = rider.getLocation();
+            var below = spots.liftBottom().clone().add(riding(feet) ? feet.toVector().subtract(top.toVector()) : new Vector());
+            if (!below.getBlock().isPassable() || !below.clone().add(0, 1, 0).getBlock().isPassable()) {
+                below = spots.liftBottom().clone();
             }
+            below.setYaw(feet.getYaw());
+            below.setPitch(feet.getPitch());
+            rider.teleport(below, PlayerTeleportEvent.TeleportCause.PLUGIN);
         }
         spots.liftBottom().getWorld().playSound(spots.liftBottom(), Sound.BLOCK_ANVIL_LAND, SoundCategory.MASTER, 1.5f, 0.5f);
         game.broadcast("quest.generator");
@@ -392,6 +447,10 @@ final class ChamberQuest {
                 player.sendMessage(game.messages().get("quest.secret", tags));
             }
         });
+    }
+
+    private static boolean near(Player fighter, Player caller) {
+        return fighter.getWorld().equals(caller.getWorld()) && fighter.getLocation().distanceSquared(caller.getLocation()) <= DEBUG_RIDE_RADIUS * DEBUG_RIDE_RADIUS;
     }
 
     private boolean atControls(Player player) {

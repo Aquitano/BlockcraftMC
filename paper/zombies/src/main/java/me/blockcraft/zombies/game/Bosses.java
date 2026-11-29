@@ -46,6 +46,10 @@ final class Bosses implements Ability, BossHost {
         return Optional.ofNullable(enemies.enemy(mob)).map(fights::get);
     }
 
+    List<BossFight> fights() {
+        return List.copyOf(fights.values());
+    }
+
     boolean grips(Player player) {
         return fights.values().stream().anyMatch(fight -> fight.holds(player));
     }

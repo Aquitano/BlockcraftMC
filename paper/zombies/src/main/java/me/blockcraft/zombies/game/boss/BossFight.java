@@ -136,6 +136,7 @@ public final class BossFight {
     private boolean steadied;
     private boolean opened;
     private Swing swing;
+    private Optional<Move> forced = Optional.empty();
     private int phase = 1;
     private int readyAt;
     private int staggerUntil;
@@ -164,8 +165,43 @@ public final class BossFight {
         return mob;
     }
 
+    public String key() {
+        return key;
+    }
+
     public int phase() {
         return phase;
+    }
+
+    public int phases() {
+        return spec.phases().size();
+    }
+
+    public Set<String> moves() {
+        return spec.moves().keySet();
+    }
+
+    /** Plays {@code move} as soon as it may pick again, whatever its range and phase; whether it has that move. */
+    public boolean force(String move) {
+        var found = spec.moves().get(move);
+        if (found == null) {
+            return false;
+        }
+        forced = Optional.of(found);
+        return true;
+    }
+
+    /**
+     * Drops its health just below where {@code target} begins, so it enters that phase on its next tick; false for a
+     * phase it has reached or lacks.
+     */
+    public boolean drop(int target) {
+        var max = mob.getAttribute(Attribute.MAX_HEALTH);
+        if (target <= phase || target > phases() || max == null || !mob.isValid()) {
+            return false;
+        }
+        mob.setHealth(max.getValue() * Math.max(0.01, spec.phase(target).health() - 0.005));
+        return true;
     }
 
     public void listen(Listener listener) {
@@ -208,6 +244,10 @@ public final class BossFight {
                 if (engaged && !opened) {
                     opened = true;
                     spec.phase(1).roar().map(spec.moves()::get).ifPresent(roar -> begin(roar, Optional.empty(), tick, true));
+                } else if (engaged && forced.isPresent()) {
+                    var move = forced.get();
+                    forced = Optional.empty();
+                    begin(move, target(), tick, false);
                 } else if (engaged && tick >= readyAt && tick % PICK_TICKS == 0) {
                     target().ifPresent(target -> pick(target, false).ifPresent(move -> begin(move, Optional.of(target), tick, false)));
                 }
@@ -805,7 +845,7 @@ public final class BossFight {
         return Geometry.facing(mob.getBodyYaw());
     }
 
-    private double healthShare() {
+    public double healthShare() {
         var max = mob.getAttribute(Attribute.MAX_HEALTH);
         return max == null || max.getValue() <= 0 ? 1 : mob.getHealth() / max.getValue();
     }
