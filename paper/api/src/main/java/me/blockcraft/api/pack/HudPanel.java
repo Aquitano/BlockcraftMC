@@ -28,7 +28,12 @@ public final class HudPanel {
          * {@link #BOTTOM_CENTRE_AREA} tall that ends {@link #BOTTOM_CENTRE_BOTTOM} above the screen's bottom, just over the
          * hearts. A panel shorter than the space starts its rows lower, so it stands on that bottom.
          */
-        BOTTOM_CENTRE(234);
+        BOTTOM_CENTRE(234),
+        /**
+         * Like {@link #BOTTOM_RIGHT}, drawn twice as large about the corner wherever the GUI leaves room for a panel
+         * {@link #DOUBLED_WIDTH} wide at that size beside the hotbar.
+         */
+        BOTTOM_RIGHT_DOUBLED(235);
 
         final int red;
 
@@ -67,6 +72,8 @@ public final class HudPanel {
      * column of ability tiles. A shorter panel starts its glyphs that much lower, so it stands on the same margin.
      */
     public static final int BOTTOM_RIGHT_HEIGHT = 108;
+    /** The widest a {@link Corner#BOTTOM_RIGHT_DOUBLED} panel may be at its own size. */
+    public static final int DOUBLED_WIDTH = 64;
     public static final int BOTTOM_CENTRE_AREA = 128;
     public static final int BOTTOM_CENTRE_BOTTOM = 42;
     static final int FIRST_TINT = 176;

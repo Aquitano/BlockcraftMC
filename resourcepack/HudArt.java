@@ -893,9 +893,8 @@ public final class HudArt {
     /**
      * Zombies' weapon panel in the base pack's {@code blockcraft:zombies/weapon} font: a backing and a frame the shader
      * tints, each gun's side drawn from its pack model at twice the resolution, the clip in the cooldown's digits, the
-     * reserve in the stored uses' digits after a slash, and the magazine bar's track and fills, all shown at
-     * {@link #WEAPON_SCALE} times their drawn size. Every glyph hangs from the line's top, and Zombies' {@code WeaponPanel}
-     * counts the widths written here.
+     * reserve in the stored uses' digits after a slash, and the magazine bar's track and fills. Every glyph hangs from
+     * the line's top, and Zombies' {@code WeaponPanel} counts the widths written here.
      */
     private static void zombiesWeapon(Path root, String letters) throws Exception {
         var zombies = root.resolve("zombies");
@@ -906,27 +905,25 @@ public final class HudArt {
         padAdvance(panel, 2 * WEAPON_PANEL_WIDTH - 1, 0, WEAPON_PANEL_HEIGHT);
         ImageIO.write(panel, "PNG", zombies.resolve("weapon_panel.png").toFile());
         var providers = new ArrayList<String>();
-        providers.add(topAligned("zombies/weapon_panel.png", WEAPON_SCALE * WEAPON_PANEL_HEIGHT, run(0xE000, 2)));
+        providers.add(topAligned("zombies/weapon_panel.png", WEAPON_PANEL_HEIGHT, run(0xE000, 2)));
         var models = root.getParent().getParent().resolve("models/item/zombies");
         for (int gun = 0; gun < ZOMBIES_GUNS.size(); gun++) {
             var file = "gun_" + ZOMBIES_GUNS.get(gun) + ".png";
             ImageIO.write(gunSide(Files.readString(models.resolve(ZOMBIES_GUNS.get(gun) + ".json"))), "PNG", zombies.resolve(file).toFile());
-            providers.add(topAligned("zombies/" + file, WEAPON_SCALE * GUN_HEIGHT, run(0xE010 + gun, 1)));
+            providers.add(topAligned("zombies/" + file, GUN_HEIGHT, run(0xE010 + gun, 1)));
         }
         ImageIO.write(cooldownDigits(), "PNG", zombies.resolve("weapon_digits.png").toFile());
-        providers.add(topAligned("zombies/weapon_digits.png", WEAPON_SCALE * DIGIT, run(0xE020, DIGITS.length)));
+        providers.add(topAligned("zombies/weapon_digits.png", DIGIT, run(0xE020, DIGITS.length)));
         var labels = mapLetters(ImageIO.read(root.resolve("labels.png").toFile()), letters);
         ImageIO.write(countDigits(labels, letters, DIGIT_LETTERS + "/"), "PNG", zombies.resolve("weapon_count.png").toFile());
-        providers.add(topAligned("zombies/weapon_count.png", WEAPON_SCALE * COUNT_HEIGHT, run(0xE030, DIGIT_LETTERS.length() + 1)));
+        providers.add(topAligned("zombies/weapon_count.png", COUNT_HEIGHT, run(0xE030, DIGIT_LETTERS.length() + 1)));
         ImageIO.write(magazineBar(), "PNG", zombies.resolve("weapon_bar.png").toFile());
-        providers.add(topAligned("zombies/weapon_bar.png", WEAPON_SCALE * BAR_CELL_HEIGHT, run(0xE040, BAR_LEVELS + 1)));
+        providers.add(topAligned("zombies/weapon_bar.png", BAR_CELL_HEIGHT, run(0xE040, BAR_LEVELS + 1)));
         var font = root.getParent().getParent().resolve("font/zombies/weapon.json");
         Files.createDirectories(font.getParent());
         Files.writeString(font, "{\n  \"providers\": [\n    " + String.join(",\n    ", providers) + "\n  ]\n}\n");
     }
 
-    /** The font shows the art at this many times its drawn size, so the digits keep the ability tiles' cells and the guns the station cards' images. */
-    private static final int WEAPON_SCALE = 2;
     private static final int WEAPON_PANEL_WIDTH = 64;
     private static final int WEAPON_PANEL_HEIGHT = 30;
     /** In the order of Zombies' {@code Weapon}, each named as its pack model. */

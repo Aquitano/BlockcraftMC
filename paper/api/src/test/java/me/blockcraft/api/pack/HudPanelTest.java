@@ -31,7 +31,24 @@ public class HudPanelTest {
         assertEquals(Arrays.stream(Tint.values()).map(Tint::name).toList(), named);
         assertTrue(shader.contains("const int BLOCKCRAFT_PANEL_TINT_COUNT = " + Tint.values().length + ";"));
         assertTrue(shader.contains("const float BLOCKCRAFT_BOTTOM_RIGHT_HEIGHT = " + HudPanel.BOTTOM_RIGHT_HEIGHT + ".0;"));
+        assertTrue(shader.contains("const float BLOCKCRAFT_DOUBLED_PANEL_WIDTH = " + HudPanel.DOUBLED_WIDTH + ".0;"));
         assertTrue(shader.contains("const float BLOCKCRAFT_CENTRE_AREA = " + HudPanel.BOTTOM_CENTRE_AREA + ".0;"));
         assertTrue(shader.contains("const float BLOCKCRAFT_CENTRE_BOTTOM = " + HudPanel.BOTTOM_CENTRE_BOTTOM + ".0;"));
+    }
+
+    /** The client picks no GUI narrower than this, so a doubled panel the shader leaves at its own size always fits. */
+    private static final int NARROWEST_GUI = 320;
+
+    @Test
+    public void aDoubledPanelAtItsOwnSizeClearsTheHotbarOnTheNarrowestGui() throws IOException {
+        var shader = Files.readString(SHADER);
+        double room = NARROWEST_GUI / 2.0 - constant(shader, "BLOCKCRAFT_HOTBAR_HALF") - constant(shader, "BLOCKCRAFT_BOTTOM_RIGHT_MARGIN");
+        assertTrue(room >= HudPanel.DOUBLED_WIDTH);
+    }
+
+    private static double constant(String shader, String name) {
+        var value = Pattern.compile("const float " + name + " = ([0-9.]+);").matcher(shader);
+        assertTrue(name, value.find());
+        return Double.parseDouble(value.group(1));
     }
 }

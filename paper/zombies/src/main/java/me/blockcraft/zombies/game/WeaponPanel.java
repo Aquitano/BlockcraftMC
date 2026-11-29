@@ -13,31 +13,32 @@ import java.util.List;
 /**
  * The held gun in the screen's bottom-right corner, in the pixels of the pack's {@code blockcraft:zombies/weapon} font:
  * the gun's side on dark glass, the rounds in its clip over its reserve, and a bar that shows the clip, or the reload
- * while one runs. The panel's origin is its top-right corner, so every glyph lies left of it and below it.
+ * while one runs, drawn twice as large where the GUI has room beside the hotbar. The panel's origin is its top-right
+ * corner, so every glyph lies left of it and below it.
  */
 final class WeaponPanel {
 
     static final Key FONT = Key.key("blockcraft", "zombies/weapon");
-    static final int WIDTH = 128;
-    static final int HEIGHT = 60;
+    static final int WIDTH = HudPanel.DOUBLED_WIDTH;
+    static final int HEIGHT = 30;
     /** The panel stands on the corner's margin, below the top the shader gives a full column of Sternenfront's tiles. */
     private static final int TOP = HudPanel.BOTTOM_RIGHT_HEIGHT - HEIGHT;
     private static final int PANEL_ADVANCE = WIDTH + 1;
-    private static final int INSET = 8;
-    private static final int GUN_TOP = 10;
-    private static final int GUN_ADVANCE = 65;
-    private static final int CLIP_TOP = 6;
-    private static final int DIGIT_ADVANCE = 17;
+    private static final int INSET = 4;
+    private static final int GUN_TOP = 5;
+    private static final int GUN_ADVANCE = 33;
+    private static final int CLIP_TOP = 3;
+    private static final int DIGIT_ADVANCE = 9;
     /** A digit's dark rim overlaps the next one's. */
-    private static final int DIGIT_PITCH = 14;
-    private static final int DIGIT_WIDTH = 16;
-    private static final int RESERVE_TOP = 30;
-    private static final int COUNT_ADVANCE = 11;
-    private static final int COUNT_PITCH = 8;
-    private static final int COUNT_WIDTH = 10;
-    /** The bar's cell, whose drawn rows lie at its foot. */
-    private static final int BAR_TOP = 40;
-    private static final int BAR_ADVANCE = 113;
+    private static final int DIGIT_PITCH = 7;
+    private static final int DIGIT_WIDTH = 8;
+    private static final int RESERVE_TOP = 15;
+    private static final int COUNT_ADVANCE = 6;
+    private static final int COUNT_PITCH = 4;
+    private static final int COUNT_WIDTH = 5;
+    /** The bar's cell, whose three drawn rows lie at its foot. */
+    private static final int BAR_TOP = 20;
+    private static final int BAR_ADVANCE = 57;
     private static final int BAR_LEVELS = 28;
     /** The clip turns the bar red once it holds no more than this share of the capacity. */
     private static final double LOW_CLIP = 0.25;
@@ -54,7 +55,7 @@ final class WeaponPanel {
     }
 
     static Component render(Weapon weapon, Ammo ammo, int tick) {
-        return HudPanel.render(Corner.BOTTOM_RIGHT, FONT, layout(weapon, ammo, tick));
+        return HudPanel.render(Corner.BOTTOM_RIGHT_DOUBLED, FONT, layout(weapon, ammo, tick));
     }
 
     /** An upgraded gun is framed in gold; an empty clip or reserve turns red. */
