@@ -139,19 +139,28 @@ final class Bosses implements Ability, BossHost {
 
     /**
      * The room a boss fights in: the open room it stands in; else, for Exemplar 7 still in its chamber, the quest's
-     * arena; else the room its window serves, as for one stuck in a window's bay.
+     * arena; else, in a doorway, the open side the nearest fighter is on; else, in a window's bay, the room the window
+     * serves.
      */
     private Optional<ArenaMap.Room> area(Mob boss) {
         var arena = game.arena();
-        var standing = arena.roomAt(boss.getLocation().add(0, 0.5, 0)).filter(room -> arena.unlocked(room.id()));
-        var enemy = enemies.enemy(boss);
-        if (standing.isPresent() || enemy == null) {
+        var at = boss.getLocation().add(0, 0.5, 0);
+        var standing = arena.roomAt(at).filter(room -> arena.unlocked(room.id()));
+        if (standing.isPresent()) {
             return standing;
         }
-        if (enemy.kind == EnemyKind.EXEMPLAR7) {
-            return arena.quest().flatMap(quest -> arena.roomAt(quest.arenaCenter().clone().add(0, 0.5, 0)));
-        }
-        return arena.rooms().stream().filter(room -> room.id().equals(enemy.window.room())).findFirst();
+        var enemy = enemies.enemy(boss);
+        var quest = enemy != null && enemy.kind == EnemyKind.EXEMPLAR7
+                ? arena.quest().flatMap(spots -> arena.roomAt(spots.arenaCenter().clone().add(0, 0.5, 0)))
+                : Optional.<ArenaMap.Room>empty();
+        return quest.or(() -> arena.doors().stream().filter(door -> door.box().contains(at)).findFirst().flatMap(door -> {
+            var sides = arena.rooms().stream().filter(room -> door.rooms().contains(room.id()) && arena.unlocked(room.id())).toList();
+            return game.fighters().stream().filter(player -> player.getWorld().equals(at.getWorld()))
+                    .sorted(Comparator.comparingDouble(player -> player.getLocation().distanceSquared(at)))
+                    .map(player -> arena.roomAt(player.getLocation().add(0, 0.5, 0))).flatMap(Optional::stream)
+                    .filter(sides::contains).findFirst().or(() -> sides.stream().findFirst());
+        })).or(() -> arena.windows().stream().filter(window -> window.bay().map(bay -> bay.contains(at)).orElse(false)).findFirst()
+                .flatMap(window -> arena.rooms().stream().filter(room -> room.id().equals(window.room())).findFirst()));
     }
 
     @Override

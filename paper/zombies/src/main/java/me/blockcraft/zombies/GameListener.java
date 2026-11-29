@@ -325,7 +325,7 @@ public final class GameListener implements Listener {
     @EventHandler
     public void onSwing(PlayerArmSwingEvent event) {
         var player = event.getPlayer();
-        if (event.getHand() == EquipmentSlot.HAND && knifeReady(player) && usedAt.getOrDefault(player.getUniqueId(), -1) != game.tickNumber()) {
+        if (event.getHand() == EquipmentSlot.HAND && !building(player) && knifeReady(player) && usedAt.getOrDefault(player.getUniqueId(), -1) != game.tickNumber()) {
             stab(player);
         }
     }
