@@ -59,9 +59,12 @@ The lobby decides what concerns the round, and the deploy screen decides whom a 
 two apart: the faction, which is the player's own choice, in the first slot; the one vote, which the majority decides,
 beside it; the stats and the units to read up on in the middle; `/start` for staff and the way back to the hub at the
 end. The vote screen has the bots' strength on its upper shelf and the maps on its lower, each option a card of the pack
-with its votes; `vote.maps` in the config names a map's card and the item a client without the pack sees. The sidebar
+with its votes; `vote.maps` in the config names a map's card and the item a client without the pack sees. A shelf of
+four options, as chance and three maps, takes the pack's wide cards, two to a row, and more than four fall back to plain
+items. The sidebar
 shows the player's faction, or that one will be assigned, and what the bots' vote stands at. The unit viewer shows the
-four roles of the player's faction with their weapons, abilities and stats and decides nothing; the role looked at last
+four roles of the player's faction as cards, the shown one framed, and under them what it carries, written as the deploy
+screen writes it: the blaster, both abilities with their keys and the stats. It decides nothing; the role looked at last
 is the one the first deploy screen marks. Otherwise that screen marks the class the player last landed as, which
 `bc_player_settings` keeps as `sternenfront-class`. The `Los!` title and the opening chat lines reach a player when they
 first land. [docs/ui-overhaul.md](docs/ui-overhaul.md) has the reasoning and what is still open, and
@@ -296,7 +299,9 @@ A death goes the same way whether a player or a bot made the kill. The deploy sc
 cam, a camera only the dead player has: `killcam.distance` blocks behind and `killcam.rise` above the killer's eyes,
 farther from a body taller than a player's, looking at them and short of any wall or furniture between. The title names
 the killer and the health they had left, and the screen stays black under it until the client has the camera and the
-killer. Closing the menu shows the camera, and sneaking opens the menu again. A spectator's clicks never reach a menu, so
+killer. Closing the menu shows the camera, and sneaking opens the menu again; the action bar names the killer and that
+key for as long as the player watches. With the menu closed over the overview, the action bar adds that a right click
+opens it again. A spectator's clicks never reach a menu, so
 while it is open the player waits in adventure mode where the camera was. `killcam.ticks` after the respawn, or when the
 killer falls or leaves, the camera drifts to the overview over `killcam.drift-ticks` and the deploy screen goes on there,
 opened again if it was closed. A camera that has not found the killer by half that time goes to the overview through
@@ -357,8 +362,9 @@ posts' blinking are items and change in place.
 The line above the deploy button says how the open view chooses. While a paid reinforcement or hero is selected and
 affordable, it names the pick and its cost, and every open spawn's marker says what a click there costs. A click on a locked spawn plays the deny
 sound and puts the reason in that line in red until the next click: an enemy or neutral post, enemies too close to an
-own post, or the dropship outside the trailing side's assault. The window covers the action bar and the chat, so the
-reason goes on the screen itself. From the fade to the deployment on, the menu takes no more choices, so the player
+own post, or the dropship outside the trailing side's assault. A click on a hero or reinforcement the player cannot take
+does the same: the line names the battle points still missing, or that no slot is free. The window covers the action bar
+and the chat, so the reason goes on the screen itself. From the fade to the deployment on, the menu takes no more choices, so the player
 lands where and as whom they were when it began. A card plays only the sound of its outcome, and a locked spawn only the deny sound.
 
 The spawns stand on a map of nine by five cells in the chest: north up, east right, the current map's posts and
