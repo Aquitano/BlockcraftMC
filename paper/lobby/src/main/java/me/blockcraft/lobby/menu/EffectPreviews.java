@@ -32,7 +32,7 @@ final class EffectPreviews {
             case FIREWORKS -> viewer.spawnParticle(Particle.FIREWORK, location, 70, 0.5, 0.5, 0.5, 0.1);
             case STORM -> viewer.spawnParticle(Particle.ELECTRIC_SPARK, location, 70, 0.8, 1.0, 0.8, 0.05);
             case TOTEM -> viewer.spawnParticle(Particle.TOTEM_OF_UNDYING, location, 100, 0.5, 1.0, 0.5, 0.2);
-            case DRAGON -> viewer.spawnParticle(Particle.DRAGON_BREATH, location, 80, 0.7, 0.5, 0.7, 0.05);
+            case DRAGON -> viewer.spawnParticle(Particle.DRAGON_BREATH, location, 80, 0.7, 0.5, 0.7, 0.05, 1.0f);
             case NOTES -> viewer.spawnParticle(Particle.NOTE, location, 25, 0.8, 0.5, 0.8, 1.0);
             case CONFETTI, AURORA -> effect.play(viewer);
         }
