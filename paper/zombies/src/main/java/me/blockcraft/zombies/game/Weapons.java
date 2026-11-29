@@ -120,7 +120,7 @@ public final class Weapons {
         var wall = eye.getWorld().rayTraceBlocks(eye, direction, KNIFE_REACH, FluidCollisionMode.NEVER, true);
         double reach = wall == null ? KNIFE_REACH : wall.getHitPosition().distance(eye.toVector());
         var hit = reach <= 0 ? Optional.<Enemies.Shot>empty() : game.enemies().trace(eye.toVector(), direction, reach);
-        hit.ifPresent(shot -> game.enemies().hit(player, shot.mob(), damage));
+        hit.ifPresent(shot -> game.enemies().hit(player, shot.mob(), damage, Blow.Kind.KNIFE));
         return hit.isPresent();
     }
 
@@ -183,7 +183,7 @@ public final class Weapons {
             if (stats.burnDamage() > 0) {
                 flames.ignite(player, mob, stats.burnDamage() * multiplier, stats.burnTicks(), tick);
             }
-            game.enemies().hit(player, mob, hit.body(), hit.head());
+            game.enemies().hit(player, mob, hit.body(), hit.head(), weapon == Weapon.FLAMETHROWER ? Blow.Kind.FLAME : Blow.Kind.PELLET, hit.count());
         }
         if (!volley.hits().isEmpty()) {
             Sounds.NOTE_PLING.note(player, volley.hits().values().stream().anyMatch(hit -> hit.head() > 0) ? 20 : 12);
@@ -198,10 +198,11 @@ public final class Weapons {
         }
     }
 
-    private record Hit(double body, double head) {
+    /** What one shot did to one enemy: its damage to the body and the head, and how many pellets or flames struck. */
+    private record Hit(double body, double head, int count) {
 
         Hit plus(Hit other) {
-            return new Hit(body + other.body, head + other.head);
+            return new Hit(body + other.body, head + other.head, count + other.count);
         }
     }
 
@@ -230,7 +231,7 @@ public final class Weapons {
             }
             shot.ifPresent(hit -> {
                 double damage = stats.damage() * multiplier;
-                hits.merge(hit.mob(), hit.head() ? new Hit(0, damage * headshot) : new Hit(damage, 0), Hit::plus);
+                hits.merge(hit.mob(), hit.head() ? new Hit(0, damage * headshot, 1) : new Hit(damage, 0, 1), Hit::plus);
             });
         }
         return new Volley(hits);
@@ -255,7 +256,7 @@ public final class Weapons {
                     || world.rayTraceBlocks(eye, toward.normalize(), distance, FluidCollisionMode.NEVER, true) != null) {
                 continue;
             }
-            hits.put(mob, new Hit(stats.damage() * multiplier, 0));
+            hits.put(mob, new Hit(stats.damage() * multiplier, 0, 1));
         }
         return new Volley(hits);
     }

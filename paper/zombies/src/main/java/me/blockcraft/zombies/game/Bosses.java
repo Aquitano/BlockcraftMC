@@ -97,9 +97,9 @@ final class Bosses implements Ability, BossHost {
     }
 
     @Override
-    public double shot(Enemies.Enemy enemy, Player shooter, Vector from, double damage, boolean head) {
+    public double shot(Enemies.Enemy enemy, Blow blow) {
         var fight = fights.get(enemy);
-        return fight == null ? damage : fight.shot(shooter, from, damage, game.tickNumber());
+        return fight == null ? blow.damage() : fight.shot(blow.shooter(), blow.from(), blow.damage(), game.tickNumber());
     }
 
     @Override

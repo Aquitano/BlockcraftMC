@@ -551,32 +551,32 @@ public final class Enemies {
         }
     }
 
-    public void hit(Player player, Mob mob, double damage) {
-        hit(player, mob, damage, 0);
+    public void hit(Player player, Mob mob, double damage, Blow.Kind kind) {
+        hit(player, mob, damage, 0, kind, 1);
     }
 
-    public void hit(Player player, Mob mob, double bodyDamage, double headDamage) {
-        strike(player, mob, player.getLocation().toVector(), bodyDamage, headDamage);
+    /** {@code count} pellets or flames of one shot, together dealing {@code bodyDamage} and {@code headDamage}. */
+    public void hit(Player player, Mob mob, double bodyDamage, double headDamage, Blow.Kind kind, int count) {
+        strike(mob, new Blow(player, player.getLocation().toVector(), bodyDamage, headDamage, kind, count));
     }
 
     /** A burst at {@code center} that the boss shrugs off, as it does an instant kill. */
     public void blast(Player player, Mob mob, Vector center, double damage) {
         var enemy = enemies.get(mob.getUniqueId());
         if (enemy != null && !abilities.boss(enemy.kind)) {
-            strike(player, mob, center, damage, 0);
+            strike(mob, new Blow(player, center, damage, 0, Blow.Kind.GRENADE, 1));
         }
     }
 
-    private void strike(Player player, Mob mob, Vector from, double bodyDamage, double headDamage) {
+    private void strike(Mob mob, Blow blow) {
         var enemy = enemies.get(mob.getUniqueId());
+        var player = blow.shooter();
         if (enemy == null || !game.fighting(player) || mob.isDead()) {
             return;
         }
         enemy.attacker = player.getUniqueId();
         mob.setNoDamageTicks(0);
-        var ability = abilities.of(enemy.kind);
-        double dealt = (bodyDamage > 0 ? ability.shot(enemy, player, from, bodyDamage, false) : 0)
-                + (headDamage > 0 ? ability.shot(enemy, player, from, headDamage, true) : 0);
+        double dealt = abilities.of(enemy.kind).shot(enemy, blow);
         applyingDamage = true;
         try {
             mob.damage(game.instantKill() && !abilities.boss(enemy.kind) ? mob.getHealth() * 100 : dealt / enemy.toughness, player);

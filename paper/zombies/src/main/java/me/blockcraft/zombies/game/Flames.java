@@ -58,7 +58,7 @@ final class Flames {
             }
             var shooter = Bukkit.getPlayer(burn.shooter());
             if (shooter != null) {
-                game.enemies().hit(shooter, mob, burn.damage());
+                game.enemies().hit(shooter, mob, burn.damage(), Blow.Kind.BURN);
             }
             return false;
         });
