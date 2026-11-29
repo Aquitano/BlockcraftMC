@@ -16,6 +16,7 @@ import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.plugin.Plugin;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 
@@ -23,12 +24,13 @@ import java.util.function.Consumer;
  * The waiting lobby's hotbar, the same in every game: the game's own choices in the first three slots (kits, perks,
  * the vote), the player's stats in the middle, /start for staff and the way back to the hub at the end. A choice
  * that is unavailable, such as a vote that has closed, is left out until {@link #refreshChoices} finds it available
- * again.
+ * again. A game with something to read up on rather than decide puts its guide right of the stats.
  */
 public final class LobbyHotbar implements Listener {
 
     private static final int MAX_CHOICES = 3;
     private static final int STATS_SLOT = 4;
+    private static final int GUIDE_SLOT = 5;
     private static final int START_SLOT = 7;
     private static final int HUB_SLOT = 8;
 
@@ -45,21 +47,29 @@ public final class LobbyHotbar implements Listener {
         THIRD_CHOICE,
         STATS,
         START,
-        HUB
+        HUB,
+        GUIDE
     }
 
     private final Plugin plugin;
     private final List<Choice> choices;
+    private final Optional<Choice> guide;
     private final StatsMenus stats;
     private final LobbyCountdown countdown;
 
     /** At most three {@code choices}, in the order of their slots. */
     public LobbyHotbar(Plugin plugin, List<Choice> choices, StatsMenus stats, LobbyCountdown countdown) {
+        this(plugin, choices, Optional.empty(), stats, countdown);
+    }
+
+    /** As above, with a {@code guide} that explains the game and decides nothing. */
+    public LobbyHotbar(Plugin plugin, List<Choice> choices, Optional<Choice> guide, StatsMenus stats, LobbyCountdown countdown) {
         if (choices.size() > MAX_CHOICES) {
             throw new IllegalArgumentException("The lobby hotbar has room for three choices, not " + choices.size());
         }
         this.plugin = plugin;
         this.choices = List.copyOf(choices);
+        this.guide = guide;
         this.stats = stats;
         this.countdown = countdown;
     }
@@ -71,6 +81,7 @@ public final class LobbyHotbar implements Listener {
         inventory.setItem(STATS_SLOT, LobbyItem.STATS.build(
                 MenuIcon.TOOL_PROFILE.mark(Items.head(player.getUniqueId(), BlockcraftApi.get().realName(player)))
                         .name(messages.get("hotbar.stats"))));
+        guide.ifPresent(shown -> inventory.setItem(GUIDE_SLOT, LobbyItem.GUIDE.build(shown.icon().item().name(shown.name()))));
         if (player.hasPermission(GamePermissions.START)) {
             inventory.setItem(START_SLOT, LobbyItem.START.build(MenuIcon.START.item().name(messages.get("hotbar.start"))));
         }
@@ -122,6 +133,7 @@ public final class LobbyHotbar implements Listener {
         switch (item) {
             case CHOICE, SECOND_CHOICE, THIRD_CHOICE -> open(player, choices.get(item.ordinal()));
             case STATS -> stats.open(player);
+            case GUIDE -> guide.ifPresent(shown -> open(player, shown));
             case START -> {
                 if (player.hasPermission(GamePermissions.START)) {
                     countdown.forceStart(player);
