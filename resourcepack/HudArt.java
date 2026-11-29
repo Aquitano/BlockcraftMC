@@ -3,6 +3,7 @@ import java.awt.AlphaComposite;
 import java.awt.BasicStroke;
 import java.awt.Color;
 import java.awt.Font;
+import java.awt.Graphics2D;
 import java.awt.RenderingHints;
 import java.awt.Shape;
 import java.awt.geom.Arc2D;
@@ -25,35 +26,66 @@ public final class HudArt {
 
     private static final int PIP = 13;
     private static final int OUTLINE = 0xFF0F141D;
+    private static final Color MARK_OUTLINE = new Color(0x90000000, true);
 
-    /** Corners around the crosshair for a hit, a headshot and a kill, each stronger and in the colour of its news; a headshot adds a diamond above. */
+    /**
+     * Corners around the crosshair, one cell for each {@code HitMarker} glyph in the font's order, each in the colour of
+     * its news: a hit, a headshot with a diamond above, a kill in thicker strokes, a weak point inside a diamond in the
+     * light of a boss's open core, a broken stance in split corners, and a riposte in a kill's strokes round that diamond.
+     */
     private static BufferedImage crosshairMarks() {
-        var image = new BufferedImage(96, 32, BufferedImage.TYPE_INT_ARGB);
+        var image = new BufferedImage(192, 32, BufferedImage.TYPE_INT_ARGB);
         var g = image.createGraphics();
         var colours = new Color[] {Color.WHITE, new Color(0xFFFFB02E), new Color(0xFFFF3B3B)};
         int[] inner = {4, 4, 3};
         int[] outer = {8, 9, 10};
         for (int mark = 0; mark < colours.length; mark++) {
             int middle = mark * 32 + 16;
-            for (int xSign = -1; xSign <= 1; xSign += 2) {
-                for (int ySign = -1; ySign <= 1; ySign += 2) {
-                    g.setColor(new Color(0x90000000, true));
-                    g.setStroke(new BasicStroke(mark == 2 ? 3 : 2));
-                    g.drawLine(middle + xSign * inner[mark], 16 + ySign * inner[mark], middle + xSign * outer[mark], 16 + ySign * outer[mark]);
-                    g.setColor(colours[mark]);
-                    g.setStroke(new BasicStroke(1));
-                    g.drawLine(middle + xSign * inner[mark], 16 + ySign * inner[mark], middle + xSign * outer[mark], 16 + ySign * outer[mark]);
-                }
-            }
+            corners(g, middle, inner[mark], outer[mark], mark == 2 ? 3 : 2, colours[mark]);
             if (mark == 1) {
-                g.setColor(new Color(0x90000000, true));
+                g.setColor(MARK_OUTLINE);
                 g.fill(diamond(middle + 0.5, 3, 3));
                 g.setColor(colours[mark]);
                 g.fill(diamond(middle + 0.5, 3, 2));
             }
         }
+        var core = new Color(0xFF5CF2E0);
+        surround(g, 3 * 32 + 16, 6, core);
+        corners(g, 3 * 32 + 16, 6, 10, 2, core);
+        var broken = new Color(0xFFC58CFF);
+        corners(g, 4 * 32 + 16, 4, 5, 2, broken);
+        corners(g, 4 * 32 + 16, 8, 11, 2, broken);
+        var riposte = new Color(0xFFFFD84A);
+        surround(g, 5 * 32 + 16, 6, riposte);
+        corners(g, 5 * 32 + 16, 6, 12, 3, riposte);
         g.dispose();
         return image;
+    }
+
+    /** A line out from the cell's middle pixel to each corner, from {@code inner} to {@code outer} pixels along each axis. */
+    private static void corners(Graphics2D g, int middle, int inner, int outer, int outline, Color colour) {
+        for (int xSign = -1; xSign <= 1; xSign += 2) {
+            for (int ySign = -1; ySign <= 1; ySign += 2) {
+                g.setColor(MARK_OUTLINE);
+                g.setStroke(new BasicStroke(outline));
+                g.drawLine(middle + xSign * inner, 16 + ySign * inner, middle + xSign * outer, 16 + ySign * outer);
+                g.setColor(colour);
+                g.setStroke(new BasicStroke(1));
+                g.drawLine(middle + xSign * inner, 16 + ySign * inner, middle + xSign * outer, 16 + ySign * outer);
+            }
+        }
+    }
+
+    /** A diamond round the crosshair with its points {@code radius} pixels out on the axes, clear of the crosshair's arms. */
+    private static void surround(Graphics2D g, int middle, int radius, Color colour) {
+        int[] xs = {middle, middle + radius, middle, middle - radius};
+        int[] ys = {16 - radius, 16, 16 + radius, 16};
+        g.setColor(MARK_OUTLINE);
+        g.setStroke(new BasicStroke(2));
+        g.drawPolygon(xs, ys, xs.length);
+        g.setColor(colour);
+        g.setStroke(new BasicStroke(1));
+        g.drawPolygon(xs, ys, xs.length);
     }
 
     private static Path2D diamond(double x, double y, double radius) {

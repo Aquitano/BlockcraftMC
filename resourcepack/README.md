@@ -82,7 +82,9 @@ must verify changed translucency, item framing and physical behavior. [AGENTS.md
 - **Crosshair marks.** The client centres a subtitle by the advances it measures from each glyph's last inked column, and
   draws a font pixel there two GUI pixels wide. `HudArt` therefore draws the marks, arcs, spread ticks and readiness
   marks at twice the resolution, centred between the middle texels, with a nearly clear texel in each cell's last
-  column; `UiFontTest` checks that each still takes no room.
+  column; `UiFontTest` checks that each still takes no room. The hit marks (`HitMarker`: hit, headshot and kill at
+  `U+E23A` to `U+E23C`, then weak point, break and riposte at `U+E23D` to `U+E23F`) live in the base pack, since
+  Zombies draws them too; the arcs, spread ticks and readiness marks stay with Sternenfront.
 - **Sounds.** World sounds must be mono, because the client places only mono sounds in the world. Each script replaces
   only its own entries in `sounds.json`.
 - **Portraits.** `SternenfrontArt.java` renders the role cards into `resourcepack/art/sternenfront` from the class

@@ -1,6 +1,7 @@
 package me.blockcraft.api.pack;
 
 import com.google.gson.JsonParser;
+import me.blockcraft.api.presentation.HitMarker;
 import net.kyori.adventure.key.Key;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.TextComponent;
@@ -73,10 +74,13 @@ public class UiFontTest {
     @Test
     public void crosshairMarksLeaveTheCursorWhereTheyFoundIt() throws IOException {
         var fonts = Map.of(UiFont.KEY, fontAdvances("ui"));
-        for (int first : new int[] {0xE228, 0xE23A, 0xE250}) {
+        for (int first : new int[] {0xE228, 0xE250}) {
             for (char glyph = (char) first; fonts.get(UiFont.KEY).containsKey((int) glyph); glyph++) {
                 assertEquals(Integer.toHexString(glyph), 0, width(UiFont.centredBehind(glyph), null, fonts));
             }
+        }
+        for (var marker : HitMarker.values()) {
+            assertEquals(marker.name(), 0, width(UiFont.centredBehind(marker.glyph()), null, fonts));
         }
     }
 

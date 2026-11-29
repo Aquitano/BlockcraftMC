@@ -49,6 +49,13 @@ class SplitPackTest(unittest.TestCase):
             self.assertIn(f'assets/bettermodel/items/model/{rig}.json', self.packs['base'])
         self.assertNotIn('assets/bettermodel/items/model/sw_rancor_head.json', self.packs['base'])
 
+    def test_hit_markers_draw_in_base_while_the_combat_hud_stays_starwars(self):
+        self.assertIn('assets/blockcraft/textures/font/crosshair_marks.png', self.packs['base'])
+        font = json.loads(self.packs['base']['assets/blockcraft/font/ui.json'])
+        files = {provider.get('file') for provider in font['providers']}
+        self.assertIn('blockcraft:font/crosshair_marks.png', files)
+        self.assertNotIn('blockcraft:font/spread_ticks.png', files)
+
     def test_new_objectives_and_imported_furniture_follow_profile(self):
         for kind in ('models/item', 'items', 'textures/item'):
             self.assertEqual(owner(f'assets/blockcraft/{kind}/sternenfront/objectives/comms_console.json'), 'starwars')
