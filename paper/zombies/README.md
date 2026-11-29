@@ -224,7 +224,7 @@ player; the rest also run from the console.
 | `boss string <move>` | The nearest boss plays that move next with every link that follows it in its current phase. |
 | `boss stance <0-100>` | Sets the nearest boss's stance to that percent; at 0 it collapses as soon as its attack is over. |
 | `boss trace` | Toggles chat lines for the caller on every choice a boss makes: the move or step and why, its target and its stance. It changes nothing in the round. |
-| `boss reload` | Reads `bosses` from config.yml again, as strictly as at the start, for the next fight of this round; a broken section is refused with its error. |
+| `boss reload` | Reads `bosses` from config.yml again, as strictly as at the start, for every fight from the next on, in this round and those after until a restart; a file that is not YAML or a broken section is refused with its error, and a running fight keeps its moveset. |
 | `quest <hook\|parts\|repair\|board\|ride\|breakout>` | On Silo 7, plays Kammer 7 up to that step as if the team had done the ones before it: the recording, every part found by the caller, the lift repaired, the lift called, the ride down at once for whoever is on the platform and every fighter within eight blocks of the caller, put onto it, and Exemplar 7's breakout at once instead of halfway down. Before the first wave `board` and later start one, since the boss needs a wave to be called. Fighters left on top are brought to the silo floor when the tunnel caves in. |
 | `quest status` | Where Kammer 7 stands: the platform's count while the lift boards, when the ride arrives, and whether the stairs and the tunnel came down. |
 | `power` | Turns the power on as the generator does, which also plays Kammer 7's recording. |

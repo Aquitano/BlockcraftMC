@@ -8,7 +8,6 @@ import me.blockcraft.zombies.arena.QuestSpots;
 import me.blockcraft.zombies.game.boss.BossFight;
 import me.blockcraft.zombies.game.boss.BossHost;
 import me.blockcraft.zombies.game.boss.BossSpec;
-import me.blockcraft.zombies.game.boss.Move;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
@@ -36,26 +35,16 @@ final class Bosses implements Ability, BossHost {
     private final Enemies enemies;
     private final Map<Enemies.Enemy, BossFight> fights = new LinkedHashMap<>();
     private final Set<String> explained = new HashSet<>();
-    private Map<EnemyKind, BossSpec> specs;
+    private final BossBook book;
 
-    Bosses(ZombiesGame game, Enemies enemies, Map<EnemyKind, BossSpec> specs) {
+    Bosses(ZombiesGame game, Enemies enemies, BossBook book) {
         this.game = game;
         this.enemies = enemies;
-        check(specs);
-        this.specs = specs;
-    }
-
-    /** The next fight of each kind follows {@code fresh}; fights already running keep theirs. */
-    void reload(Map<EnemyKind, BossSpec> fresh) {
-        if (!fresh.keySet().equals(specs.keySet())) {
-            throw new IllegalStateException("config.yml: bosses must keep the kinds " + specs.keySet() + " until a restart");
-        }
-        check(fresh);
-        specs = Map.copyOf(fresh);
+        this.book = book;
     }
 
     Map<EnemyKind, BossSpec> specs() {
-        return specs;
+        return book.specs();
     }
 
     /**
@@ -63,7 +52,7 @@ final class Bosses implements Ability, BossHost {
      * otherwise by the wave's plan and every extra player, as the Inferno grows.
      */
     double health(EnemyKind kind, double base, WavePlan plan) {
-        var spec = specs.get(kind);
+        var spec = specs().get(kind);
         return spec.teamHealth().isEmpty()
                 ? base * plan.healthMultiplier() * (1 + (game.teamSize() - 1) * game.config().waves().extraPlayer())
                 : base * spec.teamFactor(game.teamSize()) * game.rules().health();
@@ -99,7 +88,7 @@ final class Bosses implements Ability, BossHost {
     @Override
     public void spawned(Enemies.Enemy enemy) {
         var mob = enemy.mob;
-        var spec = specs.get(enemy.kind);
+        var spec = specs().get(enemy.kind);
         var resistance = mob.getAttribute(Attribute.KNOCKBACK_RESISTANCE);
         if (resistance != null) {
             resistance.setBaseValue(1);
@@ -342,14 +331,5 @@ final class Bosses implements Ability, BossHost {
         }
         var text = Component.text(line.get(), NamedTextColor.GRAY);
         viewers.forEach(viewer -> viewer.sendMessage(text));
-    }
-
-    /** An orb's item is checked here rather than with the config, since telling items from blocks needs the server's registries. */
-    private static void check(Map<EnemyKind, BossSpec> specs) {
-        specs.forEach((kind, spec) -> spec.moves().values().forEach(move -> {
-            if (move.shape() instanceof Move.Shape.Projectile projectile && !projectile.item().isItem()) {
-                throw new IllegalStateException("config.yml: bosses." + kind.key() + ".moves." + move.id() + ".item must be an item, not " + projectile.item());
-            }
-        }));
     }
 }

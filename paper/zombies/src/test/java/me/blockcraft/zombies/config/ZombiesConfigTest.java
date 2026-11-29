@@ -165,6 +165,11 @@ public class ZombiesConfigTest {
                 yaml -> yaml.set("bosses.exemplar7.moves.overhead.windup-ticks", "44to20"),
                 yaml -> yaml.set("bosses.exemplar7.moves.feint.feint.at-ticks", 20),
                 yaml -> yaml.set("bosses.exemplar7.moves.knuckle.clip-lead-ticks", 61),
+                yaml -> yaml.set("bosses.exemplar7.moves.knuckle.clip-lead-ticks", null),
+                yaml -> yaml.set("bosses.exemplar7.moves.pound.follow-ups.double.delay", "4to8"),
+                yaml -> yaml.set("bosses.exemplar7.phases.2.follow-ups.triple_pound.triple.when", "always"),
+                yaml -> yaml.set("bosses.inferno.moves.roar.windup-ticks", 3),
+                yaml -> yaml.set("bosses.exemplar7.moves.feint.feint.at-ticks", 17),
                 yaml -> yaml.set("bosses.exemplar7.footwork.gap-closers", List.of("charge", "missing")),
                 yaml -> yaml.set("bosses.exemplar7.team-health", List.of(1, "lots")))) {
             var yaml = bundled();

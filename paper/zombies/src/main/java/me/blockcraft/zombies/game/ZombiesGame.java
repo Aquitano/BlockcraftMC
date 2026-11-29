@@ -89,6 +89,7 @@ public final class ZombiesGame implements RoundHost.Game {
     private static final Title.Times TITLE_TIMES = Title.Times.times(Duration.ofMillis(200), Duration.ofSeconds(2), Duration.ofMillis(400));
     private final Plugin plugin;
     private final ZombiesConfig config;
+    private final BossBook bosses;
     private final Messages messages;
     private final ArenaChoice maps;
     private final int voteClosesAt;
@@ -143,11 +144,15 @@ public final class ZombiesGame implements RoundHost.Game {
     private Optional<ChamberQuest> quest = Optional.empty();
     private int questWonAt;
 
-    /** The round's map loads {@code voteClosesAt} seconds before the start, when the vote among several closes. */
-    public ZombiesGame(Plugin plugin, GameConfig gameConfig, ZombiesConfig config, Messages messages,
+    /**
+     * The round's map loads {@code voteClosesAt} seconds before the start, when the vote among several closes. Its bosses
+     * fight as {@code bosses} says when they come, which the plugin keeps across rounds.
+     */
+    public ZombiesGame(Plugin plugin, GameConfig gameConfig, ZombiesConfig config, BossBook bosses, Messages messages,
                        ArenaChoice maps, int voteClosesAt, StatsRepository stats, StatsMenus statsMenus) {
         this.plugin = plugin;
         this.config = config;
+        this.bosses = bosses;
         this.messages = messages;
         this.maps = maps;
         this.voteClosesAt = voteClosesAt;
@@ -180,6 +185,7 @@ public final class ZombiesGame implements RoundHost.Game {
     }
 
     public ZombiesConfig config() { return config; }
+    BossBook bosses() { return bosses; }
     public RunRules rules() { return rules; }
     public Grenades grenades() { return grenades; }
     public Messages messages() { return messages; }

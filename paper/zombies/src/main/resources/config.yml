@@ -250,8 +250,9 @@ exploder:
 # projectile, flare or debris. A jump clears a low blow from the fighter's own floor.
 # Rig clips: clip starts clip-lead-ticks before the strike so its key moment lands with the hit, faster when the wind-up
 # is shorter (at most three times); hold-clip loops from the wind-up's start, easing in over hold-lerp-ticks, and
-# active-clip loops through the active part. A hazard leaves ground that burns from its phase on, for ticks, dealing
-# damage (a share of the boss's) every second.
+# active-clip loops through the active part. The start refuses a clip without clip-lead-ticks, a wind-up under 3 ticks
+# or a feint's at-ticks past it in the fastest phase, and follow-ups or feints that lead back to where they began. A
+# hazard leaves ground that burns from its phase on, for ticks, dealing damage (a share of the boss's) every second.
 #
 # stance: points for one fighter and per-fighter more for each other. Each blow wears it by its kind (blows), a hit on
 # the core core more; through the last hyperarmour share of a wind-up and the active part a blow counts

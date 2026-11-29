@@ -27,7 +27,6 @@ import org.slf4j.Logger;
 
 import java.util.Locale;
 import java.util.Map;
-import java.util.TreeSet;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.BiFunction;
 import java.util.function.Function;
@@ -47,7 +46,7 @@ final class DebugCommand {
     private final Logger log;
     private final Supplier<Map<EnemyKind, BossSpec>> bosses;
 
-    /** {@code bosses} reads the {@code bosses} section of config.yml afresh, throwing on a broken one. */
+    /** {@code bosses} reads the {@code bosses} section of config.yml afresh, throwing on a broken file or section. */
     DebugCommand(RoundHost<ZombiesGame> host, ZombiesConfig config, Logger log, Supplier<Map<EnemyKind, BossSpec>> bosses) {
         this.host = host;
         this.config = config;
@@ -100,24 +99,23 @@ final class DebugCommand {
         return boss.then(Commands.literal("reload").executes(context -> anyone(context, this::reload)));
     }
 
-    /** A move's name, suggested from every boss the run or the config knows, so a reload's new moves can be named too. */
+    /** A move's name, suggested from every boss's moveset for its next fight, so a reload's new moves can be named too. */
     private RequiredArgumentBuilder<CommandSourceStack, String> move(Function<String, BiFunction<DebugControls, Player, DebugControls.Reply>> action) {
         return Commands.argument("move", StringArgumentType.word()).suggests(this::moves)
                 .executes(context -> player(context, action.apply(StringArgumentType.getString(context, "move"))));
     }
 
     private CompletableFuture<Suggestions> moves(CommandContext<CommandSourceStack> context, SuggestionsBuilder builder) {
-        var moves = new TreeSet<>(host.current().debug().bossMoves());
-        config.bosses().values().forEach(spec -> moves.addAll(spec.moves().keySet()));
         var typed = builder.getRemaining().toLowerCase(Locale.ROOT);
-        moves.stream().filter(move -> move.startsWith(typed)).forEach(builder::suggest);
+        host.current().debug().bossMoves().stream().filter(move -> move.startsWith(typed)).forEach(builder::suggest);
         return builder.buildFuture();
     }
 
+    /** A broken file or section is refused with its error, whichever check found it, such as a number too large to read. */
     private DebugControls.Reply reload(DebugControls debug) {
         try {
             return debug.reloadBosses(bosses.get());
-        } catch (IllegalStateException refusal) {
+        } catch (IllegalStateException | IllegalArgumentException refusal) {
             return new DebugControls.Reply(false, refusal.getMessage());
         }
     }

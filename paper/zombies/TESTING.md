@@ -224,7 +224,8 @@ as it nears the strike, and the rig's clip lands its blow with the hit.
 13. Stand far from it for more than 2 s: the trace shows `gap closer` with a charge, a lunge or from phase 2 a leaping
     slam.
 14. `/zdebug boss reload` after changing a value in the server's config.yml: the next `/zdebug boss exemplar7` fights with
-    it; a broken value is refused with its path and the running fight carries on.
+    it, and so does the next round's. A broken value is refused with its path, a file that is no longer YAML (a stray
+    tab) with its line, and the running fight carries on.
 
 ## Player states and integration
 

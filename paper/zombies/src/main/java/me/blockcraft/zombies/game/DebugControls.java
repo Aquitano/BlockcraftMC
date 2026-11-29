@@ -210,26 +210,19 @@ public final class DebugControls {
         return shown("Boss trace on");
     }
 
-    /** The next fight of each boss follows {@code specs}, read afresh from config.yml; a running one keeps its own. */
+    /** Every boss fight from the next on, in this round and those after, follows {@code specs}; a running one keeps its own. */
     public Reply reloadBosses(Map<EnemyKind, BossSpec> specs) {
-        if (!game.running()) {
-            return idle();
-        }
         try {
-            game.enemies().abilities().bosses().reload(specs);
+            game.bosses().reload(specs);
         } catch (IllegalStateException refusal) {
             return refused(refusal.getMessage());
         }
         return done("Reloaded bosses for the next fight: " + specs.keySet().stream().map(EnemyKind::key).sorted().collect(Collectors.joining(", ")));
     }
 
-    /** The moves every boss of this run knows, for the command to suggest. */
+    /** The moves every boss knows for its next fight, for the command to suggest. */
     public List<String> bossMoves() {
-        if (!game.running()) {
-            return List.of();
-        }
-        return game.enemies().abilities().bosses().specs().values().stream().flatMap(spec -> spec.moves().keySet().stream())
-                .distinct().sorted().toList();
+        return game.bosses().specs().values().stream().flatMap(spec -> spec.moves().keySet().stream()).distinct().sorted().toList();
     }
 
     private static Reply lacks(BossFight fight, String move) {

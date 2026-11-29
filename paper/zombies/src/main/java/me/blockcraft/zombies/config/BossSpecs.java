@@ -16,6 +16,7 @@ import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.Particle;
 
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.EnumMap;
@@ -25,6 +26,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.stream.Stream;
 
 /**
  * Reads {@code bosses}: each boss kind's moveset, phases, stance, footwork and weak point. A broken reference, such as a
@@ -36,6 +38,8 @@ final class BossSpecs {
     private static final double FAR = 128;
     /** How much faster than its own pace a wind-up's clip may play to meet a short wind-up. */
     private static final int CLIP_SPEED = 3;
+    /** The shortest wind-up whose zone shows: it is drawn every other tick. */
+    private static final int SHORTEST_WINDUP = 3;
 
     private BossSpecs() {
     }
@@ -52,10 +56,11 @@ final class BossSpecs {
     private static BossSpec boss(StrictConfig yaml) {
         var phasesSection = yaml.section("phases");
         var phases = phases(phasesSection);
+        double fastest = phases.stream().mapToDouble(BossSpec.Phase::windup).min().orElse(1);
         var movesSection = yaml.section("moves");
         var moves = new LinkedHashMap<String, Move>();
         for (var id : movesSection.keys()) {
-            var move = move(id, movesSection.section(id));
+            var move = move(id, movesSection.section(id), fastest);
             if (move.pick().phases().stream().anyMatch(phase -> phase < 1 || phase > phases.size())) {
                 throw invalid(movesSection.section(id), "phases", "phases between 1 and " + phases.size());
             }
@@ -86,6 +91,12 @@ final class BossSpecs {
             }
             if (moves.values().stream().noneMatch(move -> move.pick().weight() > 0 && move.pick().phases().contains(phase))) {
                 throw invalid(yaml, "moves", "at least one move with weight in phase " + phase);
+            }
+            for (var move : moves.values()) {
+                if (loops(move.id(), current, moves)) {
+                    throw invalid(movesSection.section(move.id()), "follow-ups", "a string that ends, not one that comes back to "
+                            + move.id() + " in phase " + phase);
+                }
             }
         }
         var footwork = footwork(yaml.section("footwork"));
@@ -133,23 +144,28 @@ final class BossSpecs {
         return phases;
     }
 
-    private static Move move(String id, StrictConfig yaml) {
+    /** {@code fastest} is the smallest phase wind-up factor, which every wind-up and what hangs on it must still bear. */
+    private static Move move(String id, StrictConfig yaml, double fastest) {
         var shape = shape(yaml);
         boolean lasts = shape instanceof Move.Shape.Charge || shape instanceof Move.Shape.Leap || shape instanceof Move.Shape.Shockwave
                 || shape instanceof Move.Shape.Toss || shape instanceof Move.Shape.Debris;
         var windup = span(yaml, "windup-ticks");
-        if (windup.min() < 1) {
-            throw invalid(yaml, "windup-ticks", "at least 1");
+        int shortest = windup.times(fastest).min();
+        if (shortest < SHORTEST_WINDUP) {
+            throw invalid(yaml, "windup-ticks", "at least " + SHORTEST_WINDUP + " in its fastest phase, so its zone shows");
         }
         int recover = Math.max(0, yaml.integer("recover-ticks"));
         var phases = new HashSet<>(yaml.integers("phases"));
         double minRange = yaml.has("min-range") ? Math.max(0, yaml.decimal("min-range")) : 0;
         var clip = text(yaml, "clip");
-        int lead = yaml.has("clip-lead-ticks") ? Math.max(0, yaml.integer("clip-lead-ticks")) : 0;
-        if (lead > CLIP_SPEED * windup.min() || lead > 0 && clip.isEmpty()) {
-            throw invalid(yaml, "clip-lead-ticks", "at most " + CLIP_SPEED + " times the shortest windup-ticks, beside a clip");
+        if (clip.isPresent() != yaml.has("clip-lead-ticks")) {
+            throw invalid(yaml, "clip-lead-ticks", "set beside a clip, and only there, or the clip never plays");
         }
-        var feint = yaml.has("feint") ? Optional.of(feint(yaml.section("feint"), windup)) : Optional.<Move.Feint>empty();
+        int lead = clip.isPresent() ? yaml.integer("clip-lead-ticks") : 0;
+        if (clip.isPresent() && (lead < 1 || lead > CLIP_SPEED * shortest)) {
+            throw invalid(yaml, "clip-lead-ticks", "from 1 to " + CLIP_SPEED + " times the shortest windup-ticks in its fastest phase");
+        }
+        var feint = yaml.has("feint") ? Optional.of(feint(yaml.section("feint"), shortest)) : Optional.<Move.Feint>empty();
         return new Move(id, shape,
                 new Move.Clips(clip, lead, text(yaml, "hold-clip"), yaml.has("hold-lerp-ticks") ? Math.max(0, yaml.integer("hold-lerp-ticks")) : 0,
                         text(yaml, "active-clip")),
@@ -223,12 +239,34 @@ final class BossSpecs {
         });
     }
 
-    private static Move.Feint feint(StrictConfig yaml, Span windup) {
+    /** {@code shortest} is the shortest wind-up of the move it turns, in its fastest phase. */
+    private static Move.Feint feint(StrictConfig yaml, int shortest) {
         int at = yaml.integer("at-ticks");
-        if (at < 1 || at >= windup.min()) {
-            throw invalid(yaml, "at-ticks", "between 1 and the shortest windup-ticks");
+        if (at < 1 || at >= shortest) {
+            throw invalid(yaml, "at-ticks", "between 1 and the shortest windup-ticks in the fastest phase");
         }
         return new Move.Feint(yaml.text("into"), at);
+    }
+
+    /** Whether the follow-ups and feints {@code start} leads to in {@code phase} can come back to it: a string without an end. */
+    private static boolean loops(String start, BossSpec.Phase phase, Map<String, Move> moves) {
+        var seen = new HashSet<String>();
+        var open = new ArrayDeque<>(next(moves.get(start), phase));
+        while (!open.isEmpty()) {
+            var id = open.pop();
+            if (id.equals(start)) {
+                return true;
+            }
+            if (seen.add(id)) {
+                open.addAll(next(moves.get(id), phase));
+            }
+        }
+        return false;
+    }
+
+    private static List<String> next(Move move, BossSpec.Phase phase) {
+        return Stream.concat(phase.followUps().getOrDefault(move.id(), move.followUps()).stream().map(FollowUp::move),
+                move.feint().map(Move.Feint::into).stream()).toList();
     }
 
     private static Stance.Rules stance(StrictConfig yaml) {
