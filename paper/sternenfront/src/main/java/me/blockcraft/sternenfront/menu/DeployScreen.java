@@ -5,6 +5,7 @@ import me.blockcraft.common.message.Messages;
 import me.blockcraft.sternenfront.game.AbilityIcon;
 import me.blockcraft.sternenfront.game.CombatClass;
 import me.blockcraft.sternenfront.game.Faction;
+import me.blockcraft.sternenfront.game.Fighter;
 import me.blockcraft.sternenfront.game.Spawn;
 import me.blockcraft.sternenfront.game.StatIcon;
 import me.blockcraft.sternenfront.hero.Hero;
@@ -13,6 +14,8 @@ import net.kyori.adventure.key.Key;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.TextComponent;
 import net.kyori.adventure.text.format.TextColor;
+import net.kyori.adventure.text.minimessage.tag.resolver.Formatter;
+import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 
 import java.util.List;
@@ -21,9 +24,10 @@ import java.util.Optional;
 
 /**
  * The deploy screen as its chest title draws it: a window wider and taller than the chest from
- * {@code resourcepack/DeployArt.java}, the chosen role's loadout left of the slots, the spawns' names and what the
- * markers mean right of them, the cards' pictures under the slots that answer clicks, and the deploy button under the
- * map, whose seconds an item in it draws. The title is fixed once the
+ * {@code resourcepack/DeployArt.java}, in one of two views. The unit view has the cards' pictures under the slots that
+ * answer clicks and the battle points right of them; the map view has the spawn map in the chest and the spawns' names
+ * right of it. Both have the chosen role's loadout left of the slots, a card for the other view's choice under the
+ * chest, and the deploy button across the hotbar, whose seconds an item in it draws. The title is fixed once the
  * chest is open, so it shows only what changes on the player's own clicks or seldom; the markers show the rest.
  * <p>
  * Every part moves the cursor back by the width it measures for itself, so a part at a wrong x moves nothing else, but
@@ -41,6 +45,11 @@ final class DeployScreen {
     static final int SPECIAL_COLUMNS = 3;
     /** The chest's top-right slot, which answers for the small close mark drawn on the strip above the cards. */
     static final int CLOSE = 8;
+    /** The map view's first cell in the chest. */
+    static final int MAP = 9;
+    /** The card for the other view's choice, from the first slot the menu borrows from the player. */
+    static final int SUMMARY_COLUMNS = 9;
+    static final int SUMMARY_ROWS = 2;
 
     static final Key ART = Key.key("blockcraft", "deploy/art");
     private static final int COLUMNS = 9;
@@ -54,7 +63,7 @@ final class DeployScreen {
     private static final int WINDOW_RIGHT = 300;
     /** Where the header's text starts, right of the window's accent bar. */
     private static final int HEADER_LEFT = -114;
-    /** The deploy button across the hotbar under the map: where its icon and its label draw. */
+    /** The deploy button across the hotbar: where its icon and its label draw. */
     private static final int BUTTON_LEFT = SLOT_LEFT;
     private static final int BUTTON_WIDTH = COLUMNS * SLOT - 2;
     private static final int BUTTON_TOP = 197;
@@ -74,16 +83,23 @@ final class DeployScreen {
     private static final int MINIS = 0xE050;
     private static final int CLASS_SELECTION = 0xE060;
     private static final int SPECIAL_SELECTION = 0xE062;
+    private static final int SUMMARY_PORTRAITS = 0xE070;
     private static final int LABEL_GLYPHS = 0xE000;
     private static final int ICON_GLYPHS = 0xE100;
     private static final int ABILITY_GLYPHS = 0xE120;
     private static final int BADGE_GLYPHS = 0xE140;
     private static final int DEPLOY_GLYPH = 0xE150;
     private static final int PORTRAIT_WELL = 30;
-    /** The numbered badges {@code DeployArt} draws for the two steps, which the headings stand right of. */
+    /** The numbered badges {@code DeployArt} draws for the open view and the other one, which the headings stand right of. */
     static final int STEP_SIZE = 10;
-    static final int UNIT_STEP_LEFT = SLOT_LEFT;
-    static final int SPAWN_STEP_LEFT = 114;
+    static final int STEP_LEFT = SLOT_LEFT;
+    static final int OTHER_STEP_LEFT = 114;
+    /** The summary card under the chest: its top, its lines right of the well, and the word on the bar at its right. */
+    private static final int SUMMARY_TOP = 139;
+    private static final int SUMMARY_TEXT = SLOT_LEFT + 1 + PORTRAIT_WELL + 2;
+    private static final int SUMMARY_WIDTH = 76;
+    static final int CHANGE_WIDTH = 46;
+    private static final int CHANGE_LEFT = SLOT_LEFT + SUMMARY_COLUMNS * SLOT - 2 - 3 - CHANGE_WIDTH;
 
     private static final String LABELS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789ÄÖÜ-.:!?…/+&%,()·";
     private static final int LABEL_ADVANCE = 4;
@@ -99,15 +115,16 @@ final class DeployScreen {
     private static final int STAT_ROWS = 4;
     private static final int ABILITY_ROWS = 2;
     private static final int PRICE_ROWS = 2;
+    private static final int EARNED_ROWS = 2;
     /** Headquarters, posts A to E and the dropship. */
     private static final int MOST_PLACES = 7;
     /** Up to this many spawns the list takes the roomy pitch, more take the tight one. */
     private static final int ROOMY_PLACES = 5;
     private static final int ROOMY_PITCH = 20;
     private static final int TIGHT_PITCH = 15;
-    /** The widest a line under the map may be: the space between the side panels. */
-    private static final int HINT_WIDTH = 176;
-    private static final int HINT_TOP = 218;
+    /** The line between the summary card and the deploy button, and the widest it may be: the slots' width. */
+    private static final int HINT_WIDTH = 160;
+    private static final int HINT_TOP = 180;
 
     private static final int MUTED = 0x9CA6B8;
     private static final int WHITE = 0xFFFFFF;
@@ -168,7 +185,7 @@ final class DeployScreen {
         }
     }
 
-    /** What the line under the map tells the player: how to choose, what a click on a spawn costs, or why one was refused. */
+    /** What the line above the deploy button tells the player: how to choose, what deploying costs, or why a spawn was refused. */
     record Hint(String text, Tone tone) {
         enum Tone { HELP, COST, REFUSED }
     }
@@ -179,12 +196,19 @@ final class DeployScreen {
      */
     record Button(String before, String after) { }
 
-    record View(Faction faction, Component title, String heading, Button button, Role role, List<ClassCard> classes,
+    record View(Faction faction, Fighter.Choosing.Step step, Component title, Button button, Role role, List<ClassCard> classes,
                 List<Special> specials, List<Place> places, Hint hint) {
 
         /** This view without what the battle flips on its own: which spawns are locked and which one is recommended. */
         View withoutSpawnMarks() {
-            return new View(faction, title, heading, button, role, classes, specials, places.stream().map(Place::unmarked).toList(), hint);
+            return new View(faction, step, title, button, role, classes, specials, places.stream().map(Place::unmarked).toList(), hint);
+        }
+
+        /** Where a click on the deploy button lands the player as the screen shows it: their open choice, else the recommended spawn. */
+        Optional<Place> target() {
+            return places.stream().filter(place -> place.open() && place.selection() != Selection.NONE).findFirst()
+                    .or(() -> places.stream().filter(Place::recommended).findFirst())
+                    .or(() -> places.stream().filter(Place::open).findFirst());
         }
     }
 
@@ -199,8 +223,17 @@ final class DeployScreen {
         var screen = new DeployScreen(messages);
         screen.window(view);
         screen.loadout(view);
-        screen.cards(view);
-        screen.places(view);
+        switch (view.step()) {
+            case UNIT -> {
+                screen.cards(view);
+                screen.points(view);
+                view.target().ifPresent(target -> screen.summary(view, target));
+            }
+            case SPAWN -> {
+                screen.places(view);
+                screen.summary(view.role(), view.specials());
+            }
+        }
         screen.title.append(UiFont.space(HEADER_LEFT - ORIGIN)).append(UiFont.measured(view.title()));
         return screen.title.build();
     }
@@ -227,14 +260,15 @@ final class DeployScreen {
     }
 
     private void window(View view) {
-        int pieces = WINDOW + view.faction().ordinal() * 3;
+        boolean units = view.step() == Fighter.Choosing.Step.UNIT;
+        int pieces = WINDOW + (view.faction().ordinal() * Fighter.Choosing.Step.values().length + view.step().ordinal()) * 3;
         art(WINDOW_LEFT, (char) pieces, -WINDOW_LEFT + 1);
         art(0, (char) (pieces + 1), CHEST_WIDTH + 1);
         art(CHEST_WIDTH, (char) (pieces + 2), WINDOW_RIGHT - CHEST_WIDTH + 1);
         label(HEADER_LEFT, -3, plain("faction." + view.faction().key() + ".name"), view.faction().text().value(), 280);
-        label(UNIT_STEP_LEFT + STEP_SIZE + 3, 21, view.heading(), WHITE, 110);
+        label(STEP_LEFT + STEP_SIZE + 3, 21, plain(units ? "deploy.screen.units" : "deploy.screen.spawns"), WHITE, 110);
         icon(x(CLOSE) + 6, 19, Icon.CLOSE, RED);
-        label(SPAWN_STEP_LEFT + STEP_SIZE + 3, 130, plain("deploy.screen.map"), WHITE, 44);
+        label(OTHER_STEP_LEFT + STEP_SIZE + 3, 130, plain(units ? "deploy.screen.map" : "deploy.screen.unit"), WHITE, 44);
         button(view.button());
         var hint = view.hint();
         int tone = switch (hint.tone()) {
@@ -319,6 +353,29 @@ final class DeployScreen {
         }
     }
 
+    /** The player's battle points and what the reinforcement and the heroes cost, with a padlock on what they cannot pay for. */
+    private void points(View view) {
+        label(182, 21, plain("deploy.screen.points-title"), MUTED, 110);
+        var balance = view.role().price().getLast();
+        label(182, 32, balance.label(), MUTED, 110);
+        text(182, 40, balance.value(), GOLD);
+        label(182, 59, plain("deploy.screen.points-for"), MUTED, 110);
+        for (int index = 0; index < view.specials().size() && index < SPECIALS.size(); index++) {
+            var special = view.specials().get(index);
+            int top = 70 + index * 14;
+            String cost = plain("deploy.screen.points-value", Formatter.number("points", special.cost()));
+            label(182, top, special.name(), special.open() ? WHITE : MUTED, 52);
+            label(274 - Math.min(labelWidth(cost), 36), top, cost, special.open() ? GOLD : RED, 36);
+            if (!special.open()) {
+                icon(MARKS_RIGHT, top - 2, Icon.LOCKED, RED);
+            }
+        }
+        var earned = messages.getLines("deploy.screen.points-earned");
+        for (int index = 0; index < earned.size() && index < EARNED_ROWS; index++) {
+            label(182, 118 + index * 9, PlainTextComponentSerializer.plainText().serialize(earned.get(index)), DIM, 110);
+        }
+    }
+
     /** A map's few spawns spread out; five posts with the dropship sit closer together. */
     private void places(View view) {
         label(182, 21, plain("deploy.screen.places"), MUTED, 110);
@@ -327,16 +384,46 @@ final class DeployScreen {
         for (int index = 0; index < count; index++) {
             var place = view.places().get(index);
             int top = 32 + index * pitch;
-            switch (place.spawn()) {
-                case Spawn.Headquarters ignored -> icon(184, top + 2, Icon.HEADQUARTERS, place.colour());
-                case Spawn.Post post -> glyph(182, top, (char) (BADGE_GLYPHS + post.index() * 2 + (place.open() ? 0 : 1)),
-                        BADGE_ADVANCE, place.colour());
-                case Spawn.Dropship ignored -> icon(184, top + 2, Icon.DROPSHIP, place.colour());
-            }
+            badge(182, top, place);
             text(199, top + 3, place.name(), place.open() ? WHITE : MUTED);
             marks(top + 2, place);
         }
         label(182, 214, plain("deploy.screen.orientation"), DIM, 110);
+    }
+
+    /** A spawn's mark in a 13-pixel square: a post's letter badge, outlined while locked, or the headquarters' or dropship's symbol. */
+    private void badge(int x, int top, Place place) {
+        switch (place.spawn()) {
+            case Spawn.Headquarters ignored -> icon(x + 2, top + 2, Icon.HEADQUARTERS, place.colour());
+            case Spawn.Post post -> glyph(x, top, (char) (BADGE_GLYPHS + post.index() * 2 + (place.open() ? 0 : 1)),
+                    BADGE_ADVANCE, place.colour());
+            case Spawn.Dropship ignored -> icon(x + 2, top + 2, Icon.DROPSHIP, place.colour());
+        }
+    }
+
+    /** Under the unit view: where the deploy button lands the player, and how many spawns the map would offer. */
+    private void summary(View view, Place target) {
+        badge(SLOT_LEFT + 1 + (PORTRAIT_WELL - BADGE_ADVANCE) / 2, SUMMARY_TOP + 10, target);
+        boolean chosen = target.selection() != Selection.NONE;
+        long open = view.places().stream().filter(Place::open).count();
+        summary(plain(chosen ? "deploy.screen.summary.chosen" : "deploy.screen.summary.recommended"), chosen ? GREEN : GOLD, target.name(),
+                plain(open == 1 ? "deploy.screen.summary.open-one" : "deploy.screen.summary.open", Formatter.number("count", open)), MUTED,
+                plain("deploy.screen.summary.to-map"));
+    }
+
+    /** Under the map view: whom the player deploys as and what that costs, in red while they cannot pay for it. */
+    private void summary(Role role, List<Special> specials) {
+        art(SLOT_LEFT + 1, (char) (SUMMARY_PORTRAITS + role.portrait().ordinal()), PORTRAIT_WELL + 1);
+        var paid = specials.stream().filter(Special::selected).findFirst();
+        summary(role.kind(), MUTED, role.name(), role.price().getFirst().value(),
+                paid.map(special -> special.open() ? GOLD : RED).orElse(MUTED), plain("deploy.screen.summary.to-units"));
+    }
+
+    private void summary(String caption, int captionColour, String name, String note, int noteColour, String action) {
+        label(SUMMARY_TEXT, SUMMARY_TOP + 5, caption, captionColour, SUMMARY_WIDTH);
+        label(SUMMARY_TEXT, SUMMARY_TOP + 14, name, WHITE, SUMMARY_WIDTH);
+        label(SUMMARY_TEXT, SUMMARY_TOP + 23, note, noteColour, SUMMARY_WIDTH);
+        label(CHANGE_LEFT + 3, SUMMARY_TOP + 14, action, WHITE, CHANGE_WIDTH - 12);
     }
 
     /** The marks a spawn's marker wears on the map, from the right: the player's choice, then the star; or the padlock. */
@@ -413,7 +500,7 @@ final class DeployScreen {
         return UiFont.width(Component.text(drawable(text)));
     }
 
-    private String plain(String key) {
-        return PlainTextComponentSerializer.plainText().serialize(messages.get(key));
+    private String plain(String key, TagResolver... resolvers) {
+        return PlainTextComponentSerializer.plainText().serialize(messages.get(key, resolvers));
     }
 }

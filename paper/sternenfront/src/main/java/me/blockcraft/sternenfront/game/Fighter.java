@@ -29,14 +29,18 @@ public final class Fighter {
      * reinforcement is bought only after explicit confirmation and revalidation at deployment.
      */
     public record Choosing(long readyTick, long autoTick, Optional<Spawn> chosen, Optional<Hero> hero,
-                           Optional<Reinforcement> reinforcement, boolean confirmed) {
+                           Optional<Reinforcement> reinforcement, boolean confirmed, Step step) {
+
+        /** Which of the deploy screen's two views the player has open: whom they deploy as, or where. */
+        public enum Step { UNIT, SPAWN }
 
         public Choosing {
             autoTick = Math.max(readyTick, autoTick);
         }
 
+        /** After a death the spawn is the question, so the map is what opens. */
         public static Choosing begin(long readyTick, long autoTick) {
-            return new Choosing(readyTick, autoTick, Optional.empty(), Optional.empty(), Optional.empty(), false);
+            return new Choosing(readyTick, autoTick, Optional.empty(), Optional.empty(), Optional.empty(), false, Step.SPAWN);
         }
 
         public boolean manualReady(long tick) {
@@ -52,26 +56,30 @@ public final class Fighter {
         }
 
         public Choosing choose(Spawn spawn) {
-            return new Choosing(readyTick, autoTick, Optional.of(spawn), hero, reinforcement, true);
+            return new Choosing(readyTick, autoTick, Optional.of(spawn), hero, reinforcement, true, step);
+        }
+
+        public Choosing show(Step step) {
+            return new Choosing(readyTick, autoTick, chosen, hero, reinforcement, confirmed, step);
         }
 
         /** More time to plan, never less. */
         public Choosing extend(long autoTick) {
-            return new Choosing(readyTick, Math.max(this.autoTick, autoTick), chosen, hero, reinforcement, confirmed);
+            return new Choosing(readyTick, Math.max(this.autoTick, autoTick), chosen, hero, reinforcement, confirmed, step);
         }
 
         public Choosing retry(long autoTick) {
-            return new Choosing(readyTick, autoTick, chosen, hero, reinforcement, false);
+            return new Choosing(readyTick, autoTick, chosen, hero, reinforcement, false, step);
         }
 
         public Choosing pick(Optional<Hero> hero) {
             return new Choosing(readyTick, autoTick, chosen, hero, Optional.empty(),
-                    confirmed && reinforcement.isEmpty() && this.hero.equals(hero));
+                    confirmed && reinforcement.isEmpty() && this.hero.equals(hero), step);
         }
 
         public Choosing pick(Reinforcement unit) {
             return new Choosing(readyTick, autoTick, chosen, Optional.empty(), Optional.of(unit),
-                    confirmed && hero.isEmpty() && reinforcement.filter(unit::equals).isPresent());
+                    confirmed && hero.isEmpty() && reinforcement.filter(unit::equals).isPresent(), step);
         }
     }
 

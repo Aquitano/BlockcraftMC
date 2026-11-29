@@ -301,11 +301,18 @@ The deploy screen opens for a round's first deployment, and a late joiner's, as 
 where a player chooses their class. That first time there is no wait, and the timer deploys them at headquarters
 after `respawn.first-seconds`.
 
-Clicking a spawn chooses and confirms it in one step with the selected class, hero or reinforcement: the player deploys
-there at once, or as soon as the five-second wait ends. The yellow button under the map does the same for the suggested
+The screen has two views with one decision each, and [docs/deploy-screen.html](docs/deploy-screen.html) shows both
+beside the designs they were chosen over. The unit view has the class cards, the reinforcement and the heroes. The map
+view has the spawns. A first deployment opens the unit view, since only headquarters is open then. A death opens the map
+view, since the unit is usually settled by then. Under either view a card names the other one's choice, the spawn the
+player would land at or the unit they would land as, and a click on it opens that view. The yellow button across the
+hotbar deploys from either view.
+
+Clicking a spawn on the map chooses and confirms it in one step with the selected class, hero or reinforcement: the
+player deploys there at once, or as soon as the five-second wait ends. The yellow button does the same for the suggested
 spawn. Without a click, the timer deploys the existing free class there `respawn.auto-seconds` after the death without
-spending battle points. Selecting a class, a reinforcement or a hero moves that to `respawn.planning-seconds` after the
-death, so changing the unit never costs the time to pick a spawn. Selecting a different paid unit, or going back from one to a class, drops the confirmation,
+spending battle points. Opening the unit view, or selecting a class, a reinforcement or a hero, moves that to
+`respawn.planning-seconds` after the death, so changing the unit never costs the time to pick a spawn. Selecting a different paid unit, or going back from one to a class, drops the confirmation,
 including when a spawn was already queued, so the spawn needs another click. A failed teleport also drops it and restarts
 the automatic countdown, leaving the menu open for another choice. The small red cross at the right of the strip above
 the cards, `Schließen` on hover, closes the menu; the countdown goes on, the deploy item opens it again, and the menu
@@ -319,40 +326,44 @@ and live enemy presence after the fade; a lost or threatened post is replaced by
 A post also needs a spawn at least `respawn.enemy-clearance` blocks from every enemy, by default 12 blocks.
 The dropship remains an explicit choice and is never recommended automatically.
 
-The deploy menu is one screen. The pack draws a window wider and taller than the chest around it, from
+Both views are one window. The pack draws it wider and taller than the chest around it, from
 `resourcepack/DeployArt.java`, sized for the smallest automatic GUI, 426 by 240 pixels, which Minecraft's default window and
 720p at scale 3 get. Left of the slots it shows the chosen class, reinforcement or hero: portrait, health, pace, damage
 and range, each beside its own symbol (a heart, a boot, a blaster and a crosshair, which the cards' tooltips share),
 a dash where a hero's blade has none, weapon, both abilities with their keys, the cost and the player's
-battle points as `Deine Kampfpunkte`. Right of them it lists the spawns with the marks their markers wear and explains
-the markers. In the chest are the close cross, the four class cards, then the reinforcement and both heroes
-with their costs, in red and with a padlock while the player cannot pay or no slot is free. The chest's title draws that
-window, so it cannot change while the chest is open. A click on a class, a reinforcement, a hero or a spawn, a change in
+battle points as `Deine Kampfpunkte`. In the unit view the chest holds the close cross, the four class cards, then the
+reinforcement and both heroes with their costs, in red while the player cannot pay or no slot is free, and the panel
+right of the slots shows the battle points, those costs again with a padlock on what is closed, and what earns points.
+In the map view the chest holds the close cross and the map, and the panel right of it lists the spawns with the marks
+their markers wear. The chest's title draws that window, so it cannot change while the chest is open. A change of view,
+a click on a class, a reinforcement, a hero or a spawn, a change in
 battle points or in what the player can pay for, or the dropship coming or going opens the menu again with a new one at
 once. A spawn locking, opening or becoming the recommendation must first hold for `respawn.screen-settle-ticks`, by
 default two and a half seconds, because an enemy walking along a post's clearance would otherwise reopen the window
 again and again, and a click while it reopens is lost. Its marker shows the change at once. The countdowns and the
 posts' blinking are items and change in place.
 
-The line under the map says how to choose. While a paid reinforcement or hero is selected and affordable, it names the
-pick and its cost, and every open spawn's marker says what a click there costs. A click on a locked spawn plays the deny
+The line above the deploy button says how the open view chooses. While a paid reinforcement or hero is selected and
+affordable, it names the pick and its cost, and every open spawn's marker says what a click there costs. A click on a locked spawn plays the deny
 sound and puts the reason in that line in red until the next click: an enemy or neutral post, enemies too close to an
 own post, or the dropship outside the trailing side's assault. The window covers the action bar and the chat, so the
 reason goes on the screen itself. From the fade to the deployment on, the menu takes no more choices, so the player
 lands where and as whom they were when it began. A card plays only the sound of its outcome, and a locked spawn only the deny sound.
 
-The spawns stand on a map in the player's own inventory, which the menu borrows while it is open: north up, east right,
-the current map's posts and headquarters at one scale, overlapping markers moved apart. The dropship has the bottom-right
-cell. While a dead player chooses, that inventory holds only the deploy item. The menu gives each slot back whatever
+The spawns stand on a map of nine by five cells in the chest: north up, east right, the current map's posts and
+headquarters at one scale, overlapping markers moved apart. The dropship has the bottom-right cell. The card for the
+other view and the deploy button lie in the player's own inventory, which the menu borrows while it is open. While a
+dead player chooses, that inventory holds only the deploy item. The menu gives each slot back whatever
 closes it, when it closes, the player dies, quits, is kicked or the server stops, unless something else changed the slot
 meanwhile, as deploying does. Each item the menu lays there carries the one it replaced, so when a crash saved the
 menu's items instead, the player's next join puts their own back. The vanilla `Inventory` label falls on a band in its own grey, so it does not show.
 
-Posts A–E use the same letter badges as the combat HUD. Filled badges allow deployment, outlines mark locked posts,
-and blinking badges mark contested or attacked posts. Colours show ownership. The pack frames the chosen spawn on its
+Posts A–E use the same letter badges as the combat HUD, and the headquarters and the dropship a tile in their style with
+a flag or a ship cut out of it. Every marker draws one texture pixel to a GUI pixel. Filled badges allow deployment,
+outlines mark locked posts, and blinking badges mark contested or attacked posts. Colours show ownership. The pack frames the chosen spawn on its
 slot's border: gold corners while it waits for a confirmation, a green frame and a glow once confirmed. A star marks the
 recommended spawn and a padlock a locked one; the list beside the map repeats the star, the frame and the padlock. The
-deploy button spans the hotbar under the map and carries the countdown: `Einsetzen in 4 s` during the wait, `Jetzt
+deploy button spans the hotbar and carries the countdown: `Einsetzen in 4 s` during the wait, `Jetzt
 einsetzen · auto in 9 s` once the wait is over, with the seconds to the automatic deployment, and `Einsatz in 4 s` once
 confirmed. Its words change seldom and are part of the title, which reopens when the wait ends; the seconds
 are an item in one of its slots, which picks the slot that centres the line best. Hovering the button names its target.
