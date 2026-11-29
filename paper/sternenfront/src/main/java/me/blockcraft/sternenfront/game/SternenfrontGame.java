@@ -1751,7 +1751,7 @@ public final class SternenfrontGame implements RoundHost.Game {
                 ? new DeathLines.Death(Optional.empty(), messages.get("death.self-explosion", Placeholder.unparsed("player", victim.getName())))
                 : source != null && bots.faction(source).isPresent()
                 ? new DeathLines.Death(Optional.empty(), messages.get("death.bot", Placeholder.unparsed("player", victim.getName()),
-                        Placeholder.component("killer", source.customName() == null ? Component.text(source.getName()) : source.customName())))
+                        Placeholder.component("killer", nameOf(source))))
                 : resolved;
         var line = death.killer().filter(killer -> blaster.isPresent()
                         && event.getDamageSource().getDamageType() == DamageType.ARROW)
@@ -1765,6 +1765,9 @@ public final class SternenfrontGame implements RoundHost.Game {
                 .or(() -> Optional.ofNullable(source).filter(cause -> bots.faction(cause).isPresent())
                         .filter(LivingEntity.class::isInstance).map(LivingEntity.class::cast));
         killFeed.add(victim.getUniqueId(), KillFeed.Kind.DEATH, killedBy.flatMap(this::named), tick);
+        killedBy.ifPresent(killer -> deployment.killedBy(victim, killer));
+        killedBy.filter(killer -> !(killer instanceof Player))
+                .ifPresent(bot -> summary.defeated(victim, nameOf(bot), bot.getHealth(), Defeat.RESPAWN));
         support.killed(victim, victimNamed, death.killer().filter(killer -> !killer.equals(victim)), heroes.config().points().kill());
         death.killer().filter(killer -> !killer.equals(victim)).ifPresent(killer -> {
             killFeed.add(killer.getUniqueId(), dealingHeadshot ? KillFeed.Kind.HEADSHOT : KillFeed.Kind.KILL, Optional.of(victimNamed), tick);
@@ -1773,7 +1776,6 @@ public final class SternenfrontGame implements RoundHost.Game {
             awardPoints(killer, heroes.config().points().kill(), CombatFeedback.Reward.KILL);
             feedback.hit(killer, CombatFeedback.HitMarker.KILL);
             killBonuses(killer, heroes.config().points().kill(), dealingHeadshot);
-            deployment.killedBy(victim, killer);
             if (onField(killer) && streaks.kill(killer.getUniqueId())) {
                 earnStrike(killer);
             }
@@ -1785,6 +1787,12 @@ public final class SternenfrontGame implements RoundHost.Game {
         factionOf(victim).ifPresent(faction -> reinforcements.lose(faction, 1));
         round.respawn(victim, RESPAWN_TICKS);
         dirty = true;
+    }
+
+    /** A fighter's name as the round shows it: a player's own, a bot's call sign. */
+    public Component nameOf(Entity fighter) {
+        return fighter instanceof Player player ? Component.text(player.getName())
+                : Optional.ofNullable(fighter.customName()).orElseGet(() -> Component.text(fighter.getName()));
     }
 
     public void respawn(PlayerRespawnEvent event) {

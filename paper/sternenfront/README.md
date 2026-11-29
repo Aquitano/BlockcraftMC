@@ -285,6 +285,14 @@ cover, teammate safety, and self-damage. Lightning uses the saber guard without 
 
 ## Redeployment
 
+A death goes the same way whether a player or a bot made the kill. The title names the killer and the health they had
+left, and the screen stays black under it until the camera is on the killer. It then fades in on the round through the
+killer's eyes and, `killcam.ticks` after the respawn, fades through black into the deploy screen. A camera that has
+not found the killer by half that time, a killer who falls or leaves, and a death with no killer go straight to the
+deploy screen, which fades in from black. The dead player is off the field from the respawn on. The automatic
+deployment waits for the deploy screen, which every way onto the field opens with a fade-in, the first after the intro
+included.
+
 The deploy screen opens for a round's first deployment, and a late joiner's, as it does after every death: this is
 where a player chooses their class. That first time there is no wait, and the timer deploys them at headquarters
 after `respawn.first-seconds`.
