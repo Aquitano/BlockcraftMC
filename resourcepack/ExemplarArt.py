@@ -12,8 +12,9 @@ import numpy as np
 from PIL import Image, ImageDraw
 
 from AssetFiles import write_json as write
-from KitActors import Actor, animation, make_rig, pose, render
+from KitActors import SIDES, Actor, animation, make_rig, pose, render, stable
 from KitPixels import tile
+from ModelSurfaces import exposed
 from RigExport import export
 
 ROOT = Path(__file__).resolve().parent
@@ -40,6 +41,8 @@ PARENTS = {'body': 'root', 'chest': 'body', 'head': 'chest', 'jaw': 'head', 'pla
            **{f'{part}_{side}': parent for side in ('left', 'right') for part, parent in
               (('arm', 'chest'), ('forearm', f'arm_{side}'), ('claw', f'forearm_{side}'))}}
 SIZE = {'walking': (4.2, 3.6, 4.5), 'upright': 6.0, 'door': (7, 8), 'sink': .3}
+# Each bone is its own item display, so a face that would share a plane with another bone's face stands this far off it.
+GAP = .1
 
 
 def mottled(color, seed):
@@ -98,7 +101,8 @@ def creature():
     a = Actor(NAME, 'exemplar')
     glowing = set()
 
-    def box(name, low, high, material, bone, mirror=False, glow=False):
+    def box(name, low, high, material, bone, mirror=False, glow=False, grow=0):
+        low, high = [v - grow for v in low], [v + grow for v in high]
         for side, sign in (('right', 1), ('left', -1)) if mirror else (('', 1),):
             lo, hi = (low, high) if sign > 0 else ((-high[0], low[1], low[2]), (-low[0], high[1], high[2]))
             a.box(name + ('_' + side if side else ''), lo, hi, M[material], bone.replace('*', side))
@@ -129,27 +133,27 @@ def creature():
 
     box('hump', (-18, 36, -28), (18, 56, -10), 'hide', 'chest')
     box('hump_top', (-13, 56, -26), (13, 59, -12), 'hide', 'chest')
-    box('trapezius', (-14, 34, -33), (14, 54, -28), 'hide', 'chest')
+    box('trapezius', (-14, 34, -33 + GAP), (14, 54, -28), 'hide', 'chest')
     box('pectoral', (1, 27, -37), (13, 45, -32), 'belly', 'chest', mirror=True)
     box('shoulder_girdle', (-21, 44, -28), (21, 57, -14), 'hide_dark', 'chest')
 
     box('skull', (-9, 35, -45), (9, 51, -30), 'hide', 'head')
     box('brow_plate', (-10.5, 46, -47), (10.5, 51, -39), 'plate', 'head')
-    box('head_crest', (-3, 51, -43), (3, 54, -32), 'plate', 'head')
+    box('head_crest', (-3, 51, -43), (3, 54 + GAP, -32), 'plate', 'head')
     box('snout', (-7, 36, -50), (7, 44, -44), 'hide_dark', 'head')
     box('eye', (4, 44, -45.6), (7, 46, -45), 'eye', 'head', mirror=True)
     box('upper_teeth', (-6, 34.5, -50), (6, 36, -45), 'teeth', 'head')
     box('mouth', (-6, 31, -48), (6, 36.5, -40), 'mouth', 'head')
-    box('collar_top', (-11, 50, -34), (11, 53, -29), 'steel', 'head')
-    box('collar_side', (-12, 33, -34), (-9, 53, -29), 'steel', 'head')
-    box('collar_broken', (9, 44, -34), (12, 53, -29), 'rust', 'head')
-    box('collar_bent', (12, 38, -33), (14, 45, -31), 'rust', 'head')
-    box('collar_bottom', (-12, 31, -34), (1, 34, -29), 'steel', 'head')
-    box('collar_cable', (-10, 25, -33), (-8, 31, -31), 'cable', 'head')
-    box('collar_cable_end', (-10.5, 23.5, -33.5), (-7.5, 25.5, -30.5), 'rust', 'head')
+    box('collar_top', (-11, 50, -34), (11, 53, -29), 'steel', 'head', grow=GAP)
+    box('collar_side', (-12, 33, -34), (-9, 53, -29), 'steel', 'head', grow=GAP)
+    box('collar_broken', (9, 44, -34), (12, 53, -29), 'rust', 'head', grow=GAP)
+    box('collar_bent', (12, 38, -33), (14, 45, -31), 'rust', 'head', grow=GAP)
+    box('collar_bottom', (-12, 31, -34), (1, 34, -29), 'steel', 'head', grow=GAP)
+    box('collar_cable', (-10, 25, -33), (-8, 31, -31), 'cable', 'head', grow=GAP)
+    box('collar_cable_end', (-10.5, 23.5, -33.5), (-7.5, 25.5, -30.5), 'rust', 'head', grow=GAP)
 
-    box('jaw_hinge', (-8, 31, -39), (8, 36, -32), 'hide_dark', 'jaw')
-    box('mandible', (1, 28, -45), (8, 34, -38), 'hide_dark', 'mandible_*', mirror=True)
+    box('jaw_hinge', (-8, 31, -39), (8, 36, -32 - GAP), 'hide_dark', 'jaw')
+    box('mandible', (1 + GAP, 28, -45), (8 - GAP, 34, -38), 'hide_dark', 'mandible_*', mirror=True)
     box('mandible_front', (2.5, 28.5, -51), (9.5, 33.5, -45), 'hide_dark', 'mandible_*', mirror=True)
     box('mandible_teeth', (3, 33.5, -50.5), (8.5, 35, -44), 'teeth', 'mandible_*', mirror=True)
     box('mandible_tusk', (7.5, 33, -52), (9.5, 41, -49.5), 'bone', 'mandible_*', mirror=True)
@@ -158,7 +162,7 @@ def creature():
     box('deltoid_plate', (18.5, 60, -27), (27.5, 62, -15), 'plate', 'arm_*', mirror=True)
     box('upper_arm', (19, 30, -26), (28, 47, -15), 'hide', 'arm_*', mirror=True)
     box('number_plate', (29, 49, -26), (30, 57, -17), 'stencil', 'arm_right')
-    box('forearm', (17, 10, -33), (30, 34, -18), 'hide_dark', 'forearm_*', mirror=True)
+    box('forearm', (17 - GAP, 10, -33), (30 + GAP, 34, -18), 'hide_dark', 'forearm_*', mirror=True)
     box('elbow_spur', (20.5, 24, -17), (25.5, 33, -12), 'bone', 'forearm_*', mirror=True)
     box('elbow_spur_tip', (21.5, 30, -12), (24.5, 36, -9), 'bone', 'forearm_*', mirror=True)
     box('forearm_spike', (30, 25, -27), (31, 28, -23), 'bone', 'forearm_*', mirror=True)
@@ -176,16 +180,16 @@ def creature():
         box(f'toe_{i}', (x, 0, -2), (x + 3, 2.5, 1), 'bone', 'leg_*', mirror=True)
 
     for i, (z0, z1, y0, spike) in enumerate(((-28, -21, 58, 9), (-21, -14, 57.5, 8), (-14, -8, 56, 5))):
-        box(f'shell_{i}', (-13 + i, y0, z0), (13 - i, y0 + 2.5, z1), 'plate', 'plates')
-        box(f'spike_{i}', (-2.5, y0 + 2.5, z0 + 1), (2.5, y0 + spike - 2, z1 - 1), 'plate_edge', 'plates')
+        box(f'shell_{i}', (-13 + i, y0, z0), (13 - i, y0 + 2.5, z1), 'plate', 'plates', grow=GAP)
+        box(f'spike_{i}', (-2.5, y0 + 2.5, z0 + 1), (2.5, y0 + spike - 2 + GAP, z1 - 1), 'plate_edge', 'plates')
         box(f'spike_tip_{i}', (-1.5, y0 + spike - 2, z0 + 2), (1.5, y0 + spike, z1 - 2), 'plate_edge', 'plates')
         box(f'side_spike_{i}', (7, y0 + 2.5, z0 + 2), (10, y0 + spike - 3, z1 - 2), 'plate_edge', 'plates', mirror=True)
     for i, (z0, z1, y1) in enumerate(((-12, -5, 57), (-4, 3, 55))):
-        box(f'flank_plate_{i}', (8, 46, z0), (15, y1, z1), 'plate', 'plates', mirror=True)
+        box(f'flank_plate_{i}', (8, 46, z0), (15 + GAP, y1, z1), 'plate', 'plates', mirror=True)
         box(f'flank_cap_{i}', (9.5, y1, z0 + 1), (13.5, y1 + 2, z1 - 1), 'plate_edge', 'plates', mirror=True)
     box('lumbar_plate', (-6, 41, 3), (6, 44, 11), 'plate', 'plates')
     box('lumbar_spike', (-2, 44, 4), (2, 48, 10), 'plate_edge', 'plates')
-    box('sacral_plate', (-5, 33, 12), (5, 36, 20), 'plate', 'plates')
+    box('sacral_plate', (-5, 33, 12), (5, 36 + GAP, 20), 'plate', 'plates')
     box('sacral_spike', (-1.5, 36, 13), (1.5, 39, 19), 'plate_edge', 'plates')
 
     box('core_socket', (-9, 49, -11), (9, 52, 5), 'socket', 'core')
@@ -542,6 +546,30 @@ def clips(a):
     ]
 
 
+def cull(model):
+    """Drops the faces each bone's own cubes hide, and keeps only the later of two faces in one plane, as the kit actors'
+    meshes do. A cube keeps its identity, and what is left of a face another cube cuts follows it as cubes of its own."""
+    elements = {e['uuid']: e for e in model['elements']}
+    parts = {}
+
+    def visit(node):
+        cubes = [elements[child] for child in node['children'] if isinstance(child, str)]
+        pieces, sources = exposed([dict(cube, rotation=None) for cube in cubes])
+        for index, (piece, source) in enumerate(zip(pieces, sources)):
+            original = cubes[source]['uuid']
+            identity = original if index == sources.index(source) else stable(NAME, original, str(index))
+            parts.setdefault(original, []).append(piece | {'uuid': identity, 'rotation': [0, 0, 0], 'faces': {
+                side: piece['faces'].get(side, {'uv': [0, 0, 0, 0], 'texture': None}) for side in SIDES}})
+        bones = [child for child in node['children'] if isinstance(child, dict)]
+        node['children'] = [part['uuid'] for cube in cubes for part in parts.get(cube['uuid'], [])] + bones
+        for bone in bones:
+            visit(bone)
+
+    for node in model['outliner']:
+        visit(node)
+    model['elements'] = [part for element in model['elements'] for part in parts.get(element['uuid'], [])]
+
+
 def bounds(model, clip, time):
     points = np.concatenate([np.array(list(itertools.product(*zip(e['from'], e['to'])))) @ mat[:3, :3].T + mat[:3, 3]
                              for e, mat in pose(model, clip, time)])
@@ -610,6 +638,7 @@ def main():
     model = make_rig(a, texture) | {'name': NAME, 'blockcraft_native': 1, 'animations': clips(a)}
     for index in glowing:
         model['elements'][index]['light_emission'] = 15
+    cull(model)
     report = validate(model)
     write(ROOT / f'bettermodel/{NAME}.bbmodel', model)
     export(ROOT / 'src', NAME, model)
