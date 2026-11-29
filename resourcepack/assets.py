@@ -30,6 +30,7 @@ FAMILIES = {
     'planet': Family('PlanetKitArt.py', arguments=('--output', 'build/previews/planet')),
     'shared': Family('MilitaryKitArt.py', arguments=('--output', 'build/previews/shared')),
     'actors': Family('KitActors.py'),
+    'exemplar': Family('ExemplarArt.py'),
     'battle': Family('BattleArt.py', ('bodies',)),
     'rigs': Family('RigModels.py', ('bodies',)),
     'gallery': Family('SternenfrontGallery.py', ('battle', 'rigs')),

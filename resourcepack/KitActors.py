@@ -3,6 +3,7 @@ import argparse
 import base64
 import hashlib
 import io
+import itertools
 import json
 from AssetFiles import write_json as write
 import math
@@ -297,14 +298,14 @@ def pose(rig, clip, time):
         mat = np.eye(4); pivot = np.array(b['origin'])
         channels = selected['animators'].get(b['uuid'],{}).get('keyframes',[])
         values = {}
-        for channel in ('rotation','position'):
+        for channel, rest in (('rotation',0),('position',0),('scale',1)):
             keys = sorted((k for k in channels if k['channel']==channel), key=lambda k:k['time'])
             if not keys:
-                values[channel] = np.zeros(3); continue
+                values[channel] = np.full(3, rest); continue
             times = [k['time'] for k in keys]
             points = np.array([[float(k['data_points'][0][axis]) for axis in 'xyz'] for k in keys])
             values[channel] = np.array([np.interp(time,times,points[:,i]) for i in range(3)])
-        mat[:3,:3] = rotation(values['rotation'])
+        mat[:3,:3] = rotation(values['rotation']) @ np.diag(values['scale'])
         mat[:3,3] = pivot - mat[:3,:3] @ pivot + values['position']
         matrices[b['uuid']] = mat
     transformed = []
@@ -321,7 +322,7 @@ def pose(rig, clip, time):
 
 
 def render(rig, texture, view='three', clip='idle', time=0, size=384, pixels_per_unit=None):
-    angles = {'front':(0,180,0), 'side':(0,90,0), 'three':(-18,145,0)}
+    angles = {'front':(0,180,0), 'side':(0,90,0), 'three':(-18,145,0), 'back':(29.7,-31.3,-16.5)}
     camera = rotation(angles[view])
     all_points = np.array([e[k] for e in rig['elements'] for k in ('from','to')])
     low,high = all_points.min(0),all_points.max(0)
@@ -330,7 +331,8 @@ def render(rig, texture, view='three', clip='idle', time=0, size=384, pixels_per
     out = np.full((size,size,3), (229,226,215), dtype=np.uint8)
     depth = np.full((size,size), -np.inf)
     pixels = np.asarray(texture.convert('RGB'))
-    for e,mat in pose(rig,clip,time):
+    posed = pose(rig,clip,time)
+    for e,mat in posed:
         x,y,z=e['from']; X,Y,Z=e['to']
         faces = {
             'north':[(X,Y,z),(x,Y,z),(x,y,z),(X,y,z)],
@@ -371,7 +373,7 @@ def render(rig, texture, view='three', clip='idle', time=0, size=384, pixels_per
                 depth[region][mask]=zs[mask]
     image=Image.fromarray(out)
     draw=ImageDraw.Draw(image)
-    height=(high[1]-low[1])/16
+    height=max((np.array(list(itertools.product(*zip(e['from'],e['to'])))) @ mat[:3,:3].T + mat[:3,3])[:,1].max() for e,mat in posed)/16
     draw.text((12,10),rig['name']+' / '+view,fill='#263239')
     draw.text((12,size-22),f'{height:.2f} blocks tall | {clip} {time:.2f}s',fill='#263239')
     # A 1.8-block reference bar uses the same projection scale as the model.

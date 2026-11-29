@@ -45,7 +45,7 @@ class SplitPackTest(unittest.TestCase):
             if '/boss_bar/' in path or '/bettermodel/' in path and not path.startswith(ZOMBIES_CREATURES):
                 self.assertIn(path, self.packs['starwars'])
                 self.assertNotIn(path, self.packs['base'])
-        for rig in ('sw_nexu_head', 'sw_acklay_head', 'sw_reek_head', 'kit_womp_rat_head'):
+        for rig in ('sw_nexu_head', 'sw_acklay_head', 'sw_reek_head', 'kit_womp_rat_head', 'zombies_exemplar7_core'):
             self.assertIn(f'assets/bettermodel/items/model/{rig}.json', self.packs['base'])
         self.assertNotIn('assets/bettermodel/items/model/sw_rancor_head.json', self.packs['base'])
 
