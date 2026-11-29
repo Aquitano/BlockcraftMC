@@ -28,6 +28,16 @@ final class DeploymentTransition implements AutoCloseable {
         return transition;
     }
 
+    /**
+     * Starts the fade to black at {@code darkness}, where a fade this one takes over left the screen: from 0 it would
+     * show the clear screen for a frame first.
+     */
+    static DeploymentTransition from(double darkness, int fadeTicks, Runnable teleport, DoubleConsumer frame) {
+        var transition = new DeploymentTransition(fadeTicks, teleport, frame);
+        transition.tick = (int) Math.round(Math.clamp(darkness, 0, 1) * fadeTicks);
+        return transition;
+    }
+
     boolean tick() {
         if (finished) return true;
         int teleportTick = fadeTicks + DARK_TICKS;

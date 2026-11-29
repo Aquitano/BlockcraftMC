@@ -29,6 +29,8 @@ final class BattlePresentation implements AutoCloseable {
     private final Map<UUID, PresentationScope> deployments = new HashMap<>();
     /** The screen's fades while a dead player is not deploying: into and out of the kill cam and the deploy screen. */
     private final Map<UUID, PresentationScope> cuts = new HashMap<>();
+    /** How dark each player's last fade frame was, for the fade that takes over from it. */
+    private final Map<UUID, Double> darkness = new HashMap<>();
     private final Map<Integer, PresentationScope> captures = new HashMap<>();
     private final DropshipLanding landing;
 
@@ -58,6 +60,7 @@ final class BattlePresentation implements AutoCloseable {
         var previous = release(player);
         var scope = own(player, cuts);
         ScreenEffects.frame(scope, player, 1, false);
+        darkness.put(player.getUniqueId(), 1.0);
         previous.forEach(PresentationScope::close);
     }
 
@@ -102,9 +105,13 @@ final class BattlePresentation implements AutoCloseable {
         var previous = release(player);
         var scope = own(player, into);
         var world = player.getWorld();
-        DoubleConsumer frame = fade -> ScreenEffects.frame(scope, player, fade, false);
+        DoubleConsumer frame = fade -> {
+            darkness.put(player.getUniqueId(), fade);
+            ScreenEffects.frame(scope, player, fade, false);
+        };
+        double left = previous.isEmpty() ? 0 : darkness.getOrDefault(player.getUniqueId(), 0.0);
         var transition = fromBlack ? DeploymentTransition.fromBlack(fadeTicks, change, frame)
-                : new DeploymentTransition(fadeTicks, change, frame);
+                : DeploymentTransition.from(left, fadeTicks, change, frame);
         scope.own(transition::close);
         try {
             boolean done = transition.tick();
@@ -209,6 +216,7 @@ final class BattlePresentation implements AutoCloseable {
 
     void cancel(Player player) {
         cancelFades(player);
+        darkness.remove(player.getUniqueId());
         landing.cancel(player);
     }
 
