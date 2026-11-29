@@ -209,6 +209,7 @@ public final class Bots implements Listener {
         private long sideUntil;
         private boolean sprinting;
         private long sprintedAt = Long.MIN_VALUE / 2;
+        private boolean catchingVent;
 
         private Life(Heat heat, Location at, long tick, long protectedUntil) {
             this.heat = heat;
@@ -460,6 +461,9 @@ public final class Bots implements Listener {
                 continue;
             }
             soldier.life.heat.tick(tick);
+            if (soldier.life.catchingVent) {
+                catchVent(soldier.life, tick);
+            }
             if (soldier.life.recovery.expired(game.map().outsideBattlefield(soldier.body.getLocation()), tick,
                     config.boundaryGraceTicks())) {
                 soldier.body.setHealth(0);
@@ -1562,10 +1566,23 @@ public final class Bots implements Listener {
             return;
         }
         soldier.life.protectedUntil = 0;
+        soldier.life.catchingVent = fired == Heat.Trigger.OVERHEATED && ThreadLocalRandom.current().nextDouble() < tuning.ventCatch();
         soldier.life.volley.start(tick, stats.bolts(), stats.burstTicks());
         if (tuning.burstShots() > 0 && ++soldier.life.burst >= config.burst().shots(tuning.burstShots(), tuning.burstFarShare(), distance)) {
             soldier.life.burst = 0;
             soldier.life.pauseUntil = tick + vary(soldier.temperament.waiting(tuning.burstPauseTicks(), config.timing().temperament()));
+        }
+    }
+
+    /** Pulls the trigger as the cooling heat enters the vent's window, as a practised player does, which ends the vent. */
+    private static void catchVent(Life life, long tick) {
+        var window = life.heat.window(tick);
+        int lit = life.heat.litCells(tick);
+        if (window.isEmpty()) {
+            life.catchingVent = false;
+        } else if (lit > window.get().low() && lit <= window.get().high()) {
+            life.heat.pull(tick);
+            life.catchingVent = false;
         }
     }
 
