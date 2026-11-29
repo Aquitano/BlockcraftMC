@@ -36,7 +36,7 @@ public final class Abilities {
         byKind.put(EnemyKind.POUNCER, pouncer);
         byKind.put(EnemyKind.RAM, new Ram(game, enemies, config.ram()));
         byKind.put(EnemyKind.SCAVENGER, new Scavenger(game, enemies, config.scavenger()));
-        bosses = new Bosses(game, enemies, game.config().bosses());
+        bosses = new Bosses(game, enemies, game.bosses());
         game.config().bosses().keySet().forEach(kind -> byKind.put(kind, bosses));
     }
 
@@ -69,7 +69,9 @@ public final class Abilities {
     public void struck(Entity damager, Player player) {
         var enemy = enemies.enemy(damager);
         if (enemy != null) {
-            enemies.play(enemy, "attack");
+            if (!boss(enemy.kind)) {
+                enemies.play(enemy, "attack");
+            }
             of(enemy.kind).struck(enemy, player);
         }
     }

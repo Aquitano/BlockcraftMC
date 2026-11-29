@@ -6,10 +6,13 @@ import org.bukkit.util.Vector;
 
 /**
  * Draws a move's zone on the floor in dust, which every client shows without the resource pack: an outline where the
- * move reaches and a fill that grows to meet it exactly when the move strikes.
+ * move reaches and a fill that grows to meet it exactly when the move strikes. A move that holds its wind-up for a
+ * rolled time fills nearly full by its shortest wind-up and stays there until it strikes.
  */
 final class Telegraph {
 
+    /** How full a held wind-up's zone stays until the strike, so nobody can read the hold's end from it. */
+    static final double HELD = 0.9;
     private static final double SPACING = 0.45;
     /** A large zone spaces its points wider instead of sending more packets. */
     private static final int MAX_POINTS = 64;
@@ -21,6 +24,15 @@ final class Telegraph {
     Telegraph(BossSpec.Style style) {
         outline = new Particle.DustOptions(style.outline(), 1.3f);
         fill = new Particle.DustOptions(style.fill(), 1.1f);
+    }
+
+    /** How full the zone is {@code elapsed} ticks into a wind-up of {@code windup} ticks whose shortest roll was {@code shortest}. */
+    static double fill(int elapsed, int shortest, int windup) {
+        if (elapsed >= windup) {
+            return 1;
+        }
+        double grown = Math.min(1, elapsed / (double) Math.max(1, shortest));
+        return windup > shortest ? grown * HELD : grown;
     }
 
     void circle(World world, Vector center, double radius, double progress) {
@@ -37,6 +49,15 @@ final class Telegraph {
     /** The inner ring of a shockwave's wind-up, which closes in on the boss until the stomp. */
     void closing(World world, Vector center, double radius) {
         ring(world, center, radius, fill);
+    }
+
+    /** A flare's band from {@code inner} out to {@code outer}, filling outwards; inside {@code inner} is safe. */
+    void band(World world, Vector center, double inner, double outer, double progress) {
+        ring(world, center, inner, outline);
+        ring(world, center, outer, outline);
+        if (progress > 0) {
+            ring(world, center, inner + (outer - inner) * progress, fill);
+        }
     }
 
     void cone(World world, Vector apex, Vector facing, double angle, double range, double progress) {

@@ -261,9 +261,13 @@ quest:
   lift:
     shaft: {x1: -3, y1: -25, z1: -34, x2: 3, y2: -1, z2: -28}
     grate: {x1: -3, y1: -1, z1: -34, x2: 3, y2: -1, z2: -28}
+    hoist: {x1: 0, y1: 2, z1: -31, x2: 0, y2: 7, z2: -31}
     top: {x: 0.5, y: 0, z: -30.5}
     bottom: {x: 0.5, y: -24, z: -30.5}
     controls: {x: 5, y: 0, z: -27}
+    tunnel: {x1: -2, y1: -24, z1: -27, x2: 2, y2: -21, z2: -16}
+    rubble: {x1: -2, y1: -24, z1: -18, x2: 2, y2: -21, z2: -16}
+    exit: {x: 0.5, y: -24, z: -13.5, yaw: 0}
   stairs:
     gate: "silo-gate"
     top: {x: -4.5, y: -1, z: 34.5}
@@ -273,6 +277,10 @@ quest:
     gate: {x1: -17, y1: -24, z1: -3, x2: -16, y2: -17, z2: 3}
     chamber: {x1: -27, y1: -24, z1: -5, x2: -18, y2: -15, z2: 5}
     spawn: {x: -22.5, y: -24, z: 0.5, yaw: 270}
+    charge: {x: 10.5, y: -24, z: 0.5}
+    stairs:
+      east: {x1: 9, y1: -24, z1: -6, x2: 11, y2: -14, z2: 4}
+      south: {x1: -5, y1: -24, z1: 9, x2: 5, y2: -14, z2: 11}
     arena:
       center: {x: 0, y: -24, z: 0}
       radius: 14

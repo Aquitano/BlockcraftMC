@@ -11,7 +11,6 @@ import org.bukkit.Sound;
 import org.bukkit.block.banner.Pattern;
 import org.bukkit.block.banner.PatternType;
 import org.bukkit.entity.Mob;
-import org.bukkit.entity.Player;
 import org.bukkit.inventory.EntityEquipment;
 import org.bukkit.util.Vector;
 
@@ -39,15 +38,15 @@ final class ShieldBearer implements Ability {
     }
 
     @Override
-    public double shot(Enemies.Enemy enemy, Player shooter, Vector from, double damage, boolean head) {
+    public double shot(Enemies.Enemy enemy, Blow blow) {
         var mob = enemy.mob;
         double yaw = Math.toRadians(mob.getBodyYaw());
         var facing = new Vector(-Math.sin(yaw), 0, Math.cos(yaw));
-        if (head || !blocks(facing, from.clone().subtract(mob.getLocation().toVector()), config.frontAngle())) {
-            return damage;
+        if (blow.body() == 0 || !blocks(facing, blow.from().clone().subtract(mob.getLocation().toVector()), config.frontAngle())) {
+            return blow.damage();
         }
         mob.getWorld().playSound(mob.getLocation(), Sound.ITEM_SHIELD_BLOCK, 1, 1);
-        return damage * (1 - config.blockedShare());
+        return blow.head() + blow.body() * (1 - config.blockedShare());
     }
 
     /** Whether a shooter in direction {@code toShooter} stands within {@code frontAngle} degrees of {@code facing}, seen from above. */

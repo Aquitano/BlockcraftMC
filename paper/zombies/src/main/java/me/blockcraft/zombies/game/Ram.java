@@ -216,16 +216,16 @@ final class Ram implements Ability {
     }
 
     @Override
-    public double shot(Enemies.Enemy enemy, Player shooter, Vector from, double damage, boolean head) {
+    public double shot(Enemies.Enemy enemy, Blow blow) {
         var rush = rushes.get(enemy);
         if (rush != null && rush.stage == Stage.STUNNED) {
-            return damage * config.stunnedMultiplier();
+            return blow.damage() * config.stunnedMultiplier();
         }
-        var toShooter = from.clone().subtract(enemy.mob.getLocation().toVector());
+        var toShooter = blow.from().clone().subtract(enemy.mob.getLocation().toVector());
         if (ShieldBearer.blocks(enemy.facing(), toShooter, config.frontAngle())) {
-            return damage * config.frontShare();
+            return blow.damage() * config.frontShare();
         }
-        return damage;
+        return blow.damage();
     }
 
     @Override

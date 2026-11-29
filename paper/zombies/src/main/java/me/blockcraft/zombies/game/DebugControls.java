@@ -2,6 +2,7 @@ package me.blockcraft.zombies.game;
 
 import me.blockcraft.zombies.arena.StationKind;
 import me.blockcraft.zombies.game.boss.BossFight;
+import me.blockcraft.zombies.game.boss.BossSpec;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.entity.Player;
@@ -11,6 +12,7 @@ import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
@@ -30,7 +32,7 @@ public final class DebugControls {
     /** The Kammer 7 steps /zdebug skips to, each played as if the team had done the ones before it. */
     public enum QuestStep {
         HOOK(QuestProgress.Step.SEARCH), PARTS(QuestProgress.Step.REPAIR), REPAIR(QuestProgress.Step.READY),
-        RIDE(QuestProgress.Step.AWAKENING), BREAKOUT(QuestProgress.Step.FIGHT);
+        BOARD(QuestProgress.Step.BOARDING), RIDE(QuestProgress.Step.DESCENT), BREAKOUT(QuestProgress.Step.FIGHT);
 
         private final QuestProgress.Step reaches;
 
@@ -46,6 +48,7 @@ public final class DebugControls {
     private static final double AHEAD = 5;
     private final ZombiesGame game;
     private final Set<UUID> gods = new HashSet<>();
+    private final Set<UUID> tracing = new HashSet<>();
     private Optional<Difficulty> difficulty = Optional.empty();
     private Optional<String> situation = Optional.empty();
     private boolean used;
@@ -70,8 +73,14 @@ public final class DebugControls {
         return situation;
     }
 
+    /** Who reads the bosses' choices in chat. */
+    List<Player> tracers() {
+        return tracing.isEmpty() ? List.of() : tracing.stream().map(Bukkit::getPlayer).filter(Objects::nonNull).toList();
+    }
+
     void forget(Player player) {
         gods.remove(player.getUniqueId());
+        tracing.remove(player.getUniqueId());
     }
 
     void end() {
@@ -98,8 +107,8 @@ public final class DebugControls {
                 game.events().current().map(WaveEvent.Kind::key).orElse("none")));
         game.quest().ifPresent(quest -> lines.add("Kammer 7: " + quest.status()));
         for (var fight : bosses()) {
-            lines.add(String.format(Locale.ROOT, "Boss %s: phase %d/%d, %.0f%% health", fight.key(), fight.phase(), fight.phases(),
-                    100 * fight.healthShare()));
+            lines.add(String.format(Locale.ROOT, "Boss %s: phase %d/%d, %.0f%% health, %s", fight.key(), fight.phase(), fight.phases(),
+                    100 * fight.healthShare(), fight.describe()));
         }
         if (!gods.isEmpty()) {
             lines.add("God mode: " + gods.stream().map(Bukkit::getPlayer).filter(Objects::nonNull).map(Player::getName).collect(Collectors.joining(", ")));
@@ -175,9 +184,49 @@ public final class DebugControls {
     }
 
     public Reply bossMove(Player caller, String move) {
-        return nearestBoss(caller).map(fight -> fight.force(move) ? done(fight.key() + " plays " + move + " next")
-                : refused(fight.key() + " has no " + move + "; it has " + String.join(", ", fight.moves().stream().sorted().toList())))
-                .orElseGet(DebugControls::noBoss);
+        return nearestBoss(caller).map(fight -> fight.force(move) ? done(fight.key() + " plays " + move + " next, without its follow-ups")
+                : lacks(fight, move)).orElseGet(DebugControls::noBoss);
+    }
+
+    public Reply bossString(Player caller, String move) {
+        return nearestBoss(caller).map(fight -> fight.forceString(move) ? done(fight.key() + " plays the string from " + move + " next")
+                : lacks(fight, move)).orElseGet(DebugControls::noBoss);
+    }
+
+    /** Sets the nearest boss's stance to {@code percent} of its full stance; at 0 it collapses at its next opening. */
+    public Reply bossStance(Player caller, int percent) {
+        return nearestBoss(caller).map(fight -> {
+            fight.stance(percent / 100.0, game.tickNumber());
+            return done(fight.key() + ": " + fight.describe());
+        }).orElseGet(DebugControls::noBoss);
+    }
+
+    /** Toggles a chat line for the caller on every choice a boss makes: its move and why, its target and its stance. */
+    public Reply bossTrace(Player caller) {
+        if (tracing.remove(caller.getUniqueId())) {
+            return shown("Boss trace off");
+        }
+        tracing.add(caller.getUniqueId());
+        return shown("Boss trace on");
+    }
+
+    /** Every boss fight from the next on, in this round and those after, follows {@code specs}; a running one keeps its own. */
+    public Reply reloadBosses(Map<EnemyKind, BossSpec> specs) {
+        try {
+            game.bosses().reload(specs);
+        } catch (IllegalStateException refusal) {
+            return refused(refusal.getMessage());
+        }
+        return done("Reloaded bosses for the next fight: " + specs.keySet().stream().map(EnemyKind::key).sorted().collect(Collectors.joining(", ")));
+    }
+
+    /** The moves every boss knows for its next fight, for the command to suggest. */
+    public List<String> bossMoves() {
+        return game.bosses().specs().values().stream().flatMap(spec -> spec.moves().keySet().stream()).distinct().sorted().toList();
+    }
+
+    private static Reply lacks(BossFight fight, String move) {
+        return refused(fight.key() + " has no " + move + "; it has " + String.join(", ", fight.moves().stream().sorted().toList()));
     }
 
     public Reply quest(Player caller, QuestStep step) {
@@ -193,9 +242,9 @@ public final class DebugControls {
         if (before.compareTo(step.reaches) >= 0) {
             return refused("Kammer 7 is past " + step.key() + " already: " + quest.status());
         }
-        if (step == QuestStep.BREAKOUT && !game.inWave()) {
+        if (step.compareTo(QuestStep.BOARD) >= 0 && game.wave() == 0) {
             used = true;
-            game.startWave(game.wave() + 1);
+            game.startWave(1);
         }
         var reached = quest.skipTo(step.reaches, caller);
         if (reached == before) {

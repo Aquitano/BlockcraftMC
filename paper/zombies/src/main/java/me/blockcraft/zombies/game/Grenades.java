@@ -19,8 +19,8 @@ import java.util.UUID;
 
 /**
  * Grenades come only from the power-up and sit in the fourth slot. A right click throws one; it bursts where it lands
- * and hurts every enemy within the radius that it can see, less towards the edge, but not the boss. Its damage grows
- * with the wave's enemy health, so a late grenade still clears a crowd.
+ * and hurts every enemy within the radius that it can see, less towards the edge; a boss it only shakes, wearing down
+ * its stance. Its damage grows with the wave's enemy health, so a late grenade still clears a crowd.
  */
 public final class Grenades {
 

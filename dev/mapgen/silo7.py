@@ -111,10 +111,18 @@ SPAWN = (0.5, 0, 12.5, 180)
 SPECTATOR = (0.5, 14, 0.5)
 HIGH_GROUND = (26, 0, -47, 47, 8, -29)
 LIFT_SHAFT = (-3, -25, -34, 3, -1, -28)
+# The hoist over the grate: the heavy core at its foot and the chain up to the beam, which ride down with the platform.
+LIFT_HOIST = (0, 2, -31, 0, 7, -31)
+# The passage from the lift's foot to the silo, the stretch of it that caves in behind the riders, and the floor in front.
+LIFT_TUNNEL = (-2, SILO_FLOOR, LIFT_SHAFT[5] + 1, 2, SILO_FLOOR + 3, -16)
+TUNNEL_RUBBLE = (-2, SILO_FLOOR, -18, 2, SILO_FLOOR + 3, -16)
+LIFT_EXIT = (0.5, SILO_FLOOR, -13.5, 0)
 BOSS_GATE = (-17, SILO_FLOOR, -3, -16, -17, 3)
 BOSS_CHAMBER = (-27, SILO_FLOOR, -5, -18, -15, 5)
 BOSS_SPAWN = (-22.5, SILO_FLOOR, 0.5, 270)
 BOSS_BODY = (4, 7)
+# Its breakout charge runs from the chamber straight across the floor into the east stairs.
+BREACH_AIM = ((STAIRS[0][1][0] + STAIRS[0][1][1] + 1) / 2, SILO_FLOOR, BOSS_SPAWN[2])
 
 
 def runs(values):
@@ -595,8 +603,9 @@ def lift_top(b):
     b.box(x1 - 1, 8, z2 + 1, x2 + 1, 8, z2 + 1, "polished_blackstone")
     b.box(0, 8, z1, 0, 8, z2, "polished_blackstone")
     b.put(0, 9, (z1 + z2) // 2, "grindstone[face=floor,facing=north]")
-    b.box(0, 3, (z1 + z2) // 2, 0, 7, (z1 + z2) // 2, "iron_chain[axis=y]")
-    b.put(0, 2, (z1 + z2) // 2, "heavy_core")
+    hx, hy1, hz, _, hy2, _ = LIFT_HOIST
+    b.box(hx, hy1 + 1, hz, hx, hy2, hz, "iron_chain[axis=y]")
+    b.put(hx, hy1, hz, "heavy_core")
     b.put(x2 + 2, 0, z2 + 1, "polished_blackstone")
     b.put(x2 + 2, 1, z2 + 1, "lever[face=floor,facing=east,powered=false]")
 
@@ -1157,6 +1166,16 @@ def silo(b):
     b.put(5, SILO_FLOOR + 1, -14, "barrel[facing=up]")
 
 
+def gallery_stairs():
+    """Each gallery stair above the floor, its steps and the fill under them, which the boss's breakout brings down."""
+    boxes = {}
+    for name, (axis, (low, high), start, step) in zip(("east", "south"), STAIRS):
+        first, last = sorted((start + step, start + step * (GALLERY - SILO_FLOOR - 1)))
+        boxes[name] = ((low, SILO_FLOOR, first, high, GALLERY - 2, last) if axis == "x"
+                       else (first, SILO_FLOOR, low, last, GALLERY - 2, high))
+    return boxes
+
+
 def railing():
     """Gallery cells touching the open shaft, corners included, so the bars join with no gap to slip through."""
     def ring(x, z):
@@ -1594,6 +1613,15 @@ def validate(fills):
     floor_area = sum(1 for cell in boss_area if cell[1] == SILO_FLOOR and math.hypot(cell[0] + 0.5, cell[2] + 0.5) <= SILO_RADIUS)
     if boss_spawn not in roomy or floor_area < 300:
         problems.append(f"The silo boss ({width} wide, {height} tall) has {floor_area} floor places past its gate")
+    sealed = Grid(fills + [(*BOSS_GATE, "air")] + [(*box, "air") for box in gallery_stairs().values()]
+                  + [(*TUNNEL_RUBBLE, "cobbled_deepslate")], grid.region)
+    exit_cell = tuple(math.floor(value) for value in LIFT_EXIT[:3])
+    if not sealed.stand(*exit_cell) or room_of(exit_cell) != "silo":
+        problems.append(f"The lift's exit {LIFT_EXIT[:3]} is no place to stand on the silo floor")
+    leaks = sorted(cell for cell in walk(sealed, [exit_cell])
+                   if cell[1] > SILO_FLOOR + 2 or inside(LIFT_TUNNEL, cell) or inside(LIFT_SHAFT, cell))
+    if leaks:
+        problems.append(f"With the gallery stairs down and the tunnel buried, the silo floor still leads off at {leaks[:6]}")
     problems.extend(f"No German text for {key} in messages.yml" for key in missing_messages())
     return problems, len(reach), len(mob_area), floor_area
 
@@ -1743,12 +1771,14 @@ def quest():
     x1, y1, z1, x2, y2, z2 = LIFT_SHAFT
     centre_x, centre_z = (x1 + x2 + 1) / 2, (z1 + z2 + 1) / 2
     return {
-        "lift": {"shaft": box_yaml(LIFT_SHAFT), "grate": box_yaml((x1, -1, z1, x2, -1, z2)),
+        "lift": {"shaft": box_yaml(LIFT_SHAFT), "grate": box_yaml((x1, -1, z1, x2, -1, z2)), "hoist": box_yaml(LIFT_HOIST),
                  "top": point((centre_x, 0, centre_z)), "bottom": point((centre_x, SILO_FLOOR, centre_z)),
-                 "controls": point((x2 + 2, 0, z2 + 1))},
+                 "controls": point((x2 + 2, 0, z2 + 1)), "tunnel": box_yaml(LIFT_TUNNEL), "rubble": box_yaml(TUNNEL_RUBBLE),
+                 "exit": point(LIFT_EXIT, LIFT_EXIT[3])},
         "stairs": {"gate": "silo-gate", "top": point((-4.5, -1, 34.5)), "bottom": point((-4.5, GALLERY, 15.5))},
         "boss": {"rig": "sw_rancor", "gate": box_yaml(BOSS_GATE), "chamber": box_yaml(BOSS_CHAMBER),
-                 "spawn": point(BOSS_SPAWN, BOSS_SPAWN[3]),
+                 "spawn": point(BOSS_SPAWN, BOSS_SPAWN[3]), "charge": point(BREACH_AIM),
+                 "stairs": {name: box_yaml(box) for name, box in gallery_stairs().items()},
                  "arena": {"center": point((0, SILO_FLOOR, 0)), "radius": 14, "ceiling": -3}},
     }
 

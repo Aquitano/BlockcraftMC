@@ -13,7 +13,13 @@ interface Bodies {
         }
 
         @Override
-        public void play(Mob mob, String animation) { }
+        public void play(Mob mob, String animation, double speed) { }
+
+        @Override
+        public void loop(Mob mob, String animation, int lerp) { }
+
+        @Override
+        public void stop(Mob mob, String animation) { }
 
         @Override
         public void clear() { }
@@ -26,8 +32,13 @@ interface Bodies {
     /** Whether the mob now wears the model; it does not when the model is missing. */
     boolean draw(Mob mob, String model, double scale);
 
-    /** Plays one of the rig's clips once, such as {@code attack}, {@code death} or an ability's own clip. */
-    void play(Mob mob, String animation);
+    /** Plays one of the rig's clips once at {@code speed} times its pace, such as {@code attack}, {@code death} or an ability's own clip. */
+    void play(Mob mob, String animation, double speed);
+
+    /** Plays a clip over and over, easing in over {@code lerp} ticks, until another clip replaces it or {@link #stop} ends it. */
+    void loop(Mob mob, String animation, int lerp);
+
+    void stop(Mob mob, String animation);
 
     void clear();
 }

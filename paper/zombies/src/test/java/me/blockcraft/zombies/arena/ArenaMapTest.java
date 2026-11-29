@@ -149,6 +149,19 @@ public class ArenaMapTest {
     }
 
     @Test
+    public void silo7PutsBackTheWallTheLiftTheTunnelAndBothStairsItsQuestBreaks() {
+        var quest = new ArenaMap(SILO7, world()).quest().orElseThrow();
+        var lift = quest.lift();
+        assertEquals(List.of(quest.wall(), lift.grate(), lift.hoist(), lift.rubble()), quest.broken().subList(0, 4));
+        assertEquals(2, quest.galleryStairs().size());
+        assertEquals(quest.galleryStairs(), quest.broken().subList(4, quest.broken().size()));
+        assertTrue(lift.shaft().contains(lift.grate()));
+        assertTrue(lift.tunnel().contains(lift.rubble()));
+        assertFalse(lift.tunnel().contains(Position.block(lift.exit())));
+        assertTrue(quest.galleryStairs().stream().noneMatch(stairs -> stairs.minY() < lift.bottom().getBlockY()));
+    }
+
+    @Test
     public void aussenpostenHasNoQuest() throws Exception {
         assertTrue(new ArenaMap(Path.of("../../worlds/zombies/blockcraft/Zombies/arena.yml"), world()).quest().isEmpty());
         assertTrue(arena().quest().isEmpty());

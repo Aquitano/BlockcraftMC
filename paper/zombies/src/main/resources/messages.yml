@@ -233,7 +233,7 @@ enemy-hint:
   ram: "<prefix><error>Ein Rammbock! <muted>Scharrt er mit den Füßen, stürmt er geradeaus los. Weicht zur Seite aus: Prallt er gegen eine Wand, ist er kurz betäubt und verwundbar. Von vorn hält er viel aus."
   scavenger: "<prefix><accent>Kabelratten! <muted>Solange Strom fließt, nagen sie am Generatorkabel. Erledigt sie, bevor der Strom ausfällt."
   inferno: "<prefix><error>Das Inferno! <muted>Jeder Angriff zeichnet sich vorher am Boden ab. Tretet aus der Markierung, springt über die Druckwelle und trefft seinen Rücken, solange es nach einem Angriff verschnauft."
-  exemplar7: "<prefix><error>Exemplar 7! <muted>Jeder Angriff zeichnet sich vorher am Boden ab. Weicht aus, springt über die Druckwelle und trefft den Kern auf seinem Rücken, solange er offen liegt."
+  exemplar7: "<prefix><error>Exemplar 7! <muted>Jeder Angriff zeichnet sich vorher am Boden ab, oft mehrere hintereinander. Weicht aus, springt über tiefe Hiebe und Druckwellen und trefft den Kern auf seinem Rücken, solange er offen liegt."
 pouncer:
   caught: "<prefix><error><player> wird festgehalten! <muted>Schießt den Lauerer herunter."
   pinned: "<error>Festgehalten <dark>· <muted>Ein Mitspieler muss den Lauerer treffen"
@@ -242,7 +242,9 @@ scavenger:
   gnawing: "<prefix><accent>Kabelratten nagen am Generator! <muted>Erledigt sie, sonst fällt der Strom aus."
   cut: "<prefix><error>Die Kabelratten haben das Generatorkabel durchgebissen!"
 boss:
-  weak-hint: "<prefix><accent>Schwachstelle! <muted>Nach einem Angriff und wenn er taumelt, ist ein Boss im Rücken verwundbar. Treffer von hinten richten dann viel mehr Schaden an."
+  weak-hint: "<prefix><accent>Schwachstelle! <muted>Nach einem Angriff, betäubt an einer Wand oder zusammengebrochen ist ein Boss im Rücken verwundbar. Treffer von hinten richten dann viel mehr Schaden an."
+  break-hint: "<prefix><accent>Zusammengebrochen! <muted>Jeder Treffer zermürbt einen Boss, Messer und Granaten am meisten. Liegt er am Boden, stecht ihm von hinten das Messer in den Kern: Der erste Stich ist ein Todesstoß."
+  riposte: "<prefix><accent><player> <muted>rammt das Messer in den Kern!"
   grab:
     caught: "<prefix><error><player> wurde gepackt! <muted>Schießt auf den Boss, damit er loslässt."
     held: "<error>Gepackt <dark>· <muted>Deine Mitspieler müssen den Boss treffen"
@@ -258,10 +260,14 @@ boss:
       bar: "<error><bold>Exemplar 7"
     phase-2:
       bar: "<error><bold>Exemplar 7 <dark>· <accent>Wütend"
-      announce: "<prefix><error>Exemplar 7 ruft die Brut! <muted>Es springt jetzt, packt zu und wirft Säure. Schießt die Kugel im Flug ab."
+      title: "<error>Exemplar 7"
+      subtitle: "<accent>Wütend"
+      announce: "<prefix><error>Exemplar 7 ist wütend! <muted>Längere Schlagfolgen, zwei Sturmläufe, Trümmer auf alle Entfernten und ein Glutstoß: Rückt ihm nah auf den Leib oder lauft weit weg."
     phase-3:
       bar: "<error><bold>Exemplar 7 <dark>· <error>Rasend"
-      announce: "<prefix><error>Exemplar 7 rast! <muted>Es holt schneller aus und schlägt mehrmals zu. Springt über die Druckwelle."
+      title: "<error>Exemplar 7"
+      subtitle: "<error>Rasend"
+      announce: "<prefix><error>Exemplar 7 rast! <muted>Es holt schneller aus, hängt an jede Schlagfolge noch einen Hieb und schleudert, wen es packt."
 burrower:
   rumble: "<error>Der Boden bebt unter dir <dark>· <muted>Bleib in Bewegung"
 revive:
@@ -483,7 +489,7 @@ quest:
   radio:
     said: "<prefix><muted>Funk <dark>· <accent>Dr. K. Winter<dark>: <muted>„<line>“"
     hook: "Wenn diese Aufzeichnung läuft, hat jemand Generator A wieder angeworfen. Hier spricht Doktor Winter, Leitung Silo sieben. Der Lastenaufzug in der Werkstatt fährt noch hinunter, aber ihm fehlen eine Seilwinde, eine Steuerplatine und ein Getriebe. Die Teile liegen irgendwo in den Gebäuden."
-    parts: "Die Steuerung meldet alle Teile. Baut sie in der Werkstatt ein. Und hört mir gut zu: Fahrt nur hinunter, wenn ihr es beenden wollt."
+    parts: "Die Steuerung meldet alle Teile. Baut sie am Hebel neben dem Aufzug in der Werkstatt ein. Und hört mir gut zu: Fahrt nur hinunter, wenn ihr es beenden wollt."
     descent: "Der Aufzug fährt. Sobald ihr unten seid, fällt Generator B, und das Feld vor Kammer sieben bricht zusammen. Es weiß, dass ihr kommt."
     breakout: "Das Tor hält nicht! Zielt auf den Kern in seinem Rücken. Nur dort spürt es etwas."
   part:
@@ -491,14 +497,21 @@ quest:
     board: "die Steuerplatine"
     gearbox: "das Getriebe"
   found: "<prefix><primary><player> <muted>hat <accent><part> <muted>gefunden <dark>· <primary><found>/<total>"
-  parts-complete: "<prefix><muted>Alle Teile beisammen. Schleicht an der Steuerung des Aufzugs in der Werkstatt, um ihn zu reparieren."
+  parts-complete: "<prefix><muted>Alle Teile beisammen. Schleicht am leuchtenden Hebel neben dem Aufzug in der Werkstatt, um ihn zu reparieren."
   lift-broken: "<error>Dem Aufzug fehlen Seilwinde, Steuerplatine und Getriebe."
   lift-repair: "<muted>Schleiche hier, um den Aufzug zu reparieren."
   repairing: "<success>Aufzug wird repariert <dark>· <primary><progress>%"
   no-power: "<error>Kein Strom <dark>· <muted>Die Reparatur wartet"
-  repaired: "<prefix><primary><player> <muted>hat den Aufzug repariert. Klick oder schleiche an der Steuerung, um hinunterzufahren."
-  countdown: "<prefix><error>Der Aufzug fährt in <seconds>s! <muted>Die Fahrt weckt Exemplar 7. Wer mitfährt, steht auf der Plattform."
+  repaired: "<prefix><primary><player> <muted>hat den Aufzug repariert. Klick oder schleiche am Hebel, um ihn zu rufen."
+  boarding: "<prefix><primary><player> <muted>hat den Aufzug gerufen. <error>Er fährt erst, wenn alle auf der Plattform stehen, <muted>und die Fahrt weckt Exemplar 7. Wer am Boden liegt, zählt nicht."
+  aboard: "<primary><aboard>/<needed> <muted>auf der Plattform <dark>· <muted>Der Aufzug wartet auf alle"
+  departing: "<error>Abfahrt in <seconds>s <dark>· <muted>Bleibt auf der Plattform"
+  boarding-cancelled: "<error>Abfahrt abgebrochen <dark>· <muted>Alle zurück auf die Plattform"
+  riding: "<muted>Der Aufzug fährt hinunter. Unten wartet Kammer 7."
   generator: "<prefix><error>Generator B ist ausgefallen. <muted>Das Feld vor Kammer 7 bricht zusammen."
+  stairs-down: "<prefix><error>Exemplar 7 rammt die Treppen zur Galerie. <muted>Sie stürzen ein."
+  tunnel-down: "<prefix><error>Hinter euch stürzt der Tunnel ein. <muted>Es gibt kein Zurück, nur Exemplar 7."
+  returned: "<prefix><success>Wer gefallen war, kämpft wieder mit. <muted>Er steht vor dem eingestürzten Tunnel."
   gate-open: "<prefix><muted>Die Schleuse zum Silo ist offen. Die Treppe führt hinunter."
   breakout:
     title: "<error>Kammer 7"
@@ -513,8 +526,10 @@ quest:
   step:
     search: "<arrow><muted>Ersatzteile <primary><found>/<total>"
     repair: "<arrow><muted>Aufzug reparieren"
-    ready: "<arrow><muted>Aufzug starten"
-    descent: "<arrow><error>Abfahrt in <seconds>s"
+    ready: "<arrow><muted>Aufzug rufen"
+    boarding: "<arrow><muted>Plattform <primary><aboard>/<needed>"
+    departing: "<arrow><error>Abfahrt in <seconds>s"
+    descent: "<arrow><error>Fahrt nach unten"
     awakening: "<arrow><error>Kammer 7 erwacht"
     fight: "<arrow><error>Exemplar 7 töten"
 powerup:

@@ -1,26 +1,33 @@
 package me.blockcraft.zombies.game.boss;
 
 import java.util.Collection;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.Optional;
+import java.util.function.ToDoubleFunction;
 
-/** Picks a boss's next move by weight among those that fit its phase and its target's distance, never one three times running. */
+/**
+ * Picks a boss's next move by weight: never one three times running, never the move a link follows, and none sooner
+ * than its cooldown after it last played.
+ */
 public final class MovePicker {
 
+    private final Map<String, Integer> readyAt = new HashMap<>();
     private String last = "";
     private int streak;
 
     /**
-     * {@code roll} is a random number in [0, 1). A {@code chained} move follows another at once and is never the same
-     * one; otherwise the move just played twice in a row sits out, unless nothing else fits.
+     * {@code weight} is how likely each move is now, 0 for one that does not fit; {@code roll} is a random number in
+     * [0, 1). A {@code chained} move follows another at once and is never the same one; otherwise the move just played
+     * twice in a row sits out, unless nothing else fits.
      */
-    public Optional<Move> pick(Collection<Move> moves, int phase, double distance, boolean chained, double roll) {
-        var fitting = moves.stream().filter(move -> move.fits(phase, distance)).toList();
+    public Optional<Move> pick(Collection<Move> moves, ToDoubleFunction<Move> weight, int tick, boolean chained, double roll) {
+        var fitting = moves.stream().filter(move -> weight.applyAsDouble(move) > 0 && ready(move, tick)).toList();
         var fresh = fitting.stream().filter(move -> !move.id().equals(last) || !chained && streak < 2).toList();
         var choices = fresh.isEmpty() && !chained ? fitting : fresh;
-        double total = choices.stream().mapToDouble(Move::weight).sum();
-        double left = roll * total;
+        double left = roll * choices.stream().mapToDouble(weight).sum();
         for (var move : choices) {
-            left -= move.weight();
+            left -= weight.applyAsDouble(move);
             if (left < 0) {
                 return Optional.of(move);
             }
@@ -29,25 +36,23 @@ public final class MovePicker {
     }
 
     /**
-     * For a fighter the boss cannot walk up to: a move of the phase that reaches off its floor, by weight and whatever
-     * the distance, else the phase's {@code roar} as long as it calls no adds, which would flood the arena.
+     * For a fighter the boss cannot walk up to: a leap or projectile of the phase, by weight and whatever the distance.
+     * Never a roar: a phase's roar is its transition, which may heal the fighters or call adds.
      */
-    public Optional<Move> reach(Collection<Move> moves, int phase, Optional<Move> roar, double roll) {
-        var reaching = moves.stream().filter(move -> move.reachesOffFloor() && move.weight() > 0 && move.phases().contains(phase)).toList();
-        double left = roll * reaching.stream().mapToDouble(Move::weight).sum();
-        for (var move : reaching) {
-            left -= move.weight();
-            if (left < 0) {
-                return Optional.of(move);
-            }
-        }
-        return reaching.isEmpty()
-                ? roar.filter(move -> !(move.shape() instanceof Move.Shape.Roar call && call.adds().isPresent()))
-                : Optional.of(reaching.getLast());
+    public Optional<Move> reach(Collection<Move> moves, int phase, int tick, double roll) {
+        return pick(moves, move -> (move.shape() instanceof Move.Shape.Leap || move.shape() instanceof Move.Shape.Projectile)
+                && move.pick().phases().contains(phase) ? move.pick().weight() : 0, tick, false, roll);
     }
 
-    public void picked(Move move) {
+    public boolean ready(Move move, int tick) {
+        return tick >= readyAt.getOrDefault(move.id(), Integer.MIN_VALUE);
+    }
+
+    public void picked(Move move, int tick) {
         streak = move.id().equals(last) ? streak + 1 : 1;
         last = move.id();
+        if (move.pick().cooldownTicks() > 0) {
+            readyAt.put(move.id(), tick + move.pick().cooldownTicks());
+        }
     }
 }

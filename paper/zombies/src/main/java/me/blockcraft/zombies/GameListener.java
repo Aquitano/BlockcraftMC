@@ -6,6 +6,7 @@ import me.blockcraft.api.BlockcraftApi;
 import me.blockcraft.api.game.BlockChanges;
 import me.blockcraft.api.task.Tasks;
 import me.blockcraft.api.world.MapSaveEvent;
+import me.blockcraft.zombies.game.Blow;
 import me.blockcraft.zombies.game.Boon;
 import me.blockcraft.zombies.game.Survivor;
 import me.blockcraft.zombies.game.ZombiesGame;
@@ -25,6 +26,7 @@ import org.bukkit.event.entity.EntityCombustEvent;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.entity.EntityDeathEvent;
+import org.bukkit.event.entity.EntityDismountEvent;
 import org.bukkit.event.entity.EntityExplodeEvent;
 import org.bukkit.event.entity.EntityPickupItemEvent;
 import org.bukkit.event.entity.EntityTargetLivingEntityEvent;
@@ -164,7 +166,7 @@ public final class GameListener implements Listener {
             event.setCancelled(true);
             if (knifeReady(player) && event.getEntity() instanceof Mob mob) {
                 knifeReady.put(player.getUniqueId(), game.tickNumber() + game.config().knifeCooldownTicks());
-                game.enemies().hit(player, mob, game.config().knifeDamage() * game.boon(player, Boon.BLADE, 1));
+                game.enemies().hit(player, mob, game.config().knifeDamage() * game.boon(player, Boon.BLADE, 1), Blow.Kind.KNIFE);
             }
         } else {
             event.setCancelled(true);
@@ -257,6 +259,13 @@ public final class GameListener implements Listener {
             to.setYaw(event.getTo().getYaw());
             to.setPitch(event.getTo().getPitch());
             event.setTo(to);
+        }
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onDismount(EntityDismountEvent event) {
+        if (event.isCancellable() && event.getEntity() instanceof Player player && game.keepsRiding(player, event.getDismounted())) {
+            event.setCancelled(true);
         }
     }
 

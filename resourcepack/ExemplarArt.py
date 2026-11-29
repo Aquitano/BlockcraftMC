@@ -21,17 +21,25 @@ NAME = 'zombies_exemplar7'
 CLIPS = {'idle': (3.0, 'loop'), 'walk': (1.2, 'loop'), 'damage': (.3, 'once'), 'roar': (2.4, 'once'),
          'slam': (2.0, 'once'), 'sweep': (2.2, 'once'), 'charge_windup': (1.0, 'once'), 'charge': (.6, 'loop'),
          'stagger': (3.0, 'once'), 'grab': (1.6, 'once'), 'throw': (1.4, 'once'), 'leap': (2.4, 'once'),
-         'death': (3.5, 'hold')}
+         'death': (3.5, 'hold'), 'strafe_left': (1.0, 'loop'), 'strafe_right': (1.0, 'loop'), 'backstep': (.8, 'once'),
+         'overhead_hold': (.6, 'loop'), 'overhead_release': (.8, 'once'), 'backhand': (1.4, 'once'), 'pound': (1.0, 'once'),
+         'lunge': (1.2, 'once'), 'grab_throw': (1.4, 'once'), 'flare': (1.8, 'once'), 'debris': (1.6, 'once'),
+         'crit': (3.0, 'once'), 'phase_roar': (3.0, 'once'), 'turn': (.6, 'once')}
 # The server times damage and hitboxes to these moments, so each one is a keyframe of the bones that make it.
 MOMENTS = {'roar': (('body', 'arm_right', 'arm_left'), (.8, 2.0)), 'slam': (('body', 'arm_right', 'arm_left'), (1.1, 1.2)),
            'sweep': (('body', 'arm_right'), (1.0, 1.4)), 'stagger': (('body', 'core'), (.3, 2.6)),
            'grab': (('arm_right', 'claw_right'), (.7, .9)), 'throw': (('arm_right', 'core'), (.8, 1.0)),
-           'leap': (('root', 'arm_right', 'arm_left'), (.8, 1.6))}
+           'leap': (('root', 'arm_right', 'arm_left'), (.8, 1.6)), 'backstep': (('root', 'body'), (.25, .6)),
+           'overhead_release': (('body', 'arm_right', 'arm_left', 'core'), (.1, .8)),
+           'backhand': (('body', 'arm_left', 'claw_left'), (.8, 1.1)), 'pound': (('body', 'arm_right'), (.5,)),
+           'lunge': (('body', 'arm_right', 'claw_right'), (.9,)), 'grab_throw': (('arm_right', 'claw_right'), (.6, .8)),
+           'flare': (('body', 'core'), (1.2,)), 'debris': (('body', 'arm_right', 'arm_left'), (.9,)),
+           'crit': (('body', 'core'), (.3, 2.6)), 'phase_roar': (('body', 'head', 'jaw'), (.6, 2.4))}
 PARENTS = {'body': 'root', 'chest': 'body', 'head': 'chest', 'jaw': 'head', 'plates': 'body', 'core': 'body',
            'leg_left': 'root', 'leg_right': 'root',
            **{f'{part}_{side}': parent for side in ('left', 'right') for part, parent in
               (('arm', 'chest'), ('forearm', f'arm_{side}'), ('claw', f'forearm_{side}'))}}
-SIZE = {'walking': (4.2, 3.6, 4.5), 'upright': 6.0, 'door': (7, 8)}
+SIZE = {'walking': (4.2, 3.6, 4.5), 'upright': 6.0, 'door': (7, 8), 'sink': .3}
 
 
 def mottled(color, seed):
@@ -187,21 +195,38 @@ def creature():
 
 
 LIMBS = (('arm', 'forearm', 'claw'), ('leg',), ('mandible',))
+FLIP = {'rotation': (1, -1, -1), 'position': (-1, 1, 1), 'scale': (1, 1, 1)}
+
+
+def reflect(channels):
+    return {channel: {t: [v * s for v, s in zip(value, FLIP[channel])] for t, value in keys.items()}
+            for channel, keys in channels.items()}
 
 
 def mirrored(tracks):
     """Copies each right limb's tracks onto its left twin, reflected across the midline, unless the clip moves that
     left limb itself."""
-    flip = {'rotation': (1, -1, -1), 'position': (-1, 1, 1), 'scale': (1, 1, 1)}
     result = dict(tracks)
     for limb in LIMBS:
         if any(part + '_left' in tracks for part in limb):
             continue
         for part in limb:
             if part + '_right' in tracks:
-                result[part + '_left'] = {channel: {t: [v * s for v, s in zip(value, flip[channel])] for t, value in keys.items()}
-                                          for channel, keys in tracks[part + '_right'].items()}
+                result[part + '_left'] = reflect(tracks[part + '_right'])
     return result
+
+
+def reflected(tracks):
+    """The whole clip performed toward the other side."""
+    def other(bone):
+        base, _, side = bone.rpartition('_')
+        return {'left': base + '_right', 'right': base + '_left'}.get(side, bone)
+    return {other(bone): reflect(channels) for bone, channels in tracks.items()}
+
+
+def tremble(value, offset, length):
+    """Shakes between a pose and a slightly displaced one every two ticks."""
+    return {round(i * .1, 2): [v + o * (i % 2) for v, o in zip(value, offset)] for i in range(round(length * 10) + 1)}
 
 
 def pulse(length, peaks, size=1.18):
@@ -217,6 +242,20 @@ def clips(a):
         return animation(a, name, length, loop, mirrored(tracks))
 
     swing = lambda forward, back, t: {0: [forward, 0, 0], t / 2: [back, 0, 0], t: [forward, 0, 0]}
+    # Toward its own left: both fists reach out left and plant, drift right under the moving body, then lift and
+    # reach again, while the legs do the same half a step later.
+    between = lambda a, b: {0: [0, 0, a], .25: [0, 0, (a + b) / 2], .5: [0, 0, b], .75: [0, 0, (a + b) / 2], 1: [0, 0, a]}
+    strafe = {
+        'body': {'rotation': {0: [0, 0, 4], .25: [0, 0, 3], .5: [0, 0, 1], .75: [0, 0, 3], 1: [0, 0, 4]},
+                 'position': {0: [-1.5, -.5, 0], .25: [-.5, 0, 0], .5: [.5, -.8, 0], .75: [-.5, .5, 0], 1: [-1.5, -.5, 0]}},
+        'head': {'rotation': {0: [0, 0, -4], .25: [-3, 0, -3], .5: [0, 0, -1], .75: [-3, 0, -3], 1: [0, 0, -4]}},
+        'arm_right': {'rotation': between(-24, 16)},
+        'forearm_right': {'rotation': {0: [0, 0, 0], .5: [0, 0, 0], .75: [-36, 0, 0], 1: [0, 0, 0]}},
+        'claw_right': {'rotation': {0: [0, 0, 0], .5: [0, 0, 0], .75: [24, 0, 0], 1: [0, 0, 0]}},
+        'leg_right': {'rotation': between(12, -14), 'position': {0: [0, 0, 0], .25: [0, 3, 0], .5: [0, 0, 0], 1: [0, 0, 0]}},
+        'core': {'scale': pulse(1, (.5,), 1.08)},
+    }
+    strafe |= {part + '_left': strafe[part + '_right'] for part in ('arm', 'forearm', 'claw', 'leg')}
     return [
         clip('idle', {
             'body': {'position': {0: [0, 0, 0], 1.5: [0, .6, 0], 3: [0, 0, 0]}},
@@ -352,6 +391,154 @@ def clips(a):
             'core': {'scale': {0: [1, 1, 1], .4: [1.4, 1.5, 1.4], 1.2: [1, 1, 1], 2.4: [.7, .7, .7], 2.7: [.85, .85, .85],
                                2.9: [.45, .45, .45], 3.5: [.12, .12, .12]}},
         }),
+        clip('strafe_left', strafe),
+        clip('strafe_right', reflected(strafe)),
+        clip('backstep', {
+            'root': {'position': {0: [0, 0, 0], .25: [0, 0, 0], .42: [0, 5, 0], .6: [0, 0, 0], .8: [0, 0, 0]}},
+            'body': {'rotation': {0: [0, 0, 0], .25: [4, 0, 0], .42: [14, 0, 0], .6: [-4, 0, 0], .8: [0, 0, 0]},
+                     'position': {0: [0, 0, 0], .25: [0, -3, 0], .42: [0, 1, 0], .6: [0, -3, 0], .8: [0, 0, 0]}},
+            'head': {'rotation': {0: [0, 0, 0], .25: [-4, 0, 0], .42: [-14, 0, 0], .6: [4, 0, 0], .8: [0, 0, 0]}},
+            'jaw': {'rotation': {0: [0, 0, 0], .42: [-16, 0, 0], .8: [0, 0, 0]}},
+            'arm_right': {'rotation': {0: [0, 0, 0], .25: [24, 0, 4], .42: [40, 0, 6], .6: [20, 0, 0], .8: [0, 0, 0]}},
+            'forearm_right': {'rotation': {0: [0, 0, 0], .25: [0, 0, 0], .42: [-20, 0, 0], .6: [0, 0, 0], .8: [0, 0, 0]}},
+            'claw_right': {'rotation': {0: [0, 0, 0], .25: [-24, 0, 0], .42: [-30, 0, 0], .6: [-14, 0, 0], .8: [0, 0, 0]}},
+            'leg_right': {'rotation': {0: [0, 0, 0], .25: [0, 0, 0], .42: [-20, 0, 0], .6: [0, 0, 0], .8: [0, 0, 0]}},
+            'core': {'scale': pulse(.8, (.42,), 1.12)},
+        }),
+        clip('overhead_hold', {
+            'body': {'rotation': tremble([56, 0, 0], [1.5, 0, 0], .6)},
+            'chest': {'rotation': {0: [8, 0, 0], .6: [8, 0, 0]}},
+            'head': {'rotation': tremble([-36, 0, 0], [-3, 0, 0], .6)},
+            'jaw': {'rotation': tremble([-24, 0, 0], [-8, 0, 0], .6)},
+            'arm_right': {'rotation': tremble([70, 0, 44], [-4, 0, -3], .6)},
+            'forearm_right': {'rotation': tremble([72, 0, 0], [5, 0, 0], .6)},
+            'claw_right': {'rotation': {0: [-30, 0, 0], .6: [-30, 0, 0]}},
+            'core': {'scale': tremble([1.25, 1.3, 1.25], [.1, .12, .1], .6)},
+        }),
+        clip('overhead_release', {
+            'body': {'rotation': {0: [56, 0, 0], .1: [-24, 0, 0], .18: [-27, 0, 0], .45: [-22, 0, 0], .8: [-18, 0, 0]}},
+            'chest': {'rotation': {0: [8, 0, 0], .1: [0, 0, 0], .8: [0, 0, 0]}},
+            'head': {'rotation': {0: [-36, 0, 0], .1: [12, 0, 0], .18: [18, 0, 0], .45: [-8, 0, 0], .8: [-12, 0, 0]}},
+            'jaw': {'rotation': {0: [-24, 0, 0], .1: [-34, 0, 0], .45: [-10, 0, 0], .8: [-6, 0, 0]}},
+            'arm_right': {'rotation': {0: [70, 0, 44], .1: [74, 14, 0], .18: [78, 14, 0], .45: [68, 10, 0], .8: [58, 8, 0]}},
+            'forearm_right': {'rotation': {0: [72, 0, 0], .1: [-6, 0, 0], .18: [-8, 0, 0], .8: [-6, 0, 0]}},
+            'claw_right': {'rotation': {0: [-30, 0, 0], .1: [0, 0, 0], .8: [0, 0, 0]}},
+            'plates': {'scale': {0: [1, 1, 1], .1: [1.2, 1.1, 1.15], .8: [1.2, 1.1, 1.15]}},
+            'core': {'scale': {0: [1.25, 1.3, 1.25], .1: [1.45, 1.5, 1.45], .45: [1.3, 1.35, 1.3], .8: [1.4, 1.45, 1.4]}},
+        }),
+        clip('backhand', {
+            'body': {'rotation': {0: [0, 0, 0], .35: [-2, -30, 0], .55: [-4, -50, 0], .8: [-4, -60, 0], .95: [-4, -4, 0], 1.1: [-4, 30, 0],
+                                  1.4: [0, 0, 0]}},
+            'head': {'rotation': {0: [0, 0, 0], .35: [4, 24, 0], .8: [8, 48, 0], .95: [0, 0, 0], 1.1: [0, -26, 0], 1.4: [0, 0, 0]}},
+            'jaw': {'rotation': {0: [0, 0, 0], .8: [-12, 0, 0], .95: [-20, 0, 0], 1.1: [-30, 0, 0], 1.4: [0, 0, 0]}},
+            'arm_left': {'rotation': {0: [0, 0, 0], .35: [80, -70, 0], .55: [60, -90, 0], .8: [34, -80, 0], .95: [33, -6, 0], 1.1: [33, 64, 0],
+                                      1.4: [0, 0, 0]}},
+            'forearm_left': {'rotation': {0: [0, 0, 0], .35: [40, 0, 0], .55: [20, 0, 0], .8: [0, 0, 0], 1.4: [0, 0, 0]}},
+            'claw_left': {'rotation': {0: [0, 0, 0], .35: [0, 0, 0], .8: [20, 0, 0], 1.1: [20, 0, 0], 1.4: [0, 0, 0]}},
+            'arm_right': {'rotation': {0: [0, 0, 0], .55: [16, 0, 6], .8: [16, 0, 6], .95: [14, 0, 6], 1.1: [14, 0, 0], 1.4: [0, 0, 0]}},
+            'claw_right': {'rotation': {0: [0, 0, 0], .8: [6, 0, 0], 1.1: [6, 0, 0], 1.4: [0, 0, 0]}},
+        }),
+        clip('pound', {
+            'body': {'rotation': {0: [0, 0, 0], .3: [20, 10, 0], .4: [22, 10, 0], .5: [-14, -6, 0], .65: [-15, -6, 0], 1.0: [0, 0, 0]}},
+            'head': {'rotation': {0: [0, 0, 0], .3: [-14, -6, 0], .5: [2, 0, 0], 1.0: [0, 0, 0]}},
+            'jaw': {'rotation': {0: [0, 0, 0], .4: [-18, 0, 0], .5: [-30, 0, 0], .65: [-24, 0, 0], 1.0: [0, 0, 0]}},
+            'arm_right': {'rotation': {0: [0, 0, 0], .3: [156, 0, -10], .4: [160, 0, -10], .5: [50, 0, 4], .65: [52, 0, 4], 1.0: [0, 0, 0]}},
+            'forearm_right': {'rotation': {0: [0, 0, 0], .3: [44, 0, 0], .4: [48, 0, 0], .5: [-4, 0, 0], 1.0: [0, 0, 0]}},
+            'claw_right': {'rotation': {0: [0, 0, 0], .3: [-30, 0, 0], .5: [14, 0, 0], .65: [14, 0, 0], 1.0: [0, 0, 0]}},
+            'arm_left': {'rotation': {0: [0, 0, 0], .3: [-14, 0, -6], .5: [48, 0, 0], .65: [48, 0, 0], 1.0: [0, 0, 0]}},
+            'forearm_left': {'rotation': {0: [0, 0, 0], .3: [20, 0, 0], .5: [0, 0, 0], 1.0: [0, 0, 0]}},
+            'claw_left': {'rotation': {0: [0, 0, 0], .3: [0, 0, 0], .5: [-16, 0, 0], .65: [-16, 0, 0], 1.0: [0, 0, 0]}},
+            'core': {'scale': {0: [1, 1, 1], .5: [1.25, 1.3, 1.25], 1.0: [1, 1, 1]}},
+        }),
+        clip('lunge', {
+            'body': {'rotation': {0: [0, 0, 0], .5: [-8, -16, 0], .6: [-9, -18, 0], .8: [-6, 10, 0], .9: [-8, 6, 0], 1.2: [2, 0, 0]},
+                     'position': {0: [0, 0, 0], .5: [0, -2, 4], .6: [0, -2, 5], .8: [0, -1, -8], .9: [0, -2, -10], 1.2: [0, 0, -5]}},
+            'head': {'rotation': {0: [0, 0, 0], .5: [14, 14, 0], .8: [2, 0, 0], .9: [6, 0, 0], 1.2: [-6, 0, 0]}},
+            'jaw': {'rotation': {0: [0, 0, 0], .5: [-10, 0, 0], .8: [-34, 0, 0], .9: [-12, 0, 0], 1.2: [-16, 0, 0]}},
+            'arm_right': {'rotation': {0: [0, 0, 0], .5: [30, 0, 65], .6: [32, 0, 70], .8: [56, 0, 34], .9: [62, 8, 0], 1.2: [58, 10, 0]}},
+            'forearm_right': {'rotation': {0: [0, 0, 0], .5: [0, 0, -20], .8: [0, 0, 0], .9: [0, 0, 0], 1.2: [26, 0, 0]}},
+            'claw_right': {'rotation': {0: [0, 0, 0], .5: [40, 0, 0], .8: [50, 0, 0], .9: [-60, 0, 0], 1.2: [-60, 0, 0]}},
+            'arm_left': {'rotation': {0: [0, 0, 0], .5: [32, 0, 0], .6: [38, 0, 0], .8: [24, 0, 0], .9: [36, 0, 0], 1.2: [8, 0, 0]}},
+            'leg_right': {'rotation': {0: [0, 0, 0], .5: [10, 0, 0], .8: [-16, 0, 0], .9: [-14, 0, 0], 1.2: [-6, 0, 0]},
+                          'position': {0: [0, 0, 0], .5: [0, 0, 0], .8: [0, 3, 0], .9: [0, 3, 0], 1.2: [0, 1, 0]}},
+        }),
+        clip('grab_throw', {
+            'body': {'rotation': {0: [2, 0, 0], .6: [16, 0, 0], .7: [20, 0, 0], .8: [-10, 0, 0], .95: [-14, 0, 0], 1.4: [0, 0, 0]},
+                     'position': {0: [0, 0, -5], .6: [0, 0, 0], .8: [0, 0, -4], 1.4: [0, 0, 0]}},
+            'head': {'rotation': {0: [-6, 0, 0], .6: [-26, 0, 0], .8: [-4, 0, 0], 1.4: [0, 0, 0]}},
+            'jaw': {'rotation': {0: [-16, 0, 0], .6: [-14, 0, 0], .8: [-36, 0, 0], 1.4: [0, 0, 0]}},
+            'arm_right': {'rotation': {0: [58, 10, 0], .6: [140, 0, -6], .7: [152, 0, -6], .8: [100, 0, 0], .95: [64, 0, 0], 1.4: [0, 0, 0]}},
+            'forearm_right': {'rotation': {0: [26, 0, 0], .6: [40, 0, 0], .7: [56, 0, 0], .8: [-10, 0, 0], 1.4: [0, 0, 0]}},
+            'claw_right': {'rotation': {0: [-60, 0, 0], .6: [-60, 0, 0], .8: [40, 0, 0], .95: [20, 0, 0], 1.4: [0, 0, 0]}},
+            'arm_left': {'rotation': {0: [8, 0, 0], .6: [-6, 0, -8], .8: [34, 0, 0], .95: [42, 0, 0], 1.4: [0, 0, 0]}},
+            'claw_left': {'rotation': {0: [0, 0, 0], .6: [10, 0, 0], .8: [0, 0, 0], .95: [-10, 0, 0], 1.4: [0, 0, 0]}},
+            'core': {'scale': {0: [1, 1, 1], .6: [1.25, 1.3, 1.25], .8: [1.4, 1.45, 1.4], 1.4: [1, 1, 1]}},
+        }),
+        clip('flare', {
+            'body': {'rotation': {0: [0, 0, 0], .5: [-12, 0, 0], .9: [-14, 0, 0], 1.1: [-15, 0, 0], 1.2: [30, 0, 0], 1.35: [26, 0, 0], 1.8: [0, 0, 0]},
+                     'position': {0: [0, 0, 0], .5: [0, -4, 0], 1.1: [0, -4, 0], 1.2: [0, 2, 0], 1.8: [0, 0, 0]}},
+            'chest': {'rotation': {0: [0, 0, 0], .5: [-12, 0, 0], 1.1: [-12, 0, 0], 1.2: [10, 0, 0], 1.8: [0, 0, 0]}},
+            'head': {'rotation': {0: [0, 0, 0], .5: [16, 0, 0], 1.1: [16, 0, 0], 1.2: [-40, 0, 0], 1.8: [0, 0, 0]}},
+            'jaw': {'rotation': {0: [0, 0, 0], .9: [-6, 0, 0], 1.1: [-10, 0, 0], 1.2: [-40, 0, 0], 1.5: [-30, 0, 0], 1.8: [0, 0, 0]}},
+            'arm_right': {'rotation': {0: [0, 0, 0], .5: [34, 0, -18], 1.1: [34, 0, -18], 1.2: [40, 0, 48], 1.35: [38, 0, 44], 1.8: [0, 0, 0]}},
+            'forearm_right': {'rotation': {0: [0, 0, 0], .5: [70, 0, 0], 1.1: [70, 0, 0], 1.2: [0, 0, -30], 1.8: [0, 0, 0]}},
+            'plates': {'scale': {0: [1, 1, 1], .9: [1.12, 1.08, 1.1], 1.2: [1.3, 1.15, 1.25], 1.8: [1, 1, 1]}},
+            'core': {'scale': {0: [1, 1, 1], .3: [1.15, 1.2, 1.15], .5: [1.1, 1.1, 1.1], .7: [1.35, 1.4, 1.35], .8: [1.25, 1.3, 1.25],
+                               .95: [1.55, 1.6, 1.55], 1.05: [1.45, 1.5, 1.45], 1.15: [1.75, 1.85, 1.75], 1.2: [2.0, 2.2, 2.0],
+                               1.35: [1.6, 1.7, 1.6], 1.8: [1, 1, 1]}},
+        }),
+        clip('debris', {
+            'body': {'rotation': {0: [0, 0, 0], .35: [34, 0, 0], .55: [48, 0, 0], .7: [54, 0, 0], .9: [-10, 0, 0], 1.05: [-7, 0, 0], 1.6: [0, 0, 0]},
+                     'position': {0: [0, 0, 0], .9: [0, -2, 0], 1.05: [0, -1, 0], 1.6: [0, 0, 0]}},
+            'chest': {'rotation': {0: [0, 0, 0], .7: [6, 0, 0], .9: [0, 0, 0], 1.6: [0, 0, 0]}},
+            'head': {'rotation': {0: [0, 0, 0], .55: [-36, 0, 0], .7: [-40, 0, 0], .9: [-14, 0, 0], 1.6: [0, 0, 0]}},
+            'jaw': {'rotation': {0: [0, 0, 0], .7: [-20, 0, 0], .9: [-36, 0, 0], 1.6: [0, 0, 0]}},
+            'arm_right': {'rotation': {0: [0, 0, 0], .35: [70, 0, -14], .55: [88, 0, -22], .7: [88, 0, -24], .9: [44, 0, 28], 1.05: [46, 0, 26],
+                                       1.6: [0, 0, 0]}},
+            'forearm_right': {'rotation': {0: [0, 0, 0], .35: [70, 0, 0], .55: [56, 0, 0], .7: [62, 0, 0], .9: [-10, 0, 0], 1.6: [0, 0, 0]}},
+            'claw_right': {'rotation': {0: [0, 0, 0], .7: [-30, 0, 0], .9: [10, 0, 0], 1.05: [10, 0, 0], 1.6: [0, 0, 0]}},
+            'core': {'scale': {0: [1, 1, 1], .7: [1.2, 1.25, 1.2], .9: [1.4, 1.45, 1.4], 1.6: [1, 1, 1]}},
+        }),
+        clip('crit', {
+            'root': {'position': {0: [0, 0, 0], .12: [0, -2, 0], .3: [0, -15, 0], 2.6: [0, -15, 0], 2.8: [0, -6, 0], 3.0: [0, 0, 0]}},
+            'body': {'rotation': {0: [0, 0, 0], .12: [6, 0, 4], .3: [-8, 0, 0], 1.5: [-9, 0, 0], 2.6: [-8, 0, 0], 2.8: [8, 0, 0], 3.0: [0, 0, 0]}},
+            'chest': {'rotation': {0: [0, 0, 0], .3: [-12, 0, 0], 2.6: [-12, 0, 0], 3.0: [0, 0, 0]}},
+            'head': {'rotation': {0: [0, 0, 0], .12: [12, 0, 0], .3: [30, 26, 12], 2.6: [30, 26, 12], 3.0: [0, 0, 0]}},
+            'jaw': {'rotation': {0: [0, 0, 0], .3: [-14, 0, 0], 1.5: [-20, 0, 0], 2.6: [-14, 0, 0], 3.0: [0, 0, 0]}},
+            'arm_right': {'rotation': {0: [0, 0, 0], .3: [74, 0, 34], 2.6: [74, 0, 34], 2.8: [30, 0, 8], 3.0: [0, 0, 0]}},
+            'claw_right': {'rotation': {0: [0, 0, 0], .3: [0, 0, 0], 2.6: [0, 0, 0], 3.0: [0, 0, 0]}},
+            'leg_right': {'rotation': {0: [0, 0, 0], .12: [-10, 0, 0], .3: [-90, 0, 10], 2.6: [-90, 0, 10], 2.8: [-30, 0, 0], 3.0: [0, 0, 0]},
+                          'position': {0: [0, 0, 0], .12: [0, 3, 0], .3: [0, 5, 0], 2.6: [0, 5, 0], 2.8: [0, 9, 0], 3.0: [0, 0, 0]}},
+            'plates': {'scale': {0: [1, 1, 1], .3: [1.3, 1.15, 1.2], 2.6: [1.3, 1.15, 1.2], 3.0: [1, 1, 1]}},
+            'core': {'scale': {0: [1, 1, 1], .3: [1.45, 1.55, 1.45], .9: [1.25, 1.3, 1.25], 1.5: [1.5, 1.6, 1.5],
+                               2.1: [1.25, 1.3, 1.25], 2.6: [1.45, 1.55, 1.45], 3.0: [1, 1, 1]}},
+        }),
+        clip('phase_roar', {
+            'body': {'rotation': {0: [0, 0, 0], .2: [56, 0, 0], .6: [60, 0, 0], 1.5: [64, 0, 0], 2.4: [60, 0, 0], 3.0: [0, 0, 0]}},
+            'chest': {'rotation': {0: [0, 0, 0], .2: [6, 0, 0], .6: [10, 0, 0], 2.4: [10, 0, 0], 3.0: [0, 0, 0]}},
+            'head': {'rotation': {0: [0, 0, 0], .2: [-30, 0, 0], .5: [-26, 0, 0], .6: [-4, 0, 0], 1.5: [0, 6, 0], 2.4: [-4, 0, 0], 3.0: [0, 0, 0]}},
+            'jaw': {'rotation': {0: [0, 0, 0], .2: [-16, 0, 0], .5: [-20, 0, 0], .6: [-42, 0, 0], 2.4: [-42, 0, 0], 3.0: [0, 0, 0]}},
+            'mandible_right': {'rotation': {0: [0, 0, 0], .6: [0, -26, 0], 2.4: [0, -26, 0], 3.0: [0, 0, 0]}},
+            'arm_right': {'rotation': {0: [0, 0, 0], .2: [-50, 0, -30], .3: [-40, 0, 30], .4: [-50, 0, -30], .5: [-40, 0, 30], .6: [30, 0, 56],
+                                       2.4: [30, 0, 56], 3.0: [0, 0, 0]}},
+            'forearm_right': {'rotation': {0: [0, 0, 0], .2: [70, 0, 0], .3: [40, 0, 0], .4: [70, 0, 0], .5: [40, 0, 0], .6: [-1, 0, -37],
+                                           2.4: [-1, 0, -37], 3.0: [0, 0, 0]}},
+            'arm_left': {'rotation': {0: [0, 0, 0], .2: [-40, 0, -30], .3: [-50, 0, 30], .4: [-40, 0, -30], .5: [-50, 0, 30], .6: [30, 0, -56],
+                                      2.4: [30, 0, -56], 3.0: [0, 0, 0]}},
+            'forearm_left': {'rotation': {0: [0, 0, 0], .2: [40, 0, 0], .3: [70, 0, 0], .4: [40, 0, 0], .5: [70, 0, 0], .6: [-1, 0, 37],
+                                          2.4: [-1, 0, 37], 3.0: [0, 0, 0]}},
+            'core': {'scale': pulse(3.0, (.6, 1.0, 1.4, 1.8, 2.2), 1.45)},
+        }),
+        clip('turn', {
+            'body': {'rotation': {0: [0, 0, 0], .12: [10, 0, 0], .3: [-4, 0, 0], .45: [-8, 0, 0], .6: [-12, 0, 0]},
+                     'position': {0: [0, 0, 0], .12: [0, -2, 2], .3: [0, 1, 0], .45: [0, -3, 0], .6: [0, 0, 0]}},
+            'head': {'rotation': {0: [0, 0, 0], .12: [-6, 0, 0], .3: [-10, 0, 0], .6: [-14, 0, 0]}},
+            'jaw': {'rotation': {0: [0, 0, 0], .3: [-6, 0, 0], .6: [-12, 0, 0]}},
+            'arm_right': {'rotation': {0: [0, 0, 0], .12: [24, 0, 0], .3: [30, 0, 0], .45: [32, 0, 0], .6: [36, 0, 0]}},
+            'forearm_right': {'rotation': {0: [0, 0, 0], .12: [0, 0, 0], .3: [-40, 0, 0], .45: [0, 0, 0], .6: [0, 0, 0]}},
+            'claw_right': {'rotation': {0: [0, 0, 0], .12: [-20, 0, 0], .3: [20, 0, 0], .45: [-14, 0, 0], .6: [-30, 0, 0]}},
+            'leg_right': {'rotation': {0: [0, 0, 0], .12: [-10, 0, 0], .3: [10, 0, 0], .45: [-6, 0, 0], .6: [-20, 0, 0]}},
+        }),
     ]
 
 
@@ -379,6 +566,8 @@ def validate(model):
         keyed = {a['name']: {k['time'] for k in a['keyframes']} for a in animations[name]['animators'].values()}
         for bone, time in itertools.product(bones, times):
             assert time in keyed.get(bone, ()), f'{name} needs a {bone} keyframe at {time}'
+        for time in times:
+            assert bounds(model, name, time)[0][1] > -SIZE['sink'], f'{name} sinks into the floor at {time}'
     for c in animations.values():
         for animator in c['animators'].values():
             for channel in {k['channel'] for k in animator['keyframes']}:
@@ -405,7 +594,11 @@ def validate(model):
 
 PREVIEWS = (('idle', 0, 'three'), ('idle', .75, 'back'), ('roar', 1.4, 'three'), ('slam', 1.0, 'three'),
             ('slam', 1.4, 'back'), ('sweep', 1.2, 'three'), ('stagger', 1.5, 'back'), ('grab', 1.2, 'three'),
-            ('leap', 1.2, 'three'), ('death', 3.5, 'three'))
+            ('leap', 1.2, 'three'), ('death', 3.5, 'three'), ('strafe_left', 0, 'front'), ('backstep', .42, 'side'),
+            ('overhead_hold', 0, 'front'), ('overhead_release', .45, 'back'), ('backhand', .8, 'front'),
+            ('backhand', 1.1, 'front'), ('pound', .4, 'three'), ('lunge', .6, 'front'), ('lunge', .9, 'side'),
+            ('grab_throw', .6, 'side'), ('flare', 1.2, 'back'), ('debris', .7, 'front'), ('crit', 1.5, 'side'),
+            ('phase_roar', .3, 'front'), ('phase_roar', 1.5, 'three'), ('turn', .3, 'side'))
 
 
 def main():

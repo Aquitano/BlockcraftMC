@@ -166,8 +166,9 @@ final class Pouncer implements Ability {
     }
 
     @Override
-    public double shot(Enemies.Enemy enemy, Player shooter, Vector from, double damage, boolean head) {
+    public double shot(Enemies.Enemy enemy, Blow blow) {
         var attack = attacks.get(enemy);
+        var shooter = blow.shooter();
         if (attack != null && attack.stage == Stage.PIN && !attack.prey.equals(shooter.getUniqueId())) {
             var prey = Bukkit.getPlayer(attack.prey);
             if (prey != null) {
@@ -176,7 +177,7 @@ final class Pouncer implements Ability {
             }
             release(enemy, game.tickNumber());
         }
-        return damage;
+        return blow.damage();
     }
 
     private void release(Enemies.Enemy enemy, int tick) {

@@ -17,18 +17,25 @@ import me.blockcraft.zombies.arena.ArenaChoice;
 import me.blockcraft.zombies.arena.ArenaMap;
 import me.blockcraft.zombies.arena.ArenaMaps;
 import me.blockcraft.zombies.config.ZombiesConfig;
+import me.blockcraft.zombies.game.BossBook;
+import me.blockcraft.zombies.game.EnemyKind;
 import me.blockcraft.zombies.game.ZombiesGame;
+import me.blockcraft.zombies.game.boss.BossSpec;
 import me.blockcraft.zombies.menu.GuideDialog;
 import net.kyori.adventure.text.minimessage.tag.resolver.Formatter;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import org.bukkit.Bukkit;
+import org.bukkit.configuration.InvalidConfigurationException;
+import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.java.JavaPlugin;
 
+import java.io.File;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 public final class ZombiesPlugin extends JavaPlugin {
@@ -75,8 +82,9 @@ public final class ZombiesPlugin extends JavaPlugin {
         if (!maps.copied()) {
             getSLF4JLogger().warn("No Zombies map template to copy; every round plays the main world and restarts the server");
         }
+        var bosses = new BossBook(config.bosses());
         host = RoundHost.start(this, gameConfig, round -> {
-            var game = new ZombiesGame(round, gameConfig, config, messages, new ArenaChoice(maps, round), voteClosesAt,
+            var game = new ZombiesGame(round, gameConfig, config, bosses, messages, new ArenaChoice(maps, round), voteClosesAt,
                     services.stats(), services.menus());
             round.listen(new RoundConnections(game), new GameListener(round, game), new AbilityListener(game), game.windowSeals(), game.lobbyHotbar(),
                     new ArenaProtection(() -> false),
@@ -85,7 +93,7 @@ public final class ZombiesPlugin extends JavaPlugin {
         });
         services.commands(commands -> {
             commands.register(StartCommand.of(host).build());
-            commands.register(new DebugCommand(host, config, getSLF4JLogger()).node());
+            commands.register(new DebugCommand(host, config, getSLF4JLogger(), this::freshBosses).node());
             commands.register(ForceMapCommand.create(messages, maps.vote()::keys, () -> host.current().isLobby() && maps.vote().open(),
                     maps.vote()::force));
             var setup = SetupCommand.root().executes(context -> {
@@ -121,6 +129,24 @@ public final class ZombiesPlugin extends JavaPlugin {
                     }).build());
         });
         Bukkit.getOnlinePlayers().forEach(host.current()::join);
+    }
+
+    /**
+     * The {@code bosses} section of config.yml read afresh, as strictly as at the start. Bukkit's own reload reads a file
+     * that is not YAML as empty and would quietly fall back to the bundled bosses, so such a file is refused first.
+     */
+    private Map<EnemyKind, BossSpec> freshBosses() {
+        var file = new File(getDataFolder(), "config.yml");
+        if (file.exists()) {
+            try {
+                new YamlConfiguration().load(file);
+            } catch (IOException | InvalidConfigurationException broken) {
+                throw new IllegalStateException("config.yml cannot be read: " + broken.getMessage(), broken);
+            }
+        }
+        reloadConfig();
+        BundledDefaults.apply(this);
+        return ZombiesConfig.bosses(getConfig());
     }
 
     @Override

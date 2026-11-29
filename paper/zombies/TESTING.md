@@ -70,11 +70,13 @@ Neither attempt should spend gold or grant an item.
     its fireball will burst. Each zone fills just as the attack lands. Step out of each in time and take nothing; jump
     as the stomp's ring of flame reaches you and it passes beneath. Shoot a fireball in flight and it pops. Sidestep a
     charge into a wall and it stands dazed. After each attack, and while dazed, glowing specks show on its back: hits
-    from behind then crack with a crit and deal far more, and the first one explains this in chat. Enough damage in a
-    few seconds staggers it. Below half health it roars, throwing you back, takes no damage for a moment, turns its bar
-    purple, attacks faster, sometimes twice in a row, and its leaps and fireballs leave burning ground. Grenades and
-    instant kills leave it unhurt. Stand on a perch two or more blocks up that it cannot climb: within about three
-   seconds of gaining no ground it leaps onto the floor beside you or throws a fireball, whatever the distance.
+    from behind then crack with a crit and deal far more, and the first one explains this in chat. Between attacks it
+    circles you and never bites. Its stance wears down: `/zdebug boss stance 0` makes it collapse once its attack is
+    over, and a knife stab into its back then is a riposte. Below half health it roars, throwing you back, takes no
+    damage for a moment, turns its bar purple, attacks faster, sometimes twice in a row, and its leaps and fireballs leave
+    burning ground. Grenades and instant kills leave its health alone. Stand on a perch two or more blocks up that it
+    cannot climb: within about three seconds of gaining no ground it leaps onto the floor beside you or throws a
+    fireball, whatever the distance.
 
 ## Special enemies
 
@@ -105,11 +107,12 @@ Each event shows a title with a sound and a chat line, and its name and goal app
 ## Kammer 7 on Silo 7
 
 Play Silo 7 (`/forcemap silo7`). For a short check, `/zdebug` reaches each step: `power` for step 2, `quest parts`
-for step 4, `quest repair` for step 5, `quest ride` for the arrival in step 5 and the breakout in step 6, and
-`quest breakout` for step 6 at once. Each plays the steps before it, so check the chat lines they print as well.
-`boss phase 2` and `boss phase 3` reach step 7's phases, `boss move <move>` plays one attack, and `boss kill` gives
-step 8. `gold <amount>` stands in for a raised `gold.start`. Step 3's walk to a part and step 4's sneak at the post
-still need playing once.
+for step 4, `quest repair` for step 5, `quest board` for the waiting lift in step 5, `quest ride` for step 6 and
+`quest breakout` for step 7 at once. Each plays the steps before it, so check the chat lines they print as well, and
+`quest status` shows the platform's count, the ride's arrival and whether the stairs and the tunnel came down.
+`boss phase 2` and `boss phase 3` reach step 9's phases, `boss move <move>` plays one attack, and `boss kill` gives
+step 10. The lift checklist and the Exemplar 7 checklist below go into detail. `gold <amount>` stands in for a raised
+`gold.start`. Step 3's walk to a part and step 4's sneak at the post still need playing once.
 
 1. On Außenposten, buy the power: no recording plays and the sidebar shows no KAMMER 7.
 2. On Silo 7, buy the power. Dr. Winter's recording plays as three short chat lines with a radio sound, and the sidebar
@@ -117,29 +120,117 @@ still need playing once.
    rooms, never in the yard or the silo. A second run puts them elsewhere.
 3. Walk up to one. It vanishes for the whole team with a sound, chat names who found it and the count rises. Clicking
    the lift's lever post in the workshop before all three are found names the parts it needs.
-4. With all three, sneak beside the lever post. The action bar counts to 100 % as at the generator, and letting go resets
-   it. During a power outage it shows that the power is out and waits. At 100 % chat names who repaired the lift.
-5. Click the post or sneak again. Chat warns that the ride wakes Exemplar 7, an alarm sounds, a bell rings every second
-   and the sidebar counts ten seconds down. Fighters on the grate over the shaft then stand at the shaft's foot; the
-   others stay on top. Chat reports Generator B's failure, and a closed silo gate opens for free.
-6. A few seconds later, with a wave running, a heartbeat sounds behind the striped wall, which then bursts: blocks fly
-   into the silo, a title shows Kammer 7, and Exemplar 7 walks out after its roar. Its hint explains the core on its
-   back. The wave sends nobody more and its timer stops. Ride down during an intermission and it waits for the next wave.
-7. Fight it with the team. Phase 1 slams, sweeps, charges and throws an acid orb that can be shot down; from 65 % an
-   orb that lands leaves a burning pool. A charge into a wall stuns it. At 65 % it roars, crawlers come through the silo's windows, and
-   it leaps and grabs one fighter until the others shoot it free. At 30 % it roars again, attacks faster and in
-   combos and stomps a ring to jump. A fighter on the gallery gets leaps and orbs, never a slam from below.
-   It never climbs the stairs or enters the lift tunnel or a window's tunnel, and near a wall most of its body stays
-   out of the stone. Stand on the gallery or in a tunnel: within about three seconds it throws an orb, and from 65 % it
-   may leap onto the floor nearest you instead. Ride back up: it stays in the silo and does not come for you. Left standing in one spot, it returns to the middle of the
-   silo.
-8. Kill it. A title shows that it is dead, nobody takes damage, and five seconds later the run ends as a win with the
-   usual rewards. The console's round line names the outcome `quest`, followed by `, debug` after any `/zdebug`. The first kill per player shows a secret title and pays
-   150 coins; a second kill on another run pays nothing more.
-9. Let the team wipe during the fight: the round is an ordinary loss. Run `/map save` after the wall broke on the
-   editable world: the saved wall is intact.
+4. With all three, Dr. Winter asks for them at the lever beside the lift, and the lever and its post glow gold through
+   walls under a slow column of sparks; walk into the workshop and find it from the lift. Sneak beside the post. The
+   action bar counts to 100 % as at the generator, and letting go resets it. During a power outage it shows that the
+   power is out and waits. At 100 % chat names who repaired the lift, and the glow and the sparks are gone.
+5. Click the post or sneak again. Chat names who called the lift and that it waits for everyone, and the sidebar shows
+   the platform's count. With every fighter on the grate an alarm sounds, the descent recording plays, and a bell rings
+   each second of a five-second countdown.
+6. The lift rides down with everyone on the platform over eight seconds. Chat reports Generator B's failure.
+7. Halfway down the striped wall bursts: the title shows Kammer 7, and Exemplar 7 charges across the silo into the east
+   gallery stairs, which come down with the south ones. Its roar follows. Its hint explains the core on its back.
+8. At the bottom everyone stands at the lift's foot. Walk out of the tunnel onto the floor: behind you it caves in.
+9. Fight it with the team. Its health bar is the same whatever the wave; with two fighters it lasts about 1.6 times as
+   long as alone. It fights in strings of attacks and circles between them; after two strings in a row it hops back.
+   At 70 % and 35 % it roars for three seconds, takes no damage, throws everyone back, heals every fighter by a quarter,
+   shows a title and recolours its bar; at 35 % cracks run across the floor. It never enters the lift tunnel's rubble or
+   a window's tunnel, and near a wall most of its body stays out of the stone. Left standing in one spot, it returns to
+   the middle of the silo.
+10. Kill it. A title shows that it is dead, nobody takes damage, and five seconds later the run ends as a win with the
+    usual rewards. The console's round line names the outcome `quest`, followed by `, debug` after any `/zdebug`. The
+    first kill per player shows a secret title and pays 150 coins; a second kill on another run pays nothing more.
+11. Let the team wipe during the fight: the round is an ordinary loss.
+
+### The lift and the closed arena
+
+Two players make most of this checkable; `/zdebug god` keeps one up while the other tests being downed.
+
+1. Boarding: call the lift with one player on the grate and one off it. That player's action bar and the sidebar show
+   1/2 on the platform. With both on it the countdown runs; step off during it: a low note, everyone reads that the
+   departure was called off, and the count waits again. Step back on: the full five seconds start afresh.
+2. A downed fighter: let one be downed beside the shaft. The other's count reads 1/1 and the lift leaves without the
+   downed one, who stays on top. Next run, let one be downed on the grate: they ride down lying, and at the bottom
+   they lie at the lift's foot with their marker, and a teammate revives them there.
+3. Leaving: quit during the countdown with the others aboard, and it goes on for them. Quit during the ride: the others
+   ride on, and nothing is left hanging in the shaft.
+4. Board once during an intermission and once during a wave. From the departure the timer bar stands still, enemies
+   already in the arena are gone by the breakout, nothing spawns, and an intermission does not turn into the next wave
+   while Exemplar 7 lives. Burrowers and pending events do not strike into the fight.
+5. The ride: the grate vanishes under the riders and a copy of it, the heavy core and the chain sinks smoothly, the chain
+   feeding down from the beam above. Chains rattle, the winch grinds and the frame creaks now and then. Sneaking does
+   not get anyone off. Enemies left on top do not fall into the shaft. At the bottom nobody stands inside a corner post,
+   the grate and hoist are back on top, and no copy or seat is left in the shaft.
+6. The breakout during the ride: the wall's burst, the title and the recording reach the riders. The charge's crash and
+   the stairs coming down over two seconds are heard from the shaft; fragments fall without leaving blocks, and dust
+   still hangs over the fallen stairs when the riders walk out. Chat says the stairs came down. Nobody on the floor can
+   climb back to the gallery.
+7. The tunnel: walk out together and it caves in with rubble right behind the last one; chat says there is no way back.
+   Stay in the tunnel instead: eight seconds after the arrival you stand in front of the rubble as it closes, and a
+   downed rider still at the lift's foot is moved there with their marker. `/zdebug quest ride` with a teammate far
+   away: they are brought to the floor as the tunnel closes.
+8. Returning players: let a teammate bleed out during the fight. At the 70 % roar (`/zdebug boss phase 2`) they come
+   back in front of the tunnel, as does anyone downed, and chat says so. `/zdebug heal` on an out player brings them
+   there as well.
+9. Restore: break out on the editable main world and run `/map save`: the saved wall, grate, hoist, tunnel and both
+   stairs are intact while the live round keeps them broken. End such a round: all of them stand again. End a round
+   during the ride: no seat, copy or invisible floor is left, and the grate is back.
 
 Without Exemplar 7's rig it is a large bare zombie; check the clips' timing once the rig is in the pack.
+
+### Exemplar 7, move by move
+
+`/zdebug boss exemplar7` calls it in front of you on any map, `/zdebug god` keeps you up, and `/zdebug boss trace` prints
+each of its choices in chat: the move or step, why (picks, gap closer, reads a reload, a follow-up's condition, extra
+link), its target and its stance. `/zdebug info` shows its current move and stance. `boss move <move>` plays one move
+alone, `boss string <move>` plays it with its links. Each wind-up has its own sound and its zone in green dust, filling
+as it nears the strike, and the rig's clip lands its blow with the hit.
+
+1. `boss move knuckle`: a circle ahead, the slam clip, 40 % of your health. Circle around it during the wind-up: it turns
+   after you only so fast and stops turning a third of a second before the strike, so a late sidestep dodges. Its back
+   glows for 1.4 s afterwards and hits from behind crit.
+2. `boss move backhand`: a cone, the low left-to-right sweep. Jump as the blade reaches you and it passes beneath, also
+   from a step higher or lower than its floor; stand still and it hits once. Run around it as it sweeps: the blade
+   follows you only as far as the cone it drew.
+3. `boss string double`: slam, then a pound 4 to 12 ticks later. Repeat it and sprint-jump sideways out of the first
+   circle: the trace shows `dodged` and the second link is the lunge instead. Walking out of it is no dodge.
+4. `boss move lunge` from 5 blocks: it lunges forward and seizes you; you cannot shoot, a teammate's hits worth 1.2 % of
+   its health free you and its back opens. Alone it lets go after 1.5 s. Downed or killed, it lets go at once. Behind a
+   pillar or in the next room it seizes nobody.
+5. `boss move charge` from 10 blocks: a lane, a run along it; sidestep it into a wall and it stands stunned until the
+   stagger clip rises, its back open for 2.5 times the damage. Stand 10 blocks away behind a pillar: it never picks the
+   charge on its own (trace).
+6. `boss move overhead` several times: the fists stay up for a different time each time, the zone stays nearly full
+   while it holds and the smash comes 0.1 s into the release.
+7. `boss move feint` right after sprint-jumping clear of a knuckle: it starts exactly like the knuckle, then switches to
+   the backhand's cone. Without a dodge in the last 3 s it never picks the feint by itself.
+8. `boss move wave` (jump the ring, also on a step above its floor), `boss move orb` from 10 blocks (a lobbed orb that
+   lands where you are running to; shoot it in flight and it pops) and `boss move roar_stomp` (a ring that only throws
+   you back).
+9. `boss stance 0`, then let an attack finish: it collapses with the crit clip, its back open. Stab it from behind with
+   the knife: a heavy sound and particles, chat names you and it loses 6 % of its health; a second stab is an ordinary
+   one. It rises after 3 s and `info` shows its stance at 60 %. `boss stance 0` again at once: it does not collapse for
+   25 s. Shoot it steadily in the middle of an attack and watch the stance in `info` drop slowly; between attacks it
+   drops four times as fast.
+10. `boss phase 2`: once its attack is over, the 3-second roar, a title, the purple bar and a quarter of your health
+    back. Then `boss string triple` (slam, backhand, then pound if you are close or lunge if you backed off),
+    `boss string twin_charge` (a charge, a pivot of at most 90 degrees towards you, a second charge), `boss move flare`
+    (stand within 4 blocks or beyond 12 across the floor; it reaches the gallery above it too), `boss move debris` from
+    9 blocks (a wide circle at your feet, then three rubble circles around where you stood land 1.5 s later, so one
+    step aside is not enough), `boss move leap_slam` (a pound follows if you are still within 4 blocks) and
+    `boss move brood` (crawlers and runners arrive).
+11. `boss phase 3`: the floor cracks around it, every string gets one more link (trace: `extra link`), the flare
+    follows with the shockwave, and the lunge ends in a throw: you fly 8 blocks and take 25 % as you land. The grip
+    hurts only while the grab lasts, not while it winds up the throw. Alone it lets go instead of throwing.
+12. Reload a gun within 8 blocks of it, also while it circles you: the trace shows `reads a reload` with a fast attack,
+    which starts at once, at most once every 6 s.
+13. Stand far from it for more than 2 s: the trace shows `gap closer` with a charge, a lunge or from phase 2 a leaping
+    slam.
+14. A whole Kammer 7 fight without `/zdebug`, once alone and once with a full team: the trace shows `collapses` two to
+    four times, never twice within 28 s.
+15. `/zdebug boss reload` after changing a value in the server's config.yml: the next `/zdebug boss exemplar7` fights with
+    it, and so does the next round's. A broken value is refused with its path, a file that is no longer YAML (a stray
+    tab) with its line, and the running fight carries on.
 
 ## Player states and integration
 

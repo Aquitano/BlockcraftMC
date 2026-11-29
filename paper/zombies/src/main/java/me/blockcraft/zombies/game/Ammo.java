@@ -23,6 +23,7 @@ public final class Ammo {
     public boolean upgraded() { return upgraded; }
     public boolean reloading() { return reloadAt > 0; }
     public int reloadAt() { return reloadAt; }
+    public int reloadFrom() { return reloadFrom; }
     public boolean full() { return clip == capacity && reserve == reserveCapacity; }
 
     /** How much of a running reload has passed by {@code tick}, from none to all of it. */
