@@ -34,6 +34,7 @@ public final class CombatHud {
     private final SternenfrontGame game;
     /** Each ability's name as the tiles spell it, parsed once instead of on every redraw. */
     private final Map<String, String> names = new HashMap<>();
+    private final List<String> strikeKeys;
 
     private record Meter(boolean blade, boolean red, String state, int seconds, int cells, Optional<Heat.Window> window) { }
     private record MeterDisplay(Component text, int width) { }
@@ -51,6 +52,7 @@ public final class CombatHud {
 
     public CombatHud(SternenfrontGame game) {
         this.game = game;
+        strikeKeys = game.messages().getLines("streak.keys").stream().map(PlainTextComponentSerializer.plainText()::serialize).toList();
         fixedWidth = UiFont.width(hud(Component.empty(), Component.empty(), Component.empty()))
                 + METER_ICON_ADVANCE + METER_ADVANCE;
     }
@@ -131,21 +133,21 @@ public final class CombatHud {
         var slots = new ArrayList<Slot>();
         fighter.hero().ifPresentOrElse(hero -> hero.abilities().stream().limit(2).forEach(ability -> {
             int total = game.heroes().config().cooldownTicks(ability);
-            slots.add(new Slot(ability.icon(), name("hero.ability." + ability.key() + ".name"), "",
+            slots.add(new Slot(ability.icon(), name("hero.ability." + ability.key() + ".name"), List.of(),
                     cooling(player.getCooldown(ability.material()), total), Charges.ONE));
         }), () -> game.factionOf(player).ifPresent(side -> fighter.abilities(side).stream().limit(2).forEach(ability -> {
             var charges = fighter.charges(ability);
             int stored = charges.stored(game.tick());
             var state = stored > 0 ? new State.Ready() : cooling(player.getCooldown(ability.material()), game.config().cooldownTicks(ability));
-            slots.add(new Slot(ability.icon(), name(ability.messageKey(side) + ".name"), "", state,
+            slots.add(new Slot(ability.icon(), name(ability.messageKey(side) + ".name"), List.of(), state,
                     new Charges(stored, charges.capacity())));
         })));
         if (blade) {
-            slots.add(new Slot(AbilityIcon.LEAP, name("hero.leap.name"), name("hero.leap.keys"),
+            slots.add(new Slot(AbilityIcon.LEAP, name("hero.leap.name"), List.of(name("hero.leap.keys")),
                     cooling(game.combat().leapCooldown(player), game.combat().leapTicks(player)), Charges.ONE));
         }
         if (game.strikeReady(player)) {
-            slots.add(new Slot(AbilityIcon.ORBITAL_STRIKE, name("hero.ability.orbital-strike.name"), name("streak.keys"), new State.Armed(),
+            slots.add(new Slot(AbilityIcon.ORBITAL_STRIKE, name("hero.ability.orbital-strike.name"), strikeKeys, new State.Armed(),
                     Charges.ONE));
         }
         return slots;

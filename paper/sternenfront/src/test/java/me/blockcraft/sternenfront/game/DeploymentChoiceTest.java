@@ -78,6 +78,19 @@ public class DeploymentChoiceTest {
     }
 
     @Test
+    public void theDeployButtonConfirmsOnlyTheOrderItsScreenShowed() {
+        var post = new Spawn.Post(1);
+        var choosing = Fighter.Choosing.begin(100, 300).pick(Optional.of(Hero.JEDI));
+        var displayed = choosing.order(post);
+        assertEquals(Optional.of(Hero.JEDI), choosing.confirm(displayed, choosing.order(post)).orElseThrow().confirmedHero());
+        assertEquals(Optional.of(post), choosing.confirm(displayed, choosing.order(post)).orElseThrow().chosen());
+
+        assertTrue(choosing.confirm(displayed, choosing.order(new Spawn.Headquarters())).isEmpty());
+        var other = choosing.pick(Optional.of(Hero.COMMANDER));
+        assertTrue(other.confirm(displayed, other.order(post)).isEmpty());
+    }
+
+    @Test
     public void planningExtendsTheAutomaticDeploymentAndNeverShortensIt() {
         var choosing = Fighter.Choosing.begin(100, 160).choose(new Spawn.Post(1)).pick(Optional.of(Hero.JEDI));
         var planning = choosing.extend(400);

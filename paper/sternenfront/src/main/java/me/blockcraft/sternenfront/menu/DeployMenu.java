@@ -80,6 +80,8 @@ public final class DeployMenu extends Menu {
     private final SternenfrontGame game;
     private final Player viewer;
     private final Optional<DeployScreen.View> shown;
+    /** The order this menu's title shows, which is all its button confirms. */
+    private final Optional<Fighter.Choosing.Order> order;
     private final Fighter.Choosing.Step step;
     private final Map<Spawn, Integer> mapSlots;
     private final long settleTicks;
@@ -92,6 +94,7 @@ public final class DeployMenu extends Menu {
         this.game = game;
         this.viewer = viewer;
         this.shown = view();
+        this.order = game.deployment().order(viewer);
         this.step = shown.map(DeployScreen.View::step).orElse(Fighter.Choosing.Step.SPAWN);
         this.mapSlots = step == Fighter.Choosing.Step.SPAWN ? shown.map(view -> mapSlots(view.faction())).orElse(Map.of()) : Map.of();
         this.settleTicks = game.config().respawn().screenSettleTicks();
@@ -615,7 +618,7 @@ public final class DeployMenu extends Menu {
         }
         game.deployment().clearNotice(player);
         if (slot >= BUTTON && slot < BUTTON + BUTTON_SLOTS) {
-            game.deployment().quickDeploy(player);
+            order.ifPresent(displayed -> game.deployment().confirm(player, displayed));
             return;
         }
         if (slot >= SUMMARY && slot < SUMMARY + SUMMARY_SLOTS) {

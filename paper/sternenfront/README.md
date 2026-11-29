@@ -359,7 +359,9 @@ Quick deployment does not save its suggestion as a preference. The actual deploy
 and live enemy presence after the fade; a lost or threatened post is replaced by another safe recommendation.
 A paid unit is charged only for the spawn it was confirmed for. If that spawn closes while the player still chooses,
 the order moves to the recommendation without its confirmation and the notice line says
-`Neues Ziel · Kosten erneut bestätigen`. If it closes after the fade began, when nothing can be confirmed any more, the
+`Neues Ziel · Kosten erneut bestätigen`, and a player whose menu is closed, as during the kill cam, reads it in chat
+with the new destination. The deploy button confirms only the order its screen showed: if the destination or the
+unit changed since, the click costs nothing and the screen opens again with the new order. If the spawn closes after the fade began, when nothing can be confirmed any more, the
 player lands as their free class, pays nothing and reads why in chat.
 A post also needs a spawn at least `respawn.enemy-clearance` blocks from every enemy, by default 12 blocks.
 The dropship remains an explicit choice and is never recommended automatically.
@@ -560,8 +562,9 @@ its tile's bottom-right corner, as the hotbar counts a stack, and shows no count
 on the action bar: `CombatHud` puts them in the line's middle, which needs the line's width as the client measures it,
 and the pack's text shader moves them into the corner. Feedback that replaces the action bar, such as an ability's
 cooldown notice, hides them until it ends. `Kühlt` means cooling. A loadout change
-explains each binding in chat with its key, full name and what it does, after a line on the weapon: a blaster's fire
-and aim, a long rifle's scope, or a blade's swing and guard. Chat, the round's opening line and the class cards name the
+names each ability's key with the name its tile has, as `F · Schildwand`, after a line on the weapon: a blaster's fire
+and aim, a long rifle's scope, or a blade's swing and guard. The lines stand under the objective one at a time and
+count as read only once the last was on the screen, so a player who falls before that reads them again on the next landing. Chat, the round's opening line and the class cards name the
 keys the player bound to sneaking, swapping hands and dropping, which the client fills in. The tiles name no key, and the deploy
 screen and the unit viewer write `Hände tauschen` and `Fallen lassen`, the actions those keys are bound to by default:
 their text's width is counted, and a binding's name, such as `Maustaste 4`, has a width only the client knows.

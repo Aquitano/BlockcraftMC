@@ -424,7 +424,7 @@ deploy:
     hold: "<muted><location> <dark>· <accent>Halte Posten <letter>"
   dropship-plain: "<white>Landungsschiff"
   # The controls a player reads as they land, a line at a time under the objective: the weapon's clicks, then both
-  # abilities' keys. Chat would lay its dark backing over the heat meter. The leap stands on the ability panel.
+  # abilities' keys with the names their tiles have. Chat would lay its dark backing over the heat meter. The leap stands on the ability panel.
   # <attack>, <use> and <key> are the client's own bindings, which it names itself.
   controls: "<accent><key> <dark>· <white><ability>"
   controls-gap: "   "
@@ -436,6 +436,8 @@ deploy:
   title: "<arrow><sternenfront>Clone Wars <dark>· <muted>Einsatz"
   item: "<right><white>Einsatzplaner öffnen"
   lost: "<prefix><error>Dein Einsatzort ist unsicher. Du startest an einem sicheren Ersatzort."
+  # In chat for a player whose menu was closed when a confirmed paid unit's spawn closed, as during the kill cam.
+  rerouted: "<prefix><error>Einsatzort gesperrt. <white>Neues Ziel: <target><white>. <accent>Kosten für <unit> <accent>erneut bestätigen."
   # A paid unit is only charged for the spawn it was confirmed for. Too late to confirm another, the player lands free.
   lost-paid: "<prefix><error>Dein Einsatzort ist unsicher. <unit> <error>kostet dich nichts: Du startest als <accent><class> <error>an einem sicheren Ersatzort."
   # One wording for the wait wherever it shows: the screen's status line, the tooltips and the action bar.
@@ -811,8 +813,10 @@ killcam:
     other: "Left Shift"
 
 streak:
-  # Under the strike's name beside its tile, in the words of the unit rows: 16 letters at most.
-  keys: "Geduckt tauschen"
+  # Under the strike's name beside its tile, two lines of at most 16 letters, in the words of the unit rows.
+  keys:
+    - "Geduckt"
+    - "Hände tauschen"
   earned: "<success><kills> Kills in Folge! <muted>Mit <accent><key:key.sneak> + <key:key.swapOffhand> <muted>rufst du deinen <accent>Orbitalschlag<muted>."
 
 bot:
@@ -853,23 +857,6 @@ bot:
 
 combat:
   # What an ability does, after its key in the landing's chat lines: at most 22 letters, see deploy.controls.
-  hints:
-    grenade: "Granate werfen"
-    adrenaline: "Tempo und Heilung"
-    shield-wall: "Schild aufstellen"
-    jump-pack: "Weiter Sprung"
-    med-station: "Heilfeld aufstellen"
-    siege-mode: "Verankern, Schnellfeuer"
-    mining-charge: "Sprengladung werfen"
-    force-push: "Gegner wegstoßen"
-    saber-throw: "Lichtschwert werfen"
-    force-grip: "Gegner festhalten"
-    force-lightning: "Machtblitze"
-    jetpack: "Raketensprung"
-    wrist-rocket: "Rakete abfeuern"
-    grapple: "Heranziehen"
-    orbital-strike: "Orbitalschlag rufen"
-    rally: "Verbündete stärken"
   hud: "<accent><meter_icon> <meter> <state>"
   guard: "<muted>Deckung"
   guarding: "<success>BLOCK"

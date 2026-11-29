@@ -1765,7 +1765,12 @@ public final class SternenfrontGame implements RoundHost.Game {
      */
     /** {@code lines} one after another where {@link #announce} writes; false for a player without the minimap's line. */
     boolean brief(Player player, List<Minimap.Line> lines) {
-        return minimap.brief(player, lines, presentationConfig.deployment().hintTicks());
+        return brief(player, lines, () -> { });
+    }
+
+    /** {@code shown} runs once the last of {@code lines} is on the screen, and never if the player leaves the field first. */
+    boolean brief(Player player, List<Minimap.Line> lines, Runnable shown) {
+        return minimap.brief(player, lines, presentationConfig.deployment().hintTicks(), shown);
     }
 
     public void announce(Player player, Component line, int ticks) {

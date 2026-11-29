@@ -67,13 +67,16 @@ final class Minimap implements Listener {
         }
     }
 
+    /** A line of a briefing, and what to do once it is on the screen. */
+    private record Briefed(Line line, Runnable shown) { }
+
     private static final class Panel {
         private final BossBar bar = BossBar.bossBar(Component.empty(), 0, BossBar.Color.PINK, BossBar.Overlay.NOTCHED_20);
         private List<Glyph> drawnMap = List.of();
         private List<Glyph> drawnFeed = List.of();
         private Line announcement = Line.NONE;
         private long announcedUntil;
-        private final ArrayDeque<Line> briefing = new ArrayDeque<>();
+        private final ArrayDeque<Briefed> briefing = new ArrayDeque<>();
         private int briefingTicks;
         /** Whether the line shown is one of the briefing's, which is for a player on the field alone. */
         private boolean briefed;
@@ -132,14 +135,17 @@ final class Minimap implements Listener {
 
     /**
      * {@code lines} under the objective one after another, each for {@code ticks}, from when the line there now is
-     * over, for as long as the player stays on the field; false for a player without this line.
+     * over, for as long as the player stays on the field; false for a player without this line. {@code shown} runs once
+     * the last of them is on the screen.
      */
-    boolean brief(Player player, List<Line> lines, int ticks) {
+    boolean brief(Player player, List<Line> lines, int ticks, Runnable shown) {
         var panel = panels.get(player.getUniqueId());
         if (panel == null || !panel.shown) {
             return false;
         }
-        panel.briefing.addAll(lines);
+        for (int index = 0; index < lines.size(); index++) {
+            panel.briefing.add(new Briefed(lines.get(index), index == lines.size() - 1 ? shown : () -> { }));
+        }
         panel.briefingTicks = ticks;
         return true;
     }
@@ -227,8 +233,10 @@ final class Minimap implements Listener {
             panel.briefing.clear();
             if (panel.briefed) panel.announcedUntil = tick;
         } else if (tick >= panel.announcedUntil && !panel.briefing.isEmpty()) {
-            panel.announcement = panel.briefing.poll();
+            var next = panel.briefing.poll();
+            panel.announcement = next.line();
             panel.briefed = true;
+            next.shown().run();
             panel.announcedUntil = tick + panel.briefingTicks;
         }
         var announcement = tick < panel.announcedUntil && !Scenes.isViewing(viewer) ? panel.announcement : Line.NONE;

@@ -69,8 +69,10 @@ public final class Deployment {
     /** Whose kill a dead player watches before they choose where to deploy. */
     private final Map<UUID, UUID> killers = new HashMap<>();
     private final KillCam killCam;
-    /** The abilities each player was last told about, so the chat explains them again only when they change. */
+    /** The controls each player last read on their screen, so a landing explains them again only when they change. */
     private final Map<UUID, List<String>> controls = new HashMap<>();
+    /** The controls queued for a player's screen in this life. A death before they showed leaves them untold. */
+    private final Map<UUID, List<String>> briefing = new HashMap<>();
     private final Map<UUID, Spawn> remembered = new HashMap<>();
     /** Who has boarded for a deployment this round, whose next landing is no longer their first. */
     private final Set<UUID> boarded = new HashSet<>();
@@ -117,6 +119,7 @@ public final class Deployment {
      * screen begins.
      */
     void respawned(Player player) {
+        briefing.remove(player.getUniqueId());
         game.fighter(player).choosing(Optional.of(newChoosing()));
         var killer = Optional.ofNullable(killers.remove(player.getUniqueId())).map(Bukkit::getEntity)
                 .filter(LivingEntity.class::isInstance).map(LivingEntity.class::cast)
@@ -409,14 +412,18 @@ public final class Deployment {
     public Component status(Player player, TagResolver seconds) {
         var faction = game.factionOf(player);
         var unit = faction.map(side -> game.messages().get(game.fighter(player).combatClass().messageKey(side) + ".short"));
-        var target = faction.map(side -> switch (suggested(player)) {
+        var target = faction.map(side -> targetName(suggested(player)));
+        return game.messages().get("deploy.status-" + stage(player).name().toLowerCase(Locale.ROOT), seconds,
+                Placeholder.component("unit", unit.orElse(Component.empty())), Placeholder.component("target", target.orElse(Component.empty())));
+    }
+
+    private Component targetName(Spawn spawn) {
+        return switch (spawn) {
             case Spawn.Headquarters ignored -> game.messages().get("deploy.screen.target.headquarters");
             case Spawn.Post post -> game.messages().get("deploy.screen.target.post", game.posts().name(post.index()));
             case Spawn.Dropship ignored -> game.messages().get("deploy.screen.target.dropship", Placeholder.unparsed("letter",
                     game.front().map(front -> Posts.letter(front.post())).orElse("")));
-        });
-        return game.messages().get("deploy.status-" + stage(player).name().toLowerCase(Locale.ROOT), seconds,
-                Placeholder.component("unit", unit.orElse(Component.empty())), Placeholder.component("target", target.orElse(Component.empty())));
+        };
     }
 
     /** The free class the timer deploys the player as, whatever they picked and did not confirm. */
@@ -441,8 +448,27 @@ public final class Deployment {
                 .filter(spawn -> available(faction, spawn)).orElseGet(() -> recommended(player));
     }
 
-    public void quickDeploy(Player player) {
-        if (game.choosing(player)) choose(player, suggested(player), false, true);
+    /** The order a deploy screen opened now shows, which its button confirms. */
+    public Optional<Fighter.Choosing.Order> order(Player player) {
+        return game.fighterIfAny(player).flatMap(Fighter::choosing).map(choosing -> choosing.order(suggested(player)));
+    }
+
+    /**
+     * A click on the deploy button of a screen that showed {@code displayed}. An order that changed since, as when its
+     * spawn closed in the moment of the click, is not confirmed and costs nothing: the screen shows the new one and
+     * waits for another click.
+     */
+    public void confirm(Player player, Fighter.Choosing.Order displayed) {
+        var choosing = game.fighterIfAny(player).flatMap(Fighter::choosing);
+        if (choosing.isEmpty() || !deciding(player)) {
+            return;
+        }
+        if (choosing.get().confirm(displayed, choosing.get().order(suggested(player))).isPresent()) {
+            choose(player, displayed.spawn(), false, true);
+        } else {
+            Sounds.MENU_DENY.play(player);
+            refreshMenu(player);
+        }
     }
 
     /** The post the minimap marks for the player: the assault's priority, the nearest one to take, or the one to hold. */
@@ -480,9 +506,14 @@ public final class Deployment {
     void deployWhenDue(Player player, Fighter fighter) {
         fighter.choosing().ifPresent(choosing -> {
             if (lostConfirmedSpawn(player, choosing)) {
-                fighter.choosing(Optional.of(choosing.reroute(recommended(player))));
+                var replacement = recommended(player);
+                fighter.choosing(Optional.of(choosing.reroute(replacement)));
                 retargeted.add(player.getUniqueId());
                 Sounds.MENU_DENY.play(player);
+                if (!menuOpen(player)) {
+                    player.sendMessage(game.messages().get("deploy.rerouted", Placeholder.component("target", targetName(replacement)),
+                            Placeholder.component("unit", paidName(choosing))));
+                }
                 showChoosing(player);
             } else if (choosing.manualReady(game.tick())) {
                 deploy(player, choosing.chosen().orElseThrow());
@@ -698,24 +729,32 @@ public final class Deployment {
                         : game.config().stats(blaster).mode() == Blaster.FireMode.AUTOMATIC ? "deploy.automatic-controls" : "deploy.blaster-controls"));
         var told = new ArrayList<>(keys);
         weapon.ifPresent(told::add);
-        var previous = controls.put(player.getUniqueId(), told);
-        if (told.equals(previous)) return;
+        var id = player.getUniqueId();
+        if (told.equals(controls.get(id)) || told.equals(briefing.get(id))) return;
+        boolean first = !controls.containsKey(id) && !briefing.containsKey(id);
         var defaults = player.locale().getLanguage().equals("de") ? ClickNames.GERMAN : ClickNames.ENGLISH;
-        var bound = controlLines(weapon, keys, previous == null, CONTROL_BINDINGS.stream().<Component>map(Component::keybind).toList(),
+        var bound = controlLines(weapon, keys, first, CONTROL_BINDINGS.stream().<Component>map(Component::keybind).toList(),
                 Component.keybind("key.attack"), Component.keybind("key.use"));
-        var assumed = controlLines(weapon, keys, previous == null, CONTROL_KEYS.stream().<Component>map(Component::text).toList(),
+        var assumed = controlLines(weapon, keys, first, CONTROL_KEYS.stream().<Component>map(Component::text).toList(),
                 Component.text(defaults.attack()), Component.text(defaults.use()));
         var lines = new ArrayList<Minimap.Line>();
         for (int index = 0; index < bound.size(); index++) {
             lines.add(new Minimap.Line(bound.get(index), UiFont.width(assumed.get(index))));
         }
-        if (!game.brief(player, lines)) {
+        briefing.put(id, told);
+        if (!game.brief(player, lines, () -> told(id, told))) {
             bound.forEach(player::sendMessage);
+            told(id, told);
         }
     }
 
+    private void told(UUID id, List<String> told) {
+        controls.put(id, told);
+        briefing.remove(id, told);
+    }
+
     /**
-     * What the weapon's clicks do, what each ability's key does, and on a {@code first} landing what the yellow corners
+     * What the weapon's clicks do, which key each ability is on by the name its tile has, and on a {@code first} landing what the yellow corners
      * mean, a line each. {@code named}, {@code attack} and {@code use} name the keys: the client's own bindings for the
      * line a player reads, and the default ones' names for the width the line is centred by.
      */
@@ -728,7 +767,7 @@ public final class Deployment {
         for (int index = 0; index < Math.min(keys.size(), named.size()); index++) {
             var key = keys.get(index);
             abilities.add(messages.get("deploy.controls", Placeholder.component("key", named.get(index)),
-                    Placeholder.component("ability", messages.get("combat.hints." + key.substring(key.lastIndexOf('.') + 1)))));
+                    Placeholder.component("ability", messages.get(key + ".name"))));
         }
         if (!abilities.isEmpty()) {
             lines.add(Component.join(JoinConfiguration.separator(messages.get("deploy.controls-gap")), abilities));
@@ -754,6 +793,7 @@ public final class Deployment {
     void forget(Player player) {
         killCam.stop(player);
         deployMenus.remove(player.getUniqueId());
+        briefing.remove(player.getUniqueId());
         killers.remove(player.getUniqueId());
         killerNames.remove(player.getUniqueId());
         clearNotice(player);
@@ -769,5 +809,6 @@ public final class Deployment {
         remembered.clear();
         boarded.clear();
         controls.clear();
+        briefing.clear();
     }
 }

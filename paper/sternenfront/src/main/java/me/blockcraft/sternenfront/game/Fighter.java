@@ -38,6 +38,22 @@ public final class Fighter {
             autoTick = Math.max(readyTick, autoTick);
         }
 
+        /** What a click on the deploy button confirms: whom the player deploys as, and where. */
+        public record Order(Spawn spawn, Optional<Hero> hero, Optional<Reinforcement> reinforcement) { }
+
+        /** The order the deploy screen shows while the game would send the player to {@code spawn}. */
+        public Order order(Spawn spawn) {
+            return new Order(spawn, hero, reinforcement);
+        }
+
+        /**
+         * A click on the deploy button of a screen that showed {@code displayed}, while the order stands at {@code live}.
+         * Empty when the two differ: the click confirmed something the player no longer gets, so it confirms nothing.
+         */
+        public Optional<Choosing> confirm(Order displayed, Order live) {
+            return Optional.of(displayed).filter(live::equals).map(order -> choose(order.spawn()));
+        }
+
         /** After a death the spawn is the question, so the map is what opens. */
         public static Choosing begin(long readyTick, long autoTick) {
             return new Choosing(readyTick, autoTick, Optional.empty(), Optional.empty(), Optional.empty(), false, Step.SPAWN);
