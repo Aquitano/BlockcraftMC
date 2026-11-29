@@ -2,7 +2,6 @@ package me.blockcraft.sternenfront.menu;
 
 import me.blockcraft.api.item.Items;
 import me.blockcraft.api.menu.Menu;
-import me.blockcraft.api.pack.MenuIcon;
 import me.blockcraft.api.pack.MenuTile;
 import me.blockcraft.api.pack.UiFont;
 import me.blockcraft.common.message.Messages;
@@ -19,16 +18,16 @@ import org.bukkit.inventory.ItemStack;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
-import java.util.Optional;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 
 /**
- * The four roles in the lobby as the shown faction fields them, as portrait cards; a click selects one and the menu
- * stays open. Under a divider, sunk into the panel so it reads as no choice, is what the selected role carries: its
- * blaster, its abilities on F and Q and its stats. A player without a faction yet sees the one that would seat them
- * now, and the banner in the toolbar says so.
+ * The lobby's look at the four roles as the shown faction fields them, as portrait cards; a click shows one and the
+ * menu stays open. Under a divider, sunk into the panel so it reads as no choice, is what the shown role carries: its
+ * blaster, its abilities on F and Q and its stats. Nothing is decided here: the deploy screen asks whom to fight as
+ * and marks the role looked at last. A player without a faction yet sees the one that would seat them now, and the
+ * banner in the toolbar says so.
  */
 public final class ClassMenu extends Menu {
 
@@ -47,10 +46,8 @@ public final class ClassMenu extends Menu {
     private final BiConsumer<Player, CombatClass> choose;
 
     public ClassMenu(Messages messages, Loadouts loadouts, Faction faction, boolean factionChosen, Supplier<CombatClass> selected,
-                     BiConsumer<Player, CombatClass> choose, Supplier<Blaster> weapon,
-                     Consumer<Player> cycleWeapon, Optional<Consumer<Player>> difficulty) {
-        super(ROWS, UiFont.overlaid(difficulty.isPresent() ? UiFont.Overlay.STERNENFRONT_CLASS_WITH_BOTS : UiFont.Overlay.STERNENFRONT_CLASS,
-                messages.get("class.title")));
+                     BiConsumer<Player, CombatClass> choose, Supplier<Blaster> weapon, Consumer<Player> cycleWeapon) {
+        super(ROWS, UiFont.overlaid(UiFont.Overlay.STERNENFRONT_CLASS, messages.get("class.title")));
         this.messages = messages;
         this.loadouts = loadouts;
         this.faction = faction;
@@ -62,8 +59,6 @@ public final class ClassMenu extends Menu {
         var name = Placeholder.component("faction", messages.get("faction." + faction.key() + ".name").colorIfAbsent(faction.text()));
         toolbar(ToolbarButton.MIDDLE, Items.of(Material.valueOf(faction.blocks().name() + "_BANNER")).name(messages.get("class.faction", name))
                 .lore(messages.getLines(factionChosen ? "class.faction-chosen" : "class.faction-likely")).hideAttributes().build(), ignored -> { });
-        difficulty.ifPresent(open -> toolbar(ToolbarButton.RIGHT, MenuIcon.TOOL_SETTINGS.item().name(messages.get("bot.difficulty.open"))
-                .lore(messages.getLines("bot.difficulty.open-lore")).build(), open));
         var classes = CombatClass.values();
         for (int index = 0; index < classes.length; index++) {
             tile(SLOTS.get(index), tileOf(faction, classes[index]), MenuTile.Shape.WIDE, null);
@@ -81,7 +76,7 @@ public final class ClassMenu extends Menu {
         for (int index = 0; index < classes.length; index++) {
             boolean chosen = classes[index] == current;
             set(SLOTS.get(index), loadouts.roleCard(faction, classes[index], chosen,
-                    List.of(messages.get(chosen ? "class.selected" : "class.select"))));
+                    List.of(messages.get(chosen ? "class.shown" : "class.show"))));
         }
         var blaster = loadouts.blaster(weapon.get());
         if (current.weapons(faction).size() > 1) {
