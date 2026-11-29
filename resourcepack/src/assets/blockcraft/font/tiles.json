@@ -433,6 +433,12 @@
     {"type":"bitmap","file":"blockcraft:font/tiles/selected_large.png","ascent":-22,"height":36,"chars":["\ue381"]},
     {"type":"bitmap","file":"blockcraft:font/tiles/selected_large.png","ascent":-40,"height":36,"chars":["\ue382"]},
     {"type":"bitmap","file":"blockcraft:font/tiles/selected_large.png","ascent":-58,"height":36,"chars":["\ue383"]},
-    {"type":"bitmap","file":"blockcraft:font/tiles/selected_large.png","ascent":-76,"height":36,"chars":["\ue384"]}
+    {"type":"bitmap","file":"blockcraft:font/tiles/selected_large.png","ascent":-76,"height":36,"chars":["\ue384"]},
+    {"type":"bitmap","file":"blockcraft:font/tiles/selected_wide.png","ascent":-4,"height":18,"chars":["\ue390"]},
+    {"type":"bitmap","file":"blockcraft:font/tiles/selected_wide.png","ascent":-22,"height":18,"chars":["\ue391"]},
+    {"type":"bitmap","file":"blockcraft:font/tiles/selected_wide.png","ascent":-40,"height":18,"chars":["\ue392"]},
+    {"type":"bitmap","file":"blockcraft:font/tiles/selected_wide.png","ascent":-58,"height":18,"chars":["\ue393"]},
+    {"type":"bitmap","file":"blockcraft:font/tiles/selected_wide.png","ascent":-76,"height":18,"chars":["\ue394"]},
+    {"type":"bitmap","file":"blockcraft:font/tiles/selected_wide.png","ascent":-94,"height":18,"chars":["\ue395"]}
   ]
 }

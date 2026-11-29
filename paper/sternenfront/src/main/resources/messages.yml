@@ -94,6 +94,9 @@ class:
   stats: "<white>Werte"
   first-key: "<muted>Fähigkeit auf Taste <accent><key:key.swapOffhand>"
   second-key: "<muted>Fähigkeit auf Taste <accent><key:key.drop>"
+  screen:
+    weapon: "Waffe"
+    weapon-cycle: "Waffe · Klick wechselt sie"
   faction: "<faction>"
   faction-chosen:
     - "<muted>Deine Fraktion. So kämpfen ihre Einheiten."

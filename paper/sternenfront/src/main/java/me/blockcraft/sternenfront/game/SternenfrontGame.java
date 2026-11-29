@@ -759,8 +759,10 @@ public final class SternenfrontGame implements RoundHost.Game {
 
     /** The lobby's look at the roles; the one looked at last is marked on the first deploy screen. */
     private void openUnits(Player player) {
-        new ClassMenu(messages, loadouts, factionOrSmallest(player), factionOf(player).isPresent(), () -> fighter(player).combatClass(), this::chooseClass,
-                () -> fighter(player).classBlaster(factionOrSmallest(player), fighter(player).combatClass()), this::cycleWeapon).open(player);
+        var faction = factionOrSmallest(player);
+        var shown = fighter(player).combatClass();
+        new ClassMenu(messages, loadouts, config, faction, factionOf(player).isPresent(), shown, fighter(player).classBlaster(faction, shown),
+                this::chooseClass, this::cycleWeapon, this::openUnits).open(player);
     }
 
     /** The lobby's one vote, on the bots' strength where bots fight and on the map. */

@@ -6,6 +6,8 @@ import me.blockcraft.api.item.Items;
 import me.blockcraft.api.menu.Menu;
 import me.blockcraft.api.pack.MenuIcon;
 import me.blockcraft.api.pack.MenuState;
+import me.blockcraft.common.message.Messages;
+import me.blockcraft.sternenfront.config.SternenfrontConfig;
 import me.blockcraft.sternenfront.arena.ArenaFile;
 import me.blockcraft.sternenfront.game.AbilityIcon;
 import me.blockcraft.sternenfront.game.BattlePlan;
@@ -336,10 +338,8 @@ public final class DeployMenu extends Menu {
     }
 
     private DeployScreen.Role classRole(Faction faction, CombatClass combatClass, int points) {
-        var body = game.config().stats(faction, combatClass);
         var blaster = game.fighter(viewer).classBlaster(faction, combatClass);
-        var stats = new ArrayList<>(List.of(hearts(StatIcon.HEALTH, body.health()), percent(body.speed())));
-        stats.addAll(blasterStats(blaster));
+        var stats = classStats(game.messages(), game.config(), faction, combatClass, blaster);
         return new DeployScreen.Role(plain("deploy.screen.kind.class"), plain(combatClass.messageKey(faction) + ".name"),
                 DeployScreen.Portrait.of(faction, combatClass), stats, plain("blaster." + blaster.key() + ".name"),
                 abilities(combatClass.abilities(faction).stream().map(ability -> new Named(ability.messageKey(faction), ability.icon())).toList()),
@@ -392,26 +392,47 @@ public final class DeployMenu extends Menu {
     }
 
     private List<DeployScreen.Stat> blasterStats(Blaster blaster) {
-        var stats = game.config().stats(blaster);
-        return List.of(hearts(StatIcon.DAMAGE, stats.damage() * stats.bolts()), stat(StatIcon.RANGE, plain("deploy.screen.value.metres",
-                Formatter.number("value", Math.round(stats.range())))));
+        return blasterStats(game.messages(), game.config(), blaster);
+    }
+
+    /** A class's body and its blaster as the read-out counts them: health, pace, damage and range. */
+    static List<DeployScreen.Stat> classStats(Messages messages, SternenfrontConfig config, Faction faction, CombatClass combatClass,
+                                              Blaster blaster) {
+        var body = config.stats(faction, combatClass);
+        var stats = new ArrayList<>(List.of(hearts(messages, StatIcon.HEALTH, body.health()), percent(messages, body.speed())));
+        stats.addAll(blasterStats(messages, config, blaster));
+        return stats;
+    }
+
+    private static List<DeployScreen.Stat> blasterStats(Messages messages, SternenfrontConfig config, Blaster blaster) {
+        var stats = config.stats(blaster);
+        return List.of(hearts(messages, StatIcon.DAMAGE, stats.damage() * stats.bolts()), stat(messages, StatIcon.RANGE,
+                plain(messages, "deploy.screen.value.metres", Formatter.number("value", Math.round(stats.range())))));
     }
 
     /** Health or damage in hearts, as the game counts both. */
     private DeployScreen.Stat hearts(StatIcon icon, double points) {
-        return stat(icon, plain("deploy.screen.value.hearts", Formatter.number("value", points / TO_HEARTS)));
+        return hearts(game.messages(), icon, points);
+    }
+
+    private static DeployScreen.Stat hearts(Messages messages, StatIcon icon, double points) {
+        return stat(messages, icon, plain(messages, "deploy.screen.value.hearts", Formatter.number("value", points / TO_HEARTS)));
     }
 
     private DeployScreen.Stat none(StatIcon icon) {
-        return stat(icon, plain("deploy.screen.value.none"));
+        return stat(game.messages(), icon, plain("deploy.screen.value.none"));
     }
 
     private DeployScreen.Stat percent(double speed) {
-        return stat(StatIcon.SPEED, plain("deploy.screen.value.percent", Formatter.number("value", Math.round(speed * 100))));
+        return percent(game.messages(), speed);
     }
 
-    private DeployScreen.Stat stat(StatIcon icon, String value) {
-        return new DeployScreen.Stat(plain("deploy.screen.stat." + icon.name().toLowerCase(Locale.ROOT)), value, Optional.of(icon));
+    private static DeployScreen.Stat percent(Messages messages, double speed) {
+        return stat(messages, StatIcon.SPEED, plain(messages, "deploy.screen.value.percent", Formatter.number("value", Math.round(speed * 100))));
+    }
+
+    private static DeployScreen.Stat stat(Messages messages, StatIcon icon, String value) {
+        return new DeployScreen.Stat(plain(messages, "deploy.screen.stat." + icon.name().toLowerCase(Locale.ROOT)), value, Optional.of(icon));
     }
 
     private List<DeployScreen.Stat> price(Optional<Integer> cost, int points) {
@@ -422,7 +443,11 @@ public final class DeployMenu extends Menu {
     }
 
     private String plain(String key, TagResolver... resolvers) {
-        return PlainTextComponentSerializer.plainText().serialize(game.messages().get(key, resolvers));
+        return plain(game.messages(), key, resolvers);
+    }
+
+    private static String plain(Messages messages, String key, TagResolver... resolvers) {
+        return PlainTextComponentSerializer.plainText().serialize(messages.get(key, resolvers));
     }
 
     /** Posts and headquarters where the map puts them in the chest, north up and east right, and the dropship in its own cell. */

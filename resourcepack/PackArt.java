@@ -1997,7 +1997,6 @@ public final class PackArt {
                 new State("pending", 0xFFE8C582, new String[] {"#####", ".#.#.", "..#..", ".#.#.", "#####"}),
                 new State("offline", 0xFF9CA6B8, new String[] {".###.", "#...#", "#...#", "#...#", ".###."}));
 
-        static final int HEADING = 0xFF9CA6B8;
         static final int TROUGH = 0xFF12141A;
         static final int KOLONIEN = 0xFF3D8BFF;
         static final int HEGEMONIE = 0xFFFF3434;
@@ -2050,6 +2049,7 @@ public final class PackArt {
         static final int VOTE_SCENE_HEIGHT = 16;
         /** The frame around the viewer's own vote, one glyph for each row a large tile can start in; UiFont draws them. */
         static final int SELECTED_LARGE = 0xE380;
+        static final int SELECTED_WIDE = 0xE390;
 
         static final String LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789ÄÖÜ-.:!?…/+&";
         static final Map<Character, String> LETTER_PIXELS = Map.ofEntries(
@@ -2121,6 +2121,10 @@ public final class PackArt {
             for (int row = 0; row < 5; row++) {
                 providers.add(bitmap("tiles/selected_large.png", 13 - (18 * (row + 1) - 1), 36, String.valueOf((char) (SELECTED_LARGE + row))));
             }
+            PackArt.write(DeployArt.selection(72, 18), textures.resolve("tiles/selected_wide.png"));
+            for (int row = 0; row < 6; row++) {
+                providers.add(bitmap("tiles/selected_wide.png", 13 - (18 * (row + 1) - 1), 18, String.valueOf((char) (SELECTED_WIDE + row))));
+            }
             Files.writeString(fonts.resolve("tiles.json"), "{\n  \"providers\": [\n    " + String.join(",\n    ", providers) + "\n  ]\n}\n");
             PackArt.write(letters(), textures.resolve("labels.png"));
             for (boolean large : new boolean[] {false, true}) {
@@ -2167,20 +2171,19 @@ public final class PackArt {
             return image;
         }
 
-        /** Rows the player only reads: role heading, gear heading under a divider, then a dark trough of sunk frames. */
+        /**
+         * Under the role cards, the rows the player only reads: a well each for the blaster and both abilities, whose
+         * names and keys the server writes beside them, and a rule left of the stats it writes at the right.
+         */
         static BufferedImage classOverlay() {
             var image = overlay(false);
-            heading(image, "ROLLE", rowY(1) + 9);
-            PackArt.fill(image, 7, rowY(4), 162, 1, PackArt.BORDER);
-            PackArt.fill(image, 7, rowY(4) + 1, 162, 1, PackArt.EDGE);
-            heading(image, "AUSRÜSTUNG", rowY(4) + 8);
-            PackArt.fill(image, 7, rowY(5) - 2, 162, 20, TROUGH);
-            PackArt.fill(image, 7, rowY(5) - 2, 162, 1, PackArt.BORDER);
-            for (int column : new int[] {1, 3, 5, 7}) {
-                PackArt.slot(image, columnX(column) - 1, rowY(5) - 1);
+            PackArt.fill(image, 7, rowY(3) - 1, 162, 54, TROUGH);
+            PackArt.fill(image, 7, rowY(3) - 1, 162, 1, PackArt.BORDER);
+            for (int row = 3; row <= 5; row++) {
+                PackArt.slot(image, columnX(0) - 1, rowY(row) - 1);
             }
-            keyCap(image, 'F', columnX(3) - 10, rowY(5) + 4);
-            keyCap(image, 'Q', columnX(5) - 10, rowY(5) + 4);
+            PackArt.fill(image, 7, rowY(4) - 1, 162, 1, PackArt.EDGE);
+            PackArt.fill(image, 94, rowY(4), 1, 34, PackArt.EDGE);
             return image;
         }
 
@@ -2221,24 +2224,6 @@ public final class PackArt {
                 letter(image, name.charAt(index), left + index * 4, y + 76, PackArt.WHITE);
             }
             PackArt.fill(image, x + 1, y + height - 3, width - 2, 2, accent);
-        }
-
-        static void heading(BufferedImage image, String text, int y) {
-            rowLabel(image, text, y);
-            int end = columnX(0) + text.length() * 4 + 2;
-            PackArt.fill(image, end, y + 2, 168 - end, 1, PackArt.EDGE);
-        }
-
-        static void rowLabel(BufferedImage image, String text, int y) {
-            for (int index = 0; index < text.length(); index++) {
-                letter(image, text.charAt(index), columnX(0) + index * 4, y, HEADING);
-            }
-        }
-
-        static void keyCap(BufferedImage image, char key, int x, int y) {
-            PackArt.fill(image, x, y, 7, 8, PackArt.EDGE);
-            PackArt.fill(image, x + 1, y + 1, 5, 6, PackArt.BODY);
-            letter(image, key, x + 2, y + 1, PackArt.WHITE);
         }
 
         static String bitmap(String file, int ascent, int height, String chars) {

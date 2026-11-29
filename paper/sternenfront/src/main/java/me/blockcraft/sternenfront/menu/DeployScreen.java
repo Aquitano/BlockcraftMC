@@ -103,7 +103,7 @@ final class DeployScreen {
 
     private static final String LABELS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789ÄÖÜ-.:!?…/+&%,()·";
     private static final int LABEL_ADVANCE = 4;
-    private static final int ICON_ADVANCE = 10;
+    static final int ICON_ADVANCE = 10;
     private static final int ABILITY_ADVANCE = 17;
     private static final int BADGE_ADVANCE = 13;
     private static final int DEPLOY_ADVANCE = 17;
@@ -126,9 +126,9 @@ final class DeployScreen {
     private static final int HINT_WIDTH = 160;
     private static final int HINT_TOP = 180;
 
-    private static final int MUTED = 0x9CA6B8;
-    private static final int WHITE = 0xFFFFFF;
-    private static final int GOLD = 0xFFD447;
+    static final int MUTED = 0x9CA6B8;
+    static final int WHITE = 0xFFFFFF;
+    static final int GOLD = 0xFFD447;
     private static final int GREEN = 0x5BEA6B;
     private static final int RED = 0xFF5B4B;
     private static final int DIM = 0x5D6678;
@@ -457,30 +457,47 @@ final class DeployScreen {
     }
 
     private void glyph(int x, int top, char glyph, int advance, int colour) {
-        at(x, Component.text(glyph).font(line(top)).color(TextColor.color(colour)), advance);
+        title.append(glyphAt(x, top, glyph, advance, colour));
     }
 
     private void art(int x, char glyph, int advance) {
-        at(x, Component.text(glyph).font(ART).color(TextColor.color(WHITE)), advance);
+        title.append(at(x, Component.text(glyph).font(ART).color(TextColor.color(WHITE)), advance));
+    }
+
+    private void label(int x, int top, String text, int colour, int width) {
+        title.append(labelAt(x, top, text, colour, width));
+    }
+
+    private void text(int x, int top, String text, int colour) {
+        String drawable = drawable(text);
+        title.append(at(x, Component.text(drawable).font(line(top)).color(TextColor.color(colour)), textWidth(drawable)));
+    }
+
+    /** A glyph of the line fonts with its top at {@code top}, for any chest title that starts where this screen's does. */
+    static Component glyphAt(int x, int top, char glyph, int advance, int colour) {
+        return at(x, Component.text(glyph).font(line(top)).color(TextColor.color(colour)), advance);
+    }
+
+    static Component abilityAt(int x, int top, AbilityIcon icon) {
+        return glyphAt(x, top, (char) (ABILITY_GLYPHS + icon.ordinal()), ABILITY_ADVANCE, WHITE);
+    }
+
+    static Component statAt(int x, int top, StatIcon icon) {
+        return glyphAt(x, top, icon.glyph(), ICON_ADVANCE, icon.colour());
     }
 
     /** {@code text} in the menu tiles' capitals, cut short at {@code width}; whatever they cannot spell shows as a question mark. */
-    private void label(int x, int top, String text, int colour, int width) {
+    static Component labelAt(int x, int top, String text, int colour, int width) {
         String capitals = text.toUpperCase(Locale.ROOT);
         String fitted = labelWidth(capitals) <= width ? capitals : capitals.substring(0, Math.max(0, width / LABEL_ADVANCE - 1)) + "…";
         var spelled = new StringBuilder();
         fitted.chars().forEach(character -> spelled.append(character == ' ' ? ' '
                 : (char) (LABEL_GLYPHS + (LABELS.indexOf(character) >= 0 ? LABELS.indexOf(character) : LABELS.indexOf('?')))));
-        at(x, Component.text(spelled.toString()).font(line(top)).color(TextColor.color(colour)), labelWidth(fitted));
+        return at(x, Component.text(spelled.toString()).font(line(top)).color(TextColor.color(colour)), labelWidth(fitted));
     }
 
-    private void text(int x, int top, String text, int colour) {
-        String drawable = drawable(text);
-        at(x, Component.text(drawable).font(line(top)).color(TextColor.color(colour)), textWidth(drawable));
-    }
-
-    private void at(int x, Component part, int advance) {
-        title.append(UiFont.space(x - ORIGIN)).append(part).append(UiFont.space(ORIGIN - x - advance));
+    private static Component at(int x, Component part, int advance) {
+        return Component.text().append(UiFont.space(x - ORIGIN)).append(part).append(UiFont.space(ORIGIN - x - advance)).build();
     }
 
     static Key line(int top) {
