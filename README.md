@@ -65,7 +65,7 @@ loads for Paper and Velocity.
 
 The proxy rejects clients older than `minecraft` in the catalog before login. Every Paper server runs
 [ViaVersion](https://github.com/ViaVersion/ViaVersion), so newer clients join as well, as far as the proxy knows their
-protocol (Velocity 4.2.0 knows 26.3). A new client version needs a ViaVersion release that supports it, `viaversion`
+protocol (Velocity 4.3.1 knows 26.3). A new client version needs a ViaVersion release that supports it, `viaversion`
 bumped in the catalog and `./gradlew stagePlugins` again. When the proxy does not know the version yet, it also needs
 newer `velocity-api` and `velocity-build` values.
 
