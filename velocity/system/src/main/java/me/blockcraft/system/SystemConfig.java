@@ -57,7 +57,15 @@ public final class SystemConfig {
     public record Ranked(RankedQueue.Settings queue, EloFormula elo) {
     }
 
-    public record Alerts(String webhookUrl, int minIntervalSeconds, int lagMspt, int lagPolls) {
+    public record Alerts(String webhookUrl, int minIntervalSeconds, int lagMspt, int lagPolls, int incidentDays,
+                         int pollSeconds, Memory memory, AnticheatBurst anticheatBurst) {
+
+        /** 0 for {@code maxSwapInMbPerMinute} watches MemAvailable alone. */
+        public record Memory(int minAvailableMb, int maxSwapInMbPerMinute) {
+        }
+
+        public record AnticheatBurst(int players, Duration window) {
+        }
     }
 
     public record ServerHealth(int tpsWarn, int tpsCritical, int msptWarn, int msptCritical) {
@@ -167,7 +175,12 @@ public final class SystemConfig {
                 shared.elo());
         var alerts = root.section("alerts");
         this.alerts = new Alerts(env(environment, "BLOCKCRAFT_ALERTS_WEBHOOK_URL", alerts.text("webhook-url")),
-                alerts.integer("min-interval-seconds"), alerts.integer("lag-mspt"), alerts.integer("lag-polls"));
+                alerts.integer("min-interval-seconds"), alerts.integer("lag-mspt"), alerts.integer("lag-polls"),
+                Math.max(1, alerts.integer("incident-days")), Math.max(5, alerts.integer("poll-seconds")),
+                new Alerts.Memory(Math.max(0, alerts.section("memory").integer("min-available-mb")),
+                        Math.max(0, alerts.section("memory").integer("max-swap-in-mb-per-minute"))),
+                new Alerts.AnticheatBurst(Math.max(2, alerts.section("anticheat-burst").integer("players")),
+                        Duration.ofMinutes(Math.max(1, alerts.section("anticheat-burst").integer("minutes")))));
         var serverHealth = root.section("server-health");
         this.serverHealth = new ServerHealth(serverHealth.integer("tps-warn"), serverHealth.integer("tps-critical"),
                 serverHealth.integer("mspt-warn"), serverHealth.integer("mspt-critical"));

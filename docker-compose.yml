@@ -21,9 +21,21 @@ x-luckperms: &luckperms
   LUCKPERMS_DATA_PASSWORD: blockcraft
   LUCKPERMS_MESSAGING_SERVICE: sql
 
+# Docker keeps a container's console in json-file logs without a limit unless told, on a disk that was 86% full on
+# 2026-11-29. Five files of 20 MB hold over a week of the lobby's console at its usual rate and cap the 21 services at
+# about 2 GB, so only a server stuck printing the same error loses its oldest lines. Like the environment, it applies
+# when a container is created.
+x-logging: &logging
+  logging:
+    driver: json-file
+    options:
+      max-size: 20m
+      max-file: "5"
+
 # Every Paper server runs the image in docker/paper (README, "The Paper image"), made from the Paper jar stagePlugins
 # downloads. Each `up` builds it, which costs a cached second when nothing changed and picks up a new Paper build.
 x-paper-image: &paper-image
+  <<: *logging
   build:
     context: ./docker/paper
     additional_contexts:
@@ -73,6 +85,7 @@ services:
       - replays:/replays
 
   mariadb:
+    <<: *logging
     image: mariadb:11.8
     restart: unless-stopped
     environment:
@@ -92,6 +105,7 @@ services:
       retries: 12
 
   velocity:
+    <<: *logging
     image: itzg/mc-proxy:2026.10.1-java25
     env_file: ./build/docker/runtime.env
     restart: unless-stopped
@@ -423,6 +437,7 @@ services:
   # only service with the Docker socket, which is root on the host: no published port, a token, and nothing but the
   # on-demand groups.
   waker:
+    <<: *logging
     image: eclipse-temurin:25-jre
     restart: unless-stopped
     command: ["java", "-jar", "/waker/waker.jar"]

@@ -27,7 +27,7 @@ final class AlertWebhook {
     }
 
     /** False when nothing was sent because the webhook is disabled or the interval has not passed yet. */
-    boolean send(String content) {
+    synchronized boolean send(String content) {
         if (alerts.webhookUrl().isBlank()) {
             return false;
         }

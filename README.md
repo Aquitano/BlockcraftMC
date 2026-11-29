@@ -188,6 +188,8 @@ docker compose up -d --no-deps --force-recreate velocity lobby replay
   time a player wakes it. A plain `docker compose up -d` would start all of them at once instead, which froze the lobby
   for 7.6 s on 2026-11-23.
 - `--no-start` still stops a running game whose service changed, round and all.
+- The log limits in `x-logging` apply when a container is created, so a change to them recreates every service with
+  the steps above. A `restart` keeps the limits the container was created with.
 - Without on-demand, every game runs around the clock, so add the games to the last command.
 - `BLOCKCRAFT_BUILD` puts the commit into the plugin versions, which is how the logs tell which build runs.
 - `--build` rebuilds [the Paper image](#the-paper-image) after a Paper bump. A `restart` alone keeps the image a
@@ -357,8 +359,11 @@ Players join groups, not servers: games fill the fullest open instance, and lobb
 a few seconds, so the proxy also counts a seat for everyone on the way and writes the count to the row's `occupancy`
 column. That is what makes status signs and the navigator stop inviting players when the last seat is taken.
 
-BlockcraftSystem posts to the Discord webhook in `alerts.webhook-url` when no lobby is joinable or a server's milliseconds
-per tick stay above `alerts.lag-mspt`, and again when each recovers. An empty URL disables it.
+BlockcraftSystem records incidents in `incidents/incidents-<UTC date>.log` in its data directory and keeps
+`alerts.incident-days` days of them. An incident is a missing lobby, lag above `alerts.lag-mspt`, the recovery from
+either, a failed waker call, a server gone without a clean shutdown, the host short of memory, or a Grim check flagging
+several players at once. Each line reads `<UTC time> <KIND> <server> <detail>`. With `alerts.webhook-url` set, each
+incident is also posted to that Discord webhook.
 
 ### Game servers on demand
 
