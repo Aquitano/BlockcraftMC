@@ -4,6 +4,7 @@ import com.google.gson.JsonParser;
 import net.kyori.adventure.key.Key;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.TextComponent;
+import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.junit.Test;
 
@@ -43,6 +44,20 @@ public class UiFontTest {
                 assertEquals(label.getValue(), PlainTextComponentSerializer.plainText().serialize(rendered).replaceAll("\\p{Co}", ""));
                 assertEquals(label.getKey(), 0, width(rendered, null, fonts));
             }
+        }
+    }
+
+    /** A vote card's count and the frame of the viewer's own card are drawn in every row a large tile can start in. */
+    @Test
+    public void aLargeTilesNoteAndFrameKeepTheCursorInPlace() throws IOException {
+        for (int row = 0; row + MenuTile.Shape.LARGE.rows() <= 6; row++) {
+            var fonts = new HashMap<Key, Map<Integer, Integer>>();
+            for (String name : new String[] {"ui", "tiles", "label_note_" + row}) {
+                fonts.put(Key.key("blockcraft", name), fontAdvances(name));
+            }
+            var tile = new MenuTile.Placement(row * 9 + 3, MenuTile.STERNENFRONT_MAP_CHANCE, MenuTile.Shape.LARGE);
+            assertEquals(0, width(UiFont.note(tile, "VORN: 12", NamedTextColor.GOLD), null, fonts));
+            assertEquals(0, width(UiFont.selected(tile), null, fonts));
         }
     }
 

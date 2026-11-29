@@ -58,6 +58,14 @@ public final class DeployArt {
     static final int[] FIELD_LEFTS = {0, 9};
     static final int[] DIGIT_LEFTS = {0, 4, 2};
     static final int BUTTON_INK = 0xFF1B1E26;
+    /**
+     * The numbered badges of the screen's two steps, which Sternenfront's DeployScreen writes its headings beside: the
+     * unit over the cards, the spawn over the map. The second stands right of where the client prints the
+     * player-inventory label, which would otherwise show on it.
+     */
+    static final int STEP_SIZE = 10;
+    static final int UNIT_STEP_LEFT = SLOT_LEFT;
+    static final int SPAWN_STEP_LEFT = 114;
 
     /** Tops of the server's text lines; Sternenfront's DeployScreen draws on no others. */
     static final int[] LINES = {-3, 19, 21, 32, 34, 35, 38, 39, 40, 47, 48, 49, 50, 52, 54, 55, 62, 64, 65, 70, 71, 72, 74, 75, 76, 77, 79, 80, 86, 87, 92, 94, 95, 99, 107, 109, 110, 111, 112, 114, 115, 118, 122, 124, 125, 130, 134, 144, 154, 168, 178, 196, 197, 203, 206, 214, 218};
@@ -285,6 +293,7 @@ public final class DeployArt {
 
         canvas.fill(SLOT_LEFT - 1, 17, span(COLUMNS) + 2, 12, EDGE);
         canvas.fill(SLOT_LEFT, 18, span(COLUMNS), 10, HEADER);
+        step(canvas, '1', UNIT_STEP_LEFT, 18, accent);
         PackArt.button(image, SLOT_LEFT - LEFT, HOTBAR_TOP - TOP, span(COLUMNS), PackArt.BUTTONS[1]);
 
         for (int slot : CLASS_CARDS) {
@@ -303,7 +312,7 @@ public final class DeployArt {
         canvas.fill(7, 126, 162, 1, 0xFF2A2A2A);
         canvas.fill(7, 127, 162, 10, LABEL_GREY);
         canvas.fill(7, 137, 162, 1, 0xFF262626);
-        canvas.fill(122, 127, 3, 10, accent);
+        step(canvas, '2', SPAWN_STEP_LEFT, 127, accent);
 
         int mapLeft = SLOT_LEFT - 1;
         int mapTop = INVENTORY_TOP - 1;
@@ -332,6 +341,19 @@ public final class DeployArt {
             canvas.fill(corner[0], Math.min(corner[1], corner[1] + corner[3] * 5), 1, 6, accent);
         }
         return image;
+    }
+
+    /** A step's number in the button's ink on the faction's colour. */
+    static void step(Canvas canvas, char number, int x, int y, int accent) {
+        canvas.fill(x, y, STEP_SIZE, STEP_SIZE, accent);
+        String pixels = EXTRA_LABELS.getOrDefault(number, PackArt.TileArt.LETTER_PIXELS.get(number));
+        for (int row = 0; row < 5; row++) {
+            for (int column = 0; column < 3; column++) {
+                if (pixels.charAt(row * 3 + column) == '1') {
+                    canvas.set(x + 3 + column, y + 3 + row, BUTTON_INK);
+                }
+            }
+        }
     }
 
     /** A class card: a sunk well for the portrait on the left, the name and abilities on the right. */

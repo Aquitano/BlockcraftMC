@@ -21,15 +21,30 @@ debug:
   failed: "<prefix><error>Botdiagnose konnte nicht gespeichert werden: <white><file>"
 
 join:
-  introduction: "<prefix><muted>Republik gegen Separatisten: Halte mehr Posten als der Gegner und bring seine Verstärkung auf null."
+  introduction: "<prefix><muted>Republik gegen Separatisten: Halte mehr Posten als der Gegner und bring seine Verstärkung auf null. Deine Einheit wählst du beim Einsatz auf dem Schlachtfeld."
 
+# The lobby hotbar: one choice of the player's own, the round's votes, and the units to read up on.
 item:
-  faction: "<arrow><primary>Fraktion wählen"
-  class: "<arrow><primary>Klasse & Bot-Stärke"
+  faction: "<arrow><primary>Fraktion wählen <dark>· <muted>deine Seite"
+  units: "<arrow><primary>Einheiten ansehen"
 
 vote:
-  item: "<arrow><primary>Abstimmung"
+  item: "<arrow><primary>Abstimmung <dark>· <muted>Bots und Map"
   title: "<arrow><sternenfront>Clone Wars <dark>· <muted>Abstimmung"
+  screen:
+    bots: "Stärke der Bots"
+    maps: "Map"
+    chance: "Zufall"
+    votes: "<votes> Stimmen"
+    vote: "<votes> Stimme"
+    leading: "Vorn: <votes>"
+    default: "Standard"
+    settled: "Steht fest"
+    leading-lore: "<accent>★ Liegt vorn. <muted>Bei Gleichstand entscheidet der Zufall."
+    default-lore: "<muted>Gilt, solange niemand abstimmt."
+    settled-lore: "<muted>Die Abstimmung über die Map ist beendet."
+    label:
+      sternenfront: "Tessar"
   map: "<arrow><primary><map>"
   builders: "<bullet><muted>Erbaut von <accent><builders>"
   chance: "den Zufall"
@@ -42,6 +57,7 @@ faction:
   size: "<bullet><muted><players><dark>/<muted><max> Spieler"
   member: "<bullet><primary><player>"
   join: "<click>Beitreten"
+  personal: "<muted>Gilt nur für dich. Ohne Wahl wirst du zugeteilt."
   joined: "<prefix><muted>Du kämpfst nun für <faction><muted>."
   assigned: "<prefix><muted>Du kämpfst für <faction><muted>."
   already: "<prefix><error>Du kämpfst bereits für diese Fraktion!"
@@ -62,10 +78,13 @@ faction:
 class:
   weapon-cycle: "<click>EE-3, A280 oder E-11D wählen"
   weapon-cycle-deploy: "<muted>Republik-Soldat: Rechtsklick wechselt die Waffe."
-  title: "<arrow><sternenfront>Clone Wars <dark>· <muted>Klasse"
+  title: "<arrow><sternenfront>Clone Wars <dark>· <muted>Einheiten"
   select: "<click>Auswählen"
   selected: "<success>✔ Ausgewählt"
+  show: "<click>Ansehen"
+  shown: "<success>✔ Angezeigt"
   chosen: "<muted>Nächster Einsatz als <accent><class>"
+  noted: "<muted>Für deinen ersten Einsatz vorgemerkt: <accent><class>"
   blaster: "<bullet><muted>Blaster <white><blaster> <dark>· <accent><damage> <icon:damage> <muted>pro Schuss"
   range: "<bullet><muted>Reichweite <accent><range> m <icon:range>"
   health: "<bullet><muted>Gesundheit <accent><hearts> <icon:health>"
@@ -78,9 +97,11 @@ class:
   faction: "<faction>"
   faction-chosen:
     - "<muted>Deine Fraktion. So kämpfen ihre Einheiten."
+    - "<muted>Deine Einheit wählst du beim Einsatz."
   faction-likely:
     - "<muted>Du hast noch keine Fraktion gewählt."
     - "<muted>Gerade kämst du auf diese Seite. So kämpft sie."
+    - "<muted>Deine Einheit wählst du beim Einsatz."
   kolonien:
     soldier:
       name: "<white>Klonsoldat"
@@ -400,7 +421,7 @@ deploy:
   paid-unavailable: "<error>Ausgewählte Einheit derzeit nicht verfügbar."
   quick-lore: "<click>Mit dieser Klasse am gezeigten Ort einsetzen"
   confirm-paid: "<click>Einsatz und Kosten bestätigen"
-  auto-free: "<muted>Ohne Bestätigung startet nur deine kostenlose Klasse."
+  auto-free: "<muted>Ohne Klick startest du automatisch mit deiner kostenlosen Klasse."
   recommended: "<success>Empfohlener sicherer Einsatzort"
   post-own: "<success>Deine Fraktion hält diesen Posten."
   headquarters: "<white>Hauptquartier"
@@ -430,17 +451,17 @@ deploy:
     cost: "Kosten"
     balance: "Deine Kampfpunkte"
     units: "Einheit wählen"
+    map: "Einsatzort"
     button:
       waiting: "Einsetzen in"
       ready: "Jetzt einsetzen · auto in"
       queued: "Einsatz in"
       seconds: "s"
     free: "Kostenlos"
-    map: "Einsatzort"
     places: "Einsatzorte"
     post: "<post>"
     dropship: "Landung bei <letter>"
-    hint: "Ort anklicken: Einsatz dort, sobald möglich"
+    hint: "Oben Einheit wählen · unten Ort anklicken"
     hint-paid: "Ort anklicken: als <unit> für <cost> KP"
     orientation: "Norden oben · Osten rechts"
     kind:
@@ -517,8 +538,9 @@ scoreboard:
   title: "<sternenfront><bold>Clone Wars"
   map-vote: "Abstimmung läuft"
   faction: "<muted><icon:mode> FRAKTION"
-  no-faction: "<muted>Keine Fraktion"
-  class: "<muted><icon:kit> KLASSE"
+  no-faction: "<muted>Wird zugeteilt"
+  bots: "<muted><icon:opponent> STÄRKE DER BOTS"
+  bots-tie: "<dark> / "
 
 reinforcement:
   cycle: "<right>ARC-Truppler oder Klon-Kommando anzeigen"
@@ -711,12 +733,8 @@ bot:
       heal: "Reparatur wird gestartet."
       heal-2: "Einheit wird repariert."
   difficulty:
-    open: "<arrow><primary>Bot-Stärke"
-    open-lore:
-      - "<muted>Stimme für die Bot-Stärke dieser Runde."
-      - "<click>Leicht, Normal oder Veteran wählen"
-    title: "<arrow><sternenfront>Clone Wars <dark>· <muted>Bot-Stärke"
-    selected: "<prefix><muted>Bot-Stärke dieser Runde: <difficulty><muted>."
+    scope: "<muted>Gilt für die Bots beider Fraktionen."
+    selected: "<prefix><muted>Stärke der Bots in dieser Runde: <difficulty><muted>."
     easy:
       name: "<success>Leicht"
       lore:

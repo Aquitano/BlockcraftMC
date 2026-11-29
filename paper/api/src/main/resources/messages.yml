@@ -358,6 +358,13 @@ tiles:
   sternenfront_hegemonie_heavy: "B2-Droide"
   sternenfront_hegemonie_scout: "Schütze"
   sternenfront_hegemonie_medic: "Technik"
+  sternenfront_bots_easy: "Leicht"
+  sternenfront_bots_normal: "Normal"
+  sternenfront_bots_veteran: "Veteran"
+  sternenfront_map_chance: "Zufall"
+  sternenfront_map_tessar: "Tessar"
+  sternenfront_map_sturmwerft: "Sturmwerft"
+  sternenfront_map_unknown: "Map"
 
 profile:
   advent: "<accent>Dein Adventskalender"

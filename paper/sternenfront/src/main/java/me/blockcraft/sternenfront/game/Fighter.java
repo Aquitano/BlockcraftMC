@@ -55,6 +55,11 @@ public final class Fighter {
             return new Choosing(readyTick, autoTick, Optional.of(spawn), hero, reinforcement, true);
         }
 
+        /** More time to plan, never less. */
+        public Choosing extend(long autoTick) {
+            return new Choosing(readyTick, Math.max(this.autoTick, autoTick), chosen, hero, reinforcement, confirmed);
+        }
+
         public Choosing retry(long autoTick) {
             return new Choosing(readyTick, autoTick, chosen, hero, reinforcement, false);
         }

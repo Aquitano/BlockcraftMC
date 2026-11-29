@@ -49,6 +49,7 @@ public final class TeamMenu extends Menu {
             teams.members(faction).stream().map(Bukkit::getOfflinePlayer).map(OfflinePlayer::getName)
                     .forEach(name -> lore.add(messages.get("faction.member", Placeholder.unparsed("player", String.valueOf(name)))));
             lore.add(Component.empty());
+            lore.add(messages.get("faction.personal"));
             lore.add(messages.get("faction.join"));
             set(slot, Items.of(Material.valueOf(faction.blocks().name() + "_BANNER"))
                     .name(messages.get("faction." + faction.key() + ".name").colorIfAbsent(faction.text()))

@@ -46,6 +46,17 @@ public class DeploymentChoiceTest {
     }
 
     @Test
+    public void planningExtendsTheAutomaticDeploymentAndNeverShortensIt() {
+        var choosing = Fighter.Choosing.begin(100, 160).choose(new Spawn.Post(1)).pick(Optional.of(Hero.JEDI));
+        var planning = choosing.extend(400);
+        assertEquals(400, planning.autoTick());
+        assertEquals(400, planning.extend(300).autoTick());
+        assertEquals(choosing.chosen(), planning.chosen());
+        assertEquals(choosing.hero(), planning.hero());
+        assertFalse(planning.manualReady(400));
+    }
+
+    @Test
     public void aNewLifeKeepsTheFreeClassWithoutRepurchasingTheLastHero() {
         var fighter = new Fighter(new Heat.Rules(5, 1, 20, 0.2, 0.25), ability -> new Charges(1, 1));
         fighter.combatClass(CombatClass.MEDIC);

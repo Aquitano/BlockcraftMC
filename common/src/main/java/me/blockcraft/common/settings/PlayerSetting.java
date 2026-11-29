@@ -33,6 +33,8 @@ public enum PlayerSetting {
     BEDWARS_BED_SOUND("bedwars-bed-sound"),
     BEDWARS_KILL_SOUND("bedwars-kill-sound"),
     BEDWARS_ARROW_TRAIL("bedwars-arrow-trail"),
+    /** The class a player last deployed as in Sternenfront, which their next round's first deploy screen marks. */
+    STERNENFRONT_CLASS("sternenfront-class"),
     /** The lobby changelog's version the player last saw, so it opens once after each update. */
     SEEN_CHANGELOG("seen-changelog"),
     /** The {@code /ptime} clock in ticks, kept across servers for the players who may set their own. */

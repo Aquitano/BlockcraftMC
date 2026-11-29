@@ -38,7 +38,8 @@ public record SternenfrontConfig(int playersPerTeam, int fullSeconds, int roundS
      * {@code screenSettleTicks} keep the deploy screen from closing on the click that opened it, and an enemy within
      * {@code enemyClearance} blocks a spawn.
      */
-    public record Respawn(int seconds, int autoSeconds, int protectionSeconds, int screenSettleTicks, double enemyClearance) { }
+    public record Respawn(int seconds, int autoSeconds, int planningSeconds, int firstSeconds, int protectionSeconds,
+                          int screenSettleTicks, double enemyClearance) { }
 
     public record Regen(int delaySeconds, double perSecond) { }
 
@@ -87,6 +88,7 @@ public record SternenfrontConfig(int playersPerTeam, int fullSeconds, int roundS
                 Math.max(1, config.integer("posts.capture-seconds")),
                 Math.clamp(config.integer("posts.radio-cooldown-seconds"), 1, 120),
                 new Respawn(Math.max(0, respawn.integer("seconds")), Math.max(1, respawn.integer("auto-seconds")),
+                        Math.max(1, respawn.integer("planning-seconds")), Math.max(1, respawn.integer("first-seconds")),
                         Math.max(0, respawn.integer("protection-seconds")), Math.clamp(respawn.integer("screen-settle-ticks"), 0, 200),
                         Math.clamp(respawn.decimal("enemy-clearance"), 0, 64)),
                 Math.max(0, config.decimal("headquarters.enemy-damage")),

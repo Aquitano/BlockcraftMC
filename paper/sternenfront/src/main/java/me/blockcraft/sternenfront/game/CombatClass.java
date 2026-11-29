@@ -1,7 +1,9 @@
 package me.blockcraft.sternenfront.game;
 
+import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
+import java.util.Optional;
 
 /**
  * The four roles a player deploys as: a blaster and one or two abilities, the first on F, the second on Q. Both
@@ -29,6 +31,10 @@ public enum CombatClass {
 
     public String key() {
         return name().toLowerCase(Locale.ROOT);
+    }
+
+    public static Optional<CombatClass> named(String key) {
+        return Arrays.stream(values()).filter(combatClass -> combatClass.key().equals(key)).findFirst();
     }
 
     /** Where the faction's own name and lore of this role live: {@code <key>.name} and {@code <key>.lore}. */

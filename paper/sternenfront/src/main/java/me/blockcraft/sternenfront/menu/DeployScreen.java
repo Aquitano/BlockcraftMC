@@ -80,6 +80,10 @@ final class DeployScreen {
     private static final int BADGE_GLYPHS = 0xE140;
     private static final int DEPLOY_GLYPH = 0xE150;
     private static final int PORTRAIT_WELL = 30;
+    /** The numbered badges {@code DeployArt} draws for the two steps, which the headings stand right of. */
+    static final int STEP_SIZE = 10;
+    static final int UNIT_STEP_LEFT = SLOT_LEFT;
+    static final int SPAWN_STEP_LEFT = 114;
 
     private static final String LABELS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789ÄÖÜ-.:!?…/+&%,()·";
     private static final int LABEL_ADVANCE = 4;
@@ -228,9 +232,9 @@ final class DeployScreen {
         art(0, (char) (pieces + 1), CHEST_WIDTH + 1);
         art(CHEST_WIDTH, (char) (pieces + 2), WINDOW_RIGHT - CHEST_WIDTH + 1);
         label(HEADER_LEFT, -3, plain("faction." + view.faction().key() + ".name"), view.faction().text().value(), 280);
-        label(SLOT_LEFT + 2, 21, view.heading(), MUTED, 120);
+        label(UNIT_STEP_LEFT + STEP_SIZE + 3, 21, view.heading(), WHITE, 110);
         icon(x(CLOSE) + 6, 19, Icon.CLOSE, RED);
-        label(127, 130, plain("deploy.screen.map"), WHITE, 40);
+        label(SPAWN_STEP_LEFT + STEP_SIZE + 3, 130, plain("deploy.screen.map"), WHITE, 44);
         button(view.button());
         var hint = view.hint();
         int tone = switch (hint.tone()) {

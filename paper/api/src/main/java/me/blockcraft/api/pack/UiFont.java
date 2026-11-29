@@ -37,7 +37,7 @@ public final class UiFont {
 
     /** A transparent picture as large as the 6-row panel, which a menu with a fixed layout draws on top of it. */
     public enum Overlay {
-        STERNENFRONT_CLASS('\uE130'), STERNENFRONT_CLASS_WITH_BOTS('\uE131'), STERNENFRONT_FACTIONS('\uE132');
+        STERNENFRONT_CLASS('\uE130'), STERNENFRONT_FACTIONS('\uE132'), STERNENFRONT_VOTE('\uE133');
 
         private final char glyph;
 
@@ -65,6 +65,9 @@ public final class UiFont {
     private static final char SHIFT_LEFT_BASE = '\uE800';
     private static final char SHIFT_RIGHT_BASE = '\uE810';
     private static final int SHIFT_BITS = 8;
+    private static final Key TILES = Key.key("blockcraft", "tiles");
+    /** The frame around a chosen large tile, one glyph for each row a large tile can start in. */
+    private static final char SELECTED_LARGE_BASE = '\uE380';
 
     private UiFont() {
     }
@@ -100,10 +103,28 @@ public final class UiFont {
             text = text.substring(0, maxLetters - 1) + "…";
         }
         return Component.text()
-                .append(at(x, Component.text(tile.glyph()).font(Key.key("blockcraft", "tiles")), tile.shape().width() + 1))
+                .append(at(x, Component.text(tile.glyph()).font(TILES), tile.shape().width() + 1))
                 .append(at(labelX, Component.text(text).font(Key.key("blockcraft",
                         "label_" + tile.shape().name().toLowerCase(Locale.ROOT) + "_" + tile.slot() / 9)), text.length() * LABEL_ADVANCE))
                 .build();
+    }
+
+    /** A white frame around the large {@code tile}, which marks it as the viewer's own choice among its neighbours. */
+    public static Component selected(MenuTile.Placement tile) {
+        if (tile.shape() != MenuTile.Shape.LARGE) {
+            throw new IllegalArgumentException("Only a large tile has a frame: " + tile);
+        }
+        return at(7 + tile.slot() % 9 * 18, Component.text((char) (SELECTED_LARGE_BASE + tile.slot() / 9)).font(TILES),
+                tile.shape().width() + 3);
+    }
+
+    /**
+     * {@code capitals}, already in {@link #LABEL_LETTERS}, on the large {@code tile} between its picture and its label,
+     * where a vote card leaves room for its count.
+     */
+    public static Component note(MenuTile.Placement tile, String capitals, TextColor color) {
+        return at(8 + tile.slot() % 9 * 18 + 3, Component.text(capitals).color(color)
+                .font(Key.key("blockcraft", "label_note_" + tile.slot() / 9)), capitals.length() * LABEL_ADVANCE);
     }
 
     /** {@code capitals}, already in {@link #LABEL_LETTERS}, in the row of {@code slot}, starting {@code x} pixels into it. */

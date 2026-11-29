@@ -7,7 +7,7 @@ The displayed Clone Wars mode retains the `sternenfront` plugin, server, permiss
 `BLOCKCRAFT_WORLD_TEMPLATE` lists the maps. Every round plays a fresh copy of a template in a world of its own, which goes
 with the round while the server copies the map anew in the background, so no post colour, wall, speeder track or opened
 site reaches the next round. The next round follows on the same server, `rounds-in-place` times before it restarts. With
-two or more maps the lobby votes with the hotbar's third item. Staff decide with `/forcemap <map>`, where the map is the
+two or more maps the lobby votes on the vote screen, the hotbar's second item. Staff decide with `/forcemap <map>`, where the map is the
 template's folder name (`sternenfront`, `sturmwerft`). The vote closes `countdown.vote-closes-at` seconds before the
 start, when the chosen map's copy loads and its basin starts loading in the background. With one map listed there is no
 vote, and the round plays a copy of it all the same. Without a template the round plays the main world, and the server
@@ -53,6 +53,20 @@ Its board shows the five fastest times in the current round and never reads or w
 Mounting, teleporting, death, leaving the lane or falling below `pit-y` interrupts an attempt.
 Round end and plugin disable remove secret displays and stop playback and tasks.
 
+## Waiting lobby
+
+The lobby decides what concerns the round, and the deploy screen decides whom a player fights as. The hotbar keeps the
+two apart: the faction, which is the player's own choice, in the first slot; the one vote, which the majority decides,
+beside it; the stats and the units to read up on in the middle; `/start` for staff and the way back to the hub at the
+end. The vote screen has the bots' strength on its upper shelf and the maps on its lower, each option a card of the pack
+with its votes; `vote.maps` in the config names a map's card and the item a client without the pack sees. The sidebar
+shows the player's faction, or that one will be assigned, and what the bots' vote stands at. The unit viewer shows the
+four roles of the player's faction with their weapons, abilities and stats and decides nothing; the role looked at last
+is the one the first deploy screen marks. Otherwise that screen marks the class the player last landed as, which
+`bc_player_settings` keeps as `sternenfront-class`. The `Los!` title and the opening chat lines reach a player when they
+first land. [docs/ui-overhaul.md](docs/ui-overhaul.md) has the reasoning and what is still open, and
+[docs/ui-overhaul.html](docs/ui-overhaul.html) shows every screen.
+
 ## Field objectives
 
 A map can declare circuits in `blockcraft/Sternenfront/field-objectives.yml`. The [example](field-objectives.example.yml) shows a shield generator, power relay, and communications console linked to one circuit. Maps without this file keep their existing rules.
@@ -77,7 +91,7 @@ Changing display names does not rename those persisted keys.
 
 ## Soldier weapons and reference models
 
-Republic soldiers can choose the EE-3, A280, or E-11D. Click the weapon in the waiting-lobby class menu, or right-click the soldier card when redeploying. The choice lasts for the round and survives class changes. Droid loadouts retain their weapons.
+Republic soldiers can choose the EE-3, A280, or E-11D. Click the weapon in the lobby's unit viewer, or right-click the soldier card on the deploy screen. The choice lasts for the round and survives class changes. Droid loadouts retain their weapons.
 
 The A280 fires three bolts per click; the E-11D fires automatically. Their damage, heat, range, and timing live in `blasters.a280` and `blasters.e11d`. All three use the existing aim, recoil, heat, and replay handling.
 
@@ -275,10 +289,15 @@ cover, teammate safety, and self-damage. Lightning uses the saber guard without 
 
 ## Redeployment
 
+The deploy screen opens for a round's first deployment, and a late joiner's, as it does after every death: this is
+where a player chooses their class. That first time there is no wait, and the timer deploys them at headquarters
+after `respawn.first-seconds`.
+
 Clicking a spawn chooses and confirms it in one step with the selected class, hero or reinforcement: the player deploys
 there at once, or as soon as the five-second wait ends. The yellow button under the map does the same for the suggested
-spawn. Without confirmation, the fifteen-second timer deploys the existing free class there without
-spending battle points. Selecting a different paid unit, or going back from one to a class, drops the confirmation,
+spawn. Without a click, the timer deploys the existing free class there `respawn.auto-seconds` after the death without
+spending battle points. Selecting a class, a reinforcement or a hero moves that to `respawn.planning-seconds` after the
+death, so changing the unit never costs the time to pick a spawn. Selecting a different paid unit, or going back from one to a class, drops the confirmation,
 including when a spawn was already queued, so the spawn needs another click. A failed teleport also drops it and restarts
 the automatic countdown, leaving the menu open for another choice. The small red cross at the right of the strip above
 the cards, `Schließen` on hover, closes the menu; the countdown goes on, the deploy item opens it again, and the menu
@@ -655,9 +674,8 @@ Unknown bone names reject the actor action. The importer does not load `.bbmodel
    mode, flight, and camera are restored. Repeat with `/sfintro stop`.
 4. Repeat the preview and teleport to another world. Check the scene stops and the teleport destination is preserved.
 5. Start a match with two clients. Skip on one client and watch the full intro on the other. Neither client can deploy early.
-6. Check both clients deploy together while the final frame is black, then fade into the headquarters spawn.
-   There must be no second fade-out, overview flash, or fall before deployment. The full configured round time remains.
-   Bots and objectives begin at that point.
+6. Check the deploy screen opens for both clients when the intro ends, above the map. The full configured round time
+   remains. Bots and objectives begin at that point.
 7. Disconnect during the intro and reconnect. Check the player can deploy when the shared intro ends.
 
 The automated tests cover camera interpolation, cut timing, audio scheduling and cleanup, and numeric animation sampling

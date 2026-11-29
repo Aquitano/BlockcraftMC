@@ -86,7 +86,8 @@ public class DeployScreenTest {
         assertEquals(DeployScreen.SPECIALS.stream().map(String::valueOf).toList(), generator("SPECIALS"));
         assertEquals(List.of(String.valueOf(DeployScreen.CLOSE)), generator("CLOSE"));
         var sizes = Map.of("CLASS_CARD_COLUMNS", DeployScreen.CLASS_CARD_COLUMNS, "CLASS_CARD_ROWS", DeployScreen.CLASS_CARD_ROWS,
-                "SPECIAL_COLUMNS", DeployScreen.SPECIAL_COLUMNS, "MAP_COLUMNS", TacticalLayout.COLUMNS, "MAP_ROWS", TacticalLayout.ROWS);
+                "SPECIAL_COLUMNS", DeployScreen.SPECIAL_COLUMNS, "MAP_COLUMNS", TacticalLayout.COLUMNS, "MAP_ROWS", TacticalLayout.ROWS,
+                "STEP_SIZE", DeployScreen.STEP_SIZE, "SPAWN_STEP_LEFT", DeployScreen.SPAWN_STEP_LEFT);
         sizes.forEach((name, size) -> assertEquals(name, List.of(String.valueOf(size)), generator(name)));
     }
 

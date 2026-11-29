@@ -73,6 +73,20 @@ public final class MapVote {
                 ballot.choiceOf(player.getUniqueId()), Optional.empty(), this::vote).open(player);
     }
 
+    /** The maps on the ballot, for a game that draws the vote in a menu of its own. */
+    public List<Choice> choices() {
+        return choices;
+    }
+
+    /** The votes for the map {@code key}; empty counts those that leave it to chance. */
+    public long votes(Optional<String> key) {
+        return ballot.votes(key);
+    }
+
+    public Optional<Optional<String>> choiceOf(Player player) {
+        return ballot.choiceOf(player.getUniqueId());
+    }
+
     public void withdraw(Player player) {
         ballot.withdraw(player.getUniqueId());
     }
@@ -112,17 +126,25 @@ public final class MapVote {
         decided = Optional.empty();
     }
 
-    /** {@code key} empty is a vote to leave the map to chance. */
     private void vote(Player player, Optional<String> key) {
         Menu.close(player);
+        cast(player, key);
+    }
+
+    /**
+     * Counts the player's vote for the map {@code key}, or for chance when empty, and tells them; false, with the
+     * reason told, once the vote is closed or for an unknown map.
+     */
+    public boolean cast(Player player, Optional<String> key) {
         var choice = key.flatMap(this::choice);
         if (!open() || key.isPresent() && choice.isEmpty()) {
             VoteMenu.closed(player, messages);
-            return;
+            return false;
         }
         var option = choice.<Component>map(chosen -> Component.text(chosen.name())).orElseGet(() -> messages.get("vote.chance"));
         boolean changed = ballot.cast(player.getUniqueId(), choice.map(Choice::key)).isPresent();
         VoteMenu.confirm(player, messages, option, changed);
+        return true;
     }
 
     private Optional<Choice> choice(String key) {
