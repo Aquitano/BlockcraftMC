@@ -11,7 +11,7 @@ public enum EnemyKind {
     TANK(EntityType.ZOMBIE),
     EXPLODER(EntityType.ZOMBIE),
     TOXIC(EntityType.HUSK),
-    HELLHOUND(EntityType.WOLF, new CreatureBody("sw_nexu", 1.8, 2, 2.5, 0.7, 1)),
+    HELLHOUND(EntityType.WOLF),
     INFERNO(EntityType.ZOMBIE),
     CRAWLER(EntityType.ZOMBIE),
     SHIELD_BEARER(EntityType.ZOMBIE),

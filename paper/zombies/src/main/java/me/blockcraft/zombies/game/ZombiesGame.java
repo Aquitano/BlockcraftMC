@@ -73,6 +73,7 @@ import java.util.concurrent.ThreadLocalRandom;
 public final class ZombiesGame implements RoundHost.Game {
 
     private enum Phase { LOBBY, WAVE, INTERMISSION, ENDING }
+    private enum Outcome { WON, WIPED, TIMED_OUT, ABANDONED }
     public enum Powerup { MAX_AMMO, DOUBLE_GOLD, INSTANT_KILL, GRENADES }
     private record Drop(Item item, Powerup kind, int expires) { }
 
@@ -127,6 +128,8 @@ public final class ZombiesGame implements RoundHost.Game {
     private Difficulty difficulty = Difficulty.NORMAL;
     private String situation = "";
     private RunRules rules = RunRules.NONE;
+    private int startedTick;
+    private int startingTeam;
 
     /** The round's map loads {@code voteClosesAt} seconds before the start, when the vote among several closes. */
     public ZombiesGame(Plugin plugin, GameConfig gameConfig, ZombiesConfig config, Messages messages,
@@ -244,7 +247,7 @@ public final class ZombiesGame implements RoundHost.Game {
         repaired.remove(player.getUniqueId());
         round.leave(player, !player.isDead() && (survivor == null || survivor.life() != Survivor.Life.OUT));
         if (running() && participated && fighters().isEmpty()) {
-            finish(false);
+            finish(Outcome.ABANDONED);
         }
         refreshSidebar();
     }
@@ -283,6 +286,8 @@ public final class ZombiesGame implements RoundHost.Game {
         round.enter(GamePhase.INGAME);
         phase = Phase.INTERMISSION;
         teamSize = round.playerCount();
+        startedTick = tick;
+        startingTeam = teamSize;
         RoundStart.go(round.players());
         for (var player : round.players()) {
             PlayerReset.reset(player, GameMode.ADVENTURE);
@@ -336,7 +341,7 @@ public final class ZombiesGame implements RoundHost.Game {
         waveBar = BossBar.bossBar(Component.empty(), 1, plan.boss() || events.bloodMoon() ? BossBar.Color.RED : BossBar.Color.GREEN,
                 BossBar.Overlay.NOTCHED_10);
         timerBar = new TimerBar(messages, "timer.wave", config.waveSeconds());
-        clock = round.clock(timerBar, remaining -> refreshSidebar(), () -> finish(false));
+        clock = round.clock(timerBar, remaining -> refreshSidebar(), () -> finish(Outcome.TIMED_OUT));
     }
 
     private void clearWave() {
@@ -358,7 +363,7 @@ public final class ZombiesGame implements RoundHost.Game {
             round.players().stream().filter(player -> survivor(player) != null).forEach(boonPicks::offer);
         }
         if (wave >= config.waves().total()) {
-            finish(true);
+            finish(Outcome.WON);
         } else {
             title("wave.cleared-title", "wave.cleared-subtitle", Formatter.number("wave", wave),
                     Formatter.number("seconds", config.intermissionSeconds()));
@@ -466,7 +471,7 @@ public final class ZombiesGame implements RoundHost.Game {
         Menu.close(player);
         player.closeDialog();
         if (fighters().isEmpty()) {
-            finish(false);
+            finish(Outcome.WIPED);
             return;
         }
         player.setHealth(1);
@@ -774,7 +779,7 @@ public final class ZombiesGame implements RoundHost.Game {
             survivor(player).die();
             removeCorpse(player.getUniqueId());
             if (fighters().isEmpty()) {
-                finish(false);
+                finish(Outcome.WIPED);
             }
         }
     }
@@ -859,10 +864,15 @@ public final class ZombiesGame implements RoundHost.Game {
         Sounds.MENU_DENY.play(player);
     }
 
-    private void finish(boolean won) {
+    /** The console line per round is what balance work reads: who played what, how far they got and how it ended. */
+    private void finish(Outcome outcome) {
         if (!running()) {
             return;
         }
+        boolean won = outcome == Outcome.WON;
+        plugin.getSLF4JLogger().info("Round over: {}, {} players, {}, {}, wave {}/{}, {} after {} min", arena.name(), startingTeam,
+                difficulty.key(), situation, wave, config.waves().total(), outcome.name().toLowerCase(java.util.Locale.ROOT),
+                String.format(java.util.Locale.ROOT, "%.1f", (tick - startedTick) / 1200.0));
         phase = Phase.ENDING;
         clearArena();
         if (!won) {
