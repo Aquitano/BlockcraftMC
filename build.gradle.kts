@@ -21,7 +21,7 @@ val stageRuntime = tasks.register("stageRuntime") {
     }
 }
 
-// LuckPerms only imports gzipped exports; the dev run tasks place this next to LuckPerms for `/lp import ranks`.
+// LuckPerms only imports gzipped exports; the dev run tasks place this next to LuckPerms for `/lp import ranks --replace`.
 val packRanks = tasks.register("packRanks") {
     val source = layout.projectDirectory.file("luckperms/ranks.json")
     val target = layout.buildDirectory.file("luckperms/ranks.json.gz")
