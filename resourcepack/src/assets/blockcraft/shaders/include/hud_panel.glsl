@@ -8,6 +8,7 @@
 //   231  row    176 + tint  a panel in the top-left corner, on a boss bar line           HudPanel.Corner.TOP_LEFT
 //   233  row    176 + tint  a panel in the top-right corner, on a boss bar line          HudPanel.Corner.TOP_RIGHT
 //   232  row    176 + tint  a panel in the bottom-right corner, on the action bar        HudPanel.Corner.BOTTOM_RIGHT
+//   235  row    176 + tint  the same, doubled where the GUI has room beside the hotbar   HudPanel.Corner.BOTTOM_RIGHT_DOUBLED
 //   234  row    176 + tint  a panel above the hotbar's middle, on the action bar         HudPanel.Corner.BOTTOM_CENTRE
 //   231  1-5    197         a text effect from text_effect.glsl                          nothing yet
 //
@@ -21,6 +22,7 @@ const int BLOCKCRAFT_TOP_LEFT_RED = 231;
 const int BLOCKCRAFT_BOTTOM_RIGHT_RED = 232;
 const int BLOCKCRAFT_TOP_RIGHT_RED = 233;
 const int BLOCKCRAFT_BOTTOM_CENTRE_RED = 234;
+const int BLOCKCRAFT_BOTTOM_RIGHT_DOUBLED_RED = 235;
 const int BLOCKCRAFT_PANEL_FIRST_TINT = 176;
 const int BLOCKCRAFT_PANEL_TINT_COUNT = 8;
 const vec3 BLOCKCRAFT_PANEL_TINTS[BLOCKCRAFT_PANEL_TINT_COUNT] = vec3[](
@@ -42,8 +44,6 @@ const vec2 BLOCKCRAFT_TOP_LEFT_CORNER = vec2(4.0, 4.0);
 const vec2 BLOCKCRAFT_TOP_RIGHT_CORNER = vec2(-4.0, 4.0);
 const float BLOCKCRAFT_BOTTOM_RIGHT_HEIGHT = 108.0;
 const float BLOCKCRAFT_BOTTOM_RIGHT_MARGIN = 3.0;
-const vec2 BLOCKCRAFT_BOTTOM_RIGHT_CORNER = vec2(-BLOCKCRAFT_BOTTOM_RIGHT_MARGIN,
-        -BLOCKCRAFT_BOTTOM_RIGHT_MARGIN - BLOCKCRAFT_BOTTOM_RIGHT_HEIGHT);
 
 // The bottom-centre panel's rows count from the top of a space BLOCKCRAFT_CENTRE_AREA pixels tall whose bottom lies
 // just above the hearts and food, which the client draws over the action bar, so the server grows a panel upwards by
@@ -58,6 +58,11 @@ const float BLOCKCRAFT_HOTBAR_HALF = 91.0;
 const float BLOCKCRAFT_ABILITY_NAME_WIDTH = 68.0;
 const float BLOCKCRAFT_ABILITY_NAME_ROOM = 24.0 + 4.0 + BLOCKCRAFT_ABILITY_NAME_WIDTH;
 
+// A doubled bottom-right panel is at most HudPanel.DOUBLED_WIDTH wide at its own size. It is drawn twice as large about
+// the corner only where that still leaves the hotbar and the food bar above it clear; a narrower GUI, such as a
+// 1280x720, 2560x1440 or 3840x2160 screen at its automatic scale, draws it at its own size.
+const float BLOCKCRAFT_DOUBLED_PANEL_WIDTH = 64.0;
+
 // Where the client draws the lines that carry panels: boss bar text lines from 3 pixels below the screen's top and 19
 // apart, and the action bar 72 pixels above its bottom. A panel's vertices, shadows included, lie from one pixel above
 // their line's top to 17 below it, so a vertex came from the last line that starts no more than a pixel below it.
@@ -69,7 +74,7 @@ const float BLOCKCRAFT_ACTION_BAR_TOP = 72.0;
 int blockcraft_panel_tint(ivec3 marker) {
     int tint = marker.b - BLOCKCRAFT_PANEL_FIRST_TINT;
     bool panel = marker.r == BLOCKCRAFT_TOP_LEFT_RED || marker.r == BLOCKCRAFT_BOTTOM_RIGHT_RED || marker.r == BLOCKCRAFT_TOP_RIGHT_RED
-            || marker.r == BLOCKCRAFT_BOTTOM_CENTRE_RED;
+            || marker.r == BLOCKCRAFT_BOTTOM_CENTRE_RED || marker.r == BLOCKCRAFT_BOTTOM_RIGHT_DOUBLED_RED;
     return panel && tint >= 0 && tint < BLOCKCRAFT_PANEL_TINT_COUNT ? tint : -1;
 }
 
@@ -84,12 +89,18 @@ bool blockcraft_panel_hidden(ivec3 marker, int tint, mat4 projection) {
             < BLOCKCRAFT_BOTTOM_RIGHT_MARGIN + BLOCKCRAFT_ABILITY_NAME_ROOM;
 }
 
+float blockcraft_panel_scale(ivec3 marker, vec2 gui) {
+    bool room = gui.x / 2.0 - BLOCKCRAFT_HOTBAR_HALF >= BLOCKCRAFT_BOTTOM_RIGHT_MARGIN + 2.0 * BLOCKCRAFT_DOUBLED_PANEL_WIDTH;
+    return marker.r == BLOCKCRAFT_BOTTOM_RIGHT_DOUBLED_RED && room ? 2.0 : 1.0;
+}
+
 vec2 blockcraft_panel_position(vec2 position, ivec3 marker, mat4 projection) {
     vec2 gui = blockcraft_gui_size(projection);
     float fromMiddle = position.x - floor(gui.x / 2.0);
-    if (marker.r == BLOCKCRAFT_BOTTOM_RIGHT_RED) {
+    if (marker.r == BLOCKCRAFT_BOTTOM_RIGHT_RED || marker.r == BLOCKCRAFT_BOTTOM_RIGHT_DOUBLED_RED) {
         float lineTop = gui.y - BLOCKCRAFT_ACTION_BAR_TOP;
-        return gui + BLOCKCRAFT_BOTTOM_RIGHT_CORNER + vec2(fromMiddle, float(marker.g) + position.y - lineTop);
+        vec2 fromAnchor = vec2(fromMiddle, float(marker.g) + position.y - lineTop - BLOCKCRAFT_BOTTOM_RIGHT_HEIGHT);
+        return gui - BLOCKCRAFT_BOTTOM_RIGHT_MARGIN + blockcraft_panel_scale(marker, gui) * fromAnchor;
     }
     if (marker.r == BLOCKCRAFT_BOTTOM_CENTRE_RED) {
         float lineTop = gui.y - BLOCKCRAFT_ACTION_BAR_TOP;
