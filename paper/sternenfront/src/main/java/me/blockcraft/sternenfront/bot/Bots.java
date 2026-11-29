@@ -566,6 +566,7 @@ public final class Bots implements Listener {
         var target = visible.stream().filter(other -> chosen.filter(other.getUniqueId()::equals).isPresent()).findFirst();
         soldier.life.idleAim = null;
         soldier.life.sight = null;
+        dropSprint(soldier, target.isPresent(), tick);
         if (target.isPresent()) {
             var enemy = target.get();
             if (!enemy.getUniqueId().equals(soldier.life.target)) {
@@ -656,6 +657,28 @@ public final class Bots implements Listener {
         if ((tick - soldier.number % THINK_TICKS) % ROUTE_TICKS == 0) {
             navigate(soldier, target, tick);
         }
+    }
+
+    /**
+     * A bot that has arrived, or sees an enemy with nowhere it must run to, stops sprinting at once rather than at its
+     * next route check, so its gun comes up as soon as a player's would.
+     */
+    private void dropSprint(Soldier soldier, boolean enemyInSight, long tick) {
+        var pathfinder = soldier.body.getPathfinder();
+        if (!soldier.life.sprinting || pathfinder.hasPath() && !(enemyInSight && !KEEP_RUNNING.contains(soldier.life.activity)
+                && !TAKING_COVER.contains(soldier.life.activity))) {
+            return;
+        }
+        soldier.life.sprinting = false;
+        soldier.life.sprintedAt = tick;
+        var path = pathfinder.getCurrentPath();
+        if (path != null) {
+            pathfinder.moveTo(path, pace(soldier, config.squad().walkSpeed()));
+        }
+    }
+
+    private static double pace(Soldier soldier, double speed) {
+        return speed * (1 + (soldier.number * 7 % 9 - 4) * 0.015);
     }
 
     /**
@@ -1376,8 +1399,7 @@ public final class Bots implements Listener {
         if (target.isPresent() && !KEEP_RUNNING.contains(activity) && !usingCover) {
             speed = Math.min(speed, settings.walkSpeed());
         }
-        double pace = speed * (1 + (soldier.number * 7 % 9 - 4) * 0.015);
-        boolean accepted = mob.getPathfinder().moveTo(destination, pace);
+        boolean accepted = mob.getPathfinder().moveTo(destination, pace(soldier, speed));
         soldier.life.navigationResult = accepted ? "accepted" : "unreachable";
         soldier.life.sprinting = accepted && speed > settings.walkSpeed();
     }
