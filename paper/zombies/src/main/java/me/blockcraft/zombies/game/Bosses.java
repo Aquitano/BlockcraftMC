@@ -2,6 +2,7 @@ package me.blockcraft.zombies.game;
 
 import me.blockcraft.api.BlockcraftApi;
 import me.blockcraft.common.message.Messages;
+import me.blockcraft.zombies.arena.ArenaMap;
 import me.blockcraft.zombies.game.boss.BossFight;
 import me.blockcraft.zombies.game.boss.BossHost;
 import me.blockcraft.zombies.game.boss.BossSpec;
@@ -132,9 +133,13 @@ final class Bosses implements Ability, BossHost {
         }
     }
 
+    /** The adds come in through the windows of the boss's room, or through any when its room has none. */
     @Override
-    public void summon(EnemyKind kind, int count) {
-        var windows = game.arena().activeWindows();
+    public void summon(EnemyKind kind, int count, Location near) {
+        var open = game.arena().activeWindows();
+        var room = game.arena().roomAt(near).map(ArenaMap.Room::id);
+        var close = open.stream().filter(window -> room.filter(window.room()::equals).isPresent()).toList();
+        var windows = close.isEmpty() ? open : close;
         for (int add = 0; add < count && !windows.isEmpty(); add++) {
             var window = windows.get(ThreadLocalRandom.current().nextInt(windows.size()));
             enemies.summon(kind, window, window.spawn(), false);

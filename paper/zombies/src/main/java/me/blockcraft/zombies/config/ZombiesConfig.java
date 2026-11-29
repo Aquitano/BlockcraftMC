@@ -5,11 +5,13 @@ import me.blockcraft.zombies.game.Boon;
 import me.blockcraft.zombies.game.Difficulty;
 import me.blockcraft.zombies.game.Perk;
 import me.blockcraft.zombies.game.EnemyKind;
+import me.blockcraft.zombies.game.QuestPart;
 import me.blockcraft.zombies.game.WaveEvent;
 import me.blockcraft.zombies.game.WavePlan;
 import me.blockcraft.zombies.game.Weapon;
 import me.blockcraft.zombies.game.boss.BossSpec;
 import me.blockcraft.common.config.StrictConfig;
+import org.bukkit.Material;
 import org.bukkit.configuration.ConfigurationSection;
 
 import java.util.Arrays;
@@ -28,7 +30,7 @@ public record ZombiesConfig(int maxPlayers, int startingGold, int intermissionSe
                             int noteCoins, int healthRegenTicks, double extraHealth, double headshotMultiplier, double knifeDamage, int knifeCooldownTicks, int damageImmunityTicks,
                             double burnDamage, int burnTicks,
                             Waves waves, Map<Weapon, Gun> guns, Map<Perk, Integer> perks, Map<EnemyKind, Enemy> enemies, Exploder exploder,
-                            Map<EnemyKind, BossSpec> bosses,
+                            Map<EnemyKind, BossSpec> bosses, Quest quest,
                             Events events, Abilities abilities, Burrower burrower, Mystery mystery, Armory armory, Presentation presentation,
                             Map<Difficulty, RunRules> difficulties, Map<String, RunRules> situations, Pacing pacing, Boons boons,
                             Grenades grenades, int maxSpecialsEarlier) {
@@ -226,6 +228,16 @@ public record ZombiesConfig(int maxPlayers, int startingGold, int intermissionSe
     /** An armory's guns turn once every {@code spinTicks} in a ring of {@code radius} blocks, {@code height} blocks above it. */
     public record Armory(double height, double radius, float scale, int spinTicks) { }
 
+    /**
+     * The Kammer 7 quest on a map whose arena has a quest section. A fighter within {@code pickupRadius} of a part takes
+     * it; one sneaking within {@code controlsRadius} of the lift controls for {@code repairTicks} with the power on
+     * repairs the lift, which then leaves {@code countdownTicks} after a click or sneak there. Exemplar 7 breaks out
+     * {@code breakoutTicks} after the ride, once a wave runs, and the run is won {@code victoryTicks} after it falls.
+     * Its first kill pays {@code coins}.
+     */
+    public record Quest(Map<QuestPart, Material> items, double pickupRadius, double controlsRadius, int repairTicks,
+                        int countdownTicks, int breakoutTicks, int victoryTicks, int coins) { }
+
     public record Presentation(boolean enabled, int outageAccentTicks, int ambientTicks, float ambientVolume,
                                int recoveryTicks, int ringPoints, double reviveRadius) { }
 
@@ -287,7 +299,7 @@ public record ZombiesConfig(int maxPlayers, int startingGold, int intermissionSe
                 new Exploder(Math.clamp(yaml.decimal("exploder.trigger-range"), 1, 8), positive(yaml, "exploder.fuse-ticks"),
                         Math.clamp(yaml.decimal("exploder.rush-speed"), 0.05, 0.6), Math.clamp(yaml.decimal("exploder.radius"), 1, 8),
                         Math.max(0, yaml.decimal("exploder.knockback"))),
-                BossSpecs.from(yaml),
+                BossSpecs.from(yaml), quest(yaml),
                 events(yaml), abilities(yaml),
                 new Burrower(positive(yaml, "burrower.from-wave"), Math.clamp(yaml.decimal("burrower.radius"), 1, 8),
                         positive(yaml, "burrower.rumble-seconds") * 20,
@@ -313,6 +325,21 @@ public record ZombiesConfig(int maxPlayers, int startingGold, int intermissionSe
                 new Grenades(positive(yaml, "grenades.per-drop"), positive(yaml, "grenades.max"), Math.max(1, yaml.decimal("grenades.damage")),
                         Math.clamp(yaml.decimal("grenades.radius"), 1, 10), Math.clamp(yaml.decimal("grenades.speed"), 0.3, 3)),
                 Math.max(0, yaml.integer("waves.max-specials-earlier")));
+    }
+
+    private static Quest quest(StrictConfig yaml) {
+        var items = new EnumMap<QuestPart, Material>(QuestPart.class);
+        for (var part : QuestPart.values()) {
+            var item = Material.matchMaterial(yaml.text("quest.items." + part.key()));
+            if (item == null) {
+                throw new IllegalStateException(yaml.file() + ": quest.items." + part.key() + " must be an item");
+            }
+            items.put(part, item);
+        }
+        return new Quest(Map.copyOf(items), Math.clamp(yaml.decimal("quest.pickup-radius"), 0.5, 4),
+                Math.clamp(yaml.decimal("quest.controls-radius"), 1, 5), positive(yaml, "quest.repair-seconds") * 20,
+                positive(yaml, "quest.countdown-seconds") * 20, Math.max(0, yaml.integer("quest.breakout-seconds")) * 20,
+                Math.max(0, yaml.integer("quest.victory-seconds")) * 20, Math.max(0, yaml.integer("quest.coins")));
     }
 
     private static Boons boons(StrictConfig yaml) {

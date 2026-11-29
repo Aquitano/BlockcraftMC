@@ -62,7 +62,7 @@ public final class Enemies {
     private static final double HEALTH_LIMIT = 1024;
     /** How much a shot may miss an enemy's box by and still hit it, as {@code rayTraceEntities} allowed before. */
     private static final double SHOT_MARGIN = 0.08;
-    private static final Set<EnemyKind> EXPLAINED = EnumSet.of(EnemyKind.POUNCER, EnemyKind.RAM, EnemyKind.SCAVENGER, EnemyKind.INFERNO);
+    private static final Set<EnemyKind> EXPLAINED = EnumSet.of(EnemyKind.POUNCER, EnemyKind.RAM, EnemyKind.SCAVENGER, EnemyKind.INFERNO, EnemyKind.EXEMPLAR7);
     private final ZombiesGame game;
     private final Abilities abilities;
     private final RoomRoutes routes;
@@ -211,9 +211,6 @@ public final class Enemies {
 
     private void spawn(ArenaMap.Window window) {
         EnemyKind kind = plan.boss() && unspawned == plan.enemies() ? EnemyKind.INFERNO : plan.hounds() ? EnemyKind.HELLHOUND : choose();
-        if (EXPLAINED.contains(kind) && introduced.add(kind)) {
-            game.broadcast("enemy-hint." + kind.key());
-        }
         int pack = Math.min(abilities.of(kind).pack(), game.config().waves().maxAlive() - enemies.size());
         for (int member = 0; member < pack && unspawned > 0; member++) {
             if (summon(kind, window, window.spawn(), false) != null) {
@@ -224,6 +221,9 @@ public final class Enemies {
 
     /** Adds an enemy to the running wave, which clears only once it is dead, whether or not its plan counted it. */
     Enemy summon(EnemyKind kind, ArenaMap.Window window, Location at, boolean breached) {
+        if (EXPLAINED.contains(kind) && introduced.add(kind)) {
+            game.broadcast("enemy-hint." + kind.key());
+        }
         var stats = game.config().enemies().get(kind);
         var mob = (Mob) game.arena().world().spawnEntity(at, kind.entity(),
                 org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.CUSTOM);
@@ -286,6 +286,11 @@ public final class Enemies {
             return Optional.empty();
         }
         return Optional.ofNullable(summon(kind, windows.getFirst(), at, true)).flatMap(enemy -> abilities.bosses().fight(enemy.mob));
+    }
+
+    /** The wave sends nobody more; those already in stay, and it clears once they are dead. */
+    void stopSpawning() {
+        unspawned = 0;
     }
 
     private EnemyKind choose() {
@@ -360,7 +365,10 @@ public final class Enemies {
         }
     }
 
-    /** A chaser that has barely moved for a while, far from every fighter and not held still on purpose, climbs back in at a window nobody sees. */
+    /**
+     * A chaser that has barely moved for a while, far from every fighter and not held still on purpose, climbs back in at
+     * a window nobody sees; a boss only at one of its own room's, so it stays in its arena.
+     */
     private void unstick(Enemy enemy, int tick) {
         if (tick % STUCK_INTERVAL != enemy.navigationSlot) {
             return;
@@ -376,6 +384,10 @@ public final class Enemies {
         }
         enemy.stillChecks = 0;
         var windows = new ArrayList<>(game.arena().activeWindows());
+        if (abilities.boss(enemy.kind)) {
+            var room = game.arena().roomAt(here).map(ArenaMap.Room::id);
+            windows.removeIf(window -> room.filter(window.room()::equals).isEmpty());
+        }
         Collections.shuffle(windows);
         var fighters = game.fighters();
         windows.stream().filter(window -> fighters.stream().noneMatch(player -> sees(player, window.entry()))).findFirst()

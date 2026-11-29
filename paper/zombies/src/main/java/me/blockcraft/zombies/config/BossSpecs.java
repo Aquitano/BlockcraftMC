@@ -119,8 +119,14 @@ final class BossSpecs {
         int recover = Math.max(0, yaml.integer("recover-ticks"));
         var phases = new HashSet<>(yaml.integers("phases"));
         double minRange = yaml.has("min-range") ? Math.max(0, yaml.decimal("min-range")) : 0;
-        return new Move(id, shape, new Move.Clips(text(yaml, "clip"), text(yaml, "strike-clip"), text(yaml, "end-clip")),
-                Math.max(1, yaml.integer("windup-ticks")), Math.max(lasts ? 1 : 0, yaml.integer("active-ticks")), recover,
+        int windup = Math.max(1, yaml.integer("windup-ticks"));
+        var clip = text(yaml, "clip");
+        int lead = yaml.has("clip-lead-ticks") ? Math.max(0, yaml.integer("clip-lead-ticks")) : 0;
+        if (lead > windup || lead > 0 && clip.isEmpty()) {
+            throw invalid(yaml, "clip-lead-ticks", "at most windup-ticks, beside a clip");
+        }
+        return new Move(id, shape, new Move.Clips(clip, text(yaml, "strike-clip"), text(yaml, "end-clip"), lead),
+                windup, Math.max(lasts ? 1 : 0, yaml.integer("active-ticks")), recover,
                 yaml.has("exposed-ticks") ? Math.clamp(yaml.integer("exposed-ticks"), 0, recover) : 0,
                 Math.max(0, yaml.decimal("damage")), yaml.has("knockback") ? Math.clamp(yaml.decimal("knockback"), 0, 3) : 0,
                 Math.max(0, yaml.decimal("weight")), phases, minRange, yaml.has("max-range") ? Math.max(minRange, yaml.decimal("max-range")) : FAR,

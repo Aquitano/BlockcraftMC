@@ -1,6 +1,7 @@
 package me.blockcraft.zombies.arena;
 
 import org.bukkit.World;
+import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.block.Block;
 import org.junit.Rule;
 import org.junit.Test;
@@ -8,13 +9,21 @@ import org.junit.rules.TemporaryFolder;
 
 import java.lang.reflect.Proxy;
 import java.nio.file.Files;
+import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.util.List;
+import java.util.Map;
+import java.util.Random;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 public class ArenaMapTest {
+
+    private static final Path SILO7 = Path.of("../../worlds/silo7/blockcraft/Zombies/arena.yml");
 
     @Rule
     public TemporaryFolder temporary = new TemporaryFolder();
@@ -83,6 +92,40 @@ public class ArenaMapTest {
         assertTrue(arena.opened(door));
         assertTrue(arena.unlocked("workshop"));
         assertTrue(arena.unlocked("tower"));
+    }
+
+    @Test
+    public void silo7sPartsFloatOverTheNotesOfTheSideRoomsAndADrawTakesThreeRooms() {
+        var quest = new ArenaMap(SILO7, world()).quest().orElseThrow();
+        assertEquals(Set.of("workshop", "radio_tower", "greenhouse", "cold_store", "power"),
+                quest.parts().stream().map(QuestSpots.Spot::room).collect(Collectors.toSet()));
+        for (int seed = 0; seed < 20; seed++) {
+            var drawn = quest.draw(3, new Random(seed));
+            assertEquals(3, drawn.stream().map(QuestSpots.Spot::room).distinct().count());
+        }
+    }
+
+    @Test
+    public void aMapsOwnPartSpotsReplaceTheNotesAndADrawRepeatsARoomOnlyWhenItRunsOut() throws Exception {
+        var yaml = YamlConfiguration.loadConfiguration(SILO7.toFile());
+        yaml.set("quest.parts", List.of(Map.of("x", 0, "y", 1, "z", -40), Map.of("x", 5, "y", 1, "z", -45), Map.of("x", 40, "y", 1, "z", 0)));
+        var file = temporary.newFile("silo7.yml").toPath();
+        yaml.save(file.toFile());
+        var quest = new ArenaMap(file, world()).quest().orElseThrow();
+        assertEquals(List.of("workshop", "workshop", "greenhouse"), quest.parts().stream().map(QuestSpots.Spot::room).toList());
+        assertEquals(3, quest.draw(3, new Random(1)).size());
+        assertEquals(2, quest.draw(2, new Random(1)).stream().map(QuestSpots.Spot::room).distinct().count());
+    }
+
+    @Test
+    public void aussenpostenHasNoQuest() throws Exception {
+        assertTrue(new ArenaMap(Path.of("../../worlds/zombies/blockcraft/Zombies/arena.yml"), world()).quest().isEmpty());
+        assertTrue(arena().quest().isEmpty());
+    }
+
+    private static World world() {
+        return (World) Proxy.newProxyInstance(World.class.getClassLoader(), new Class<?>[] {World.class},
+                (proxy, method, arguments) -> method.getName().equals("equals") && proxy == arguments[0]);
     }
 
     private ArenaMap arena() throws Exception {

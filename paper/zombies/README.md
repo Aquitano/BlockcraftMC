@@ -20,6 +20,19 @@ fire they jump, and a fireball they can shoot down. After each attack its back s
 behind deal more. Damage in quick succession breaks its posture and staggers it. Below half health it roars, attacks
 faster, chains two attacks and leaves burning ground. A bar shows its health, and grenades and instant kills spare it.
 
+Silo 7 hides a quest, Kammer 7. When the power first runs, a recording of Dr. Winter asks for three parts for the
+freight lift in the workshop: a Seilwinde, a Steuerplatine and a Getriebe. They float, glowing, above three note
+lecterns outside the yard and the silo, each in another room, and a fighter who walks up to one takes it for the team.
+With all three, sneaking at the lift's controls while the power runs repairs the lift, and a click or sneak there starts
+a ten-second ride that wakes Exemplar 7. Whoever stands on the platform rides down; Generator B fails and the silo gate
+opens for the others. Once a wave runs, Exemplar 7 breaks through its wall. That wave sends nobody more, and its time
+limit stops while the boss lives. It fights as the Inferno does, in three phases: slams, sweeps and charges; from 65 %
+a roar that calls the brood through the silo's windows, leaps, a grab and an acid orb to shoot down; from 30 % faster
+wind-ups, combos and a stomp to jump. Its leaps and orbs reach the gallery. Killing it wins the run, and the first kill
+unlocks `zombies.secret.exemplar7` with `quest.coins` network coins. The sidebar follows the quest under KAMMER 7.
+The quest comes from the arena's `quest` section, which Außenposten lacks; a `quest.parts` list of points there
+replaces the lecterns as the parts' spots.
+
 A run lasts 20 waves. The lobby votes Normal, Schwer or Albtraum with the hotbar's difficulty item, and a lobby
 that does not vote plays Normal. Every run also draws one situation, such as an unstable power grid or an armored
 horde, and names both at the start and in the sidebar. Each comes from `difficulties` and `situations` in
@@ -119,10 +132,12 @@ Edit `rooms`, `windows`, `stations`, and `notes` in the map-owned file to change
 - Each note is a lectern with its text in `messages.yml` under `note.<id>`. Between waves a click opens it; during a
   wave the click only files it, and `/zombies` shows every filed note under the rules. The first read unlocks
   `zombies.note.<id>` and pays `rewards.note` network coins.
+- A `quest` section places the Kammer 7 quest, as [SILO7.md](../../dev/mapgen/SILO7.md#quest-spots) lists for Silo 7.
+  Its `stairs.gate` must name a door, which the ride opens.
 
 Use `/setup lobby`, `/setup spawn`, and `/setup spectator` while standing at each desired position.
 Run `/setup check` to check the layout and spawn, then `/map save` to publish the map template.
-A map save writes the intact doors and barricades, even during a match. It restores the live match state before returning.
+A map save writes the intact doors, barricades and quest wall, even during a match. It restores the live match state before returning.
 
 ## Tune the match
 
@@ -133,7 +148,10 @@ A boss is an enemy kind with an entry under `bosses`: its moves, each with a kin
 `shockwave`, `grab`, `projectile` or `roar`), its timings, its zone and the phases it plays in; its phases by share of
 health; its weak point, posture and the colours and sounds of its telegraphs. The comment above `bosses` in config.yml
 lists every key. Its bar texts and phase announcements are `boss.<kind>.phase-<n>` in `messages.yml`. A boss with a
-BetterModel rig names its clips per move; without one the telegraphs carry the fight alone. The code lives in
+BetterModel rig names its clips per move, and `clip-lead-ticks` starts a clip that long before the strike, so the
+clip's hit lands with the move's however much a phase shortens the wind-up; without a rig the telegraphs carry the
+fight alone. A move reaches a fighter above or below the boss only as a leap or a projectile. The quest's timings, part
+items and coins are under `quest`. The code lives in
 `game/boss`, and `Bosses` connects it to the waves.
 
 The squad size is sampled at the start of each wave, and temporary deaths do not reduce it. `rewards` pays network coins

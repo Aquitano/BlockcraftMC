@@ -92,6 +92,36 @@ Each event shows a title with a sound and a chat line, and its name and goal app
 4. Giftnebel: open a second room first; the event never comes with only the courtyard open. A warning names the room you stand in and thin gas rises. After five seconds the room fills: staying inside poisons, slows and hurts you, and the hits can down you and be revived as usual. Step into another room and the hits stop.
 5. Boss and hound waves never get an event, and no wave gets two. Lose the round or stop the server during each event: the sky, the lights after a restart, and the enemy names must be back to normal.
 
+## Kammer 7 on Silo 7
+
+Play Silo 7 (`/forcemap silo7`). For a short check, raise `gold.start` in the server's Zombies `config.yml`.
+
+1. On Außenposten, buy the power: no recording plays and the sidebar shows no KAMMER 7.
+2. On Silo 7, buy the power. Dr. Winter's recording plays as three short chat lines with a radio sound, and the sidebar
+   shows KAMMER 7 with the parts at 0/3. Three items float and turn, glowing, over three lecterns in three different side
+   rooms, never in the yard or the silo. A second run puts them elsewhere.
+3. Walk up to one. It vanishes for the whole team with a sound, chat names who found it and the count rises. Clicking
+   the lift's lever post in the workshop before all three are found names the parts it needs.
+4. With all three, sneak beside the lever post. The action bar counts to 100 % as at the generator, and letting go resets
+   it. During a power outage it shows that the power is out and waits. At 100 % chat names who repaired the lift.
+5. Click the post or sneak again. Chat warns that the ride wakes Exemplar 7, an alarm sounds, a bell rings every second
+   and the sidebar counts ten seconds down. Fighters on the grate over the shaft then stand at the shaft's foot; the
+   others stay on top. Chat reports Generator B's failure, and a closed silo gate opens for free.
+6. A few seconds later, with a wave running, a heartbeat sounds behind the striped wall, which then bursts: blocks fly
+   into the silo, a title shows Kammer 7, and Exemplar 7 walks out after its roar. Its hint explains the core on its
+   back. The wave sends nobody more and its timer stops. Ride down during an intermission and it waits for the next wave.
+7. Fight it with the team. Phase 1 slams, sweeps and charges; a charge into a wall stuns it. At 65 % it roars, crawlers
+   come through the silo's windows, and it leaps, grabs one fighter until the others shoot it free, and throws an acid
+   orb that can be shot down and otherwise leaves a burning pool. At 30 % it roars again, attacks faster and in
+   combos and stomps a ring to jump. A fighter on the gallery gets leaps and orbs, never a slam from below.
+8. Kill it. A title shows that it is dead, nobody takes damage, and five seconds later the run ends as a win with the
+   usual rewards. The console's round line ends in `quest`. The first kill per player shows a secret title and pays
+   150 coins; a second kill on another run pays nothing more.
+9. Let the team wipe during the fight: the round is an ordinary loss. Run `/map save` after the wall broke on the
+   editable world: the saved wall is intact.
+
+Without Exemplar 7's rig it is a large bare zombie; check the clips' timing once the rig is in the pack.
+
 ## Player states and integration
 
 | Setup | Expected behavior |

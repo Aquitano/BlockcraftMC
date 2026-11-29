@@ -41,6 +41,7 @@ import org.bukkit.GameMode;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.Sound;
+import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
 import org.bukkit.block.data.BlockData;
 import org.bukkit.attribute.Attribute;
@@ -73,7 +74,7 @@ import java.util.concurrent.ThreadLocalRandom;
 public final class ZombiesGame implements RoundHost.Game {
 
     private enum Phase { LOBBY, WAVE, INTERMISSION, ENDING }
-    private enum Outcome { WON, WIPED, TIMED_OUT, ABANDONED }
+    private enum Outcome { WON, QUEST, WIPED, TIMED_OUT, ABANDONED }
     public enum Powerup { MAX_AMMO, DOUBLE_GOLD, INSTANT_KILL, GRENADES }
     private record Drop(Item item, Powerup kind, int expires) { }
 
@@ -130,6 +131,8 @@ public final class ZombiesGame implements RoundHost.Game {
     private RunRules rules = RunRules.NONE;
     private int startedTick;
     private int startingTeam;
+    private Optional<ChamberQuest> quest = Optional.empty();
+    private int questWonAt;
 
     /** The round's map loads {@code voteClosesAt} seconds before the start, when the vote among several closes. */
     public ZombiesGame(Plugin plugin, GameConfig gameConfig, ZombiesConfig config, Messages messages,
@@ -161,6 +164,7 @@ public final class ZombiesGame implements RoundHost.Game {
         this.mysteryBox = new MysteryBox(this);
         this.racks = new WeaponRacks(this::arena, config.armory(), config.forSale());
         this.burrower = new Burrower(this, config.burrower());
+        ChamberQuest.check(config.quest());
         Bukkit.getScheduler().runTaskTimer(plugin, this::tick, 1, 1);
         arena.labels(messages);
     }
@@ -202,9 +206,10 @@ public final class ZombiesGame implements RoundHost.Game {
         return round.players().stream().filter(this::fighting).toList();
     }
 
-    /** Whether a pouncer holds the player, or they sneak to repair a window, revive a teammate or fix the generator. */
+    /** Whether a pouncer holds the player, or they sneak to repair a window or the lift, revive a teammate or fix the generator. */
     boolean busy(Player player) {
         return enemies.abilities().pinned(player) || player.isSneaking() && (reviving.contains(player.getUniqueId()) || events.holding(player)
+                || quest.filter(each -> each.holding(player)).isPresent()
                 || arena.activeWindows().stream().anyMatch(window -> player.getLocation().distanceSquared(window.entry()) <= 9));
     }
 
@@ -279,6 +284,7 @@ public final class ZombiesGame implements RoundHost.Game {
             return;
         }
         play(maps.prepared());
+        quest = arena.quest().map(spots -> new ChamberQuest(this, spots, config.quest(), plugin.getSLF4JLogger()));
         difficulty = difficultyVote.decide();
         var situations = List.copyOf(config.situations().keySet());
         situation = situations.get(ThreadLocalRandom.current().nextInt(situations.size()));
@@ -341,7 +347,12 @@ public final class ZombiesGame implements RoundHost.Game {
         waveBar = BossBar.bossBar(Component.empty(), 1, plan.boss() || events.bloodMoon() ? BossBar.Color.RED : BossBar.Color.GREEN,
                 BossBar.Overlay.NOTCHED_10);
         timerBar = new TimerBar(messages, "timer.wave", config.waveSeconds());
-        clock = round.clock(timerBar, remaining -> refreshSidebar(), () -> finish(Outcome.TIMED_OUT));
+        clock = round.clock(timerBar, remaining -> {
+            if (questWonAt > 0 || quest.filter(ChamberQuest::holdsClock).isPresent()) {
+                clock.remaining(remaining + 1);
+            }
+            refreshSidebar();
+        }, () -> finish(Outcome.TIMED_OUT));
     }
 
     private void clearWave() {
@@ -391,16 +402,21 @@ public final class ZombiesGame implements RoundHost.Game {
         if (!running()) {
             return;
         }
+        if (questWonAt > 0 && tick >= questWonAt) {
+            finish(Outcome.QUEST);
+            return;
+        }
         round.players().forEach(player -> weapons.tick(player, tick));
         mysteryBox.tick(tick);
         grenades.tick();
         racks.tick(tick);
+        quest.ifPresent(each -> each.tick(tick));
         if (inWave()) {
             weapons.burn(tick);
             enemies.tick(tick);
             events.tick(tick);
             burrower.tick(tick, wave);
-            if (inWave() && enemies.remaining() == 0) {
+            if (inWave() && enemies.remaining() == 0 && questWonAt == 0) {
                 clearWave();
             }
         }
@@ -720,6 +736,34 @@ public final class ZombiesGame implements RoundHost.Game {
         broadcast("game.powered");
         effects.powerOn(generator.location());
         powerLabel(false);
+        quest.ifPresent(ChamberQuest::hook);
+    }
+
+    /** A click on the quest's lift controls; whether it was one. */
+    public boolean useQuest(Player player, Block block) {
+        return fighting(player) && quest.filter(each -> each.click(player, block)).isPresent();
+    }
+
+    public void sneaked(Player player) {
+        if (fighting(player)) {
+            quest.ifPresent(each -> each.sneaked(player));
+        }
+    }
+
+    /** Opens a door for nobody's gold, as the quest does. */
+    void openDoor(ArenaMap.Door door) {
+        effects.openDoor(door);
+    }
+
+    /** Everyone who plays the run, standing or not. */
+    List<Player> team() {
+        return round.players().stream().filter(player -> survivor(player) != null).toList();
+    }
+
+    /** The quest's boss fell: after {@code ticks}, which nobody can be hurt in and no wave ends, the run is won. */
+    void winByQuest(int ticks) {
+        questWonAt = tick + Math.max(1, ticks);
+        fighters().forEach(player -> protectedUntil.put(player.getUniqueId(), questWonAt));
     }
 
     /** The generator's label: bought power reads as on, or as out while an outage waits for its repair. */
@@ -786,7 +830,8 @@ public final class ZombiesGame implements RoundHost.Game {
 
     private void hud() {
         for (var player : fighters()) {
-            if (reviving.contains(player.getUniqueId()) || events.holding(player) || enemies.abilities().pinned(player)) {
+            if (reviving.contains(player.getUniqueId()) || events.holding(player) || enemies.abilities().pinned(player)
+                    || quest.filter(each -> each.holding(player)).isPresent()) {
                 continue;
             }
             var held = weapons.held(player);
@@ -854,6 +899,7 @@ public final class ZombiesGame implements RoundHost.Game {
                 var sections = new ArrayList<GameSidebar.Section>();
                 sections.add(new GameSidebar.Section(messages.get("scoreboard.squad", GameSidebar.icons(player)), values));
                 events.section(player).ifPresent(sections::add);
+                quest.flatMap(each -> each.section(player)).ifPresent(sections::add);
                 sidebar.round(player, config.maxPlayers(), clock == null ? 0 : clock.remaining(), Component.text(arena.name()), sections);
             }
         }
@@ -869,7 +915,7 @@ public final class ZombiesGame implements RoundHost.Game {
         if (!running()) {
             return;
         }
-        boolean won = outcome == Outcome.WON;
+        boolean won = outcome == Outcome.WON || outcome == Outcome.QUEST;
         plugin.getSLF4JLogger().info("Round over: {}, {} players, {}, {}, wave {}/{}, {} after {} min", arena.name(), startingTeam,
                 difficulty.key(), situation, wave, config.waves().total(), outcome.name().toLowerCase(java.util.Locale.ROOT),
                 String.format(java.util.Locale.ROOT, "%.1f", (tick - startedTick) / 1200.0));
@@ -895,12 +941,13 @@ public final class ZombiesGame implements RoundHost.Game {
             player.teleport(lobbySpawn());
             lobbyHotbar.giveHub(player);
         }
-        broadcast(won ? "game.won" : "game.lost", Formatter.number("wave", wave));
+        broadcast(outcome == Outcome.QUEST ? "game.quest-won" : won ? "game.won" : "game.lost", Formatter.number("wave", wave));
         round.end();
         refreshSidebar();
     }
 
     private void clearArena() {
+        quest.ifPresent(ChamberQuest::clear);
         events.end();
         burrower.reset();
         presentation.clear();

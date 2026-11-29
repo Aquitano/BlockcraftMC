@@ -21,10 +21,14 @@ public record Move(String id, Shape shape, Clips clips, int windupTicks, int act
         phases = Set.copyOf(phases);
     }
 
-    /** The rig's clips at the wind-up, at the strike and as the active part ends; a plain mob plays none. */
-    public record Clips(Optional<String> windup, Optional<String> strike, Optional<String> end) {
+    /**
+     * The rig's clips through the wind-up, at the strike and as the active part ends; a plain mob plays none. The
+     * wind-up's clip starts {@code lead} ticks before the strike, so the moment it strikes in the clip meets the hit,
+     * or as the wind-up begins with no lead.
+     */
+    public record Clips(Optional<String> windup, Optional<String> strike, Optional<String> end, int lead) {
 
-        public static final Clips NONE = new Clips(Optional.empty(), Optional.empty(), Optional.empty());
+        public static final Clips NONE = new Clips(Optional.empty(), Optional.empty(), Optional.empty(), 0);
     }
 
     /** Burning ground where the move lands, from phase {@code fromPhase} on: {@code damage} of the boss's each second. */
@@ -62,6 +66,11 @@ public record Move(String id, Shape shape, Clips clips, int windupTicks, int act
 
         /** Throws back everyone within {@code radius}, takes no damage while it lasts and may call {@code adds}. */
         record Roar(double radius, Optional<Adds> adds) implements Shape { }
+    }
+
+    /** Whether it reaches a fighter off the boss's own floor, as a leap onto them or a thrown orb does. */
+    boolean reachesOffFloor() {
+        return shape instanceof Shape.Leap || shape instanceof Shape.Projectile;
     }
 
     boolean fits(int phase, double distance) {

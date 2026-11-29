@@ -84,22 +84,23 @@ the silo and point at the lift and the gate.
 
 ## Quest spots
 
-The arena file carries a `quest` section for the optional main quest and its boss. `ArenaMap` reads only the keys it
-knows (Bukkit's `YamlConfiguration` is not strict), so the section loads with the current plugin and survives a
-`/setup` save.
+The arena file's `quest` section places the Kammer 7 quest and its boss, Exemplar 7, which the Zombies
+[README](../../paper/zombies/README.md) describes. `ArenaMap` reads it as `QuestSpots`; a map without the section
+has no quest.
 
 | Key | Value |
 | --- | --- |
 | `quest.lift.shaft` | Shaft `x -3..3, y -25..-1, z -34..-28`, under the Werkstatt |
-| `quest.lift.grate` | The copper grate over the shaft at y -1; the quest removes it or runs the platform |
+| `quest.lift.grate` | The copper grate over the shaft at y -1; it stays, and fighters standing on it ride down |
 | `quest.lift.top`, `quest.lift.bottom` | Platform centres `(0.5, 0, -30.5)` and `(0.5, -24, -30.5)` |
-| `quest.lift.controls` | The lever post `(5, 0, -27)` beside the shaft |
-| `quest.stairs` | The playable way down behind `silo-gate`: top `(-4.5, -1, 34.5)`, foot on the gallery `(-4.5, -12, 15.5)` |
-| `quest.boss.rig` | `sw_rancor` |
+| `quest.lift.controls` | The lever post `(5, 0, -27)` beside the shaft, where the lift is repaired and started |
+| `quest.stairs` | The playable way down behind `silo-gate`, which the ride opens: top `(-4.5, -1, 34.5)`, foot on the gallery `(-4.5, -12, 15.5)` |
+| `quest.boss.rig` | `sw_rancor`, which the plugin does not read; Exemplar 7 wears `zombies_exemplar7` |
 | `quest.boss.gate` | The wall the boss smashes: `x -17..-16, y -24..-17, z -3..3`, 7 wide and 8 tall, reinforced deepslate |
 | `quest.boss.chamber` | The sealed chamber behind it: `x -27..-18, y -24..-15, z -5..5` |
 | `quest.boss.spawn` | `(-22.5, -24, 0.5)`, facing east toward the gate |
-| `quest.boss.arena` | Centre `(0, -24, 0)`, radius 14, ceiling y -3 |
+| `quest.boss.arena` | Centre `(0, -24, 0)`, radius 14, ceiling y -3; the wall's fragments fly towards the centre |
+| `quest.parts` | Not written: without it the three parts float over the notes outside the yard and the silo |
 
 The lift foot opens through a 5-wide tunnel onto the silo floor. The gallery is 4 wide and 11 blocks above the floor,
 so the floor under it stays clear for the boss.

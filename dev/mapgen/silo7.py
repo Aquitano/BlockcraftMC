@@ -1739,7 +1739,7 @@ def arena():
 
 
 def quest():
-    """Spots the later silo quest uses. ArenaMap ignores keys it does not know, so they ride along in the arena file."""
+    """Spots the Kammer 7 quest uses, which ArenaMap reads as QuestSpots. The boss rig key is not read."""
     x1, y1, z1, x2, y2, z2 = LIFT_SHAFT
     centre_x, centre_z = (x1 + x2 + 1) / 2, (z1 + z2 + 1) / 2
     return {

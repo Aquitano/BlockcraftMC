@@ -62,6 +62,8 @@ public final class ArenaMap {
     }
 
     private static final String DISPLAY_TAG = "blockcraft_zombies_display";
+    /** How far above a note lectern's block its quest part floats. */
+    private static final double PART_HEIGHT = 1.4;
     private final Path file;
     private final World world;
     private final YamlConfiguration yaml;
@@ -72,6 +74,7 @@ public final class ArenaMap {
     private final List<Station> stations = new ArrayList<>();
     private final List<Note> notes = new ArrayList<>();
     private final List<Block> lights = new ArrayList<>();
+    private final Optional<QuestSpots> quest;
     private final Set<String> unlocked = new HashSet<>(Set.of("yard"));
     private final List<BlockState> originals = new ArrayList<>();
     private final List<TextDisplay> labels = new ArrayList<>();
@@ -114,6 +117,36 @@ public final class ArenaMap {
                 notes.add(new Note(id, yaml.getString(path + "room", "yard"), point(path + "location")));
             }
         }
+        quest = yaml.isConfigurationSection("quest") ? Optional.of(readQuest()) : Optional.empty();
+    }
+
+    /**
+     * Without a {@code parts} list of its own, the parts float over the notes outside the yard and outside the room the
+     * lift goes down to, so the team has to open rooms to find them.
+     */
+    private QuestSpots readQuest() {
+        var bottom = point("quest.lift.bottom");
+        var below = roomContaining(bottom).orElseThrow(() -> new IllegalArgumentException("Arena quest: lift.bottom lies in no room"));
+        var parts = yaml.isList("quest.parts")
+                ? yaml.getMapList("quest.parts").stream().map(this::part).toList()
+                : notes.stream().filter(note -> !note.room().equals("yard") && !note.room().equals(below.id()))
+                        .map(note -> new QuestSpots.Spot(note.room(), note.location().clone().add(0.5, PART_HEIGHT, 0.5))).toList();
+        return new QuestSpots(box("quest.lift.shaft"), point("quest.lift.top"), bottom, point("quest.lift.controls"),
+                yaml.getString("quest.stairs.gate", ""), box("quest.boss.gate"), point("quest.boss.spawn"),
+                point("quest.boss.arena.center"), parts);
+    }
+
+    private QuestSpots.Spot part(Map<?, ?> point) {
+        if (!(point.get("x") instanceof Number x && point.get("y") instanceof Number y && point.get("z") instanceof Number z)) {
+            throw new IllegalArgumentException("Arena quest: every part needs x, y and z");
+        }
+        var origin = section("origin");
+        var at = new Location(world, origin.getInt("x") + x.doubleValue(), origin.getInt("y") + y.doubleValue(), origin.getInt("z") + z.doubleValue());
+        return new QuestSpots.Spot(roomContaining(at).orElseThrow(() -> new IllegalArgumentException("Arena quest: a part lies in no room")).id(), at);
+    }
+
+    private Optional<Room> roomContaining(Location location) {
+        return rooms.values().stream().filter(room -> room.bounds().contains(location)).findFirst();
     }
 
     /** The same arena read anew from its file, without the doors, rooms and blocks this one opened or prepared. */
@@ -152,6 +185,7 @@ public final class ArenaMap {
     public List<Door> doors() { return List.copyOf(doors); }
     public boolean opened(Door door) { return opened.contains(door); }
     public List<Note> notes() { return List.copyOf(notes); }
+    public Optional<QuestSpots> quest() { return quest; }
     public List<Block> lights() { return List.copyOf(lights); }
     public boolean unlocked(String room) { return unlocked.contains(room); }
     public void unlock(String room) { unlocked.add(room); }
@@ -160,7 +194,7 @@ public final class ArenaMap {
         if (!location.getWorld().equals(world)) {
             return Optional.empty();
         }
-        return rooms.values().stream().filter(room -> room.bounds().contains(location)).findFirst();
+        return roomContaining(location);
     }
 
     public Optional<Door> doorAt(Block block) {
@@ -252,6 +286,7 @@ public final class ArenaMap {
             block.setBlockData(windowData, false);
             originals.add(block.getState());
         }));
+        quest.ifPresent(spots -> spots.wall().blocks(world).forEach(block -> originals.add(block.getState())));
         rooms.values().stream()
                 .flatMap(room -> room.bounds().find(world, type -> type.createBlockData() instanceof CopperBulb).stream())
                 .forEach(block -> {
@@ -279,7 +314,8 @@ public final class ArenaMap {
                         && rooms.get(station.room()).bounds().contains(station.location())
                         && (station.perk().isEmpty() || station.kind() == StationKind.PERKS))
                 && notes.stream().allMatch(note -> rooms.containsKey(note.room())
-                        && rooms.get(note.room()).bounds().contains(note.location()));
+                        && rooms.get(note.room()).bounds().contains(note.location()))
+                && quest.map(spots -> doors.stream().anyMatch(door -> door.id().equals(spots.gate()))).orElse(true);
     }
 
     public boolean ready() {

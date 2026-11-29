@@ -132,6 +132,7 @@ public final class BossFight {
     private final List<Burning> burning = new ArrayList<>();
     private Listener listener = Listener.NONE;
     private State state = State.CHASE;
+    private boolean opened;
     private Swing swing;
     private int phase = 1;
     private int readyAt;
@@ -202,7 +203,10 @@ public final class BossFight {
         }
         switch (state) {
             case CHASE -> {
-                if (engaged && tick >= readyAt && tick % PICK_TICKS == 0) {
+                if (engaged && !opened) {
+                    opened = true;
+                    spec.phase(1).roar().map(spec.moves()::get).ifPresent(roar -> begin(roar, Optional.empty(), tick, true));
+                } else if (engaged && tick >= readyAt && tick % PICK_TICKS == 0) {
                     target().ifPresent(target -> pick(target, false).ifPresent(move -> begin(move, Optional.of(target), tick, false)));
                 }
             }
@@ -329,19 +333,25 @@ public final class BossFight {
 
     private Optional<Move> pick(Player target, boolean chained) {
         double distance = mob.getLocation().distance(target.getLocation());
-        return picker.pick(spec.moves().values(), phase, distance, chained, ThreadLocalRandom.current().nextDouble());
+        var moves = level(target) ? spec.moves().values() : spec.moves().values().stream().filter(Move::reachesOffFloor).toList();
+        return picker.pick(moves, phase, distance, chained, ThreadLocalRandom.current().nextDouble());
     }
 
-    /** The nearest fighter it can see. */
+    /** The nearest fighter it can see, one on its own floor before one above or below it. */
     private Optional<Player> target() {
         var at = mob.getLocation();
         return host.fighters().stream().filter(player -> player.getWorld().equals(at.getWorld()))
-                .sorted(Comparator.comparingDouble(player -> player.getLocation().distanceSquared(at)))
+                .sorted(Comparator.comparing((Player player) -> !level(player))
+                        .thenComparingDouble(player -> player.getLocation().distanceSquared(at)))
                 .filter(mob::hasLineOfSight).findFirst();
     }
 
+    private boolean level(Player player) {
+        return Math.abs(player.getLocation().getY() - mob.getLocation().getY()) < Geometry.REACH;
+    }
+
     private void begin(Move move, Optional<Player> target, int tick, boolean chained) {
-        int windup = Math.max(1, (int) Math.round(move.windupTicks() * spec.phase(phase).windup()));
+        int windup = Math.max(move.clips().lead(), Math.max(1, (int) Math.round(move.windupTicks() * spec.phase(phase).windup())));
         var here = mob.getLocation();
         var aim = target.map(player -> player.getLocation().toVector()).orElseGet(here::toVector);
         float yaw = target.flatMap(player -> yawTo(here, player.getLocation())).orElse(mob.getBodyYaw());
@@ -353,7 +363,9 @@ public final class BossFight {
         if (move.shape() instanceof Move.Shape.Roar) {
             invulnerableUntil = swing.activeEnd;
         }
-        move.clips().windup().ifPresent(clip -> host.play(mob, clip));
+        if (move.clips().lead() == 0 || windup == move.clips().lead()) {
+            move.clips().windup().ifPresent(clip -> host.play(mob, clip));
+        }
     }
 
     private void run(Swing current, int tick) {
@@ -383,6 +395,10 @@ public final class BossFight {
             yawTo(here, player.getLocation()).ifPresent(yaw -> current.yaw = yaw);
         });
         mob.setRotation(current.yaw, 0);
+        int lead = current.move.clips().lead();
+        if (lead > 0 && tick == current.strikeAt - lead && tick > current.start) {
+            current.move.clips().windup().ifPresent(clip -> host.play(mob, clip));
+        }
         int windup = current.strikeAt - current.start;
         double progress = (tick - current.start) / (double) windup;
         if ((tick - current.start) % SOUND_TICKS == 0) {
@@ -452,7 +468,7 @@ public final class BossFight {
             case Move.Shape.Roar roar -> {
                 impact(current.origin, roar.radius());
                 hitCircle(current, current.origin, roar.radius());
-                roar.adds().ifPresent(adds -> host.summon(adds.kind(), adds.count()));
+                roar.adds().ifPresent(adds -> host.summon(adds.kind(), adds.count(), here));
             }
         }
     }

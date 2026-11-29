@@ -22,7 +22,8 @@ public enum EnemyKind {
     SHADOW(EntityType.ZOMBIE),
     POUNCER(EntityType.ZOMBIE, new CreatureBody("sw_acklay", 3.4, 4.4, 4, 1, 1)),
     RAM(EntityType.ZOMBIE, new CreatureBody("sw_reek", 2.3, 2.8, 4, 1.1, 1)),
-    SCAVENGER(EntityType.ZOMBIE, new CreatureBody("kit_womp_rat", 0.56, 0.7, 1.4, 0.45, 0.4));
+    SCAVENGER(EntityType.ZOMBIE, new CreatureBody("kit_womp_rat", 0.56, 0.7, 1.4, 0.45, 0.4)),
+    EXEMPLAR7(EntityType.ZOMBIE, new CreatureBody("zombies_exemplar7", 3.6, 4.2, 4.5, 1.2, 2));
 
     private final EntityType entity;
     private final CreatureBody body;
