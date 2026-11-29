@@ -94,6 +94,8 @@ public final class Bots implements Listener {
     /** How far off its target a bot's aim may still be when it pulls the trigger. */
     private static final double ON_TARGET_DEGREES = 8;
     private static final double FLICK_OVERSHOOT_MAX_DEGREES = 6;
+    /** A moving bot watches the post ahead within half this either side of its path, inside the 75 degrees its head turns. */
+    private static final double LOOK_AHEAD_DEGREES = 120;
     private static final double BELOW_EYES = 0.2;
     /** A target that moved further than this in a tick was teleported, which no lead can follow. */
     private static final double TELEPORT_STEP = 1;
@@ -628,7 +630,13 @@ public final class Bots implements Listener {
                 } else {
                     glance(soldier, tick);
                     if (soldier.life.moving) {
-                        soldier.life.idleAim = movement.rotateAroundY(Math.toRadians(soldier.glanceYaw / 2));
+                        var ahead = soldier.life.objective < 0 ? movement
+                                : game.map().posts().get(soldier.life.objective).center().toVector().subtract(mob.getEyeLocation().toVector()).setY(0);
+                        if (ahead.lengthSquared() < 1 || ahead.lengthSquared() > sight * sight
+                                || !BotSight.sees(movement, ahead, LOOK_AHEAD_DEGREES)) {
+                            ahead = movement;
+                        }
+                        soldier.life.idleAim = ahead.rotateAroundY(Math.toRadians(soldier.glanceYaw / 2));
                     } else if (soldier.life.objective >= 0) {
                         var watched = soldier.life.activity.equals("lookout")
                                 ? game.map().headquarters().get(soldier.faction.enemy()).zone().getCenter()

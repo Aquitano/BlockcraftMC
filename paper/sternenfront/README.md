@@ -158,7 +158,8 @@ the chest where it can see it and just under the eyes where a wall hides the che
 a turn to a fresh target swings past it by `flick-overshoot` of the turn, six degrees at most, before it comes back. A bot with a long rifle sees `bots.marksman.sight-range` blocks and aims with `aim-share` of its
 profile's `aim-spread`. A hit and gunfire throw a bot off as they throw a player off: a body hit undoes
 `bots.shaken.hit-flinch` of its settling, and each enemy bolt that passes within the near-miss radius of its eyes
-suppresses it, which widens its spread until it fades. Each member watches its own sector. Furniture that stops
+suppresses it, which widens its spread until it fades. Each member watches its own sector: on the move, round the post it heads for once that post
+is within sight range and no more than 60 degrees off its path, else round its path. Furniture that stops
 bolts also hides whoever stands behind it from a bot.
 
 A bot turns on whoever shoots it. An enemy that hit it within `memory-ticks` counts as half as far away when it picks a
