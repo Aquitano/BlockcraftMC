@@ -48,6 +48,7 @@ import java.util.concurrent.ThreadLocalRandom;
 final class ChamberQuest {
 
     static final String SECRET = "zombies.secret.exemplar7";
+    private static final String RADIO = "blockcraft:zombies.radio.winter.";
     private static final int CHECK_TICKS = 5;
     private static final int SPIN_TICKS = 10;
     private static final int SPIN_TURN_TICKS = 120;
@@ -101,8 +102,8 @@ final class ChamberQuest {
         if (!progress.hook()) {
             return;
         }
-        game.messages().getLines("quest.hook").forEach(Bukkit::broadcast);
         game.fighters().forEach(player -> player.playSound(player, Sound.BLOCK_BEACON_POWER_SELECT, SoundCategory.MASTER, 0.8f, 0.5f));
+        radio("hook");
         var parts = QuestPart.values();
         var drawn = spots.draw(parts.length, ThreadLocalRandom.current());
         for (int index = 0; index < drawn.size(); index++) {
@@ -266,6 +267,7 @@ final class ChamberQuest {
                 Formatter.number("found", progress.found()), Formatter.number("total", QuestPart.values().length));
         if (progress.step() == QuestProgress.Step.REPAIR) {
             game.broadcast("quest.parts-complete");
+            radio("parts");
         }
         game.refreshSidebar();
     }
@@ -318,6 +320,7 @@ final class ChamberQuest {
         departAt = game.tickNumber() + config.countdownTicks();
         game.broadcast("quest.countdown", Formatter.number("seconds", config.countdownTicks() / 20));
         Sounds.CORE_ALARM.playToAll();
+        radio("descent");
         game.refreshSidebar();
     }
 
@@ -379,11 +382,19 @@ final class ChamberQuest {
         }
     }
 
+    /** One of Dr. Winter's recordings, heard by everyone in the arena, its words in chat for whoever lacks the pack or the sound. */
+    private void radio(String key) {
+        var messages = game.messages();
+        Bukkit.broadcast(messages.get("quest.radio.said", Placeholder.unparsed("line", messages.raw("quest.radio." + key))));
+        game.arena().world().getPlayers().forEach(player -> player.playSound(player, RADIO + key, SoundCategory.VOICE, 1, 1));
+    }
+
     private void breakOut() {
         game.enemies().stopSpawning();
         game.cancelPendingEvent();
         shatter();
         game.announce("quest.breakout", Sounds.CORE_DESTROYED);
+        radio("breakout");
         fight = game.enemies().summonBoss(EnemyKind.EXEMPLAR7, spots.bossSpawn());
         fight.ifPresentOrElse(called -> called.listen(new BossFight.Listener() {
             @Override

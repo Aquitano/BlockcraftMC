@@ -20,6 +20,10 @@ fire they jump, and a fireball they can shoot down. After each attack its back s
 behind deal more. Damage in quick succession breaks its posture and staggers it. Below half health it roars, attacks
 faster, chains two attacks and leaves burning ground. A bar shows its health, and grenades and instant kills spare it.
 
+Dr. Winter speaks four radio recordings during Kammer 7: when the power first runs, when the parts are found, when the
+lift leaves and at the breakout. Their words are `quest.radio` in `messages.yml`, shown in chat as subtitles, and
+`resourcepack/ZombiesRadio.py` renders the recordings, recording new takes with an ElevenLabs key when a line changes.
+
 Silo 7 hides a quest, Kammer 7. When the power first runs, a recording of Dr. Winter asks for three parts for the
 freight lift in the workshop: a Seilwinde, a Steuerplatine and a Getriebe. They float, glowing, above three note
 lecterns outside the yard and the silo, each in another room, and a fighter who walks up to one takes it for the team.

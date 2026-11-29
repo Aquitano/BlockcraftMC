@@ -591,5 +591,37 @@
         "attenuation_distance": 96
       }
     ]
+  },
+  "zombies.radio.winter.hook": {
+    "sounds": [
+      {
+        "name": "blockcraft:zombies/radio_winter_hook",
+        "stream": true
+      }
+    ]
+  },
+  "zombies.radio.winter.parts": {
+    "sounds": [
+      {
+        "name": "blockcraft:zombies/radio_winter_parts",
+        "stream": true
+      }
+    ]
+  },
+  "zombies.radio.winter.descent": {
+    "sounds": [
+      {
+        "name": "blockcraft:zombies/radio_winter_descent",
+        "stream": true
+      }
+    ]
+  },
+  "zombies.radio.winter.breakout": {
+    "sounds": [
+      {
+        "name": "blockcraft:zombies/radio_winter_breakout",
+        "stream": true
+      }
+    ]
   }
 }
