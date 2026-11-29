@@ -44,7 +44,7 @@ public enum WinEffect {
     DRAGON("dragon", Material.DRAGON_HEAD) {
         @Override
         public void play(Player winner) {
-            winner.getWorld().spawnParticle(Particle.DRAGON_BREATH, winner.getLocation().add(0, 1, 0), 120, 1.0, 0.5, 1.0, 0.05);
+            winner.getWorld().spawnParticle(Particle.DRAGON_BREATH, winner.getLocation().add(0, 1, 0), 120, 1.0, 0.5, 1.0, 0.05, 1.0f);
             winner.getWorld().playSound(winner.getLocation(), Sound.ENTITY_ENDER_DRAGON_GROWL, 1.0f, 1.0f);
         }
     },
