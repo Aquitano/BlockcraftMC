@@ -93,6 +93,7 @@ public final class Bots implements Listener {
     private static final float TURN_TO_FIRE_DEGREES = 20;
     /** How far off its target a bot's aim may still be when it pulls the trigger. */
     private static final double ON_TARGET_DEGREES = 8;
+    private static final double FLICK_OVERSHOOT_MAX_DEGREES = 6;
     private static final double BELOW_EYES = 0.2;
     /** A target that moved further than this in a tick was teleported, which no lead can follow. */
     private static final double TELEPORT_STEP = 1;
@@ -138,6 +139,14 @@ public final class Bots implements Listener {
         }
     }
 
+    /** Where a bot aims at its target or the spot it suppresses as of {@code taken}, and how far that spot moves a tick. */
+    private record Sight(Vector point, Vector drift, long taken) {
+
+        Vector at(long tick) {
+            return point.clone().add(drift.clone().multiply(tick - taken));
+        }
+    }
+
     /** What a bot knows and means to do in one life, made afresh at each deployment so nothing carries over a death. */
     private static final class Life {
         private final Heat heat;
@@ -166,6 +175,9 @@ public final class Bots implements Listener {
         private long seenUntil;
         private int waypoint;
         private Vector idleAim;
+        private Sight sight;
+        private boolean flicking;
+        private Vector flick;
         private boolean moving;
         private final BotPatients patients = new BotPatients();
         private String activity = "deploy";
@@ -455,9 +467,7 @@ public final class Bots implements Listener {
             if (tick % THINK_TICKS == soldier.number % THINK_TICKS) {
                 think(soldier, tick);
             }
-            if (soldier.life.idleAim != null) {
-                soldier.life.aim = BotAim.turn(soldier.life.aim, soldier.life.idleAim, config.idleTurnDegrees());
-            }
+            aim(soldier, tick);
             fireVolley(soldier, tick);
             soldier.body.lookAt(soldier.body.getEyeLocation().add(soldier.life.aim.clone().multiply(10)));
         }
@@ -550,6 +560,7 @@ public final class Bots implements Listener {
                 here.distanceSquared(other.getLocation()), attackedBy(soldier, other, tick))).toList(), soldier.life.target);
         var target = visible.stream().filter(other -> chosen.filter(other.getUniqueId()::equals).isPresent()).findFirst();
         soldier.life.idleAim = null;
+        soldier.life.sight = null;
         if (target.isPresent()) {
             var enemy = target.get();
             if (!enemy.getUniqueId().equals(soldier.life.target)) {
@@ -569,21 +580,22 @@ public final class Bots implements Listener {
             var chest = enemy.getLocation().add(0, enemy.getHeight() * 0.6, 0);
             var relative = (BotCover.blocked(eye, chest) ? enemy.getEyeLocation().subtract(0, BELOW_EYES, 0) : chest).toVector()
                     .subtract(eye.toVector());
-            var wanted = relative.clone().add(BotAim.lead(relative,
-                    moved.lengthSquared() > TELEPORT_STEP * TELEPORT_STEP ? new Vector() : moved, stats.speed(), tuning.aimLead()));
-            if (wanted.lengthSquared() > 0.01) {
-                soldier.life.aim = BotAim.turn(soldier.life.aim, wanted, tuning.trackingDegrees());
+            var drift = moved.lengthSquared() > TELEPORT_STEP * TELEPORT_STEP ? new Vector() : moved;
+            var wanted = relative.clone().add(BotAim.lead(relative, drift, stats.speed(), tuning.aimLead()));
+            soldier.life.sight = new Sight(eye.toVector().add(wanted), drift, tick);
+            if (soldier.life.flicking) {
+                soldier.life.flick = BotAim.overshoot(soldier.life.aim, wanted, tuning.flickOvershoot(), FLICK_OVERSHOOT_MAX_DEGREES);
+                soldier.life.flicking = false;
             }
             if (tick >= soldier.life.reactAt && BotAim.onTarget(soldier.life.aim, wanted, ON_TARGET_DEGREES)) {
                 fire(soldier, tick);
             }
         } else {
+            soldier.life.flick = null;
             soldier.life.suppress = suppression(soldier, tick).orElse(null);
             if (soldier.life.suppress != null) {
                 var wanted = soldier.life.suppress.toVector().subtract(mob.getEyeLocation().toVector());
-                if (wanted.lengthSquared() > 0.01) {
-                    soldier.life.aim = BotAim.turn(soldier.life.aim, wanted, tuning.trackingDegrees());
-                }
+                soldier.life.sight = new Sight(soldier.life.suppress.toVector(), new Vector(), tick);
                 if (BotAim.onTarget(soldier.life.aim, wanted, ON_TARGET_DEGREES)) {
                     fire(soldier, tick);
                 }
@@ -632,6 +644,33 @@ public final class Bots implements Listener {
         useAbility(soldier, target, tick);
         if ((tick - soldier.number % THINK_TICKS) % ROUTE_TICKS == 0) {
             navigate(soldier, target, tick);
+        }
+    }
+
+    /**
+     * Turns the aim each tick by a tick's share of a think's turn toward what the bot looks at, the spot moving on with a
+     * moving target, so the head sweeps rather than jumping every think. A flick's overshoot comes first.
+     */
+    private void aim(Soldier soldier, long tick) {
+        var life = soldier.life;
+        if (life.sight == null) {
+            if (life.idleAim != null) {
+                life.aim = BotAim.turn(life.aim, life.idleAim, config.idleTurnDegrees());
+            }
+            return;
+        }
+        double degrees = tuning.trackingDegrees() / THINK_TICKS;
+        if (life.flick != null) {
+            boolean reached = life.aim.angle(life.flick) <= Math.toRadians(degrees);
+            life.aim = BotAim.turn(life.aim, life.flick, degrees);
+            if (reached) {
+                life.flick = null;
+            }
+            return;
+        }
+        var wanted = life.sight.at(tick).subtract(soldier.body.getEyeLocation().toVector());
+        if (wanted.lengthSquared() > 0.01) {
+            life.aim = BotAim.turn(life.aim, wanted, degrees);
         }
     }
 
@@ -1566,6 +1605,8 @@ public final class Bots implements Listener {
         soldier.life.reactAt = tick + reaction + ThreadLocalRandom.current().nextInt(reaction + 1);
         soldier.life.acquiredAt = tick;
         soldier.life.tracked = null;
+        soldier.life.flicking = true;
+        soldier.life.flick = null;
         soldier.misaimAngle = ThreadLocalRandom.current().nextDouble(2 * Math.PI);
     }
 

@@ -73,6 +73,19 @@ public final class BotAim {
         return wrapped >= 180 ? wrapped - 360 : wrapped < -180 ? wrapped + 360 : wrapped;
     }
 
+    /**
+     * Where a turn from {@code from} to a fresh target at {@code to} first carries the aim: on past it by {@code share}
+     * of the turn, at most {@code maxDegrees}, as a quick flick overshoots before it settles back.
+     */
+    static Vector overshoot(Vector from, Vector to, double share, double maxDegrees) {
+        var target = to.clone().normalize();
+        var axis = from.clone().crossProduct(to);
+        if (share <= 0 || axis.lengthSquared() < 1.0E-6) {
+            return target;
+        }
+        return target.rotateAroundAxis(axis.normalize(), Math.min(from.angle(to) * share, Math.toRadians(maxDegrees)));
+    }
+
     public static Vector turn(Vector current, Vector wanted, double degrees) {
         var from = current.clone().normalize();
         var to = wanted.clone().normalize();

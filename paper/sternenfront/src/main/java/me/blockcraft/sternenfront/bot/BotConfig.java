@@ -38,7 +38,7 @@ public record BotConfig(boolean enabled, int perTeam, double range, double visio
 
     public record Tuning(int reactionTicks, int shotTicks, double spread, int burstShots, int burstPauseTicks,
                          double trackingDegrees, double damageScale, boolean headshots, int settleTicks, double settleSpread,
-                         double aimLead) { }
+                         double aimLead, double flickOvershoot) { }
 
     public static BotConfig from(ConfigurationSection config, int capacity) {
         var profiles = new EnumMap<BotDifficulty, Tuning>(BotDifficulty.class);
@@ -55,7 +55,8 @@ public record BotConfig(boolean enabled, int perTeam, double range, double visio
                     config.getBoolean(key + "headshots"),
                     Math.clamp(config.getInt(key + "aim-settle-ticks"), 0, 200),
                     Math.clamp(config.getDouble(key + "aim-settle-spread"), 1, 5),
-                    Math.clamp(config.getDouble(key + "aim-lead"), 0, 1)));
+                    Math.clamp(config.getDouble(key + "aim-lead"), 0, 1),
+                    Math.clamp(config.getDouble(key + "flick-overshoot"), 0, 0.5)));
         }
         return new BotConfig(config.getBoolean("bots.enabled"),
                 Math.clamp(config.getInt("bots.fill-per-team"), 1, capacity),
