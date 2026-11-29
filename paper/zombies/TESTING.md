@@ -177,7 +177,8 @@ Two players make most of this checkable; `/zdebug god` keeps one up while the ot
    silo wall, into both window tunnels and up to the tunnel's rubble: nowhere does an invisible wall push you back.
 7. The tunnel: walk out together and it caves in with rubble right behind the last one; chat says there is no way back.
    Stay in the tunnel instead: eight seconds after the arrival you stand in front of the rubble as it closes, and a
-   downed rider still at the lift's foot is moved there with their marker. `/zdebug quest ride` with a teammate far
+   downed rider still at the lift's foot is moved there with their marker. Walk out, then straight back in as it
+   closes: you stand in front of the rubble again, never inside it. `/zdebug quest ride` with a teammate far
    away: they are brought to the floor as the tunnel closes.
 8. Returning players: let a teammate bleed out during the fight. At the 70 % roar (`/zdebug boss phase 2`) they come
    back in front of the tunnel, as does anyone downed, and chat says so. `/zdebug heal` on an out player brings them

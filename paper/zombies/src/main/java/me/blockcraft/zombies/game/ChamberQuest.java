@@ -599,6 +599,7 @@ final class ChamberQuest {
         tunnel.ifPresent(burying -> {
             var due = burying.due(tick);
             if (!due.isEmpty()) {
+                game.team().stream().filter(this::inGame).filter(this::behind).forEach(this::toExit);
                 Rubble.bury(world, due, config.rubble(), towardFloor());
             }
         });
@@ -629,8 +630,8 @@ final class ChamberQuest {
 
     /**
      * The tunnel caves in once nobody on their feet is left in it, or at the latest a few seconds after the arrival.
-     * Whoever is still behind the rubble then, standing or down, is put in front of it first, and so is anyone on their
-     * feet outside the silo, who would have no way down.
+     * Before each stage whoever is behind the rubble, standing or down, is put in front of it, so nobody who steps back
+     * in is buried; as it starts, so is anyone on their feet outside the silo, who would have no way down.
      */
     private void seal(int tick) {
         if (!progress.holdsRun()) {
@@ -644,11 +645,7 @@ final class ChamberQuest {
         var silo = game.arena().roomAt(lift.bottom());
         var astray = game.fighters().stream().filter(player -> !behind.contains(player)
                 && !game.arena().roomAt(player.getLocation().add(0, 0.5, 0)).equals(silo)).toList();
-        Stream.concat(behind.stream(), astray.stream()).forEach(player -> {
-            var exit = lift.exit().clone();
-            exit.setPitch(player.getLocation().getPitch());
-            game.place(player, exit);
-        });
+        Stream.concat(behind.stream(), astray.stream()).forEach(this::toExit);
         var world = lift.bottom().getWorld();
         var stages = Collapse.stages(List.of(lift.rubble()), cell -> world.getBlockAt(cell.blockX(), cell.blockY(), cell.blockZ()).getType().isAir(),
                 lift.bottom().toVector(), CAVE_IN_STAGES);
@@ -681,6 +678,12 @@ final class ChamberQuest {
             front.setPitch(player.getLocation().getPitch());
             game.place(player, front);
         });
+    }
+
+    private void toExit(Player player) {
+        var exit = spots.lift().exit().clone();
+        exit.setPitch(player.getLocation().getPitch());
+        game.place(player, exit);
     }
 
     /** In the shaft or the tunnel, where the rubble will close off. */
