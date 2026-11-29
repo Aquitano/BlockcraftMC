@@ -60,8 +60,8 @@ final class ChamberQuest {
     private static final int RUMBLE_TICKS = 40;
     private static final int MARK_TICKS = 3;
     private static final int DUST_TICKS = 8;
-    private static final int TUNNEL_STAGES = 3;
-    private static final int TUNNEL_TICKS = 6;
+    private static final int CAVE_IN_STAGES = 3;
+    private static final int CAVE_IN_TICKS = 6;
     /** Past the breach's wind-up and longest run: the stairs come down by then even if its end went unheard. */
     private static final int STAIRS_LATEST = 100;
     private static final double HALFWAY = 0.5;
@@ -86,7 +86,6 @@ final class ChamberQuest {
     private final List<BlockDisplay> marker = new ArrayList<>();
     private final Location controls;
     private final Location wall;
-    private final Location opening;
     private final BossFight.Listener listener = new BossFight.Listener() {
         @Override
         public void defeated() {
@@ -115,6 +114,7 @@ final class ChamberQuest {
     private Optional<BossFight> fight = Optional.empty();
     private Optional<Collapse> stairs = Optional.empty();
     private Optional<Collapse> tunnel = Optional.empty();
+    private Optional<Collapse> chamber = Optional.empty();
 
     ChamberQuest(ZombiesGame game, QuestSpots spots, ZombiesConfig.Quest config, Logger log) {
         this.game = game;
@@ -125,7 +125,6 @@ final class ChamberQuest {
         var box = spots.wall();
         this.wall = new Location(controls.getWorld(), (box.minX() + box.maxX() + 1) / 2.0, (box.minY() + box.maxY() + 1) / 2.0,
                 (box.minZ() + box.maxZ() + 1) / 2.0);
-        this.opening = new Location(controls.getWorld(), wall.getX(), box.minY(), wall.getZ());
     }
 
     /** Telling items and blocks apart needs the server's registries, so the config's parts and rubble are checked here. */
@@ -239,7 +238,8 @@ final class ChamberQuest {
         });
         ride.ifPresent(running -> line.append(", the lift arrives in ").append(Math.max(0, running.arrivesAt() - now) / 20).append(" s"));
         if (brokeOutAt >= 0) {
-            line.append(stairs.isPresent() ? ", stairs down" : ", stairs standing").append(tunnel.isPresent() ? ", tunnel buried" : ", tunnel open");
+            line.append(stairs.isPresent() ? ", stairs down" : ", stairs standing").append(tunnel.isPresent() ? ", tunnel buried" : ", tunnel open")
+                    .append(chamber.isPresent() ? ", chamber buried" : ", chamber open");
         }
         return line.toString();
     }
@@ -538,8 +538,8 @@ final class ChamberQuest {
     }
 
     /**
-     * The wall bursts and Exemplar 7 comes out charging into the stairs, its brood following through the opening; the
-     * wave waits meanwhile. Without a boss to call the quest ends here, and the gate opens for the way back up.
+     * The wall bursts and Exemplar 7 comes out charging into the stairs, its brood following in front of the opening;
+     * the wave waits meanwhile. Without a boss to call the quest ends here, and the gate opens for the way back up.
      */
     private void breakOut(int tick) {
         if (!progress.breakOut()) {
@@ -556,12 +556,13 @@ final class ChamberQuest {
         fight = called;
         brokeOutAt = tick;
         game.pauseWave();
-        Rubble.shatter(wall.getWorld(), spots.wall(), wall, spots.arenaCenter().toVector().subtract(wall.toVector()).setY(0).normalize());
+        Rubble.shatter(wall.getWorld(), spots.wall(), wall, intoSilo());
+        chamber = Optional.empty();
         game.announce("quest.breakout", Sounds.CORE_DESTROYED);
         radio("breakout");
         var boss = called.get();
         boss.listen(listener);
-        boss.addsFrom(opening);
+        boss.addsFrom(spots.front());
         if (stairs.isEmpty() && !boss.script(BREACH, spots.charge().toVector())) {
             log.warn("Exemplar 7 has no {} move; the gallery stairs come down at once", BREACH);
             bringDownStairs(spots.charge(), tick);
@@ -577,7 +578,7 @@ final class ChamberQuest {
                 });
     }
 
-    /** The stairs giving way and their dust, and the tunnel caving in once the riders are out. */
+    /** The stairs giving way and their dust, the tunnel caving in once the riders are out and the chamber once its boss is. */
     private void collapse(int tick) {
         var world = wall.getWorld();
         if (stairs.isEmpty() && brokeOutAt >= 0 && tick >= brokeOutAt + STAIRS_LATEST) {
@@ -599,6 +600,16 @@ final class ChamberQuest {
             var due = burying.due(tick);
             if (!due.isEmpty()) {
                 Rubble.bury(world, due, config.rubble(), towardFloor());
+            }
+        });
+        if (chamber.isEmpty() && stairs.isPresent() && tick % CHECK_TICKS == 0) {
+            closeChamber(tick);
+        }
+        chamber.filter(ignored -> bossOut()).ifPresent(burying -> {
+            var due = burying.due(tick);
+            if (!due.isEmpty()) {
+                evacuate();
+                Rubble.bury(world, due, config.rubble(), intoSilo());
             }
         });
     }
@@ -640,9 +651,36 @@ final class ChamberQuest {
         });
         var world = lift.bottom().getWorld();
         var stages = Collapse.stages(List.of(lift.rubble()), cell -> world.getBlockAt(cell.blockX(), cell.blockY(), cell.blockZ()).getType().isAir(),
-                lift.bottom().toVector(), TUNNEL_STAGES);
-        tunnel = Optional.of(new Collapse(stages, TUNNEL_TICKS, tick));
+                lift.bottom().toVector(), CAVE_IN_STAGES);
+        tunnel = Optional.of(new Collapse(stages, CAVE_IN_TICKS, tick));
         game.broadcast("quest.tunnel-down");
+    }
+
+    /**
+     * Once Exemplar 7 has charged out onto the floor, its chamber caves in and rubble fills the opening flush with the
+     * silo wall, so nobody hides in the recess, held there by the move guard deeper in. Before each stage whoever is
+     * inside, standing or down, is put in front of it, and while the boss is back in the opening the rubble waits.
+     */
+    private void closeChamber(int tick) {
+        if (!progress.holdsRun() || !bossOut()) {
+            return;
+        }
+        var world = wall.getWorld();
+        var stages = Collapse.stages(List.of(spots.wall()), cell -> world.getBlockAt(cell.blockX(), cell.blockY(), cell.blockZ()).getType().isAir(),
+                spots.bossSpawn().toVector(), CAVE_IN_STAGES);
+        chamber = Optional.of(new Collapse(stages, CAVE_IN_TICKS, tick));
+    }
+
+    private boolean bossOut() {
+        return fight.map(BossFight::mob).filter(Entity::isValid).filter(boss -> !spots.inChamber(boss.getBoundingBox())).isPresent();
+    }
+
+    private void evacuate() {
+        game.team().stream().filter(this::inGame).filter(player -> spots.inChamber(player.getBoundingBox())).forEach(player -> {
+            var front = spots.front().clone();
+            front.setPitch(player.getLocation().getPitch());
+            game.place(player, front);
+        });
     }
 
     /** In the shaft or the tunnel, where the rubble will close off. */
@@ -650,6 +688,10 @@ final class ChamberQuest {
         var lift = spots.lift();
         var body = player.getBoundingBox();
         return player.getWorld().equals(lift.bottom().getWorld()) && (body.overlaps(lift.shaft().bounds()) || body.overlaps(lift.tunnel().bounds()));
+    }
+
+    private Vector intoSilo() {
+        return spots.arenaCenter().toVector().subtract(wall.toVector()).setY(0).normalize();
     }
 
     private Vector towardFloor() {

@@ -167,7 +167,10 @@ Two players make most of this checkable; `/zdebug god` keeps one up while the ot
 6. The breakout during the ride: the wall's burst, the title and the recording reach the riders. The charge's crash and
    the stairs coming down over two seconds are heard from the shaft; fragments fall without leaving blocks, and dust
    still hangs over the fallen stairs when the riders walk out. Chat says the stairs came down. Nobody on the floor can
-   climb back to the gallery.
+   climb back to the gallery. By the time the riders reach the floor, the opening in the striped wall is filled with
+   rubble flush with the silo wall, and `quest status` says the chamber is buried. `/zdebug quest breakout` while
+   standing in the opening: once Exemplar 7 has charged out you stand in front of the rubble. Walk along the whole
+   silo wall, into both window tunnels and up to the tunnel's rubble: nowhere does an invisible wall push you back.
 7. The tunnel: walk out together and it caves in with rubble right behind the last one; chat says there is no way back.
    Stay in the tunnel instead: eight seconds after the arrival you stand in front of the rubble as it closes, and a
    downed rider still at the lift's foot is moved there with their marker. `/zdebug quest ride` with a teammate far

@@ -120,6 +120,9 @@ LIFT_EXIT = (0.5, SILO_FLOOR, -13.5, 0)
 BOSS_GATE = (-17, SILO_FLOOR, -3, -16, -17, 3)
 BOSS_CHAMBER = (-27, SILO_FLOOR, -5, -18, -15, 5)
 BOSS_SPAWN = (-22.5, SILO_FLOOR, 0.5, 270)
+# On the floor in front of the gate, which fills with rubble once the boss is out: whoever is in the chamber or the
+# opening then is moved here, and the boss's brood comes out here.
+BOSS_FRONT = (-13.5, SILO_FLOOR, 0.5, 270)
 BOSS_BODY = (4, 7)
 # Its breakout charge runs from the chamber straight across the floor into the east stairs.
 BREACH_AIM = ((STAIRS[0][1][0] + STAIRS[0][1][1] + 1) / 2, SILO_FLOOR, BOSS_SPAWN[2])
@@ -1613,15 +1616,24 @@ def validate(fills):
     floor_area = sum(1 for cell in boss_area if cell[1] == SILO_FLOOR and math.hypot(cell[0] + 0.5, cell[2] + 0.5) <= SILO_RADIUS)
     if boss_spawn not in roomy or floor_area < 300:
         problems.append(f"The silo boss ({width} wide, {height} tall) has {floor_area} floor places past its gate")
-    sealed = Grid(fills + [(*BOSS_GATE, "air")] + [(*box, "air") for box in gallery_stairs().values()]
+    sealed = Grid(fills + [(*BOSS_GATE, "cobbled_deepslate")] + [(*box, "air") for box in gallery_stairs().values()]
                   + [(*TUNNEL_RUBBLE, "cobbled_deepslate")], grid.region)
     exit_cell = tuple(math.floor(value) for value in LIFT_EXIT[:3])
     if not sealed.stand(*exit_cell) or room_of(exit_cell) != "silo":
         problems.append(f"The lift's exit {LIFT_EXIT[:3]} is no place to stand on the silo floor")
+    front_cell = tuple(math.floor(value) for value in BOSS_FRONT[:3])
+    if not sealed.stand(*front_cell) or room_of(front_cell) != "silo" or inside(BOSS_GATE, front_cell) or inside(BOSS_CHAMBER, front_cell):
+        problems.append(f"The chamber's front {BOSS_FRONT[:3]} is no place to stand on the silo floor")
+    protruding = [cell for cell in box_cells(BOSS_GATE) if math.hypot(cell[0] + 0.5, cell[2] + 0.5) <= SILO_RADIUS]
+    if protruding:
+        problems.append(f"The gate's rubble would stand out of the silo wall at {protruding[:6]}")
     leaks = sorted(cell for cell in walk(sealed, [exit_cell])
                    if cell[1] > SILO_FLOOR + 2 or inside(LIFT_TUNNEL, cell) or inside(LIFT_SHAFT, cell))
     if leaks:
         problems.append(f"With the gallery stairs down and the tunnel buried, the silo floor still leads off at {leaks[:6]}")
+    guarded = sorted(cell for cell in walk(sealed, [exit_cell]) if room_of(cell) != "silo" or any(inside(bay, cell) for bay in bays))
+    if guarded:
+        problems.append(f"With the gate and the tunnel buried, the silo floor still reaches past the move guard at {guarded[:6]}")
     problems.extend(f"No German text for {key} in messages.yml" for key in missing_messages())
     return problems, len(reach), len(mob_area), floor_area
 
@@ -1777,7 +1789,7 @@ def quest():
                  "exit": point(LIFT_EXIT, LIFT_EXIT[3])},
         "stairs": {"gate": "silo-gate", "top": point((-4.5, -1, 34.5)), "bottom": point((-4.5, GALLERY, 15.5))},
         "boss": {"rig": "sw_rancor", "gate": box_yaml(BOSS_GATE), "chamber": box_yaml(BOSS_CHAMBER),
-                 "spawn": point(BOSS_SPAWN, BOSS_SPAWN[3]), "charge": point(BREACH_AIM),
+                 "spawn": point(BOSS_SPAWN, BOSS_SPAWN[3]), "front": point(BOSS_FRONT, BOSS_FRONT[3]), "charge": point(BREACH_AIM),
                  "stairs": {name: box_yaml(box) for name, box in gallery_stairs().items()},
                  "arena": {"center": point((0, SILO_FLOOR, 0)), "radius": 14, "ceiling": -3}},
     }

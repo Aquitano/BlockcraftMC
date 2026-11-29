@@ -44,7 +44,9 @@ into an invisible floor and a copy of the platform and its hoist jolts and creak
 glides down the shaft in three and lands with a crash, each rider on a seat that lets nobody off. The seats move in one
 teleport the client draws over the whole glide, since Grim flags a rider whose vehicle teleports in steps. Halfway down
 Exemplar 7 breaks through its wall and charges across the silo into the east
-gallery stairs, and both stairs come down in dust. The riders step off at the lift's foot, and once they are out of
+gallery stairs, and both stairs come down in dust. Once it is out on the floor its chamber caves in, and rubble fills
+the opening flush with the silo wall; whoever stood inside is put in front of it, and the brood comes out there. The
+riders step off at the lift's foot, and once they are out of
 the tunnel, or eight seconds after the arrival, it caves in behind them, so the floor is a closed arena. From the
 departure until the fight ends the run waits: the wave's enemies leave the arena, nothing spawns, and neither the
 wave's nor the intermission's clock runs down. No wave ends during the fight, so whoever is down or out comes back at
@@ -210,8 +212,9 @@ a low blow from the jumper's own floor. A boss that has neither moved nor come a
 its phase walks on. The quest's timings, part items, rubble and
 coins are under `quest`. The code lives in `game/boss`, and `Bosses` connects it to the waves. Kammer 7 opens the fight
 with `BossFight.script`, which plays Exemplar 7's `breach` charge towards the arena's `quest.boss.charge` before
-anything else; when the listener hears that move end, the gallery stairs come down. `addsFrom` brings its brood out of
-the chamber's opening instead of the windows.
+anything else; when the listener hears that move end, the gallery stairs come down, and once the boss's body is clear
+of `quest.boss.chamber` and the wall the chamber caves in. `addsFrom` brings its brood out at `quest.boss.front`
+instead of the windows.
 
 The squad size is sampled at the start of each wave, and temporary deaths do not reduce it. `rewards` pays network coins
 through the shared round summary, while gold stays in the match.

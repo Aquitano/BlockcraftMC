@@ -159,8 +159,8 @@ public final class ArenaMap {
         var lift = new QuestSpots.Lift(box("quest.lift.shaft"), box("quest.lift.grate"), box("quest.lift.hoist"), point("quest.lift.top"),
                 bottom, point("quest.lift.controls"), box("quest.lift.tunnel"), box("quest.lift.rubble"), point("quest.lift.exit"));
         var stairs = section("quest.boss.stairs").getKeys(false).stream().map(key -> box("quest.boss.stairs." + key)).toList();
-        return new QuestSpots(lift, yaml.getString("quest.stairs.gate", ""), box("quest.boss.gate"), point("quest.boss.spawn"),
-                point("quest.boss.charge"), stairs, point("quest.boss.arena.center"), parts);
+        return new QuestSpots(lift, yaml.getString("quest.stairs.gate", ""), box("quest.boss.gate"), box("quest.boss.chamber"),
+                point("quest.boss.front"), point("quest.boss.spawn"), point("quest.boss.charge"), stairs, point("quest.boss.arena.center"), parts);
     }
 
     private QuestSpots.Spot part(Map<?, ?> point) {
