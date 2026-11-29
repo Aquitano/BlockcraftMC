@@ -4,7 +4,7 @@
 countdown:
   lobby: 900
 respawn:
-  seconds: 25
+  seconds: 60
   auto-seconds: 90
   planning-seconds: 150
   first-seconds: 90
