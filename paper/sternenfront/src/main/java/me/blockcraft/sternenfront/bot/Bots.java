@@ -590,7 +590,7 @@ public final class Bots implements Listener {
                 soldier.life.flicking = false;
             }
             if (tick >= soldier.life.reactAt && BotAim.onTarget(soldier.life.aim, wanted, ON_TARGET_DEGREES)) {
-                fire(soldier, tick);
+                fire(soldier, relative.length(), tick);
             }
         } else {
             soldier.life.flick = null;
@@ -599,7 +599,7 @@ public final class Bots implements Listener {
                 var wanted = soldier.life.suppress.toVector().subtract(mob.getEyeLocation().toVector());
                 soldier.life.sight = new Sight(soldier.life.suppress.toVector(), new Vector(), tick);
                 if (BotAim.onTarget(soldier.life.aim, wanted, ON_TARGET_DEGREES)) {
-                    fire(soldier, tick);
+                    fire(soldier, wanted.length(), tick);
                 }
             } else {
                 soldier.life.volley.clear();
@@ -1507,7 +1507,7 @@ public final class Bots implements Listener {
         soldier.life.voiceAt = tick + voice.soldierCooldownTicks();
     }
 
-    private void fire(Soldier soldier, long tick) {
+    private void fire(Soldier soldier, double distance, long tick) {
         var blaster = soldier.role.blaster(soldier.faction);
         if (tick < soldier.life.pauseUntil || soldier.life.volley.active() || soldier.life.sprinting
                 || handling.lowered(blaster, soldier.life.sprintedAt, tick)) {
@@ -1521,7 +1521,7 @@ public final class Bots implements Listener {
         }
         soldier.life.protectedUntil = 0;
         soldier.life.volley.start(tick, stats.bolts(), stats.burstTicks());
-        if (tuning.burstShots() > 0 && ++soldier.life.burst >= tuning.burstShots()) {
+        if (tuning.burstShots() > 0 && ++soldier.life.burst >= config.burst().shots(tuning.burstShots(), distance)) {
             soldier.life.burst = 0;
             soldier.life.pauseUntil = tick + tuning.burstPauseTicks();
         }

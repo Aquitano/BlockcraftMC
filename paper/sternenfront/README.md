@@ -149,7 +149,8 @@ shield wall. A bot's aim scatters on a fresh target and settles over `aim-settle
 of the target, closing in over the same ticks. It opens up while the bot walks and as its blaster heats, by the same
 `combat.handling` rule as a player's. Its gun is down while it sprints and comes up `sprint-recovery-ticks` after, as a
 player's does: a bot with an enemy in sight slows to a walk to shoot, unless it is running a bound or a flank, to cover,
-to its medic or back, which it finishes with its gun down. It aims `aim-lead` of the way ahead of a moving target that its bolt needs, at
+to its medic or back, which it finishes with its gun down. Its bursts run twice
+its profile's `burst-shots` against an enemy `burst.close` blocks off and half that from `burst.far`. It aims `aim-lead` of the way ahead of a moving target that its bolt needs, at
 the chest where it can see it and just under the eyes where a wall hides the chest, and fires only once its aim is within
 8 degrees of that point. It turns toward that point a little every tick, `tracking-degrees` every four ticks, and
 a turn to a fresh target swings past it by `flick-overshoot` of the turn, six degrees at most, before it comes back. A bot with a long rifle sees `bots.marksman.sight-range` blocks and aims with `aim-share` of its

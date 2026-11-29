@@ -50,6 +50,9 @@ bots:
   boundary-grace-ticks: 40
   kill-points: 25
   cover: {search-radius: 10, hold-ticks: 30, peek-ticks: 40}
+  # A profile's burst-shots doubles against a target burst.close blocks off or nearer, halves from burst.far blocks, and
+  # shrinks evenly in between.
+  burst: {close: 8, far: 32}
   voice: {enabled: true, range: 18, volume: 0.65, soldier-cooldown-ticks: 360, global-cooldown-ticks: 100}
   # A hit bot clanks (droids) or grunts (clones), at most once per cooldown-ticks so a burst sounds once.
   hurt-sound: {volume: 0.8, cooldown-ticks: 6}

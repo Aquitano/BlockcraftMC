@@ -10,7 +10,7 @@ public record BotConfig(boolean enabled, int perTeam, double range, double visio
                         double hearingRange, int alarmTicks,
                         double idleTurnDegrees, double stepHeight, int boundaryGraceTicks,
                         int killPoints, int healTicks, double healAmount, Marksman marksman,
-                        Shaken shaken, Medic medic, Cover cover, Voice voice, HurtSound hurtSound, Squad squad, BotDifficulty difficulty,
+                        Shaken shaken, Medic medic, Cover cover, Burst burst, Voice voice, HurtSound hurtSound, Squad squad, BotDifficulty difficulty,
                         Map<BotDifficulty, Tuning> profiles) {
 
     /** How far a bot with a long rifle sees, and the share of its profile's aim spread it keeps. */
@@ -26,6 +26,15 @@ public record BotConfig(boolean enabled, int perTeam, double range, double visio
     public record Medic(int pursuitTicks, int retryTicks) { }
 
     public record Cover(double searchRadius, int holdTicks, int peekTicks) { }
+
+    /** A profile's burst doubles for a target {@code close} blocks off or nearer and halves from {@code far} blocks. */
+    public record Burst(double close, double far) {
+
+        int shots(int profileShots, double distance) {
+            double share = Math.clamp((distance - close) / (far - close), 0, 1);
+            return Math.max(1, (int) Math.round(profileShots * (2 - 1.5 * share)));
+        }
+    }
 
     public record Squad(int fireteamSize, double switchMargin, double spacing, double stagger, double regroupDistance,
                         double catchUpDistance, double walkSpeed, double sprintSpeed, double boundDistance,
@@ -83,6 +92,8 @@ public record BotConfig(boolean enabled, int perTeam, double range, double visio
                 new Cover(Math.clamp(config.getDouble("bots.cover.search-radius"), 3, 16),
                         Math.clamp(config.getInt("bots.cover.hold-ticks"), 20, 200),
                         Math.clamp(config.getInt("bots.cover.peek-ticks"), 20, 100)),
+                new Burst(Math.clamp(config.getDouble("bots.burst.close"), 2, 32),
+                        Math.clamp(config.getDouble("bots.burst.far"), Math.clamp(config.getDouble("bots.burst.close"), 2, 32) + 1, 96)),
                 new Voice(config.getBoolean("bots.voice.enabled"),
                         Math.clamp(config.getDouble("bots.voice.range"), 4, 32),
                         (float) Math.clamp(config.getDouble("bots.voice.volume"), 0, 1),
