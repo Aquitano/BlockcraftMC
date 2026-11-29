@@ -12,7 +12,7 @@ import static org.junit.Assert.*;
 
 public class TacticalLayoutTest {
 
-    private static final int FIRST = 54;
+    private static final int FIRST = 9;
     private static final int DROPSHIP = FIRST + TacticalLayout.DROPSHIP_CELL;
 
     @Test

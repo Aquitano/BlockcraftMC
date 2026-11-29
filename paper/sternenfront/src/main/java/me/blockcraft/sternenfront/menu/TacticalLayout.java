@@ -10,7 +10,7 @@ import java.util.Map;
 import java.util.stream.IntStream;
 
 /**
- * Spawns on a map of nine by three slots from {@code first}, north up and east right, at one scale for both axes. The
+ * Spawns on a map of nine by five slots from {@code first}, north up and east right, at one scale for both axes. The
  * bottom-right cell stays free for the dropship, and markers that would share a cell take the nearest free one.
  */
 final class TacticalLayout {
@@ -18,7 +18,7 @@ final class TacticalLayout {
     record Marker(Spawn spawn, Point point) { }
 
     static final int COLUMNS = 9;
-    static final int ROWS = 3;
+    static final int ROWS = 5;
     static final int DROPSHIP_CELL = COLUMNS * ROWS - 1;
 
     private TacticalLayout() { }

@@ -192,12 +192,12 @@ public final class Deployment {
     }
 
     /**
-     * The first deployment of a round or of a late joiner: the same screen as after a death, with no wait and with
-     * time to read it, since this is where a player chooses whom to fight as.
+     * The first deployment of a round or of a late joiner: the deploy screen's unit view, with no wait and with time to
+     * read it, since this is where a player chooses whom to fight as.
      */
     void beginFirst(Player player) {
         game.fighter(player).choosing(Optional.of(Fighter.Choosing.begin(game.tick(),
-                game.tick() + game.config().respawn().firstSeconds() * TICKS_PER_SECOND)));
+                game.tick() + game.config().respawn().firstSeconds() * TICKS_PER_SECOND).show(Fighter.Choosing.Step.UNIT)));
         openScreen(player);
     }
 
@@ -207,6 +207,20 @@ public final class Deployment {
         game.fighterIfAny(player).ifPresent(fighter -> fighter.choosing().ifPresent(choosing -> fighter.choosing(Optional.of(
                 choosing.extend(choosing.readyTick() + (respawn.planningSeconds() - respawn.seconds()) * TICKS_PER_SECOND)))));
         refreshMenu(player);
+    }
+
+    /** The deploy screen's other view. Turning to the units is the start of a change of unit, so it gets the planning time. */
+    public void show(Player player, Fighter.Choosing.Step step) {
+        var fighter = game.fighterIfAny(player);
+        if (fighter.isEmpty() || fighter.get().choosing().isEmpty() || !deciding(player)) {
+            return;
+        }
+        fighter.get().choosing(fighter.get().choosing().map(choosing -> choosing.show(step)));
+        if (step == Fighter.Choosing.Step.UNIT) {
+            planning(player);
+        } else {
+            refreshMenu(player);
+        }
     }
 
     void rejoined(Player player) {

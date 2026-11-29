@@ -693,9 +693,10 @@ public final class HudArt {
     }
 
     /**
-     * The deploy menu's spawn markers: each post's letter on a filled tile and a hollow one, the headquarters' banner of
-     * each faction and the landing's rocket. A select on the item's first two custom_model_data strings lays the
-     * choice's frame and a badge over each, on the slot's border, which is why they may draw beyond their slot.
+     * The deploy menu's spawn markers: each post's letter on a filled tile and a hollow one, and a tile each with the
+     * headquarters' flag and the landing's dropship cut out of it. Every tile draws texel for pixel, and the server
+     * tints it. A select on the item's first two custom_model_data strings lays the choice's frame and a badge over
+     * each, on the slot's border, which is why they may draw beyond their slot.
      */
     private static void spawnMarkers(Path assets) throws Exception {
         var models = assets.resolve("models/item/sternenfront");
@@ -724,7 +725,7 @@ public final class HudArt {
                         {
                           "gui_light": "front",
                           "textures": {"marker": "blockcraft:item/sternenfront/objective_pips", "particle": "#marker"},
-                          "elements": [{"from": [1, 1, 8], "to": [15, 15, 8], "shade": false,
+                          "elements": [{"from": [2, 1, 8], "to": [15, 14, 8], "shade": false,
                             "faces": {"south": {"uv": [%.1f, 0, %.1f, 16], "texture": "#marker", "tintindex": 0}}}]
                         }
                         """, left, left + 1.6));
@@ -733,15 +734,58 @@ public final class HudArt {
                               "tints": [{"type": "minecraft:custom_model_data", "index": 0, "default": 16777215}]}""".formatted(name));
             }
         }
-        for (var colour : HEADQUARTERS_BANNERS) {
-            spawnMarker(items.resolve("spawn_headquarters_" + colour + ".json"), """
-                    {"type": "minecraft:special", "base": "minecraft:item/template_banner",
-                          "model": {"type": "minecraft:banner", "color": "%s"},
-                          "transformation": {"left_rotation": [0, 0, 0, 1], "right_rotation": [0, 0, 0, 1],
-                            "scale": [0.6666667, -0.6666667, -0.6666667], "translation": [0.5, 0, 0.5]}}""".formatted(colour));
+        ImageIO.write(spawnTiles(), "PNG", textures.resolve("spawn_tiles.png").toFile());
+        for (int tile = 0; tile < SPAWN_TILES.size(); tile++) {
+            String name = "spawn_" + SPAWN_TILES.get(tile);
+            Files.writeString(models.resolve(name + ".json"), """
+                    {
+                      "gui_light": "front",
+                      "textures": {"marker": "blockcraft:item/sternenfront/spawn_tiles", "particle": "#marker"},
+                      "elements": [{"from": [2, 1, 8], "to": [15, 14, 8], "shade": false,
+                        "faces": {"south": {"uv": [%d, 0, %d, 16], "texture": "#marker", "tintindex": 0}}}]
+                    }
+                    """.formatted(tile * 16 / SPAWN_TILES.size(), (tile + 1) * 16 / SPAWN_TILES.size()));
         }
-        spawnMarker(items.resolve("spawn_dropship.json"), """
-                {"type": "minecraft:model", "model": "minecraft:item/firework_rocket"}""");
+        String tinted = """
+                {"type": "minecraft:model", "model": "blockcraft:item/sternenfront/spawn_%s",
+                      "tints": [{"type": "minecraft:custom_model_data", "index": 0, "default": 16777215}]}""";
+        for (var colour : HEADQUARTERS_BANNERS) {
+            spawnMarker(items.resolve("spawn_headquarters_" + colour + ".json"), tinted.formatted("headquarters"));
+        }
+        spawnMarker(items.resolve("spawn_dropship.json"), tinted.formatted("dropship"));
+    }
+
+    /** The deploy screen's symbols that mark a spawn other than a post, in the order of their tiles. */
+    private static final List<String> SPAWN_TILES = List.of("headquarters", "dropship");
+
+    /** A post's filled tile with the symbol the deploy screen's list uses cut out of it in place of a letter. */
+    private static BufferedImage spawnTiles() {
+        var image = new BufferedImage(PIP * SPAWN_TILES.size(), PIP, BufferedImage.TYPE_INT_ARGB);
+        var g = image.createGraphics();
+        g.setColor(Color.WHITE);
+        for (int tile = 0; tile < SPAWN_TILES.size(); tile++) {
+            g.fillRoundRect(tile * PIP, 0, PIP - 1, PIP - 1, 4, 4);
+            String name = SPAWN_TILES.get(tile);
+            var rows = DeployArt.ICONS.stream().filter(icon -> icon.name().equals(name)).findFirst().orElseThrow().rows();
+            int left = tile * PIP + (PIP - 1 - widest(rows)) / 2 - leftmost(rows);
+            for (int y = 0; y < rows.length; y++) {
+                for (int x = 0; x < rows[y].length(); x++) {
+                    if (rows[y].charAt(x) != '.') {
+                        image.setRGB(left + x, 1 + y, 0);
+                    }
+                }
+            }
+        }
+        g.dispose();
+        return image;
+    }
+
+    private static int leftmost(String[] rows) {
+        return java.util.Arrays.stream(rows).mapToInt(row -> row.indexOf('#')).filter(index -> index >= 0).min().orElse(0);
+    }
+
+    private static int widest(String[] rows) {
+        return java.util.Arrays.stream(rows).mapToInt(row -> row.lastIndexOf('#') + 1).max().orElse(0) - leftmost(rows);
     }
 
     /** {@code base} with the choice's frame from the first custom_model_data string and a badge from the second. */
