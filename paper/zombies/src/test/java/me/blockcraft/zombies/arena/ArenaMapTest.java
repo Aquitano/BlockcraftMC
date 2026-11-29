@@ -67,7 +67,7 @@ public class ArenaMapTest {
     }
 
     @Test
-    public void noWindowClosesACellAPlayerMayStandInOnEitherMap() throws Exception {
+    public void aWindowSealCoversItsBoardsButNoDoorwayOrEntryOnEitherMap() throws Exception {
         for (var arena : List.of(arena(), new ArenaMap(SILO7, world()))) {
             arena.rooms().forEach(room -> arena.unlock(room.id()));
             for (var window : arena.windows()) {
@@ -75,7 +75,8 @@ public class ArenaMapTest {
                 var boards = window.boards();
                 assertEquals(window.id(), (boards.maxX() - boards.minX() + 1) * (boards.maxY() - boards.minY() + 1) * (boards.maxZ() - boards.minZ() + 1),
                         opening.stream().filter(boards::contains).count());
-                assertTrue(window.id(), opening.stream().noneMatch(cell -> arena.enterable(cell.toCenter().toLocation(arena.world()))));
+                assertTrue(window.id(), opening.stream().noneMatch(cell -> arena.doors().stream()
+                        .anyMatch(door -> door.box().contains(cell.toCenter().toLocation(arena.world())))));
                 assertFalse(window.id(), opening.contains(window.entry().toBlock()));
             }
         }

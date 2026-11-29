@@ -400,12 +400,12 @@ public final class BossFight {
     }
 
     /**
-     * A chase that has gained nothing on the fighters for its patience reaches for the nearest of them, seen or not:
+     * A chase that has gained nothing on the fighters for its patience reaches for the nearest of them in its own room, seen or not:
      * with a leap that finds floor near them or a thrown orb, else with its phase's roar; failing both it chases on.
      */
     private void reach(int tick) {
         var at = mob.getLocation();
-        var nearest = host.fighters().stream().filter(player -> player.getWorld().equals(at.getWorld()))
+        var nearest = host.fighters().stream().filter(player -> player.getWorld().equals(at.getWorld()) && host.within(at, player.getLocation()))
                 .min(Comparator.comparingDouble(player -> player.getLocation().distanceSquared(at)));
         if (nearest.isEmpty() || !pursuit.stalled(tick, nearest.get().getLocation().distance(at))) {
             return;
@@ -856,13 +856,13 @@ public final class BossFight {
         return current.landing.clone();
     }
 
-    /** The open floor nearest {@code aim}, or nearest as far towards it as the leap reaches, that the boss fits on. */
+    /** The open floor nearest {@code aim}, or nearest as far towards it as the leap reaches, that the boss fits on; never beyond its reach. */
     private Optional<Vector> land(Vector aim, Move leap) {
         var from = mob.getLocation().toVector();
         var offset = aim.clone().subtract(from);
         double limit = leap.maxRange() * 1.25;
         var goal = offset.length() <= limit ? aim : from.add(offset.normalize().multiply(limit));
-        return nearestFit(goal).or(() -> nearestFit(aim));
+        return nearestFit(goal);
     }
 
     /**

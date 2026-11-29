@@ -34,7 +34,6 @@ import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryDragEvent;
 import org.bukkit.event.player.PlayerDropItemEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
-import io.papermc.paper.event.player.PlayerArmSwingEvent;
 import org.bukkit.event.player.PlayerInteractEntityEvent;
 import org.bukkit.event.player.PlayerMoveEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
@@ -67,14 +66,11 @@ public final class GameListener implements Listener {
     }
 
     /**
-     * A window's barrier stops the client's own attack at the opening, so a swing that did not hit anything is traced
+     * A window's barrier stops the client's own attack at the opening, so a knife's left click that hit nothing is traced
      * here on the server, where the opening is air; a real hit came first and set the cooldown.
      */
-    @EventHandler
-    public void onSwing(PlayerArmSwingEvent event) {
-        var player = event.getPlayer();
-        if (event.getHand() == EquipmentSlot.HAND && knifeReady(player)
-                && game.weapons().stab(player, game.config().knifeDamage() * game.boon(player, Boon.BLADE, 1))) {
+    private void stab(Player player) {
+        if (game.weapons().stab(player, game.config().knifeDamage() * game.boon(player, Boon.BLADE, 1))) {
             knifeReady.put(player.getUniqueId(), game.tickNumber() + game.config().knifeCooldownTicks());
         }
     }
@@ -138,6 +134,8 @@ public final class GameListener implements Listener {
                 return;
             }
             game.weapons().shoot(player, game.tickNumber());
+        } else if (event.getAction().isLeftClick() && knifeReady(player)) {
+            stab(player);
         } else if (event.getAction().isLeftClick()) {
             game.weapons().reload(player, game.tickNumber());
         }

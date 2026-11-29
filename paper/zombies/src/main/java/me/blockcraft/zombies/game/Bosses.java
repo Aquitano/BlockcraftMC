@@ -131,6 +131,15 @@ final class Bosses implements Ability, BossHost {
         return game.arena().enterable(at);
     }
 
+    /** A boss in no room, as Exemplar 7 still in its chamber, belongs to the quest's arena. */
+    @Override
+    public boolean within(Location boss, Location player) {
+        var arena = game.arena();
+        var own = arena.roomAt(boss.clone().add(0, 0.5, 0))
+                .or(() -> arena.quest().flatMap(quest -> arena.roomAt(quest.arenaCenter().clone().add(0, 0.5, 0))));
+        return own.isPresent() && own.equals(arena.roomAt(player.clone().add(0, 0.5, 0)));
+    }
+
     @Override
     public double height(Mob mob) {
         return enemies.bounds(mob).getHeight();
@@ -138,7 +147,7 @@ final class Bosses implements Ability, BossHost {
 
     /**
      * Where a stuck boss goes back to: the open floor nearest the centre of the quest's arena when it fights there, or
-     * of the room it stands in, else nearest the closest fighter.
+     * of the room it stands in, else nearest the closest fighter in that room.
      */
     Optional<Location> home(Enemies.Enemy enemy) {
         var fight = fights.get(enemy);
@@ -153,7 +162,7 @@ final class Bosses implements Ability, BossHost {
                 .or(() -> room.map(ArenaMap.Room::bounds).map(box -> new Location(here.getWorld(),
                         (box.minX() + box.maxX() + 1) / 2.0, here.getY(), (box.minZ() + box.maxZ() + 1) / 2.0)));
         return centre.flatMap(middle -> fight.nearestFit(middle.toVector()))
-                .or(() -> game.fighters().stream().filter(player -> player.getWorld().equals(here.getWorld()))
+                .or(() -> game.fighters().stream().filter(player -> player.getWorld().equals(here.getWorld()) && within(here, player.getLocation()))
                         .min(Comparator.comparingDouble(player -> player.getLocation().distanceSquared(here)))
                         .flatMap(player -> fight.nearestFit(player.getLocation().toVector())))
                 .map(spot -> spot.toLocation(here.getWorld(), here.getYaw(), here.getPitch()));

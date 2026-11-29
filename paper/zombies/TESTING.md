@@ -125,13 +125,13 @@ still need playing once.
 6. A few seconds later, with a wave running, a heartbeat sounds behind the striped wall, which then bursts: blocks fly
    into the silo, a title shows Kammer 7, and Exemplar 7 walks out after its roar. Its hint explains the core on its
    back. The wave sends nobody more and its timer stops. Ride down during an intermission and it waits for the next wave.
-7. Fight it with the team. Phase 1 slams, sweeps and charges; a charge into a wall stuns it. At 65 % it roars, crawlers
-   come through the silo's windows, and it leaps, grabs one fighter until the others shoot it free, and throws an acid
-   orb that can be shot down and otherwise leaves a burning pool. At 30 % it roars again, attacks faster and in
+7. Fight it with the team. Phase 1 slams, sweeps, charges and throws an acid orb that can be shot down and otherwise
+   leaves a burning pool; a charge into a wall stuns it. At 65 % it roars, crawlers come through the silo's windows, and
+   it leaps and grabs one fighter until the others shoot it free. At 30 % it roars again, attacks faster and in
    combos and stomps a ring to jump. A fighter on the gallery gets leaps and orbs, never a slam from below.
    It never climbs the stairs or enters the lift tunnel or a window's tunnel, and near a wall most of its body stays
-   out of the stone. Stand on the gallery or in a tunnel: within about three seconds it leaps onto the floor nearest
-   you or throws an orb, and before 65 % it roars instead. Left standing in one spot, it returns to the middle of the
+   out of the stone. Stand on the gallery or in a tunnel: within about three seconds it throws an orb, and from 65 % it
+   may leap onto the floor nearest you instead. Ride back up: it stays in the silo and does not come for you. Left standing in one spot, it returns to the middle of the
    silo.
 8. Kill it. A title shows that it is dead, nobody takes damage, and five seconds later the run ends as a win with the
    usual rewards. The console's round line names the outcome `quest`, followed by `, debug` after any `/zdebug`. The first kill per player shows a secret title and pays

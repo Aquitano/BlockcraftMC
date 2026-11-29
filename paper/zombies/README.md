@@ -26,10 +26,11 @@ lecterns outside the yard and the silo, each in another room, and a fighter who 
 With all three, sneaking at the lift's controls while the power runs repairs the lift, and a click or sneak there starts
 a ten-second ride that wakes Exemplar 7. Whoever stands on the platform rides down; Generator B fails and the silo gate
 opens for the others. Once a wave runs, Exemplar 7 breaks through its wall. That wave sends nobody more, and its time
-limit stops while a fighter is down in the silo with the boss; a team that stays on the surface still runs out of time. It fights as the Inferno does, in three phases: slams, sweeps and charges; from 65 %
-a roar that calls the brood through the silo's windows, leaps, a grab and an acid orb to shoot down; from 30 % faster
-wind-ups, combos and a stomp to jump. It is too big for the silo's stairs, gallery and tunnels, so its leaps and orbs
-reach a fighter there; before 65 % it only roars at them. Killing it wins the run, and the first kill
+limit stops while a fighter is down in the silo with the boss; a team that stays on the surface still runs out of time.
+It fights as the Inferno does, in three phases: slams, sweeps, charges and an acid orb to shoot down; from 65 % a roar
+that calls the brood through the silo's windows, leaps and a grab; from 30 % faster wind-ups, combos and a stomp to
+jump. It is too big for the silo's stairs, gallery and tunnels, so its orbs, and from 65 % its leaps, reach a fighter
+there. It only goes after fighters in the silo, never through the rock to the surface. Killing it wins the run, and the first kill
 unlocks `zombies.secret.exemplar7` with `quest.coins` network coins. The sidebar follows the quest under KAMMER 7.
 The quest comes from the arena's `quest` section, which Außenposten lacks; a `quest.parts` list of points there
 replaces the lecterns as the parts' spots.
