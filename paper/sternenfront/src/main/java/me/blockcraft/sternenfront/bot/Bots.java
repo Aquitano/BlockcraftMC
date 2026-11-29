@@ -1681,6 +1681,9 @@ public final class Bots implements Listener {
             return;
         }
         var stats = game.firing(soldier.body, blaster);
+        if (soldier.life.heat.warning(1, stats.heat()) && squadmateVenting(soldier, tick)) {
+            return;
+        }
         int pace = tuning.shotTicks() * stats.cooldownTicks() / game.config().stats(blaster).cooldownTicks();
         var fired = soldier.life.heat.fire(tick, Math.max(pace, stats.cooldownTicks()), stats.heat());
         if (fired != Heat.Trigger.FIRED && fired != Heat.Trigger.OVERHEATED) {
@@ -1697,6 +1700,12 @@ public final class Bots implements Listener {
             soldier.life.burst = 0;
             soldier.life.pauseUntil = tick + vary(soldier.temperament.waiting(tuning.burstPauseTicks(), config.timing().temperament()));
         }
+    }
+
+    /** A bot holds the shot that would overheat its gun while a teammate vents, so a team never vents all at once. */
+    private boolean squadmateVenting(Soldier soldier, long tick) {
+        return soldier.team != null && members(soldier.team).stream()
+                .anyMatch(other -> other != soldier && deployed(other) && other.life.heat.venting(tick));
     }
 
     /** Pulls the trigger as the cooling heat enters the vent's window, as a practised player does, which ends the vent. */

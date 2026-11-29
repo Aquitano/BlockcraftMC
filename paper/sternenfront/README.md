@@ -155,7 +155,8 @@ explosives at enemies dug into a post or hidden behind cover, and smart ones als
 feet when its fuse runs out, thrown down at the floor for a near enemy. A heavy holding open ground under fire raises its
 shield wall. A bot's aim scatters on a fresh target and settles over `aim-settle-ticks`, and its first shots go to one side
 of the target, closing in over the same ticks. It opens up while the bot walks and as its blaster heats, by the same
-`combat.handling` rule as a player's. A bot that overheats catches the vent's window, which ends the vent at once, with
+`combat.handling` rule as a player's. A bot holds the shot that would overheat its blaster while a member of its fireteam vents,
+so a team never vents all at once, and one that overheats catches the vent's window, which ends the vent at once, with
 its profile's `vent-catch` chance. Its gun is down while it sprints and comes up `sprint-recovery-ticks` after, as a
 player's does: a bot with an enemy in sight slows to a walk to shoot the moment it sees them, unless it is running a
 bound or a flank, to cover, to its medic or back, which it finishes with its gun down, dropping the sprint as it arrives. Its bursts run twice
