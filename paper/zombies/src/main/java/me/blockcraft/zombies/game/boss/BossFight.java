@@ -7,7 +7,6 @@ import org.bukkit.Location;
 import org.bukkit.Particle;
 import org.bukkit.SoundCategory;
 import org.bukkit.attribute.Attribute;
-import org.bukkit.block.BlockFace;
 import org.bukkit.entity.Mob;
 import org.bukkit.entity.Player;
 import org.bukkit.util.Vector;
@@ -760,14 +759,7 @@ public final class BossFight {
         var world = mob.getWorld();
         var random = ThreadLocalRandom.current();
         for (int line = 0; line < CRACK_LINES; line++) {
-            double angle = 2 * Math.PI * (line + random.nextDouble(0.6)) / CRACK_LINES;
-            for (double along = 1.5; along <= radius; along += 0.7) {
-                var at = here.clone().add(Math.cos(angle) * along, 0.1, Math.sin(angle) * along);
-                var floor = at.getBlock().getRelative(BlockFace.DOWN);
-                if (!floor.isPassable()) {
-                    world.spawnParticle(Particle.BLOCK, at, 4, 0.2, 0.02, 0.2, floor.getBlockData());
-                }
-            }
+            Telegraph.crack(world, here.toVector(), 2 * Math.PI * (line + random.nextDouble(0.6)) / CRACK_LINES, 1.5, radius, 8);
         }
         world.playSound(here, "minecraft:block.deepslate.break", SoundCategory.HOSTILE, 3, 0.4f);
         world.playSound(here, "minecraft:entity.generic.explode", SoundCategory.HOSTILE, 2, 0.5f);

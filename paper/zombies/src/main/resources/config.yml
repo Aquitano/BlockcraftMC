@@ -241,7 +241,9 @@ exploder:
 #   slam: radius, offset (blocks ahead)       sweep: angle (either side), range, clearance (a jump that high clears it)
 #   charge: speed (blocks a tick), width (either side), stun-ticks on a wall; active-ticks is the longest run. It is
 #           picked only with its min-range and 70 % of the way to its target clear, never into cover.
-#   leap: radius where it lands, height        shockwave: radius the ring runs out to over active-ticks; jump it
+#   leap: radius where it lands, height
+#   shockwave: radius (up to 32) the ring runs out to over active-ticks, which it strikes two ticks behind where it is
+#           drawn; jump it. With roar, a sound it roars as the wind-up begins, cracks run out across the floor.
 #   grab: angle, range, lunge (blocks over active-ticks), hold-ticks, solo-hold-ticks, hold-damage each second,
 #         free-share (teammates free the held fighter by dealing that share of its health)
 #   toss: distance it hurls the held fighter, who takes damage on landing
@@ -348,10 +350,10 @@ bosses:
       1: {health: 1, bar: red, windup: 1, combo: 0, roar: roar}
       2: {health: 0.7, bar: purple, windup: 1, combo: 0.3, roar: phase_roar}
       3: {health: 0.35, bar: white, windup: 0.85, combo: 1, delay: 3to12, roar: phase_roar, crack: 12,
-          follow-ups: {flare: {wave: {}}, lunge: {grab_throw: {when: holding}}}}
+          follow-ups: {flare: {wave: {}}, wave: {wave_echo: {}}, lunge: {grab_throw: {when: holding}}}}
     moves:
       # Phase 1. Close (up to 4.5 blocks): knuckle, backhand, double, overhead, feint, roar_stomp; mid (4 to 8.5): lunge,
-      # overhead; far (8 and more): charge, orb; wave at any range to 10.
+      # overhead; far (8 and more): charge, orb.
       knuckle: {kind: slam, clip: slam, clip-lead-ticks: 24, sound: "minecraft:entity.ravager.ambient", windup-ticks: 20, active-ticks: 2, recover-ticks: 28, exposed-ticks: 28, turn: 12, lock-ticks: 6, damage: 0.45, knockback: 0.8, weight: 3, phases: [1, 2, 3], max-range: 4.5, radius: 3.5, offset: 2.5}
       backhand: {kind: sweep, clip: backhand, clip-lead-ticks: 16, sound: "minecraft:entity.player.attack.sweep", windup-ticks: 16, active-ticks: 6, recover-ticks: 18, exposed-ticks: 12, turn: 8, lock-ticks: 0, active-turn: 6, damage: 0.40, knockback: 1, weight: 3, phases: [1, 2, 3], max-range: 4.5, angle: 55, range: 6.5, clearance: 1.1}
       double: {kind: slam, clip: slam, clip-lead-ticks: 24, sound: "minecraft:entity.iron_golem.attack", windup-ticks: 18, active-ticks: 2, recover-ticks: 24, exposed-ticks: 16, turn: 12, lock-ticks: 6, damage: 0.40, knockback: 0.6, weight: 2.5, cooldown-ticks: 60, phases: [1, 2, 3], max-range: 4.5, radius: 3.5, offset: 2.5, follow-ups: {lunge: {when: dodged, delay: 3to6}, pound: {delay: 3to9}}}
@@ -362,7 +364,6 @@ bosses:
       overhead: {kind: slam, hold-clip: overhead_hold, hold-lerp-ticks: 7, clip: overhead_release, clip-lead-ticks: 2, sound: "minecraft:entity.warden.heartbeat", windup-ticks: 20to44, active-ticks: 2, recover-ticks: 30, exposed-ticks: 14, turn: 10, lock-ticks: 6, damage: 0.50, knockback: 1.1, weight: 2, cooldown-ticks: 100, phases: [1, 2, 3], max-range: 7, radius: 4, offset: 2.5}
       # Looks and sounds like knuckle for 8 ticks, then becomes a backhand, only within 3 s of its target dodging.
       feint: {kind: slam, clip: slam, clip-lead-ticks: 24, sound: "minecraft:entity.ravager.ambient", windup-ticks: 20, active-ticks: 2, recover-ticks: 28, exposed-ticks: 28, turn: 12, lock-ticks: 6, damage: 0.45, knockback: 0.8, weight: 3, cooldown-ticks: 120, after-dodge-ticks: 60, phases: [1, 2, 3], max-range: 4.5, radius: 3.5, offset: 2.5, feint: {into: backhand, at-ticks: 8}}
-      wave: {kind: shockwave, clip: slam, clip-lead-ticks: 24, sound: "minecraft:block.respawn_anchor.charge", windup-ticks: 24, active-ticks: 24, recover-ticks: 24, exposed-ticks: 24, turn: 0, lock-ticks: 0, damage: 0.30, knockback: 0.9, weight: 1.5, cooldown-ticks: 160, phases: [1, 2, 3], max-range: 10, radius: 10}
       orb: {kind: projectile, clip: throw, clip-lead-ticks: 20, sound: "minecraft:entity.slime.squish", windup-ticks: 16, active-ticks: 0, recover-ticks: 18, exposed-ticks: 10, turn: 12, lock-ticks: 4, lead-ticks: 10, damage: 0.35, knockback: 0.7, weight: 2, cooldown-ticks: 60, phases: [1, 2, 3], min-range: 8, max-range: 30, speed: 0.5, radius: 2.5, arc: 3, item: slime_ball, scale: 1.6, hazard: {phase: 2, ticks: 100, radius: 2.2, damage: 0.06}}
       roar_stomp: {kind: roar, clip: roar, clip-lead-ticks: 16, sound: "minecraft:entity.polar_bear.warning", windup-ticks: 30, active-ticks: 0, recover-ticks: 20, exposed-ticks: 10, turn: 0, lock-ticks: 0, damage: 0.15, knockback: 1.6, weight: 1, cooldown-ticks: 300, phases: [1, 2, 3], max-range: 4.5, radius: 6}
       roar: {kind: roar, clip: roar, clip-lead-ticks: 16, sound: "minecraft:entity.ravager.roar", windup-ticks: 16, active-ticks: 24, recover-ticks: 8, turn: 0, lock-ticks: 0, damage: 0.10, knockback: 1.6, invulnerable: true, weight: 0, phases: [], radius: 7}
@@ -373,6 +374,11 @@ bosses:
       twin_charge: {kind: charge, clip: charge_windup, clip-lead-ticks: 20, active-clip: charge, sound: "minecraft:entity.ravager.step", windup-ticks: 22, active-ticks: 30, recover-ticks: 36, exposed-ticks: 36, turn: 12, lock-ticks: 14, lead-ticks: 8, damage: 0.55, knockback: 1.5, weight: 2, cooldown-ticks: 160, phases: [2, 3], min-range: 8, max-range: 24, speed: 0.75, width: 1.8, stun-ticks: 52, follow-ups: {turn_charge: {delay: 0to2}}}
       # Pivots at most 90 degrees towards its target over the 12-tick turn clip, then charges again.
       turn_charge: {kind: charge, clip: turn, clip-lead-ticks: 12, active-clip: charge, sound: "minecraft:entity.ravager.step", windup-ticks: 12, active-ticks: 30, recover-ticks: 36, exposed-ticks: 36, turn: 7.5, lock-ticks: 0, lead-ticks: 6, damage: 0.55, knockback: 1.5, weight: 0, phases: [], speed: 0.75, width: 1.8, stun-ticks: 52}
+      # Its signature from phase 2 at any range: it roars, cracks run across the floor while the charge rises, and a ring
+      # sweeps 30 blocks out, the whole silo floor from wherever it stands, at about 0.7 blocks a tick. Jump it.
+      wave: {kind: shockwave, clip: slam, clip-lead-ticks: 24, sound: "minecraft:block.respawn_anchor.charge", roar: "minecraft:entity.ravager.roar", windup-ticks: 36, active-ticks: 46, recover-ticks: 24, exposed-ticks: 24, turn: 0, lock-ticks: 0, damage: 0.40, knockback: 0.9, weight: 2, cooldown-ticks: 300, phases: [2, 3], radius: 30}
+      # Phase 3 sends a second ring after the first, with a shorter tell.
+      wave_echo: {kind: shockwave, clip: slam, clip-lead-ticks: 24, sound: "minecraft:block.respawn_anchor.charge", windup-ticks: 16, active-ticks: 46, recover-ticks: 24, exposed-ticks: 24, turn: 0, lock-ticks: 0, damage: 0.40, knockback: 0.9, weight: 0, phases: [], radius: 30}
       # Close in or get out: the blaze spares only those within 4 blocks of it.
       flare: {kind: flare, clip: flare, clip-lead-ticks: 24, sound: "minecraft:entity.blaze.burn", windup-ticks: 30, active-ticks: 4, recover-ticks: 28, exposed-ticks: 20, turn: 0, lock-ticks: 0, damage: 0.45, knockback: 1.2, weight: 1.5, cooldown-ticks: 260, phases: [2, 3], max-range: 14, radius: 12, safe: 4}
       debris: {kind: debris, clip: debris, clip-lead-ticks: 18, sound: "minecraft:block.deepslate.hit", windup-ticks: 24, active-ticks: 30, recover-ticks: 20, exposed-ticks: 20, turn: 6, lock-ticks: 0, damage: 0.40, knockback: 0.4, weight: 1.5, cooldown-ticks: 240, phases: [2, 3], min-range: 8, radius: 2.5, beyond: 8, pieces: 3, spread: 1.5}

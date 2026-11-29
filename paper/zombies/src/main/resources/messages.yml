@@ -262,12 +262,12 @@ boss:
       bar: "<error><bold>Exemplar 7 <dark>· <accent>Wütend"
       title: "<error>Exemplar 7"
       subtitle: "<accent>Wütend"
-      announce: "<prefix><error>Exemplar 7 ist wütend! <muted>Längere Schlagfolgen, zwei Sturmläufe, Trümmer auf alle Entfernten und ein Glutstoß: Rückt ihm nah auf den Leib oder lauft weit weg."
+      announce: "<prefix><error>Exemplar 7 ist wütend! <muted>Längere Schlagfolgen, zwei Sturmläufe, Trümmer auf alle Entfernten, ein Glutstoß und ein Stampfer, dessen Druckwelle den ganzen Boden überrollt: Brüllt er, springt über die Welle."
     phase-3:
       bar: "<error><bold>Exemplar 7 <dark>· <error>Rasend"
       title: "<error>Exemplar 7"
       subtitle: "<error>Rasend"
-      announce: "<prefix><error>Exemplar 7 rast! <muted>Es holt schneller aus, hängt an jede Schlagfolge noch einen Hieb und schleudert, wen es packt."
+      announce: "<prefix><error>Exemplar 7 rast! <muted>Es holt schneller aus, hängt an jede Schlagfolge noch einen Hieb, stampft zweimal hintereinander und schleudert, wen es packt."
 burrower:
   rumble: "<error>Der Boden bebt unter dir <dark>· <muted>Bleib in Bewegung"
 revive:

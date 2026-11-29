@@ -41,6 +41,8 @@ final class BossSpecs {
     private static final int CLIP_SPEED = 3;
     /** The shortest wind-up whose zone shows: it is drawn every other tick. */
     private static final int SHORTEST_WINDUP = 3;
+    /** A shockwave may sweep a whole arena floor, far past any other zone. */
+    private static final double WAVE_REACH = 32;
 
     private BossSpecs() {
     }
@@ -195,7 +197,8 @@ final class BossSpecs {
             case "charge" -> new Move.Shape.Charge(Math.clamp(yaml.decimal("speed"), 0.2, 1.5), Math.clamp(yaml.decimal("width"), 0.3, 3),
                     Math.max(0, yaml.integer("stun-ticks")));
             case "leap" -> new Move.Shape.Leap(radius(yaml, "radius"), Math.clamp(yaml.decimal("height"), 0.5, 8));
-            case "shockwave" -> new Move.Shape.Shockwave(radius(yaml, "radius"));
+            case "shockwave" -> new Move.Shape.Shockwave(Math.clamp(yaml.decimal("radius"), 0.5, WAVE_REACH),
+                    yaml.has("roar") ? Optional.of(sound(yaml, "roar")) : Optional.empty());
             case "grab" -> new Move.Shape.Grab(angle(yaml), Math.clamp(yaml.decimal("range"), 1, 6),
                     yaml.has("lunge") ? Math.clamp(yaml.decimal("lunge"), 0, 8) : 0, Math.max(1, yaml.integer("hold-ticks")),
                     Math.max(1, yaml.integer("solo-hold-ticks")), Math.clamp(yaml.decimal("free-share"), 0.005, 1),

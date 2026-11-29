@@ -52,12 +52,14 @@ each of Exemplar 7's phase roars, in front of the tunnel. The silo gate opens fo
 called, which ends the quest. It is the harder boss and fights in strings: a knuckle slam, a low backhand to jump, a double slam that turns into a
 lunge when its target dodges with a sprint-jump or a dart sideways, a lunge that seizes one fighter it can see until the others shoot them free, a charge
 that never runs at a target behind cover, an overhead
-smash held for a random time, a feint that starts like the knuckle and becomes the backhand, a shockwave, a roaring
+smash held for a random time, a feint that starts like the knuckle and becomes the backhand, a roaring
 stomp and a lobbed acid orb to shoot down. At 70 % and 35 % it roars untouchable for three seconds, throws everyone back
 and gives every fighter a quarter of their health. From 70 % it adds a triple string, a double charge, debris on every
-fighter far away, a flare that spares only those close to it, a leaping slam and the brood. From 35 % it winds up
-faster, adds a link to every string, follows its flare with the shockwave and hurls whoever it seizes, unless they
-fight alone. No hit takes more than 55 % of a fighter's health, whatever the difficulty. Its health
+fighter far away, a flare that spares only those close to it, a leaping slam, the brood and its signature stomp: it
+roars, cracks run across the floor while a charge rises, and a ring sweeps 30 blocks out over the whole silo floor
+that only a jump from one's own floor clears, struck two ticks behind where it is drawn so a late jump still counts.
+From 35 % it winds up faster, adds a link to every string, follows its flare with the stomp, sends a second ring after
+each stomp and hurls whoever it seizes, unless they fight alone. No hit takes more than 55 % of a fighter's health, whatever the difficulty. Its health
 depends on the team's size, not the wave, and grows less than the team does; Schwer and Albtraum make it hit harder,
 wind up sooner and pause less rather than last longer. Its open core takes four times the damage just after an attack
 and three times while it is stunned against a wall or collapsed, and a riposte takes a tenth of its health, so a team

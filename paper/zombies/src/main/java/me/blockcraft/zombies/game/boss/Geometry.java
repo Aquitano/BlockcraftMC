@@ -13,6 +13,12 @@ public final class Geometry {
     static final double REACH = 2.5;
     /** How far above their floor a fighter's feet must be for a shockwave to pass beneath them. */
     static final double JUMPED = 0.4;
+    /**
+     * A shockwave strikes where it was drawn this many ticks before, so a fighter who jumps as the ring reaches them on
+     * their screen clears it although the jump reaches the server later.
+     */
+    static final int WAVE_LAG = 2;
+    private static final double RING_WIDTH = 0.6;
     private static final double GRAVITY = 0.08;
     private static final double FALL_DRAG = 0.98;
     private static final double AIR_DRAG = 0.91;
@@ -97,6 +103,29 @@ public final class Geometry {
         double along = dx * flat.getX() + dz * flat.getZ();
         double across = Math.abs(dx * flat.getZ() - dz * flat.getX());
         return along >= -width && along <= length + width && across <= width;
+    }
+
+    /**
+     * How far out a shockwave that runs to {@code radius} over {@code ticks} is drawn {@code step} ticks after the
+     * stomp: at an even pace, reaching its radius {@link #WAVE_LAG} ticks before its last.
+     */
+    static double waveDrawn(double radius, int ticks, int step) {
+        return radius * Math.clamp(step / (double) (ticks - lag(ticks)), 0, 1);
+    }
+
+    /** Where it strikes then: where it was drawn {@link #WAVE_LAG} ticks before, out to its radius on its last tick. */
+    static double waveStruck(double radius, int ticks, int step) {
+        return waveDrawn(radius, ticks, step - lag(ticks));
+    }
+
+    /** How far either side of its ring a shockwave strikes: half its run a tick, so it passes nobody by between ticks. */
+    static double waveBand(double radius, int ticks) {
+        return Math.max(RING_WIDTH, radius / (ticks - lag(ticks)) / 2);
+    }
+
+    /** A wave too short to trail its ring by the whole lag trails it by as much as it can and still strikes its radius. */
+    private static int lag(int ticks) {
+        return Math.clamp(ticks - 1, 0, WAVE_LAG);
     }
 
     /** On the band {@code width} either side of a ring of {@code radius} on its floor; whether they jumped it is {@link #jumped}. */

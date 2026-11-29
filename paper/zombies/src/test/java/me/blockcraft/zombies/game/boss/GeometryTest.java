@@ -47,6 +47,30 @@ public class GeometryTest {
     }
 
     @Test
+    public void aFloorWideShockwaveStrikesEveryDistanceItsRingWasDrawnAtTwoTicksLaterEvenAtARunnerComingAtIt() {
+        double radius = 30;
+        int ticks = 46;
+        double band = Geometry.waveBand(radius, ticks);
+        assertEquals(radius, Geometry.waveDrawn(radius, ticks, ticks - Geometry.WAVE_LAG), 1e-9);
+        assertEquals(radius, Geometry.waveStruck(radius, ticks, ticks), 1e-9);
+        for (int step = 1; step <= ticks; step++) {
+            assertEquals(Geometry.waveDrawn(radius, ticks, step - Geometry.WAVE_LAG), Geometry.waveStruck(radius, ticks, step), 1e-9);
+        }
+        for (double sprint : new double[] {0, -0.28}) {
+            for (double start = 1; start <= radius; start += 0.1) {
+                boolean struck = false;
+                for (int step = 1; step <= ticks && !struck; step++) {
+                    double at = Math.max(0, start + sprint * step);
+                    struck = Geometry.onRing(BOSS, Geometry.waveStruck(radius, ticks, step), band, new Vector(at, 64, 0));
+                }
+                assertTrue("a fighter " + start + " blocks out, moving " + sprint + " a tick", struck);
+            }
+        }
+        assertEquals(9, Geometry.waveStruck(9, 2, 2), 1e-9);
+        assertEquals(9, Geometry.waveStruck(9, 1, 1), 1e-9);
+    }
+
+    @Test
     public void aBossTurnsAfterItsTargetTheShortWayRoundNoFasterThanItsRate() {
         assertEquals(12, Geometry.turn(0, 90, 12), 1e-6);
         assertEquals(90, Geometry.turn(85, 90, 12), 1e-6);

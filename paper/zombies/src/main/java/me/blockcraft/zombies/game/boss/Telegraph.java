@@ -1,7 +1,9 @@
 package me.blockcraft.zombies.game.boss;
 
+import org.bukkit.Location;
 import org.bukkit.Particle;
 import org.bukkit.World;
+import org.bukkit.block.BlockFace;
 import org.bukkit.util.Vector;
 
 /**
@@ -17,13 +19,19 @@ final class Telegraph {
     /** A large zone spaces its points wider instead of sending more packets. */
     private static final int MAX_POINTS = 64;
     private static final double LIFT = 0.15;
+    /** A running shockwave is drawn denser and larger than a zone, and to whoever stands anywhere on a large floor. */
+    private static final double WAVE_SPACING = 1;
+    private static final int MAX_WAVE_POINTS = 192;
+    private static final double CRACK_SPACING = 1.6;
 
     private final Particle.DustOptions outline;
     private final Particle.DustOptions fill;
+    private final Particle.DustOptions wave;
 
     Telegraph(BossSpec.Style style) {
         outline = new Particle.DustOptions(style.outline(), 1.3f);
         fill = new Particle.DustOptions(style.fill(), 1.1f);
+        wave = new Particle.DustOptions(style.outline(), 2.2f);
     }
 
     /** How full the zone is {@code elapsed} ticks into a wind-up of {@code windup} ticks whose shortest roll was {@code shortest}. */
@@ -49,6 +57,27 @@ final class Telegraph {
     /** The inner ring of a shockwave's wind-up, which closes in on the boss until the stomp. */
     void closing(World world, Vector center, double radius) {
         ring(world, center, radius, fill);
+    }
+
+    /** The ring a shockwave runs along the floor. */
+    void wave(World world, Vector center, double radius) {
+        int points = Math.clamp((int) Math.ceil(2 * Math.PI * radius / WAVE_SPACING), 8, MAX_WAVE_POINTS);
+        for (int point = 0; point < points; point++) {
+            double angle = 2 * Math.PI * point / points;
+            world.spawnParticle(Particle.DUST, center.getX() + Math.cos(angle) * radius, center.getY() + LIFT,
+                    center.getZ() + Math.sin(angle) * radius, 1, 0, 0.05, 0, 0, wave, true);
+        }
+    }
+
+    /** A crack in crumbs of the floor beneath it, from {@code from} to {@code to} blocks out of {@code origin} at {@code angle} radians. */
+    static void crack(World world, Vector origin, double angle, double from, double to, int crumbs) {
+        for (double along = from; along <= to; along += CRACK_SPACING) {
+            var at = new Location(world, origin.getX() + Math.cos(angle) * along, origin.getY() + 0.1, origin.getZ() + Math.sin(angle) * along);
+            var floor = at.getBlock().getRelative(BlockFace.DOWN);
+            if (!floor.isPassable()) {
+                world.spawnParticle(Particle.BLOCK, at, crumbs, 0.2, 0.02, 0.2, floor.getBlockData());
+            }
+        }
     }
 
     /** A flare's band from {@code inner} out to {@code outer}, filling outwards; inside {@code inner} is safe. */

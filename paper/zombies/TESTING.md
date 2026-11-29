@@ -208,9 +208,8 @@ as it nears the strike, and the rig's clip lands its blow with the hit.
    while it holds and the smash comes 0.1 s into the release.
 7. `boss move feint` right after sprint-jumping clear of a knuckle: it starts exactly like the knuckle, then switches to
    the backhand's cone. Without a dodge in the last 3 s it never picks the feint by itself.
-8. `boss move wave` (jump the ring, also on a step above its floor), `boss move orb` from 10 blocks (a lobbed orb that
-   lands where you are running to; shoot it in flight and it pops) and `boss move roar_stomp` (a ring that only throws
-   you back).
+8. `boss move orb` from 10 blocks (a lobbed orb that lands where you are running to; shoot it in flight and it pops) and
+   `boss move roar_stomp` (a ring that only throws you back).
 9. `boss stance 0`, then let an attack finish: it collapses with the crit clip, its back open. Stab it from behind with
    the knife: a heavy sound and particles, chat names you and it loses 10 % of its health; a second stab is an ordinary
    one. It rises after 3 s and `info` shows its stance at 60 %. `boss stance 0` again at once: it does not collapse for
@@ -221,10 +220,15 @@ as it nears the strike, and the rig's clip lands its blow with the hit.
     `boss string twin_charge` (a charge, a pivot of at most 90 degrees towards you, a second charge), `boss move flare`
     (stand within 4 blocks or beyond 12 across the floor; it reaches the gallery above it too), `boss move debris` from
     9 blocks (a wide circle at your feet, then three rubble circles around where you stood land 1.5 s later, so one
-    step aside is not enough), `boss move leap_slam` (a pound follows if you are still within 4 blocks) and
-    `boss move brood` (crawlers and runners arrive).
+    step aside is not enough), `boss move leap_slam` (a pound follows if you are still within 4 blocks),
+    `boss move brood` (crawlers and runners arrive) and `boss move wave`: it roars, cracks run out across the floor as
+    the charge rises, and the ring sweeps the whole silo floor, also the far wall and the window tunnels, its dust in
+    sight all the way out and a rumble telling where it comes from. Jump as it reaches you on the screen and it passes
+    beneath, also on the barrel or a stair step above the floor; stand still or jump much too early and it takes 40 %.
+    Do it from the boss's side of the silo and from the far wall.
 11. `boss phase 3`: the floor cracks around it, every string gets one more link (trace: `extra link`), the flare
-    follows with the shockwave, and the lunge ends in a throw: you fly 8 blocks and take 30 % as you land. The grip
+    follows with the stomp, `boss string wave` sends a second ring about a second after the first has run out, and
+    the lunge ends in a throw: you fly 8 blocks and take 30 % as you land. The grip
     hurts only while the grab lasts, not while it winds up the throw. Alone it lets go instead of throwing.
 12. Reload a gun within 8 blocks of it, also while it circles you: the trace shows `reads a reload` with a fast attack,
     which starts at once, at most once every 5 s.

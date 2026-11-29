@@ -10,6 +10,7 @@ import me.blockcraft.zombies.game.WavePlan;
 import me.blockcraft.zombies.game.Weapon;
 import me.blockcraft.zombies.game.boss.BossSpec;
 import me.blockcraft.zombies.game.boss.FollowUp;
+import me.blockcraft.zombies.game.boss.Move;
 import me.blockcraft.zombies.game.boss.Span;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.junit.Test;
@@ -142,7 +143,7 @@ public class ZombiesConfigTest {
     }
 
     @Test
-    public void exemplar7StringsItsMovesAndPhaseThreeAddsTheThrowAndTheWave() {
+    public void exemplar7StringsItsMovesAndPhaseThreeAddsTheThrowAndASecondWave() {
         var exemplar = ZombiesConfig.from(bundled()).bosses().get(EnemyKind.EXEMPLAR7);
         var moves = exemplar.moves();
         var doubled = moves.get("double").followUps();
@@ -154,6 +155,10 @@ public class ZombiesConfigTest {
         assertTrue(exemplar.followUps(moves.get("lunge"), 2).isEmpty());
         assertEquals(new FollowUp.When.Holding(), exemplar.followUps(moves.get("lunge"), 3).getFirst().when());
         assertEquals("wave", exemplar.followUps(moves.get("flare"), 3).getFirst().move());
+        assertEquals(Set.of(2, 3), moves.get("wave").pick().phases());
+        assertTrue(exemplar.followUps(moves.get("wave"), 2).isEmpty());
+        assertEquals("wave_echo", exemplar.followUps(moves.get("wave"), 3).getFirst().move());
+        assertEquals(new Move.Shape.Shockwave(30, Optional.of("minecraft:entity.ravager.roar")), moves.get("wave").shape());
         assertEquals(1, exemplar.phase(3).combo(), 0);
         assertEquals(Optional.of(new Span(3, 12)), exemplar.phase(3).delay());
     }
