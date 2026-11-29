@@ -132,7 +132,7 @@ public class ZombiesConfigTest {
         assertEquals(2.8, exemplar.teamFactor(6), 1e-9);
         assertEquals(20, config.enemies().get(EnemyKind.EXEMPLAR7).damage(), 1e-9);
         assertEquals(0.55, exemplar.maxHit(), 1e-9);
-        assertEquals(1, config.bosses().get(EnemyKind.INFERNO).maxHit(), 1e-9);
+        assertEquals(0.55, config.bosses().get(EnemyKind.INFERNO).maxHit(), 1e-9);
         assertFalse(config.mix(config.waves().total()).containsKey(EnemyKind.EXEMPLAR7));
         for (var move : exemplar.moves().values()) {
             assertTrue(move.id() + " hits for more than 55 % at once", move.damage() <= 0.55);

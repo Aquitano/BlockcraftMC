@@ -280,6 +280,7 @@ exploder:
 bosses:
   inferno:
     reach-ticks: 60
+    max-hit: 0.55
     weak-point: {angle: 110, exposed: 2.5, broken: 2}
     stance: {points: 30, per-fighter: 15, regen: 5, regen-delay-ticks: 120, hyperarmour: 0.4, hyperarmour-factor: 0.25,
              break-ticks: 40, refill: 0.6, immune-ticks: 200, riposte: 0.08,
