@@ -185,7 +185,8 @@ public class ZombiesConfigTest {
         assertEquals(Set.of(QuestPart.values()), quest.items().keySet());
         assertEquals(150, quest.coins());
         assertEquals(100, quest.countdownTicks());
-        assertEquals(160, quest.descentTicks());
+        assertEquals(40, quest.holdTicks());
+        assertEquals(59, quest.glideTicks());
         yaml.set("quest.items.board", "no_such_item");
         assertThrows(IllegalStateException.class, () -> ZombiesConfig.from(yaml));
     }

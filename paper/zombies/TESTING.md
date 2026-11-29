@@ -127,7 +127,8 @@ step 10. The lift checklist and the Exemplar 7 checklist below go into detail. `
 5. Click the post or sneak again. Chat names who called the lift and that it waits for everyone, and the sidebar shows
    the platform's count. With every fighter on the grate an alarm sounds, the descent recording plays, and a bell rings
    each second of a five-second countdown.
-6. The lift rides down with everyone on the platform over eight seconds. Chat reports Generator B's failure.
+6. The lift jolts and creaks at the top for two seconds, sparks flying from the grate's corners, then glides down with
+   everyone on the platform in three and lands with a crash. Chat reports Generator B's failure.
 7. Halfway down the striped wall bursts: the title shows Kammer 7, and Exemplar 7 charges across the silo into the east
    gallery stairs, which come down with the south ones. Its roar follows. Its hint explains the core on its back.
 8. At the bottom everyone stands at the lift's foot. Walk out of the tunnel onto the floor: behind you it caves in.
@@ -157,9 +158,9 @@ Two players make most of this checkable; `/zdebug god` keeps one up while the ot
 4. Board once during an intermission and once during a wave. From the departure the timer bar stands still, enemies
    already in the arena are gone by the breakout, nothing spawns, and an intermission does not turn into the next wave
    while Exemplar 7 lives. Burrowers and pending events do not strike into the fight.
-5. The ride: the grate vanishes under the riders and a copy of it, the heavy core and the chain sinks smoothly, the chain
-   feeding down from the beam above. Chains rattle, the winch grinds and the frame creaks now and then. Sneaking does
-   not get anyone off. Enemies left on top do not fall into the shaft. At the bottom nobody stands inside a corner post,
+5. The ride: the grate vanishes under the riders and a copy of it, the heavy core and the chain jolts at the top, then
+   sinks smoothly in one glide, the chain feeding down from the beam above. Chains rattle, the winch grinds and the
+   frame creaks now and then. Sneaking does not get anyone off. With GrimAC on, a ride flags no BadPacketsN. Enemies left on top do not fall into the shaft. At the bottom nobody stands inside a corner post,
    the grate and hoist are back on top, and no copy or seat is left in the shaft.
 6. The breakout during the ride: the wall's burst, the title and the recording reach the riders. The charge's crash and
    the stairs coming down over two seconds are heard from the shaft; fragments fall without leaving blocks, and dust

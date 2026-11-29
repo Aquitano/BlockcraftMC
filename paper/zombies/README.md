@@ -38,8 +38,10 @@ With all three, the lever beside the lift and its post glow through walls under 
 while the power runs repairs the lift, and a click or sneak there calls it. The lift waits until every fighter on their
 feet stands on its platform, counted in the sidebar and on the action bar, then leaves after a five-second countdown
 that anyone stepping off stops. The downed hold nobody up, and one lying on the platform rides along. Its grate turns
-into an invisible floor and a copy of the platform and its hoist sinks down the shaft for eight seconds, each rider on
-a seat that lets nobody off. Halfway down Exemplar 7 breaks through its wall and charges across the silo into the east
+into an invisible floor and a copy of the platform and its hoist jolts and creaks at the top for two seconds, then
+glides down the shaft in three and lands with a crash, each rider on a seat that lets nobody off. The seats move in one
+teleport the client draws over the whole glide, since Grim flags a rider whose vehicle teleports in steps. Halfway down
+Exemplar 7 breaks through its wall and charges across the silo into the east
 gallery stairs, and both stairs come down in dust. The riders step off at the lift's foot, and once they are out of
 the tunnel, or eight seconds after the arrival, it caves in behind them, so the floor is a closed arena. From the
 departure until the fight ends the run waits: the wave's enemies leave the arena, nothing spawns, and neither the

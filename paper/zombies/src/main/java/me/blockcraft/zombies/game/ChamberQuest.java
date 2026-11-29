@@ -490,13 +490,13 @@ final class ChamberQuest {
             radio("descent");
         }
         game.arena().roomAt(spots.lift().bottom()).ifPresent(room -> game.arena().unlock(room.id()));
-        ride = Optional.of(new LiftRide(game, spots.lift(), riders, config.descentTicks(), tick));
+        ride = Optional.of(new LiftRide(game, spots.lift(), riders, config.holdTicks(), config.glideTicks(), tick));
         game.broadcast("quest.generator");
         game.fighters().forEach(player -> player.playSound(player, Sound.BLOCK_BEACON_DEACTIVATE, SoundCategory.MASTER, 1, 0.5f));
         game.refreshSidebar();
     }
 
-    /** Halfway down the boss breaks out; at the bottom the riders step off. */
+    /** Halfway through the glide the boss breaks out; at the bottom the riders step off. */
     private void ride(int tick) {
         if (ride.isEmpty()) {
             return;

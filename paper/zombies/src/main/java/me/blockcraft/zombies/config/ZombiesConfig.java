@@ -232,13 +232,14 @@ public record ZombiesConfig(int maxPlayers, int startingGold, int intermissionSe
      * The Kammer 7 quest on a map whose arena has a quest section. A fighter within {@code pickupRadius} of a part takes
      * it; one sneaking within {@code controlsRadius} of the lift controls for {@code repairTicks} with the power on
      * repairs the lift. A click or sneak there then calls it, and it leaves {@code countdownTicks} after every fighter
-     * on their feet stands on its platform, riding down for {@code descentTicks}. The gallery stairs come down over
-     * {@code collapseTicks} with dust for {@code dustTicks}, and the tunnel caves in with {@code rubble} at the latest
-     * {@code tunnelTicks} after the arrival. A boss gone without dying breaks out again after {@code breakoutTicks},
+     * on their feet stands on its platform, waits at the top for {@code holdTicks} and glides down for {@code glideTicks}.
+     * The gallery stairs come down over {@code collapseTicks} with dust for {@code dustTicks}, and the tunnel caves in
+     * with {@code rubble} at the latest {@code tunnelTicks} after the arrival. A boss gone without dying breaks out again
+     * after {@code breakoutTicks},
      * and the run is won {@code victoryTicks} after it falls. Its first kill pays {@code coins}.
      */
     public record Quest(Map<QuestPart, Material> items, double pickupRadius, double controlsRadius, int repairTicks,
-                        int countdownTicks, int descentTicks, int collapseTicks, int dustTicks, int tunnelTicks, List<Material> rubble,
+                        int countdownTicks, int holdTicks, int glideTicks, int collapseTicks, int dustTicks, int tunnelTicks, List<Material> rubble,
                         int breakoutTicks, int victoryTicks, int coins) { }
 
     public record Presentation(boolean enabled, int outageAccentTicks, int ambientTicks, float ambientVolume,
@@ -356,7 +357,8 @@ public record ZombiesConfig(int maxPlayers, int startingGold, int intermissionSe
         }
         return new Quest(Map.copyOf(items), Math.clamp(yaml.decimal("quest.pickup-radius"), 0.5, 4),
                 Math.clamp(yaml.decimal("quest.controls-radius"), 1, 5), positive(yaml, "quest.repair-seconds") * 20,
-                positive(yaml, "quest.countdown-seconds") * 20, positive(yaml, "quest.descent-seconds") * 20,
+                positive(yaml, "quest.countdown-seconds") * 20, positive(yaml, "quest.descent-hold-ticks"),
+                positive(yaml, "quest.descent-glide-ticks"),
                 positive(yaml, "quest.collapse-ticks"), Math.max(0, yaml.integer("quest.dust-seconds")) * 20,
                 Math.max(0, yaml.integer("quest.tunnel-seconds")) * 20, rubble,
                 Math.max(0, yaml.integer("quest.breakout-seconds")) * 20,

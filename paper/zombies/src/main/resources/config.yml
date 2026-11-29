@@ -377,7 +377,8 @@ bosses:
 # the three parts, shown as items, float at random spots from the arena's and a fighter within pickup-radius takes one
 # for the team. Sneaking within controls-radius of the lift controls for repair-seconds with the power on repairs the
 # lift; a click or sneak there then calls it, and once every fighter on their feet stands on the platform it leaves
-# after countdown-seconds and rides down for descent-seconds. Halfway down Exemplar 7 breaks out with the bosses'
+# after countdown-seconds: it jolts at the top for descent-hold-ticks, then glides down for descent-glide-ticks, at most
+# 59, since its riders' seats move in that one teleport. Halfway through the glide Exemplar 7 breaks out with the bosses'
 # breach move; the gallery stairs it rams come down over collapse-ticks and their dust hangs for dust-seconds. The
 # lift tunnel caves in with blocks from rubble once the riders are out, at the latest tunnel-seconds after the
 # arrival. A boss that leaves without dying breaks out again after breakout-seconds, and victory-seconds after it
@@ -387,7 +388,8 @@ quest:
   controls-radius: 2.5
   repair-seconds: 6
   countdown-seconds: 5
-  descent-seconds: 8
+  descent-hold-ticks: 40
+  descent-glide-ticks: 59
   collapse-ticks: 40
   dust-seconds: 10
   tunnel-seconds: 8
