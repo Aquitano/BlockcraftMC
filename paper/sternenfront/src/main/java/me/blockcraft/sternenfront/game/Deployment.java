@@ -25,11 +25,13 @@ import org.bukkit.scheduler.BukkitRunnable;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalInt;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -61,6 +63,8 @@ public final class Deployment {
     /** The abilities each player was last told about, so the chat explains them again only when they change. */
     private final Map<UUID, List<String>> controls = new HashMap<>();
     private final Map<UUID, Spawn> remembered = new HashMap<>();
+    /** Who has boarded for a deployment this round, whose next landing is no longer their first. */
+    private final Set<UUID> boarded = new HashSet<>();
     /** Why the player's last click on a spawn was refused, until their next choice. */
     private final Map<UUID, Component> refusals = new HashMap<>();
 
@@ -404,7 +408,7 @@ public final class Deployment {
             return;
         }
         var spawn = BattlePlan.resolve(wanted, candidate -> available(faction.get(), candidate), recommended(player));
-        if (!presentation.land(player, faction.get(), spawn, spot(faction.get(), spawn),
+        if (!presentation.land(player, faction.get(), spawn, spot(faction.get(), spawn), boarded.add(player.getUniqueId()),
                 spot -> deployNow(player, wanted, Optional.of(new Landed(spawn, spot))))) {
             deployNow(player, wanted, Optional.empty());
         }
@@ -435,6 +439,9 @@ public final class Deployment {
             player.sendMessage(messages.get("deploy.lost"));
         }
         var spot = landed.filter(at -> at.spawn().equals(spawn)).map(Landed::spot).orElseGet(() -> spot(faction.get(), spawn));
+        if (landed.isEmpty() && !(spawn instanceof Spawn.Dropship)) {
+            presentation.arrive(faction.get(), spot);
+        }
         var picked = game.fighter(player).choosing().flatMap(Fighter.Choosing::confirmedReinforcement);
         if (picked.isPresent()) {
             var unit = picked.get();
@@ -556,6 +563,7 @@ public final class Deployment {
         deployMenus.clear();
         refusals.clear();
         remembered.clear();
+        boarded.clear();
         controls.clear();
     }
 }

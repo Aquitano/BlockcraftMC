@@ -144,8 +144,13 @@ final class BattlePresentation implements AutoCloseable {
     }
 
     /** See {@link DropshipLanding#board}. */
-    boolean land(Player player, Faction faction, Spawn spawn, Location spot, Consumer<Location> setDown) {
-        return landing.board(player, faction, spawn, spot, setDown);
+    boolean land(Player player, Faction faction, Spawn spawn, Location spot, boolean first, Consumer<Location> setDown) {
+        return landing.board(player, faction, spawn, spot, first, setDown);
+    }
+
+    /** See {@link DropshipLanding#arrive}. */
+    void arrive(Faction faction, Location spot) {
+        landing.arrive(faction, spot);
     }
 
     void deployed(Player player, Spawn spawn) {
