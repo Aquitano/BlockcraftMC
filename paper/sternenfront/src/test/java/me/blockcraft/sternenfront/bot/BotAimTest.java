@@ -45,6 +45,17 @@ public class BotAimTest {
     }
 
     @Test
+    public void aFlickCarriesOnPastAFreshTargetByAShareOfTheTurnUpToACap() {
+        var from = new Vector(0, 0, 1);
+        var side = new Vector(1, 0, 0);
+        var small = BotAim.overshoot(from, new Vector(1, 0, 1), 0.1, 6);
+        assertEquals(49.5, Math.toDegrees(from.angle(small)), 0.001);
+        assertEquals(0, small.getY(), 1e-9);
+        assertEquals(96, Math.toDegrees(from.angle(BotAim.overshoot(from, side, 0.1, 6))), 0.001);
+        assertEquals(side, BotAim.overshoot(from, side, 0, 6));
+    }
+
+    @Test
     public void turnsGraduallyEvenWhenTheEnemyMovesDirectlyBehind() {
         var start = new Vector(0, 0, 1);
         var turned = BotAim.turn(start, new Vector(0, 0, -1), 12);

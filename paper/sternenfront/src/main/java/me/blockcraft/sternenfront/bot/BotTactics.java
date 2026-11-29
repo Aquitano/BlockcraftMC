@@ -7,7 +7,14 @@ final class BotTactics {
 
     private static final double SAFE_MARGIN = 1;
     private static final double LONGEST_THROW = 18;
+    // A dropped item's flight: gravity a tick, air drag, and the drag of stone, which most maps are built of.
     private static final double GRAVITY = 0.04;
+    private static final double DRAG = 0.98;
+    private static final double GROUND_DRAG = 0.6 * DRAG;
+    private static final double LOWEST_THROW = Math.toRadians(-60);
+    /** About where a throw of grenade speed flies farthest, so every angle below it lands the nearer the lower. */
+    private static final double HIGHEST_THROW = Math.toRadians(30);
+    private static final int SEARCH_STEPS = 24;
     private static final double CLOSEST_WALL = 6;
     private static final double FARTHEST_WALL = 24;
 
@@ -37,14 +44,49 @@ final class BotTactics {
         return holdingGround && !covered && threatDistance >= CLOSEST_WALL && threatDistance <= FARTHEST_WALL;
     }
 
-    /** The direction that carries a throw of {@code speed} blocks per tick across {@code toTarget}'s level distance. */
-    static Vector lob(Vector toTarget, double speed) {
+    /**
+     * The direction a throw of {@code speed} blocks per tick, which rises by {@code lift} more, takes to come to rest
+     * {@code toTarget} away by the time its {@code fuseTicks} run out: thrown down at the floor for a near target, up
+     * for a far one.
+     */
+    static Vector lob(Vector toTarget, double speed, double lift, int fuseTicks) {
         var level = toTarget.clone().setY(0);
         double distance = level.length();
         if (distance == 0) {
             return new Vector(0, 1, 0);
         }
-        double angle = Math.asin(Math.min(1, distance * GRAVITY / (speed * speed))) / 2;
+        double low = LOWEST_THROW;
+        double high = HIGHEST_THROW;
+        for (int step = 0; step < SEARCH_STEPS; step++) {
+            double angle = (low + high) / 2;
+            if (rest(angle, speed, lift, toTarget.getY(), fuseTicks) < distance) {
+                low = angle;
+            } else {
+                high = angle;
+            }
+        }
+        double angle = (low + high) / 2;
         return level.multiply(Math.cos(angle) / distance).setY(Math.sin(angle));
+    }
+
+    /** How far a throw at {@code angle} has carried, on level ground {@code drop} below the hand, after {@code ticks}. */
+    static double rest(double angle, double speed, double lift, double drop, int ticks) {
+        double across = speed * Math.cos(angle);
+        double up = speed * Math.sin(angle) + lift;
+        double carried = 0;
+        double height = 0;
+        for (int tick = 0; tick < ticks; tick++) {
+            up -= GRAVITY;
+            carried += across;
+            height += up;
+            boolean grounded = up < 0 && height <= drop;
+            if (grounded) {
+                height = drop;
+                up = 0;
+            }
+            across *= grounded ? GROUND_DRAG : DRAG;
+            up *= DRAG;
+        }
+        return carried;
     }
 }

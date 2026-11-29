@@ -10,7 +10,7 @@ public record BotConfig(boolean enabled, int perTeam, double range, double visio
                         double hearingRange, int alarmTicks,
                         double idleTurnDegrees, double stepHeight, int boundaryGraceTicks,
                         int killPoints, int healTicks, double healAmount, Marksman marksman,
-                        Shaken shaken, Medic medic, Cover cover, Voice voice, HurtSound hurtSound, Squad squad, BotDifficulty difficulty,
+                        Shaken shaken, Medic medic, Cover cover, Burst burst, Timing timing, Voice voice, HurtSound hurtSound, Squad squad, BotDifficulty difficulty,
                         Map<BotDifficulty, Tuning> profiles) {
 
     /** How far a bot with a long rifle sees, and the share of its profile's aim spread it keeps. */
@@ -27,6 +27,21 @@ public record BotConfig(boolean enabled, int perTeam, double range, double visio
 
     public record Cover(double searchRadius, int holdTicks, int peekTicks) { }
 
+    /**
+     * A bot's temperament stretches its waits and exposures by up to {@code temperament} of them, and chance adds or takes
+     * up to {@code jitter} of each.
+     */
+    public record Timing(double temperament, double jitter) { }
+
+    /** A profile's burst doubles for a target {@code close} blocks off or nearer and halves from {@code far} blocks. */
+    public record Burst(double close, double far) {
+
+        int shots(int profileShots, double distance) {
+            double share = Math.clamp((distance - close) / (far - close), 0, 1);
+            return Math.max(1, (int) Math.round(profileShots * (2 - 1.5 * share)));
+        }
+    }
+
     public record Squad(int fireteamSize, double switchMargin, double spacing, double stagger, double regroupDistance,
                         double catchUpDistance, double walkSpeed, double sprintSpeed, double boundDistance,
                         int boundTicks, int flankAfterTicks, double followRange, double reinforcePull,
@@ -38,7 +53,7 @@ public record BotConfig(boolean enabled, int perTeam, double range, double visio
 
     public record Tuning(int reactionTicks, int shotTicks, double spread, int burstShots, int burstPauseTicks,
                          double trackingDegrees, double damageScale, boolean headshots, int settleTicks, double settleSpread,
-                         double aimLead) { }
+                         double aimLead, double flickOvershoot) { }
 
     public static BotConfig from(ConfigurationSection config, int capacity) {
         var profiles = new EnumMap<BotDifficulty, Tuning>(BotDifficulty.class);
@@ -55,7 +70,8 @@ public record BotConfig(boolean enabled, int perTeam, double range, double visio
                     config.getBoolean(key + "headshots"),
                     Math.clamp(config.getInt(key + "aim-settle-ticks"), 0, 200),
                     Math.clamp(config.getDouble(key + "aim-settle-spread"), 1, 5),
-                    Math.clamp(config.getDouble(key + "aim-lead"), 0, 1)));
+                    Math.clamp(config.getDouble(key + "aim-lead"), 0, 1),
+                    Math.clamp(config.getDouble(key + "flick-overshoot"), 0, 0.5)));
         }
         return new BotConfig(config.getBoolean("bots.enabled"),
                 Math.clamp(config.getInt("bots.fill-per-team"), 1, capacity),
@@ -82,6 +98,10 @@ public record BotConfig(boolean enabled, int perTeam, double range, double visio
                 new Cover(Math.clamp(config.getDouble("bots.cover.search-radius"), 3, 16),
                         Math.clamp(config.getInt("bots.cover.hold-ticks"), 20, 200),
                         Math.clamp(config.getInt("bots.cover.peek-ticks"), 20, 100)),
+                new Burst(Math.clamp(config.getDouble("bots.burst.close"), 2, 32),
+                        Math.clamp(config.getDouble("bots.burst.far"), Math.clamp(config.getDouble("bots.burst.close"), 2, 32) + 1, 96)),
+                new Timing(Math.clamp(config.getDouble("bots.timing.temperament"), 0, 0.8),
+                        Math.clamp(config.getDouble("bots.timing.jitter"), 0, 0.5)),
                 new Voice(config.getBoolean("bots.voice.enabled"),
                         Math.clamp(config.getDouble("bots.voice.range"), 4, 32),
                         (float) Math.clamp(config.getDouble("bots.voice.volume"), 0, 1),

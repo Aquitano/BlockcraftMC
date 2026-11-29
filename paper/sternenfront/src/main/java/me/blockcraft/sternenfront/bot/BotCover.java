@@ -14,12 +14,14 @@ final class BotCover {
 
     // Paper can complete a skeleton's final path node 0.45 blocks away on each horizontal axis.
     private static final double PEEK_CLEARANCE = 0.5;
+    /** Past the 0.64 blocks a path can end off its final node on a diagonal, so a bot stopped there has arrived. */
+    private static final double ARRIVAL_REACH = 0.7;
     private static final double SUPPRESSED_SHARE = 0.6;
 
     private BotCover() { }
 
     static boolean arrived(Location feet, Location eye, Location destination, Location threat, boolean peeking) {
-        return feet.distanceSquared(destination) <= 0.36 && (peeking
+        return feet.distanceSquared(destination) <= ARRIVAL_REACH * ARRIVAL_REACH && (peeking
                 ? !blocked(eye, threat) : shields(feet, eye.getY() - feet.getY(), threat));
     }
 

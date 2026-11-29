@@ -39,6 +39,16 @@ public class BotPatientsTest {
     }
 
     @Test
+    public void aPatientGivenUpAsOutOfReachWaitsForItsRetry() {
+        var patients = new BotPatients();
+        var candidates = List.of(new BotPatients.Patient(blocked, 0.1, false));
+        assertEquals(blocked, patients.choose(candidates, 0, config, id -> true).orElseThrow());
+        patients.giveUp(20, config.retryTicks());
+        assertTrue(patients.choose(candidates, 24, config, id -> true).isEmpty());
+        assertEquals(blocked, patients.choose(candidates, 120, config, id -> true).orElseThrow());
+    }
+
+    @Test
     public void pursuitExpiresDespiteAcceptedPathsAndDeploymentClearsExclusions() {
         var patients = new BotPatients();
         var candidates = List.of(new BotPatients.Patient(blocked, 0.1, false));
