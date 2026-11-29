@@ -32,6 +32,7 @@ import me.blockcraft.api.sound.Sounds;
 import me.blockcraft.api.scene.Scenes;
 import me.blockcraft.api.task.Tasks;
 import me.blockcraft.common.message.Messages;
+import me.blockcraft.common.settings.PlayerSetting;
 import me.blockcraft.sternenfront.appearance.BodyRigs;
 import me.blockcraft.sternenfront.arena.FrontChoice;
 import me.blockcraft.sternenfront.arena.FrontMap;
@@ -523,8 +524,17 @@ public final class SternenfrontGame implements RoundHost.Game {
     }
 
     public Fighter fighter(Player player) {
-        return fighters.computeIfAbsent(player.getUniqueId(), ignored -> new Fighter(config.heat(),
-                ability -> new Charges(config.charges(ability), config.cooldownTicks(ability))));
+        return fighters.computeIfAbsent(player.getUniqueId(), ignored -> {
+            var fighter = new Fighter(config.heat(), ability -> new Charges(config.charges(ability), config.cooldownTicks(ability)));
+            BlockcraftApi.get().settings().get(player, PlayerSetting.STERNENFRONT_CLASS).flatMap(CombatClass::named)
+                    .ifPresent(fighter::combatClass);
+            return fighter;
+        });
+    }
+
+    /** The class a player lands as is the one their next round's first deploy screen marks. */
+    void rememberClass(Player player, CombatClass combatClass) {
+        BlockcraftApi.get().settings().set(player, PlayerSetting.STERNENFRONT_CLASS, combatClass.key());
     }
 
     Optional<Fighter> fighterIfAny(Player player) {
