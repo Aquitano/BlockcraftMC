@@ -44,6 +44,8 @@ final class KillCam implements Listener {
     private static final double AIM = 0.7;
     /** Each move of the camera is drawn over this many ticks, which smooths following the killer tick by tick. */
     private static final int FOLLOW_TICKS = 3;
+    /** The action bar fades after a few seconds, so the watching player's hint is sent again this often. */
+    private static final int HINT_TICKS = 20;
 
     private final SternenfrontGame game;
     private final BattlePresentation presentation;
@@ -100,9 +102,17 @@ final class KillCam implements Listener {
 
         /** Onto the camera while the menu is closed, once the client has it. */
         private void watch() {
-            if (seen && viewer.getGameMode() == GameMode.SPECTATOR && !camera.equals(viewer.getSpectatorTarget()) && camera.isTrackedBy(viewer)) {
+            if (viewer.getGameMode() != GameMode.SPECTATOR) return;
+            if (seen && !camera.equals(viewer.getSpectatorTarget()) && camera.isTrackedBy(viewer)) {
                 viewer.setSpectatorTarget(camera);
             }
+            if (age % HINT_TICKS == 0) hint();
+        }
+
+        /** Who the camera shows and how to get the menu back, for as long as the player watches. */
+        private void hint() {
+            BlockcraftApi.get().notifications().status(viewer, game.messages().get("killcam.watching",
+                    Placeholder.component("killer", game.nameOf(killer))));
         }
     }
 
@@ -189,8 +199,7 @@ final class KillCam implements Listener {
             viewer.setAllowFlight(true);
             viewer.setFlying(true);
             shot.watch();
-            BlockcraftApi.get().notifications().status(viewer, game.messages().get("killcam.watching",
-                    Placeholder.component("killer", game.nameOf(shot.killer))));
+            shot.hint();
         });
     }
 
