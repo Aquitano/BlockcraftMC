@@ -7,7 +7,7 @@ The displayed Clone Wars mode retains the `sternenfront` plugin, server, permiss
 `BLOCKCRAFT_WORLD_TEMPLATE` lists the maps. Every round plays a fresh copy of a template in a world of its own, which goes
 with the round while the server copies the map anew in the background, so no post colour, wall, speeder track or opened
 site reaches the next round. The next round follows on the same server, `rounds-in-place` times before it restarts. With
-two or more maps the lobby votes with the hotbar's third item. Staff decide with `/forcemap <map>`, where the map is the
+two or more maps the lobby votes on the vote screen, the hotbar's second item. Staff decide with `/forcemap <map>`, where the map is the
 template's folder name (`sternenfront`, `sturmwerft`). The vote closes `countdown.vote-closes-at` seconds before the
 start, when the chosen map's copy loads and its basin starts loading in the background. With one map listed there is no
 vote, and the round plays a copy of it all the same. Without a template the round plays the main world, and the server
@@ -56,12 +56,16 @@ Round end and plugin disable remove secret displays and stop playback and tasks.
 ## Waiting lobby
 
 The lobby decides what concerns the round, and the deploy screen decides whom a player fights as. The hotbar keeps the
-two apart: the faction, which is the player's own choice, in the first slot; the votes, which the majority decides,
-beside it (the bots' difficulty, then the map where there are several); the stats and the units to read up on in the
-middle; `/start` for staff and the way back to the hub at the end. The sidebar shows the player's faction, or that one
-will be assigned, and what the bots' vote stands at. The unit viewer shows the four roles of the player's faction with
-their weapons, abilities and stats and decides nothing; the role looked at last is the one the first deploy screen marks.
-[docs/ui-overhaul.md](docs/ui-overhaul.md) has the reasoning and what is still open.
+two apart: the faction, which is the player's own choice, in the first slot; the one vote, which the majority decides,
+beside it; the stats and the units to read up on in the middle; `/start` for staff and the way back to the hub at the
+end. The vote screen has the bots' strength on its upper shelf and the maps on its lower, each option a card of the pack
+with its votes; `vote.maps` in the config names a map's card and the item a client without the pack sees. The sidebar
+shows the player's faction, or that one will be assigned, and what the bots' vote stands at. The unit viewer shows the
+four roles of the player's faction with their weapons, abilities and stats and decides nothing; the role looked at last
+is the one the first deploy screen marks. Otherwise that screen marks the class the player last landed as, which
+`bc_player_settings` keeps as `sternenfront-class`. The `Los!` title and the opening chat lines reach a player when they
+first land. [docs/ui-overhaul.md](docs/ui-overhaul.md) has the reasoning and what is still open, and
+[docs/ui-overhaul.html](docs/ui-overhaul.html) shows every screen.
 
 ## Field objectives
 

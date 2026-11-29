@@ -1,7 +1,7 @@
 # Sternenfront UI overhaul
 
-A proposal with a working prototype on `feat/sternenfront-ui-overhaul`. Nothing here was seen in a client: the build and
-the unit tests pass, and the rest needs a round in game.
+A proposal with a working prototype. [ui-overhaul.html](ui-overhaul.html) shows every screen, composed from the pack's
+textures. Nothing here was seen in a client: the build and the unit tests pass, and the rest needs a round in game.
 
 ## The rule behind it
 
@@ -31,12 +31,12 @@ purpose, and a vote never shares a menu with a personal choice.
 1. **Join.** Chat names the goal and says that the unit is chosen at deployment. The hotbar has five purposes in three
    groups (see below).
 2. **Faction.** Unchanged menu, with one new line: the choice is the player's own, and without one they are assigned.
-3. **Votes.** Two items of the same look, each named for what it decides: `Abstimmung · Stärke der Bots` and
-   `Abstimmung · Map`. Every bot option says `Gilt für die Bots beider Fraktionen.` The sidebar shows what the bot vote
-   stands at.
+3. **Vote.** One item, `Abstimmung · Bots und Map`, opens one screen: the bots' strength on top, the maps below. Every
+   bot option says `Gilt für die Bots beider Fraktionen.` The sidebar shows what the bot vote stands at.
 4. **Round start.** After the intro everyone hovers above the map with the deploy screen open. There is no wait. The
-   player picks a class card and clicks the yellow button, and their side's craft sets them down at headquarters. After
-   20 seconds the timer deploys whoever has not clicked.
+   class the player last landed as is marked. The player picks a class card and clicks the yellow button, and their
+   side's craft sets them down at headquarters. After 20 seconds the timer deploys whoever has not clicked. `Los!` and
+   the opening chat lines come when the player lands.
 5. **Death.** Kill cam, then the same screen. Doing nothing is now the fastest safe way back: after 8 seconds the timer
    deploys the player at the recommended spawn as their class. Clicking a spawn deploys there as soon as the
    five-second wait is over. Clicking a class, elite or hero card moves the timer to 20 seconds after the death, so
@@ -46,16 +46,15 @@ purpose, and a vote never shares a menu with a personal choice.
 ## Waiting-lobby hotbar
 
 ```
- slot   1            2                  3               4    5          6             7    8          9
-       [Fraktion]   [Abst. Bots]       [Abst. Map]      .   [Stats]    [Einheiten]    .   [Start]    [Lobby]
-        your own     vote               vote                 about you  to read up        staff      leave
+ slot   1            2              3    4    5          6             7    8          9
+       [Fraktion]   [Abstimmung]    .    .   [Stats]    [Einheiten]    .   [Start]    [Lobby]
+        your own     vote                     about you  to read up        staff      leave
 ```
 
 | Slot | Name when held | Opens | Shown when |
 |---|---|---|---|
 | 1 | `Fraktion wählen · deine Seite` | faction menu | always |
-| 2 | `Abstimmung · Stärke der Bots` | bot vote | bots are on |
-| 3 | `Abstimmung · Map` | map vote | several maps, vote still open |
+| 2 | `Abstimmung · Bots und Map` | vote screen | bots are on or there are several maps |
 | 5 | `Stats` | stats menu | always |
 | 6 | `Einheiten ansehen` | unit viewer | always |
 | 8 | `Spiel starten` | `/start` | staff |
@@ -67,42 +66,32 @@ The class item is gone. Slot 6 is new in the shared `LobbyHotbar` as an optional
 
 ### Faction (`Clone Wars · Fraktion`)
 
-The existing two cards. New last lines in each tooltip:
+The existing two cards and their art. New last lines in each tooltip: `Gilt nur für dich. Ohne Wahl wirst du zugeteilt.`
+
+### Vote (`Clone Wars · Abstimmung`)
+
+One screen in the pack's card style, `VoteScreen`, with two shelves of three large cards.
 
 ```
-Galaktische Republik
-Klonsoldaten und Jedi verteidigen
-die Galaktische Republik.
-
-2/8 Spieler
-· Thomas
-· Mara
-
-Gilt nur für dich. Ohne Wahl wirst du zugeteilt.
-▸ Beitreten
+ row 1  [X Schließen]   STÄRKE DER BOTS
+ row 2  [ ^  Leicht  ] [ ^^ Normal  ] [ ^^^ Veteran ]
+ row 3  [ 0 STIMMEN  ] [ VORN: 2    ] [ 1 STIMME    ]
+ row 4  MAP ------------------------------------------
+ row 5  [ ?  Zufall  ] [ Tessar     ] [ Sturmwerft  ]
+ row 6  [ 0 STIMMEN  ] [ 1 STIMME   ] [ VORN: 2     ]
 ```
 
-### Bot vote (`Clone Wars · Abstimmung: Stärke der Bots`)
-
-The shared `VoteMenu`, reached from its own item and closed from its corner. It no longer leads back to the class menu.
-
-```
- [Leicht]  [Normal]  [Veteran]                                  [X]
-
- Normal
- Schnellere Reaktion und gezielte Salven.
- Gefährliche Gegner, mit kurzen Feuerpausen.
- Gilt für die Bots beider Fraktionen.
- · Stimmen: 2
- ▸ Abstimmen
-```
-
-After the vote the sidebar reads `STÄRKE DER BOTS  Normal`, or `Normal / Veteran` on a tie, and before any vote the
-configured default. At round start chat says `Stärke der Bots in dieser Runde: Normal.`
-
-### Map vote (`Clone Wars · Abstimmung: Map`)
-
-Unchanged apart from the item's name and the title.
+- Each card shows its picture, its votes and its name. Chevrons rank the bots; each map has a scene of its own (the
+  wreck in the dunes, the shipyard in the storm), and a map without art gets a planet.
+- The leading cards' votes are gold and read `VORN: n`. The viewer's own card has the white frame the deploy screen
+  uses. Before the first vote the configured strength reads `STANDARD`. Once the map vote closes its card reads
+  `STEHT FEST`.
+- The votes are drawn by the chest's title, which is fixed while the chest is open, so a vote opens the screen anew for
+  everyone looking at it.
+- `vote.maps` in `config.yml` names each map's card and the item a client without the pack sees. More than three map
+  options (chance and three maps or more) fall back to plain items on the lower shelf.
+- The item keeps the ballot icon, `MenuIcon.VOTE`. With one vote item nothing shares it any more, and a new hotbar
+  icon would need `packOverrides` with a client jar.
 
 ### Unit viewer (`Clone Wars · Einheiten`)
 
@@ -149,8 +138,8 @@ The same window as before, now also the first thing a player sees in a round.
 ## When class choice happens
 
 On the deploy screen, at the first deployment and after every death. The lobby only shows the units. Every round
-starts with the soldier marked, or with the role last looked at in the viewer, so a player who wants the soldier needs
-one click on the yellow button.
+starts with the class the player last landed as marked, or the role last looked at in the viewer, so a player who keeps
+their class needs one click on the yellow button.
 
 ## Tunables (`config.yml`, `respawn`)
 
@@ -163,30 +152,37 @@ one click on the yellow button.
 
 ## What the prototype implements
 
-- Lobby hotbar as above, the guide slot in `LobbyHotbar`, the bot vote as its own item, renamed votes and titles.
+- Lobby hotbar as above and the guide slot in `LobbyHotbar`.
 - Sidebar: faction (`Wird zugeteilt` without one) and the bot vote's standing. The class line is gone.
 - Unit viewer instead of the class menu.
 - First deployment and late joins through the deploy screen.
 - Faster automatic redeployment and planning time after a card click, with one test beside the existing ones.
 - The hint line and tooltips above.
 
+## Since the first prototype
+
+- One vote screen with its own card art instead of two plain lists.
+- The class a player last landed as is kept in `bc_player_settings` (`sternenfront-class`) and marked on the next
+  round's first deploy screen. The unit viewer still marks the role looked at last for this round.
+- The deploy window has numbered badges for its two steps, `1 Einheit wählen` over the cards and `2 Einsatzort` over
+  the map. The second badge stands at the right of its strip because the client prints its own inventory label at the
+  left, which would show on a badge there.
+- `Los!`, the controls line and the music credit reach each player at their first landing, late joiners included. The
+  team lists and the bots' strength are still announced when the battle begins, since they concern the round.
+- The unused `STERNENFRONT_CLASS_WITH_BOTS` overlay is gone from `UiFont` and the pack.
+
 ## Left for later
 
-- **Deploy screen art.** The window comes from `resourcepack/DeployArt.java`. Headings such as `1 Einheit` over the cards
-  and `2 Einsatzort` over the map would help more than the hint line, but pack art cannot be checked without a client.
-- **Fade into the first deploy screen.** The intro ends on a black frame and the screen now appears in a hard cut. The
-  old fade from black into headquarters is removed with the automatic arrival.
-- **`Los!` title and the opening chat lines** still fire when the battle begins, while players are on the deploy
-  screen. They should move to the first landing.
-- **Remembering the class** in `bc_player_settings`. Each round is a new game object, so the marked class falls back to
-  the soldier every round. With the choice now made every round, a regular should find their usual class marked.
-- **Unused art:** the `STERNENFRONT_CLASS_WITH_BOTS` overlay in `UiFont` and the pack.
-- **An own icon for the bot vote.** Both votes use `MenuIcon.VOTE`. A new icon needs pack art and `packOverrides`.
+- **A look in a client.** The card art, the count line under each card, the frame and the step badges are placed by
+  numbers and were never seen in game.
+- **Fade into the first deploy screen.** The intro ends on a black frame and the screen appears in a hard cut. That
+  transition belongs to the landing and intro work.
+- **The proxy must be redeployed with the plugin.** `PlayerSetting` gained a constant, and a proxy with the older
+  list rejects the message that reports the choice.
 
 ## Considered and rejected
 
-- **One `Abstimmungen` menu with a map row and a bot row.** Fewer hotbar items, but a new menu class, new public
-  methods on `MapVote`, and one more layer between the item and the choice. Two named items reuse `VoteMenu` as it is.
+- **Two vote items, one per vote.** The first prototype had them. One screen shows both at a glance and frees a slot.
 - **No deploy screen after a death unless the player asks for it** (redeploy at the recommended spawn, right click to
   plan). It would hide the confusing screen for most deaths. It also hides the spawn map, the heroes and the elites,
   and with the kill cam only 2.5 seconds remain to ask for the screen. The shorter timer gets most of the benefit.
@@ -198,9 +194,9 @@ one click on the yellow button.
 - **Keeping the class item in the lobby under a clearer name.** It keeps the early, blind choice that the first deploy
   screen makes unnecessary.
 
-## Decisions for Thomas
+## Decided
 
-1. Are 8, 20 and 20 seconds right? `auto-seconds: 8` is the largest change in feel.
-2. Should the lobby viewer keep marking a class for the first deploy screen, or only show?
-3. Two vote items, or the combined menu once the bot vote has its own art?
-4. Should the deploy screen art get step headings? That is the next piece of work and needs you in a client.
+1. 8 seconds until an untouched screen redeploys, 20 once a unit card is clicked, 20 for the first deployment.
+2. The unit viewer marks the role looked at last for the first deploy screen.
+3. One combined vote screen.
+4. The deploy screen has step headings.
