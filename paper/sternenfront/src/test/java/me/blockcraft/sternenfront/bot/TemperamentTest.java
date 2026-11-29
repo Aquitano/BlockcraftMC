@@ -16,4 +16,11 @@ public class TemperamentTest {
         assertEquals(24, cautious.exposed(40, 0.4));
         assertEquals(30, bold.waiting(30, 0));
     }
+
+    @Test
+    public void onlyACautiousBotNeverTakesARisk() {
+        assertEquals(0.2, new Temperament(1).likelier(0.1), 1.0E-9);
+        assertEquals(0.1, new Temperament(0).likelier(0.1), 1.0E-9);
+        assertEquals(0, new Temperament(-1).likelier(0.1), 1.0E-9);
+    }
 }

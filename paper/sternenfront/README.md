@@ -129,42 +129,59 @@ gives up its team's post. Each bot is born somewhere between cautious and bold, 
 bot holds cover, pauses between bursts and puts up with a camping enemy for up to `timing.temperament` less time and
 peeks that much longer, and each of those waits runs up to `timing.jitter` longer or shorter by chance. A covering
 bot, or one waiting for its column, that sees an enemy and finds no cover steps two or three blocks to alternating sides
-of its line to that enemy.
+of its line to that enemy, and so does a bot at a lookout or guarding a post, within four blocks of its spot.
 
 A bot below 30% health leaves the push until it heals past that: it takes cover, else runs to its fireteam's medic, else
 falls back from the enemy, else stands still. A wounded leader hands the lead to a fit member. Bots regenerate out of
 combat by the same `regen` rule as players, and medics heal bots as they heal players.
 
 A team whose leader has twice as many enemies as friends within `fall-back-range`, and at least two, runs back to its
-route's retreat points. It pushes again as soon as it is back there and no longer outnumbered, and waits there
-`fall-back-ticks` at most. Odds still bad by then, or bad again within `fall-back-ticks` of pushing, make it give the post
+route's retreat points. Its members keep their guns down on the way, but one that sees a pursuer now and then stops dead,
+turns round once it stands still with its gun up, fires `retreat-fire.shots` shots at it and runs on: each second
+with `retreat-fire.chance` for an even-tempered bot, never for the most cautious and twice as often for the boldest, and
+once in `retreat-fire.cooldown-ticks` at most. A wounded or venting bot runs on. The team pushes again as soon as it is
+back there and no longer outnumbered, and waits there `fall-back-ticks` at most. Odds still bad by then, or bad again within `fall-back-ticks` of pushing, make it give the post
 up for another objective. A leader left alone in a fight falls back once the same way to wait for its teammates. A guard
 whose post is that outnumbered rejoins its team, and a guard that stays takes cover first when it is wounded or venting.
 A bot that stands within 1.5 blocks of one spot for `stand-ticks` while it knows where an enemy is runs there for five
 seconds: an enemy it sees, one it saw recently, or its team's contact under fire, never one hidden behind a wall that nobody
 spotted. A press that leaves the bot where it stood gives up until it moves again. Wounded bots, medics treating a patient, bots falling back, heavies in siege mode and guards at a lookout stay put.
+A bot whose profile is `smart` walks in, firing, on an enemy it sees within `smart.push-range` blocks who is below 30%
+health or venting, unless it is a guard or wounded or venting itself.
 When a member falls, its teammates take the killer's position as contact for
-`alarm-ticks`; a bot with nothing in sight turns toward enemy fire within `hearing-range`. Soldiers and heavies throw their
-explosives at enemies dug into a post or hidden behind cover, at the angle that leaves the explosive lying at the enemy's
+`alarm-ticks`; a bot with nothing in sight turns toward enemy fire within `hearing-range` and toward an enemy sprinting within
+`footstep-range`, though not one walking or crouching. Soldiers and heavies throw their
+explosives at enemies dug into a post or hidden behind cover, and smart ones also at an enemy they watched stand within
+1.5 blocks of one spot for `smart.camp-ticks`, at the angle that leaves the explosive lying at the enemy's
 feet when its fuse runs out, thrown down at the floor for a near enemy. A heavy holding open ground under fire raises its
 shield wall. A bot's aim scatters on a fresh target and settles over `aim-settle-ticks`, and its first shots go to one side
 of the target, closing in over the same ticks. It opens up while the bot walks and as its blaster heats, by the same
-`combat.handling` rule as a player's. Its gun is down while it sprints and comes up `sprint-recovery-ticks` after, as a
-player's does: a bot with an enemy in sight slows to a walk to shoot, unless it is running a bound or a flank, to cover,
-to its medic or back, which it finishes with its gun down. Its bursts run twice
-its profile's `burst-shots` against an enemy `burst.close` blocks off and half that from `burst.far`. It aims `aim-lead` of the way ahead of a moving target that its bolt needs, at
+`combat.handling` rule as a player's. A bot holds the shot that would overheat its blaster while a member of its fireteam vents,
+so a team never vents all at once, and one that overheats catches the vent's window, which ends the vent at once, with
+its profile's `vent-catch` chance. Its gun is down while it sprints and comes up `sprint-recovery-ticks` after, as a
+player's does: a bot with an enemy in sight slows to a walk to shoot the moment it sees them, unless it is running a
+bound or a flank, to cover, to its medic or back, which it finishes with its gun down, dropping the sprint as it arrives. Its bursts run twice
+its profile's `burst-shots` against an enemy `burst.close` blocks off and its profile's `burst-far-share` of that
+number from `burst.far`. It aims `aim-lead` of the way ahead of a moving target that its bolt needs, at
 the chest where it can see it and just under the eyes where a wall hides the chest, and fires only once its aim is within
-8 degrees of that point. It turns toward that point a little every tick, `tracking-degrees` every four ticks, and
+8 degrees of that point. It turns toward that point a little every tick, `tracking-degrees` every four ticks, wavers round it by up to
+`aim-wobble` degrees, a fresh error every four ticks, and
 a turn to a fresh target swings past it by `flick-overshoot` of the turn, six degrees at most, before it comes back. A bot with a long rifle sees `bots.marksman.sight-range` blocks and aims with `aim-share` of its
 profile's `aim-spread`. A hit and gunfire throw a bot off as they throw a player off: a body hit undoes
 `bots.shaken.hit-flinch` of its settling, and each enemy bolt that passes within the near-miss radius of its eyes
 suppresses it, which widens its spread until it fades. Each member watches its own sector: on the move, round the post it heads for once that post
-is within sight range and no more than 60 degrees off its path, else round its path. Furniture that stops
+is within sight range and no more than 60 degrees off its path, else round its path. A `smart` bot at a lookout or
+guarding a post holds its aim at head height on the nearest waypoint of the enemy's routes into that post that it can
+see from where it stands, six blocks off at least, instead of glancing round. Furniture that stops
 bolts also hides whoever stands behind it from a bot.
 
 A bot turns on whoever shoots it. An enemy that hit it within `memory-ticks` counts as half as far away when it picks a
 target, and it sees that enemy behind it too and as far as its own blaster reaches; turning on it takes half the usual
-reaction time. A bot forgets a target at once when that target dies or leaves the field.
+reaction time. Once a bot has forgotten an enemy it lost sight of, it keeps watching where that enemy was for
+`recheck-ticks` while it stands. A `smart` bot reacts in `smart.repeek-reaction` of its usual time to an enemy showing
+itself within `smart.repeek-reach` blocks of that spot meanwhile, so peeking one corner twice is punished. A bot whose
+profile is `smart` also counts the enemy its fireteam last engaged as half as far away, so a
+veteran team focuses its fire. A bot forgets a target at once when that target dies or leaves the field.
 
 ## Arena template
 

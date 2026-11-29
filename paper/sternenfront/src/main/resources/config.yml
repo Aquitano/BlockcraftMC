@@ -17,23 +17,29 @@ bots:
   # Bots fill each side up to fill-per-team fighters, players included, so a full side of players plays without them.
   fill-per-team: 6
   difficulty: normal
+  # A bot reacts to a fresh enemy within one to two times reaction-ticks and pulls the trigger at most every shot-ticks,
+  # or its blaster's cooldown if longer, on its think every four ticks; burst-shots 0 fires until the gun overheats.
   # A bot's aim scatters aim-settle-spread times aim-spread on a fresh target and settles over aim-settle-ticks. Like a
   # player's, it opens up by combat.handling's moving and hot while the bot walks and its blaster heats. On top of that
   # its first shots go to one side, as far off as that fresh scatter, and close in over the same aim-settle-ticks. A bot
   # aims aim-lead of the way ahead of a moving target that its bolt needs to meet it. It turns tracking-degrees every four
   # ticks, and a turn to a fresh target carries on past it by flick-overshoot of the turn, six degrees at most, before
-  # it comes back.
+  # it comes back. While it tracks, its aim wavers by up to aim-wobble degrees, a fresh error every four ticks, as a
+  # hand does. A bot that overheats catches the vent's window with chance vent-catch, as a player can. A smart bot
+  # uses the game as a practised player does; the README's Bots section lists how.
   profiles:
-    easy: {reaction-ticks: 18, shot-ticks: 12, aim-spread: 0.13, burst-shots: 3, burst-pause-ticks: 30, tracking-degrees: 12, damage-scale: 0.6, headshots: false, aim-settle-ticks: 40, aim-settle-spread: 3, aim-lead: 0.3, flick-overshoot: 0.15}
-    normal: {reaction-ticks: 12, shot-ticks: 8, aim-spread: 0.07, burst-shots: 4, burst-pause-ticks: 20, tracking-degrees: 45, damage-scale: 0.7, headshots: false, aim-settle-ticks: 30, aim-settle-spread: 2.5, aim-lead: 0.7, flick-overshoot: 0.1}
-    veteran: {reaction-ticks: 10, shot-ticks: 8, aim-spread: 0.02, burst-shots: 0, burst-pause-ticks: 0, tracking-degrees: 180, damage-scale: 1, headshots: true, aim-settle-ticks: 16, aim-settle-spread: 1.6, aim-lead: 1, flick-overshoot: 0.05}
+    easy: {reaction-ticks: 18, shot-ticks: 12, aim-spread: 0.13, burst-shots: 3, burst-pause-ticks: 30, tracking-degrees: 12, damage-scale: 0.6, headshots: false, aim-settle-ticks: 40, aim-settle-spread: 3, aim-lead: 0.3, flick-overshoot: 0.15, burst-far-share: 0.5, vent-catch: 0, smart: false, aim-wobble: 1.5}
+    normal: {reaction-ticks: 8, shot-ticks: 4, aim-spread: 0.045, burst-shots: 4, burst-pause-ticks: 16, tracking-degrees: 90, damage-scale: 0.8, headshots: false, aim-settle-ticks: 20, aim-settle-spread: 2, aim-lead: 0.85, flick-overshoot: 0.06, burst-far-share: 0.75, vent-catch: 0.3, smart: false, aim-wobble: 0.6}
+    veteran: {reaction-ticks: 5, shot-ticks: 4, aim-spread: 0.01, burst-shots: 0, burst-pause-ticks: 0, tracking-degrees: 180, damage-scale: 1, headshots: true, aim-settle-ticks: 8, aim-settle-spread: 1.3, aim-lead: 1, flick-overshoot: 0.02, burst-far-share: 1, vent-catch: 0.8, smart: true, aim-wobble: 0}
   medic: {heal-ticks: 60, heal-amount: 3, pursuit-ticks: 80, retry-ticks: 100}
   # A bot sees enemies within sight-range blocks and vision-angle degrees of where it aims, and keeps a target in mind for
   # memory-ticks after losing sight of it. It sees an enemy that hit it within memory-ticks all round, and as far as its
-  # own blaster reaches.
+  # own blaster reaches. Once it forgets an enemy it lost sight of, a bot standing still keeps watching where that enemy
+  # was for recheck-ticks.
   sight-range: 32
   vision-angle: 120
   memory-ticks: 40
+  recheck-ticks: 100
   # A bot with a long rifle sees marksman.sight-range blocks instead, and aims with aim-share of its profile's aim-spread.
   marksman: {sight-range: 56, aim-share: 0.4}
   # A bolt that hits a bot throws its aim off: a headshot as far back as a fresh target, a body hit hit-flinch of the
@@ -41,22 +47,32 @@ bots:
   # the nearer the more, to at most max; it fades from full over fade-ticks. A suppressed bot's spread widens by spread
   # times its suppression, so full suppression scatters it 1 + spread times as wide.
   shaken: {hit-flinch: 0.5, near-miss: 0.35, max: 0.75, fade-ticks: 30, spread: 1.5}
-  # A bot turns toward enemy gunfire within hearing-range blocks, and a fireteam that loses a member treats where the
-  # killer stood as contact, for alarm-ticks each.
+  # A bot turns toward enemy gunfire within hearing-range blocks, and toward an enemy sprinting within footstep-range
+  # blocks, and a fireteam that loses a member treats where the killer stood as contact, for alarm-ticks each.
   hearing-range: 16
+  footstep-range: 10
   alarm-ticks: 100
   idle-turn-degrees: 12
   step-height: 1
   boundary-grace-ticks: 40
   kill-points: 25
   cover: {search-radius: 10, hold-ticks: 30, peek-ticks: 40}
-  # A profile's burst-shots doubles against a target burst.close blocks off or nearer, halves from burst.far blocks, and
-  # shrinks evenly in between.
+  # A profile's burst-shots doubles against a target burst.close blocks off or nearer, shrinks to the profile's
+  # burst-far-share of itself from burst.far blocks, and evenly in between.
   burst: {close: 8, far: 32}
   # Each bot is born somewhere between cautious and bold. A bold one holds cover, pauses between bursts and puts up with a
   # camping enemy (squad.stand-ticks) for up to timing.temperament less, and peeks that much longer; a cautious one the
   # other way. Every such wait then runs up to timing.jitter longer or shorter by chance.
   timing: {temperament: 0.4, jitter: 0.25}
+  # A bot falling back that sees a pursuer stops, each second with chance (none for the most cautious, twice it for the
+  # boldest), once in cooldown-ticks. Standing still with its gun up it turns round, fires shots shots and runs on, or
+  # after max-ticks. A wounded or venting bot never stops.
+  retreat-fire: {chance: 0.1, shots: 3, max-ticks: 40, cooldown-ticks: 200}
+  # What a smart profile's bots do: walk in, firing, on an enemy they see within push-range blocks who is wounded or
+  # venting, and throw their explosives at one that has stood within 1.5 blocks of one spot for camp-ticks. Within
+  # recheck-ticks of losing an enemy, they react to one that shows itself within repeek-reach blocks of that spot in
+  # repeek-reaction of their usual time.
+  smart: {push-range: 24, camp-ticks: 60, repeek-reach: 3, repeek-reaction: 0.25}
   voice: {enabled: true, range: 18, volume: 0.65, soldier-cooldown-ticks: 360, global-cooldown-ticks: 100}
   # A hit bot clanks (droids) or grunts (clones), at most once per cooldown-ticks so a burst sounds once.
   hurt-sound: {volume: 0.8, cooldown-ticks: 6}
