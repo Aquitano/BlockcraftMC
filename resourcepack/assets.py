@@ -49,7 +49,7 @@ CHECKS = (
     ('verify_imported_props.py',),
     ('verify_starwars.py',),
     ('-m', 'unittest', 'test_imported_props', 'test_model_surfaces', 'test_furniture_collision',
-     'test_split_pack', 'test_bettermodel_pack', 'test_asset_pipeline'),
+     'test_split_pack', 'test_bettermodel_pack', 'test_rig_surfaces', 'test_asset_pipeline'),
     ('verify_weapon_poses.py',),
     ('verify_bettermodel.py',),
     ('split_pack.py', '--check'),
