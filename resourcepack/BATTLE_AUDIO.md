@@ -15,13 +15,13 @@ immediately. A value of zero mutes it independently of blasters and other combat
 
 Infantry calls use the Voice category and play from the bot's position. `bots.voice` controls range, volume, and
 cooldowns. Defaults allow one call every five seconds across all bots, with eighteen seconds between calls from one bot.
-Each faction has eight original recordings, two variants for each of contact, cover, advance, and support.
+Each faction has sixteen original recordings, four variants for each of contact, cover, advance, and support.
 The existing event names choose between variants. The German lines live under `bot.voice.kolonien` and
 `bot.voice.hegemonie` in Sternenfront's `messages.yml`. The persisted faction keys remain unchanged.
 Clone lines address fellow troops; droid support lines describe repairs.
 
-The intro briefings name the Republic and Separatists and are enabled by default. Both source recordings fit the
-48-tick speech window. The radio click closes after that window. Short intros omit speech when it would be cut off.
+The intro briefings name the Republic and the droid army and are enabled by default. Both recordings fit the
+64-tick speech window. The radio click closes after that window. Short intros omit speech when it would be cut off.
 Captions use the recorded line from `intro.briefing`, and the scene scope stops audio on skip, disconnect, or cleanup.
 An existing operator override of `intro.audio.briefing: false` still disables the briefing.
 
@@ -34,15 +34,18 @@ Players in the round receive captions even before the pack loads; speech require
 Scenes exclude their viewers.
 Leaving the audience stops that player's owned Voice sounds. Ending the round also clears pending calls.
 
-`audio/intro/sources.json`, `audio/bots/sources.json`, and `audio/radio/sources.json` record the local Thorsten-Voice
-synthesis settings, recording durations, source hashes, and message hashes. Each faction has its own WAVs and text.
-Both factions use a 450 to 3000 Hz voice band, compression, soft distortion, and a quiet, fluttering static bed.
-`audio/radio-filter.json` holds the shared filter settings. The static uses a fixed seed for reproducible output
-and ends with the voice, so it does not extend a call's speech window. Separatist delivery also retains its
-steadier synthesis, pitch shift, and tremolo. Infantry calls remain quieter than briefings and objective radio.
-These synthetic lines are original project text. They do not use film or game performers' recordings.
+The speech is generated with ElevenLabs (`eleven_v4`) from four of its premade voices, the only ones a free account
+may use through the API: one for every clone soldier, one for the Republic's radio commander, a battle droid voice for
+droid infantry, and a cold tactical droid for droid briefings and objective radio. `audio/voices.json` holds each role's
+voice ID, its delivery settings, and the FFmpeg filter that gives it its character: a helmet band for the clones, pitch
+and a metallic comb for the droids. `audio/intro/sources.json`, `audio/bots/sources.json`, and
+`audio/radio/sources.json` assign the roles and record each line's audio tag, take seed, duration, source hash, and
+message hash.
+Infantry calls are dry, as they play in the world. Briefings and objective calls also pass through the radio band and the
+quiet static bed of `audio/radio-filter.json`, which uses a fixed seed and ends with the voice.
+These synthetic lines are original project text. The voices are ElevenLabs' own, not clones of film or game performers.
 
-From the repository root, these commands regenerate only the 26 speech OGG files and their sound events:
+From the repository root, these commands render the 42 speech OGG files and their sound events from the checked-in WAVs:
 
 ```sh
 python3 resourcepack/IntroBriefings.py
@@ -50,12 +53,13 @@ python3 resourcepack/BotVoices.py
 python3 resourcepack/RadioCalls.py
 ```
 
-They need Python 3, PyYAML, and FFmpeg, and work offline from the checked-in WAVs. They reject a changed message hash
-until its recording is regenerated. Vorbis encoding is deterministic with the same FFmpeg version.
-To replace speech, append `--model /path/to/de_DE-thorsten-high.onnx` using a Python environment with `piper-tts==1.4.2`,
-or run `uv run --no-project resourcepack/RadioCalls.py --model /path/to/de_DE-thorsten-high.onnx` for the objective calls.
-The scripts require the adjacent model JSON and never download a model. Piper and the model do not ship in the pack.
-Changing a line requires regenerating its source manifest and checking the configured speech window.
+They need Python 3, PyYAML, and FFmpeg, and work offline. They reject a changed message until its recording is
+replaced. Vorbis encoding is deterministic with the same FFmpeg version.
+To record new takes, append `--key-file /path/to/elevenlabs-key`. Lines whose text changed or whose manifest has no
+`sha256` are recorded; add `--record all` to record every line. Each line keeps the first of three seeds, counting up
+from its manifest seed, whose take fits the speech window once its silence is trimmed. A line with no such take fails
+the run and needs shorter text. To replace one take, clear its `sha256` and raise its `seed`. Listen to new takes
+before committing them; the run checks only their length.
 
 From the repository root, `./gradlew :resourcepack:generateBattle` regenerates the projector, original faction emblems,
 shield grids and firing poses. It generates the base models and firing manifest before running `BattleArt.py`.

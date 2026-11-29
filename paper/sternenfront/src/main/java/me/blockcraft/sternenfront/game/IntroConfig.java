@@ -20,7 +20,7 @@ record IntroConfig(boolean enabled, int durationTicks, int fadeTicks, BattleIntr
                 new BattleIntro.FocusWindow(intro.flag("focus.enabled"), intro.decimal("focus.from"), intro.decimal("focus.until")),
                 new Audio(audio.flag("enabled"), audio.flag("briefing"), (float) Math.clamp(audio.decimal("voice-volume"), 0, 1),
                         (float) Math.clamp(audio.decimal("effects-volume"), 0, 1), audio.flag("captions"),
-                        Math.clamp(audio.integer("briefing-ticks"), 48, 200)),
+                        Math.clamp(audio.integer("briefing-ticks"), 64, 200)),
                 List.copyOf(section.getMapList("intro.shots")));
     }
 }

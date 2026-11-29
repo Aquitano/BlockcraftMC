@@ -343,15 +343,15 @@ radio:
   transcript: '<aqua>Funk <dark>» <white><speech>'
   transcript-post: '<aqua>Funk <dark>» <accent><letter> <post> <dark>· <white><speech>'
   kolonien:
-    assault: 'Schwerpunkt markiert! Alle Mann zum Posten!'
-    last-stand: 'Brüder, haltet die Posten! Jede Stellung zählt!'
-    captured: 'Posten gesichert! Brüder, haltet die Stellung!'
-    lost: 'Posten verloren! Brüder, holt ihn zurück!'
+    assault: 'Schwerpunkt markiert! Alle Trupps zum Posten!'
+    last-stand: 'Das ist es, Männer! Haltet jeden Posten!'
+    captured: 'Posten gesichert! Eingraben und halten!'
+    lost: 'Posten verloren! Holt ihn euch zurück!'
   hegemonie:
-    assault: 'Prioritätsziel markiert. Kommandoposten besetzen.'
-    last-stand: 'Letzte Phase. Alle Kommandoposten halten.'
-    captured: 'Posten besetzt. Verteidigung aktivieren.'
-    lost: 'Posten verloren. Rückeroberung einleiten.'
+    assault: 'Prioritätsziel markiert. Alle Einheiten zum Posten.'
+    last-stand: 'Letzte Phase. Posten halten, um jeden Preis.'
+    captured: 'Posten eingenommen. Verteidigung einleiten.'
+    lost: 'Posten verloren. Sofort zurückerobern.'
 
 secret:
   found-banner: "<sternenfront>Secret gefunden! <accent>+<coins> Coins"
@@ -818,23 +818,39 @@ bot:
   name: "<tint><role> <number></tint>"
   voice:
     kolonien:
-      contact: "Brüder, Feindkontakt!"
-      contact-2: "Droiden voraus!"
-      cover: "Brüder, in Deckung!"
-      cover-2: "Runter! Ich decke euch!"
-      advance: "Für die Republik! Vorwärts!"
-      advance-2: "Brüder, vorrücken!"
-      heal: "Sanitäter ist da!"
-      heal-2: "Halt still, Bruder!"
+      contact: "Kontakt! Droiden vorn!"
+      contact-2: "Da kommen sie!"
+      contact-3: "Blechbüchsen im Anmarsch!"
+      contact-4: "Feind gesichtet!"
+      cover: "In Deckung!"
+      cover-2: "Runter, runter!"
+      cover-3: "Die haben uns im Visier!"
+      cover-4: "Festgenagelt! Deckung!"
+      advance: "Vorrücken! Los, los!"
+      advance-2: "Für die Republik! Vorwärts!"
+      advance-3: "Nachrücken! Ich geb Feuerschutz!"
+      advance-4: "Weiter! Nicht stehen bleiben!"
+      heal: "Halt durch, ich bin da!"
+      heal-2: "Halt still, Bruder."
+      heal-3: "Ich flick dich zusammen."
+      heal-4: "Wird schon. Du bist wieder dabei."
     hegemonie:
-      contact: "Klontruppen erfasst."
-      contact-2: "Ziel erkannt. Roger, roger."
-      cover: "Deckungsprotokoll aktiv."
-      cover-2: "Beschuss. Deckung suchen."
+      contact: "Klone! Da drüben!"
+      contact-2: "Ziel erfasst. Roger, roger."
+      contact-3: "Äh, das sind ziemlich viele."
+      contact-4: "Feind gesichtet!"
+      cover: "Die schießen auf uns!"
+      cover-2: "Deckung suchen! Deckung suchen!"
+      cover-3: "Oh nein. Oh nein, nein!"
+      cover-4: "In Deckung. Roger, roger."
       advance: "Vorrücken. Roger, roger."
-      advance-2: "Angriffsbefehl bestätigt."
-      heal: "Reparatur wird gestartet."
-      heal-2: "Einheit wird repariert."
+      advance-2: "Angriff! Angriff!"
+      advance-3: "Wir sind mehr. Vorwärts!"
+      advance-4: "Befehl bestätigt. Los!"
+      heal: "Reparatur läuft."
+      heal-2: "Ich schraub dich fest."
+      heal-3: "Ersatzteile kommen!"
+      heal-4: "Einheit wird repariert."
   difficulty:
     scope: "<muted>Gilt für die Bots beider Fraktionen."
     selected: "<prefix><muted>Stärke der Bots in dieser Runde: <difficulty><muted>."
@@ -913,8 +929,8 @@ intro:
   title: '<gold><bold><map></bold></gold>'
   subtitle: '<faction> <gray>· Erobere die Kommandoposten</gray>'
   briefing:
-    kolonien: 'Für die Republik! Sichert die Kommandoposten.'
-    hegemonie: 'Separatisten. Kommandoposten besetzen.'
+    kolonien: 'Für die Republik! Nehmt die Posten ein!'
+    hegemonie: 'Alle Einheiten aktivieren. Posten einnehmen.'
   audio:
     transcript: '<aqua>Funk <dark>» <white><briefing>'
   controls: '<gray>Schleichen: Intro überspringen · Einsatz in <white><seconds></white> s</gray>'

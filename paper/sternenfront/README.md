@@ -692,14 +692,14 @@ when the first headquarters keyframe is reached. Explicit operator overrides of 
 `intro.audio` controls the faction radio briefing, captions, and shot cues. `intro.audio.briefing` is on by default.
 Disabling it leaves only the shot cues. Speech uses the client's Voice slider;
 radio clicks and transitions use Ambient. Sounds follow the spectator camera and stop with the scene, including a skip.
-The briefing starts three ticks after the opening fade. `briefing-ticks` reserves 48 ticks by default for speech before the closing
+The briefing starts three ticks after the opening fade. `briefing-ticks` reserves 64 ticks by default for speech before the closing
 radio click. An intro too short for that window omits the briefing. Transitions follow the first intermediate camera
 keyframe and the headquarters shot, outside the fades. Voice and effects volumes can be set independently.
 
-The German transcripts are `intro.briefing` in `messages.yml`. Changing the words requires regenerating the speech with
-`resourcepack/IntroBriefings.py --model /path/to/de_DE-thorsten-high.onnx`, using that script's Python dependencies.
+The German transcripts are `intro.briefing` in `messages.yml`. Changing the words requires recording new takes with
+`resourcepack/IntroBriefings.py --key-file /path/to/elevenlabs-key` ([BATTLE_AUDIO.md](../../resourcepack/BATTLE_AUDIO.md)).
 The checked-in WAV sources allow offline OGG regeneration with `python3 resourcepack/IntroBriefings.py` and FFmpeg.
-The engine and voice model remain build tools. [CREDITS.md](../../CREDITS.md#sound-effects) records the voice source.
+[CREDITS.md](../../CREDITS.md#sound-effects) records the voice source.
 
 `/sfintro` plays a personal preview in the lobby. It requires `blockcraft.sternenfront.presentation` and an applied
 resource pack. Sneak or use `/sfintro stop` to end the preview. It restores the original position, game mode,

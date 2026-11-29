@@ -45,7 +45,7 @@ public class IntroAudioTest {
             var scope = scope();
             var captions = new AtomicInteger();
             var cues = new IntroAudio(player, scope).cues(faction, route, IntroConfig.from(config), captions::incrementAndGet);
-            assertEquals(List.of(15, 18, 66, 72, 135), cues.stream().map(cue -> cue.tick()).toList());
+            assertEquals(List.of(15, 18, 72, 82, 135), cues.stream().map(cue -> cue.tick()).toList());
             cues.forEach(cue -> cue.action().run());
             assertEquals(1, captions.get());
             assertEquals(5, played.size());
@@ -99,7 +99,7 @@ public class IntroAudioTest {
             throw new AssertionError(method.getName());
         });
         var cues = new IntroAudio(player, scope()).cues(Faction.KOLONIEN, route(config, 180), IntroConfig.from(config), () -> fail());
-        assertEquals(List.of(15, 18, 66, 72, 135), cues.stream().map(cue -> cue.tick()).toList());
+        assertEquals(List.of(15, 18, 72, 82, 135), cues.stream().map(cue -> cue.tick()).toList());
     }
 
     private static BattleIntro.IntroPath route(YamlConfiguration config, int duration) {
