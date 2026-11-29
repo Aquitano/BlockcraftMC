@@ -74,6 +74,9 @@ public final class UiFont {
     private static final char SELECTED_LARGE_BASE = '\uE380';
     /** The same frame around a wide tile, one glyph for each row. */
     private static final char SELECTED_WIDE_BASE = '\uE390';
+    /** The panel's plain body, as large as one toolbar button. */
+    private static final char NO_TOOLBAR_BUTTON = '\uE134';
+    private static final int TOOLBAR_BUTTON_WIDTH = 52;
 
     private UiFont() {
     }
@@ -128,6 +131,11 @@ public final class UiFont {
     public static Component note(MenuTile.Placement tile, String capitals, TextColor color) {
         return at(8 + tile.slot() % 9 * 18 + 3, Component.text(capitals).color(color)
                 .font(Key.key("blockcraft", "label_note_" + tile.slot() / 9)), capitals.length() * LABEL_ADVANCE);
+    }
+
+    /** Paints the panel's body over the toolbar button that starts in {@code column}, for a menu with nothing to put there. */
+    public static Component noToolbarButton(int column) {
+        return at(8 + column * 18, Component.text(NO_TOOLBAR_BUTTON).font(KEY), TOOLBAR_BUTTON_WIDTH + GLYPH_SPACING);
     }
 
     /** {@code capitals}, already in {@link #LABEL_LETTERS}, in the row of {@code slot}, starting {@code x} pixels into it. */

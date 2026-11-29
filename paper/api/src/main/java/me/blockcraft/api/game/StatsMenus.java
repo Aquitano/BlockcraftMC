@@ -30,9 +30,10 @@ import java.util.stream.Stream;
 
 /**
  * A game's stats screens, written with its {@code menu.stats} and {@code menu.global-stats} messages. They open on
- * the viewer's own numbers, each line of the player lore written out in a half row with its number on the right;
- * from there a head per player the viewer can see shows the numbers everyone sees for them, and a global screen's
- * entries print the top ten of a stat. A ranked game shows each player's rating of the season too.
+ * the viewer's own numbers, each line of the player lore written out in a half row with its number on the right.
+ * The toolbar's buttons are written out, since a picture does not say where it leads: one to the top lists, whose
+ * entries print the top ten of a stat, and, only while the viewer can see other players, one to a head per player
+ * with the numbers everyone sees for them. A ranked game shows each player's rating of the season too.
  */
 public final class StatsMenus {
 
@@ -44,6 +45,9 @@ public final class StatsMenus {
     private static final int HALF_WIDTH = HALF_COLUMNS * 18 - 2;
     private static final Pattern LEAD = Pattern.compile("^[^\\p{L}\\p{N}]+");
     private static final TextColor NAME = TextColor.color(0x9BAEBD);
+    /** A toolbar button's width, and the dark ink its label takes on the yellow one. */
+    private static final int BUTTON_WIDTH = 3 * 18 - 2;
+    private static final TextColor BUTTON_INK = TextColor.color(0x1B1E26);
     private static final Map<Integer, Stat> CATEGORIES = Map.of(
             0, Stat.WINS,
             2, Stat.DEATHS,
@@ -137,11 +141,12 @@ public final class StatsMenus {
         return numbers.build();
     }
 
-    /** The first entry is the viewer's own; their head in the middle of the toolbar leads to the others when there are any. */
+    /** The first entry is the viewer's own; the middle of the toolbar leads to the others when there are any. */
     private final class OwnMenu extends Menu {
 
         private final Component title;
         private final List<Component> lines;
+        private final boolean others;
 
         OwnMenu(List<Entry> entries) {
             this(entries, messages.getLines(playerLore, entries.getFirst().numbers()).stream().limit(MOST_LINES).toList());
@@ -151,29 +156,39 @@ public final class StatsMenus {
             super(1 + (lines.size() + 1) / 2, messages.get("menu.stats.title"));
             this.title = messages.get("menu.stats.title");
             this.lines = lines;
-            var own = entries.getFirst();
+            this.others = entries.size() > 1;
+            var shared = BlockcraftApi.get().messages();
             closeButton(ToolbarButton.LEFT);
-            var head = Items.head(own.player().getUniqueId(), own.player().getName())
-                    .name(messages.get("menu.stats.player", own.numbers()));
-            if (entries.size() > 1) {
-                head.lore(BlockcraftApi.get().messages().get("stats-menu.players-lore"));
+            if (others) {
+                var own = entries.getFirst();
+                toolbar(ToolbarButton.MIDDLE, labelled(Items.head(own.player().getUniqueId(), own.player().getName())
+                        .name(shared.get("stats-menu.players")).lore(shared.get("stats-menu.players-lore"))),
+                        player -> new PlayersMenu(entries).open(player));
             }
-            toolbar(ToolbarButton.MIDDLE, head.build(), player -> {
-                if (entries.size() > 1) {
-                    new PlayersMenu(entries).open(player);
-                }
-            });
-            toolbar(ToolbarButton.RIGHT, MenuIcon.GLOBAL_STATS.mark(Items.head(globalHead))
-                    .name(messages.get("menu.stats.global")).build(), player -> new GlobalMenu().open(player));
+            toolbar(ToolbarButton.RIGHT, labelled(Items.head(globalHead).name(messages.get("menu.stats.global"))),
+                    player -> new GlobalMenu().open(player));
             for (int index = 0; index < lines.size(); index++) {
                 area(lineSlot(index), HALF_COLUMNS, 1);
                 set(lineSlot(index), MenuIcon.PAGE.item().name(lines.get(index)).build());
             }
         }
 
+        /** A button the pack writes out instead of drawing its item; a client without the pack sees the item. */
+        private static ItemStack labelled(Items.Builder item) {
+            return MenuIcon.picture(item, MenuIcon.EMPTY_MODEL.value()).build();
+        }
+
+        private static Component buttonLabel(int column, String key, TextColor ink) {
+            var label = UiFont.capitals(PlainTextComponentSerializer.plainText().serialize(BlockcraftApi.get().messages().get(key)),
+                    UiFont.LABEL_LETTERS);
+            return UiFont.rowLabel(column, (BUTTON_WIDTH - label.length() * UiFont.LABEL_ADVANCE) / 2, label, ink);
+        }
+
         @Override
         protected Optional<Component> screen() {
             var screen = UiFont.menuTitle(1 + (lines.size() + 1) / 2, true, true, Component.empty());
+            screen = screen.append(others ? buttonLabel(3, "stats-menu.players", BUTTON_INK) : UiFont.noToolbarButton(3))
+                    .append(buttonLabel(6, "stats-menu.top", NamedTextColor.WHITE));
             for (int index = 0; index < lines.size(); index++) {
                 var parts = nameAndValue(PlainTextComponentSerializer.plainText().serialize(lines.get(index)));
                 int slot = lineSlot(index);
@@ -192,7 +207,7 @@ public final class StatsMenus {
     private final class PlayersMenu extends ListMenu<Entry> {
 
         PlayersMenu(List<Entry> entries) {
-            super(rowsFor(entries.size()), messages.get("menu.stats.title"));
+            super(rowsFor(entries.size()), BlockcraftApi.get().messages().get("stats-menu.players-title"));
             backButton(StatsMenus.this::open);
             show(entries);
         }

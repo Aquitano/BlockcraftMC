@@ -2147,6 +2147,9 @@ public final class PackArt {
                 PackArt.fill(panel, 7, 35, 162, (rows - 1) * 18, PackArt.BODY);
                 PackArt.write(panel, textures.resolve("cards_" + rows + ".png"));
             }
+            var noButton = new BufferedImage(52, 16, BufferedImage.TYPE_INT_ARGB);
+            PackArt.fill(noButton, 0, 0, 52, 16, PackArt.BODY);
+            PackArt.write(noButton, textures.resolve("no_toolbar_button.png"));
             PackArt.write(classOverlay(), textures.resolve("overlay_sternenfront_class.png"));
             PackArt.write(voteOverlay(), textures.resolve("overlay_sternenfront_vote.png"));
             PackArt.write(factionOverlay(root.toAbsolutePath().resolveSibling("art")),
