@@ -131,13 +131,27 @@ final class Bosses implements Ability, BossHost {
         return game.arena().enterable(at);
     }
 
-    /** A boss in no room, as Exemplar 7 still in its chamber, belongs to the quest's arena. */
     @Override
-    public boolean within(Location boss, Location player) {
+    public boolean within(Mob boss, Location player) {
+        var own = area(boss);
+        return own.isPresent() && own.equals(game.arena().roomAt(player.clone().add(0, 0.5, 0)));
+    }
+
+    /**
+     * The room a boss fights in: the open room it stands in; else, for Exemplar 7 still in its chamber, the quest's
+     * arena; else the room its window serves, as for one stuck in a window's bay.
+     */
+    private Optional<ArenaMap.Room> area(Mob boss) {
         var arena = game.arena();
-        var own = arena.roomAt(boss.clone().add(0, 0.5, 0))
-                .or(() -> arena.quest().flatMap(quest -> arena.roomAt(quest.arenaCenter().clone().add(0, 0.5, 0))));
-        return own.isPresent() && own.equals(arena.roomAt(player.clone().add(0, 0.5, 0)));
+        var standing = arena.roomAt(boss.getLocation().add(0, 0.5, 0)).filter(room -> arena.unlocked(room.id()));
+        var enemy = enemies.enemy(boss);
+        if (standing.isPresent() || enemy == null) {
+            return standing;
+        }
+        if (enemy.kind == EnemyKind.EXEMPLAR7) {
+            return arena.quest().flatMap(quest -> arena.roomAt(quest.arenaCenter().clone().add(0, 0.5, 0)));
+        }
+        return arena.rooms().stream().filter(room -> room.id().equals(enemy.window.room())).findFirst();
     }
 
     @Override
@@ -147,7 +161,7 @@ final class Bosses implements Ability, BossHost {
 
     /**
      * Where a stuck boss goes back to: the open floor nearest the centre of the quest's arena when it fights there, or
-     * of the room it stands in, else nearest the closest fighter in that room.
+     * of its room, else nearest the closest fighter in that room.
      */
     Optional<Location> home(Enemies.Enemy enemy) {
         var fight = fights.get(enemy);
@@ -156,13 +170,11 @@ final class Bosses implements Ability, BossHost {
         }
         var here = enemy.mob.getLocation();
         var arena = game.arena();
-        var room = arena.roomAt(here);
-        var centre = arena.quest().map(QuestSpots::arenaCenter)
-                .filter(middle -> room.isEmpty() || room.get().bounds().contains(middle))
-                .or(() -> room.map(ArenaMap.Room::bounds).map(box -> new Location(here.getWorld(),
-                        (box.minX() + box.maxX() + 1) / 2.0, here.getY(), (box.minZ() + box.maxZ() + 1) / 2.0)));
+        var centre = area(enemy.mob).map(room -> arena.quest().map(QuestSpots::arenaCenter).filter(middle -> room.bounds().contains(middle))
+                .orElseGet(() -> new Location(here.getWorld(), (room.bounds().minX() + room.bounds().maxX() + 1) / 2.0, here.getY(),
+                        (room.bounds().minZ() + room.bounds().maxZ() + 1) / 2.0)));
         return centre.flatMap(middle -> fight.nearestFit(middle.toVector()))
-                .or(() -> game.fighters().stream().filter(player -> player.getWorld().equals(here.getWorld()) && within(here, player.getLocation()))
+                .or(() -> game.fighters().stream().filter(player -> player.getWorld().equals(here.getWorld()) && within(enemy.mob, player.getLocation()))
                         .min(Comparator.comparingDouble(player -> player.getLocation().distanceSquared(here)))
                         .flatMap(player -> fight.nearestFit(player.getLocation().toVector())))
                 .map(spot -> spot.toLocation(here.getWorld(), here.getYaw(), here.getPitch()));

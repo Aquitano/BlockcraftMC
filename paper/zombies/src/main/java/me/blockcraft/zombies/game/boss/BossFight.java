@@ -405,7 +405,7 @@ public final class BossFight {
      */
     private void reach(int tick) {
         var at = mob.getLocation();
-        var nearest = host.fighters().stream().filter(player -> player.getWorld().equals(at.getWorld()) && host.within(at, player.getLocation()))
+        var nearest = host.fighters().stream().filter(player -> player.getWorld().equals(at.getWorld()) && host.within(mob, player.getLocation()))
                 .min(Comparator.comparingDouble(player -> player.getLocation().distanceSquared(at)));
         if (nearest.isEmpty() || !pursuit.stalled(tick, nearest.get().getLocation().distance(at))) {
             return;

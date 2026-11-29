@@ -125,8 +125,8 @@ still need playing once.
 6. A few seconds later, with a wave running, a heartbeat sounds behind the striped wall, which then bursts: blocks fly
    into the silo, a title shows Kammer 7, and Exemplar 7 walks out after its roar. Its hint explains the core on its
    back. The wave sends nobody more and its timer stops. Ride down during an intermission and it waits for the next wave.
-7. Fight it with the team. Phase 1 slams, sweeps, charges and throws an acid orb that can be shot down and otherwise
-   leaves a burning pool; a charge into a wall stuns it. At 65 % it roars, crawlers come through the silo's windows, and
+7. Fight it with the team. Phase 1 slams, sweeps, charges and throws an acid orb that can be shot down; from 65 % an
+   orb that lands leaves a burning pool. A charge into a wall stuns it. At 65 % it roars, crawlers come through the silo's windows, and
    it leaps and grabs one fighter until the others shoot it free. At 30 % it roars again, attacks faster and in
    combos and stomps a ring to jump. A fighter on the gallery gets leaps and orbs, never a slam from below.
    It never climbs the stairs or enters the lift tunnel or a window's tunnel, and near a wall most of its body stays

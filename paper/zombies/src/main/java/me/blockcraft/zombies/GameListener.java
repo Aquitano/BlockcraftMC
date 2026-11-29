@@ -34,6 +34,7 @@ import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryDragEvent;
 import org.bukkit.event.player.PlayerDropItemEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
+import io.papermc.paper.event.player.PlayerArmSwingEvent;
 import org.bukkit.event.player.PlayerInteractEntityEvent;
 import org.bukkit.event.player.PlayerMoveEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
@@ -59,6 +60,8 @@ public final class GameListener implements Listener {
     private final Plugin plugin;
     private final ZombiesGame game;
     private final Map<UUID, Integer> knifeReady = new HashMap<>();
+    /** The tick of a player's last drop or right click, whose arm swing follows it and is no thrust. */
+    private final Map<UUID, Integer> usedAt = new HashMap<>();
 
     public GameListener(Plugin plugin, ZombiesGame game) {
         this.plugin = plugin;
@@ -83,6 +86,7 @@ public final class GameListener implements Listener {
     @EventHandler
     public void onQuit(PlayerQuitEvent event) {
         knifeReady.remove(event.getPlayer().getUniqueId());
+        usedAt.remove(event.getPlayer().getUniqueId());
     }
 
     @EventHandler(priority = EventPriority.LOWEST)
@@ -296,8 +300,33 @@ public final class GameListener implements Listener {
 
     @EventHandler
     public void onDrop(PlayerDropItemEvent event) {
+        usedAt.put(event.getPlayer().getUniqueId(), game.tickNumber());
         if (!building(event.getPlayer())) {
             event.setCancelled(true);
+        }
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onUse(PlayerInteractEvent event) {
+        if (event.getAction().isRightClick()) {
+            usedAt.put(event.getPlayer().getUniqueId(), game.tickNumber());
+        }
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onUseEntity(PlayerInteractEntityEvent event) {
+        usedAt.put(event.getPlayer().getUniqueId(), game.tickNumber());
+    }
+
+    /**
+     * Paper sends no click event for a swing whose server-side trace meets an enemy, as one in a window the client sees
+     * sealed, so a knife swing that is no drop and no right click stabs from here.
+     */
+    @EventHandler
+    public void onSwing(PlayerArmSwingEvent event) {
+        var player = event.getPlayer();
+        if (event.getHand() == EquipmentSlot.HAND && knifeReady(player) && usedAt.getOrDefault(player.getUniqueId(), -1) != game.tickNumber()) {
+            stab(player);
         }
     }
 
