@@ -118,6 +118,8 @@ presentation:
   recovery-ticks: 20
   ring-points: 24
   revive-radius: 0.85
+  # Each hit marks the shooter's crosshair this long, renewed by every hit at least as strong.
+  hit-marker-ticks: 8
 barricades:
   repair-ticks: 25
   break-ticks: 30

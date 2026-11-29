@@ -29,6 +29,12 @@ It rises with part of its stance and cannot collapse again for a while. A grenad
 While a boss's core lies open, after an attack, stunned or collapsed, a light pulses up from its back, and a chime rings
 as it opens and a lower one as it closes.
 
+Every hit marks the shooter's crosshair with a sound of its own: white corners for a hit, orange ones with a diamond
+above for a headshot and thick red ones for a kill. On a boss a hit on its open core draws a teal diamond round the
+crosshair with a crystal crack, the blow that wears its stance out violet split corners with a shield breaking, and a
+riposte gold corners round the diamond with a bell. A stronger mark stays until it lapses, the pellets or flames of one
+shot ring once, and burning marks nothing. Without the pack a player hears the sounds alone.
+
 Dr. Winter speaks four radio recordings during Kammer 7: when the power first runs, when the parts are found, when the
 lift's countdown starts and at the breakout. Their words are `quest.radio` in `messages.yml`, shown in chat as subtitles, and
 `resourcepack/ZombiesRadio.py` renders the recordings, recording new takes with an ElevenLabs key when a line changes.
@@ -201,7 +207,8 @@ a fighter close by who just started a reload with a fast attack at once, even mi
 `team-health` its health is fixed by the team's size, and its damage shares are of a fighter's 20 health points; without
 it both grow with the wave. `difficulty` presses harder on Schwer and Albtraum: more health and damage, faster wind-ups
 and shorter pauses between strings and links. A boss reports every blow that strikes its open core, breaks its stance
-or is the riposte through `BossHost.impact`, the one place to mark them for the shooter. `max-hit` caps the share of a fighter's health any one blow takes,
+or is the riposte through `BossHost.impact`, which marks it with the api's `HitMarkers`, as `Enemies.strike` marks
+every other blow. `max-hit` caps the share of a fighter's health any one blow takes,
 after the difficulty. Its bar texts, phase titles and announcements are
 `boss.<kind>.phase-<n>` in `messages.yml`. A boss with a BetterModel rig names its clips per move: `clip-lead-ticks`
 starts the wind-up's clip that long before the strike, faster when the wind-up is shorter, so the clip's hit lands with

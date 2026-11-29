@@ -53,6 +53,10 @@ Neither attempt should spend gold or grant an item.
    the lobby world, nothing is left of it.
 5. Approach the window with an enemy nearby. Repair must stop. Leave one repaired board and confirm that an arriving enemy breaks it.
 6. Fire every gun at body and head height. Check wall obstruction, spread, range, cooldown, empty magazines, and finite reserves.
+   Each hit puts white corners round the crosshair with a ding, a headshot orange ones with a diamond above and a high
+   pling, a kill thick red ones with a thump. One shotgun blast or flame rings once however many it strikes, a burning
+   enemy marks nothing, and a title such as a wave clear keeps its subtitle under the mark. Without the pack only the
+   sounds play and no box appears on the crosshair.
 7. Start a reload, then buy ammo or an upgrade. Check that the pending reload does not change the refill later.
 8. Use the knife and collect each powerup. Check team-wide ammo, double gold, and instant kills.
 9. Take damage at full food. Health must stay unchanged for five seconds, then recover through the mode's regeneration.
@@ -70,8 +74,8 @@ Neither attempt should spend gold or grant an item.
     its fireball will burst. Each zone fills just as the attack lands. Step out of each in time and take nothing; jump
     as the stomp's ring of flame reaches you and it passes beneath. Shoot a fireball in flight and it pops. Sidestep a
     charge into a wall and it stands dazed. After each attack, and while dazed, a light pulses up from its back with a
-    high chime, and a low chime marks its closing: hits from behind in between crack with a crit and deal far more, and
-    the first one explains this in chat. Between attacks it
+    high chime, and a low chime marks its closing: hits from behind in between crack with a crit, draw a teal diamond
+    round the crosshair and deal far more, and the first one explains this in chat. Between attacks it
     circles you and never bites. Its stance wears down: `/zdebug boss stance 0` makes it collapse once its attack is
     over, and a knife stab into its back then is a riposte. Below half health it roars, throwing you back, takes no
     damage for a moment, turns its bar purple, attacks faster, sometimes twice in a row, and its leaps and fireballs leave
@@ -214,10 +218,11 @@ as it nears the strike, and the rig's clip lands its blow with the hit.
 8. `boss move orb` from 10 blocks (a lobbed orb that lands where you are running to; shoot it in flight and it pops) and
    `boss move roar_stomp` (a ring that only throws you back).
 9. `boss stance 0`, then let an attack finish: it collapses with the crit clip, its back open. Stab it from behind with
-   the knife: a heavy sound and particles, chat names you and it loses 10 % of its health; a second stab is an ordinary
-   one. It rises after 3 s and `info` shows its stance at 60 %. `boss stance 0` again at once: it does not collapse for
-   15 s. Shoot it steadily in the middle of an attack and watch the stance in `info` drop slowly; between attacks it
-   drops four times as fast.
+   the knife: a heavy sound and particles, gold corners round a diamond on your crosshair with a bell, chat names you
+   and it loses 10 % of its health; a second stab is an ordinary one. It rises after 3 s and `info` shows its stance at
+   60 %. `boss stance 0` again at once: it does not collapse for 15 s. Shoot it steadily in the middle of an attack and
+   watch the stance in `info` drop slowly; between attacks it drops four times as fast. The shot that wears it out
+   marks violet split corners with a shield breaking as it collapses.
 10. `boss phase 2`: once its attack is over, the 3-second roar, a title, the purple bar and a quarter of your health
     back. Then `boss string triple` (slam, backhand, then pound if you are close or lunge if you backed off),
     `boss string twin_charge` (a charge, a pivot of at most 90 degrees towards you, a second charge), `boss move flare`

@@ -243,7 +243,7 @@ public record ZombiesConfig(int maxPlayers, int startingGold, int intermissionSe
                         int breakoutTicks, int victoryTicks, int coins) { }
 
     public record Presentation(boolean enabled, int outageAccentTicks, int ambientTicks, float ambientVolume,
-                               int recoveryTicks, int ringPoints, double reviveRadius) { }
+                               int recoveryTicks, int ringPoints, double reviveRadius, int hitMarkerTicks) { }
 
     /** Only the {@code bosses} section, read as strictly as at the start, for /zdebug to reload. */
     public static Map<EnemyKind, BossSpec> bosses(ConfigurationSection section) {
@@ -326,7 +326,8 @@ public record ZombiesConfig(int maxPlayers, int startingGold, int intermissionSe
                         (float) Math.clamp(yaml.decimal("presentation.outage-ambient-volume"), 0, 1),
                         Math.clamp(yaml.integer("presentation.recovery-ticks"), 0, 60),
                         Math.clamp(yaml.integer("presentation.ring-points"), 8, 32),
-                        Math.clamp(yaml.decimal("presentation.revive-radius"), 0.3, 1.5)),
+                        Math.clamp(yaml.decimal("presentation.revive-radius"), 0.3, 1.5),
+                        Math.clamp(yaml.integer("presentation.hit-marker-ticks"), 1, 20)),
                 difficulties(yaml), situations(yaml),
                 new Pacing(Math.clamp(yaml.integer("pacing.surges"), 1, 10), Math.clamp(yaml.decimal("pacing.surge-speed"), 0.2, 1),
                         Math.max(0, yaml.integer("pacing.breather-seconds")) * 20),

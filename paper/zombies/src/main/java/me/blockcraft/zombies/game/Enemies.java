@@ -5,6 +5,7 @@ import io.papermc.paper.datacomponent.item.ItemAttributeModifiers;
 import me.blockcraft.api.game.BlockChanges;
 import me.blockcraft.api.item.Items;
 import me.blockcraft.api.pack.PackModel;
+import me.blockcraft.api.presentation.HitMarker;
 import me.blockcraft.zombies.arena.ArenaMap;
 import me.blockcraft.zombies.config.ZombiesConfig;
 import me.blockcraft.zombies.game.boss.BossFight;
@@ -596,6 +597,10 @@ public final class Enemies {
         strike(mob, new Blow(player, center, damage, 0, Blow.Kind.GRENADE, 1));
     }
 
+    /**
+     * A blow that deals damage marks the shooter's crosshair, unless it is a burn's. The mark follows the damage, so a
+     * kill's stronger one, set as the enemy dies, is already there and the hit adds no sound of its own.
+     */
     private void strike(Mob mob, Blow blow) {
         var enemy = enemies.get(mob.getUniqueId());
         var player = blow.shooter();
@@ -614,6 +619,9 @@ public final class Enemies {
             mob.damage(damage, player);
         } finally {
             applyingDamage = false;
+        }
+        if (blow.kind() != Blow.Kind.BURN) {
+            game.hitMarkers().hit(player, blow.head() > 0 ? HitMarker.HEADSHOT : HitMarker.HIT);
         }
     }
 

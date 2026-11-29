@@ -1,6 +1,7 @@
 package me.blockcraft.zombies.game;
 
 import me.blockcraft.api.BlockcraftApi;
+import me.blockcraft.api.presentation.HitMarker;
 import me.blockcraft.api.sound.Sounds;
 import me.blockcraft.common.message.Messages;
 import me.blockcraft.zombies.arena.ArenaMap;
@@ -13,7 +14,6 @@ import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
 import org.bukkit.Location;
-import org.bukkit.SoundCategory;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.entity.Mob;
 import org.bukkit.entity.Player;
@@ -324,13 +324,14 @@ final class Bosses implements Ability, BossHost {
     public void impact(Mob boss, Player shooter, Impact impact) {
         switch (impact) {
             case WEAK_POINT -> {
-                var core = boss.getLocation().add(0, height(boss) * 0.6, 0);
-                shooter.playSound(core, "minecraft:entity.player.attack.crit", SoundCategory.HOSTILE, 1, 0.7f);
-                shooter.playSound(core, "minecraft:block.amethyst_block.break", SoundCategory.HOSTILE, 1, 1.4f);
+                game.hitMarkers().hit(shooter, HitMarker.WEAK);
                 hint("boss.weak-hint");
             }
-            case BREAK -> { }
-            case RIPOSTE -> game.broadcast("boss.riposte", Placeholder.unparsed("player", shooter.getName()));
+            case BREAK -> game.hitMarkers().hit(shooter, HitMarker.BREAK);
+            case RIPOSTE -> {
+                game.hitMarkers().hit(shooter, HitMarker.RIPOSTE);
+                game.broadcast("boss.riposte", Placeholder.unparsed("player", shooter.getName()));
+            }
         }
     }
 
