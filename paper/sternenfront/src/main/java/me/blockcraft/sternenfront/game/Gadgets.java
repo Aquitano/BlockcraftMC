@@ -37,7 +37,8 @@ import java.util.UUID;
 public final class Gadgets {
 
     private static final int BEEP_TICKS = 10;
-    private static final double GRENADE_LIFT = 0.15;
+    /** Added to every throw's rise, so a grenade thrown level still arcs. */
+    public static final double GRENADE_LIFT = 0.15;
     private static final double PUSH = 0.5;
     private static final double PUSH_UP = 0.3;
     private static final int TRAIL_TICKS = 15;

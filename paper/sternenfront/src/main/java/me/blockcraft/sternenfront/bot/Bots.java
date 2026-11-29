@@ -14,6 +14,7 @@ import me.blockcraft.sternenfront.game.Ability;
 import me.blockcraft.sternenfront.game.BattlePlan;
 import me.blockcraft.sternenfront.game.CombatClass;
 import me.blockcraft.sternenfront.game.Faction;
+import me.blockcraft.sternenfront.game.Gadgets;
 import me.blockcraft.sternenfront.game.Heat;
 import me.blockcraft.sternenfront.game.Loadouts;
 import me.blockcraft.sternenfront.game.Spawn;
@@ -763,7 +764,8 @@ public final class Bots implements Listener {
         }
         soldier.life.protectedUntil = 0;
         mob.swingMainHand();
-        return toss.test(BotTactics.lob(at.toVector().subtract(mob.getEyeLocation().toVector()), stats.throwSpeed()));
+        return toss.test(BotTactics.lob(at.toVector().subtract(mob.getEyeLocation().toVector()), stats.throwSpeed(),
+                Gadgets.GRENADE_LIFT, stats.fuseTicks()));
     }
 
     private static boolean wounded(Mob mob) {

@@ -44,9 +44,19 @@ public class BotTacticsTest {
     }
 
     @Test
+    public void aLobComesToRestAtItsTargetWhenTheFuseRunsOut() {
+        for (double distance : new double[]{6, 12, 18}) {
+            var direction = BotTactics.lob(new Vector(distance, -1.6, 0), 1.1, 0.15, 50);
+            double angle = Math.asin(direction.getY());
+            assertEquals(distance, BotTactics.rest(angle, 1.1, 0.15, -1.6, 50), 1);
+        }
+        assertTrue(BotTactics.lob(new Vector(6, -1.6, 0), 1.1, 0.15, 50).getY() < 0);
+    }
+
+    @Test
     public void lobsFartherTargetsHigherAlongTheirDirection() {
-        var near = BotTactics.lob(new Vector(8, 0, 0), 0.9);
-        var far = BotTactics.lob(new Vector(0, 0, 16), 0.9);
+        var near = BotTactics.lob(new Vector(8, -1.6, 0), 0.9, 0.15, 60);
+        var far = BotTactics.lob(new Vector(0, -1.6, 16), 0.9, 0.15, 60);
         assertEquals(1, near.length(), 0.001);
         assertEquals(0, far.getX(), 0.001);
         assertTrue(far.getZ() > 0);

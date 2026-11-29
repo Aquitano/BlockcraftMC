@@ -143,8 +143,9 @@ seconds: an enemy it sees, one it saw recently, or its team's contact under fire
 spotted. A press that leaves the bot where it stood gives up until it moves again. Wounded bots, medics treating a patient, bots falling back, heavies in siege mode and guards at a lookout stay put.
 When a member falls, its teammates take the killer's position as contact for
 `alarm-ticks`; a bot with nothing in sight turns toward enemy fire within `hearing-range`. Soldiers and heavies throw their
-explosives at enemies dug into a post or hidden behind cover, and a heavy holding open ground under fire raises its shield
-wall. A bot's aim scatters on a fresh target and settles over `aim-settle-ticks`, and its first shots go to one side
+explosives at enemies dug into a post or hidden behind cover, at the angle that leaves the explosive lying at the enemy's
+feet when its fuse runs out, thrown down at the floor for a near enemy. A heavy holding open ground under fire raises its
+shield wall. A bot's aim scatters on a fresh target and settles over `aim-settle-ticks`, and its first shots go to one side
 of the target, closing in over the same ticks. It opens up while the bot walks and as its blaster heats, by the same
 `combat.handling` rule as a player's. It aims `aim-lead` of the way ahead of a moving target that its bolt needs, at
 the chest where it can see it and just under the eyes where a wall hides the chest, and fires only once its aim is within
