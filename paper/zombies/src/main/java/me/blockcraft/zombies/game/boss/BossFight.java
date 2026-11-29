@@ -16,6 +16,8 @@ import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
+import org.bukkit.util.BlockVector;
+import org.bukkit.util.BoundingBox;
 import org.bukkit.util.Transformation;
 import org.bukkit.util.Vector;
 import org.joml.AxisAngle4f;
@@ -60,8 +62,12 @@ public final class BossFight {
     private static final double ORB_RADIUS = 0.7;
     private static final double ORB_TOUCH = 1.1;
     private static final double BODY = 1;
-    private static final double HOLD_DISTANCE = 1.1;
+    /** How far in front of the boss's own body a held fighter dangles. */
+    private static final double HOLD_GAP = 0.5;
     private static final double[] SHINS_AND_SHOULDERS = {0.3, 1.2};
+    /** Where the boss may come down around a spot: within this many blocks, from the nearest outwards. */
+    private static final List<Vector> AROUND = around(4);
+    private static final int[] RISES = {0, 1, -1, -2, -3};
 
     private static final class Swing {
         final Move move;
@@ -78,6 +84,8 @@ public final class BossFight {
         boolean startedOpen;
         Player victim;
         double freed;
+        BlockVector landingFor;
+        Vector landing;
 
         Swing(Move move, int start, int windup, boolean chained, Optional<Player> target, Vector aim, float yaw) {
             this.move = move;
@@ -128,6 +136,7 @@ public final class BossFight {
     private final Telegraph telegraph;
     private final Posture posture;
     private final MovePicker picker = new MovePicker();
+    private final Pursuit pursuit;
     private final List<Orb> orbs = new ArrayList<>();
     private final List<Burning> burning = new ArrayList<>();
     private Listener listener = Listener.NONE;
@@ -157,6 +166,7 @@ public final class BossFight {
         this.telegraph = new Telegraph(spec.style());
         this.posture = new Posture(spec.posture());
         this.readyAt = tick + spec.gapTicks();
+        this.pursuit = new Pursuit(spec.reachTicks(), tick);
         this.bar = BossBar.bossBar(host.messages().get(barKey()), 1, spec.phase(1).bar(), BossBar.Overlay.NOTCHED_10);
         Bukkit.getServer().showBossBar(bar);
     }
@@ -249,13 +259,14 @@ public final class BossFight {
                     forced = Optional.empty();
                     begin(move, target(), tick, false);
                 } else if (engaged && tick >= readyAt && tick % PICK_TICKS == 0) {
-                    target().ifPresent(target -> pick(target, false).ifPresent(move -> begin(move, Optional.of(target), tick, false)));
+                    var target = target();
+                    target.flatMap(player -> pick(player, false)).ifPresentOrElse(move -> begin(move, target, tick, false), () -> reach(tick));
                 }
             }
             case MOVE -> run(swing, tick);
             case STAGGER -> {
                 if (tick % 4 == 0) {
-                    var head = mob.getLocation().add(0, mob.getHeight() + 0.3, 0);
+                    var head = mob.getLocation().add(0, height() + 0.3, 0);
                     mob.getWorld().spawnParticle(Particle.ENCHANTED_HIT, head, 4, 0.3, 0.1, 0.3, 0);
                 }
                 if (tick >= staggerUntil) {
@@ -264,7 +275,7 @@ public final class BossFight {
             }
         }
         if (tick < exposedUntil && tick % 3 == 0) {
-            var back = mob.getLocation().add(facing().multiply(-0.5)).add(0, mob.getHeight() * 0.6, 0);
+            var back = mob.getLocation().add(facing().multiply(-0.5)).add(0, height() * 0.6, 0);
             mob.getWorld().spawnParticle(Particle.GLOW, back, 3, 0.25, 0.3, 0.25, 0);
         }
     }
@@ -386,6 +397,25 @@ public final class BossFight {
                 .sorted(Comparator.comparing((Player player) -> !level(player))
                         .thenComparingDouble(player -> player.getLocation().distanceSquared(at)))
                 .filter(mob::hasLineOfSight).findFirst();
+    }
+
+    /**
+     * A chase that has gained nothing on the fighters for its patience reaches for the nearest of them, seen or not:
+     * with a leap that finds floor near them or a thrown orb, else with its phase's roar; failing both it chases on.
+     */
+    private void reach(int tick) {
+        var at = mob.getLocation();
+        var nearest = host.fighters().stream().filter(player -> player.getWorld().equals(at.getWorld()))
+                .min(Comparator.comparingDouble(player -> player.getLocation().distanceSquared(at)));
+        if (nearest.isEmpty() || !pursuit.stalled(tick, nearest.get().getLocation().distance(at))) {
+            return;
+        }
+        pursuit.restart(tick);
+        var prey = nearest.get();
+        var moves = spec.moves().values().stream()
+                .filter(move -> !(move.shape() instanceof Move.Shape.Leap) || land(prey.getLocation().toVector(), move).isPresent()).toList();
+        picker.reach(moves, phase, spec.phase(phase).roar().map(spec.moves()::get), ThreadLocalRandom.current().nextDouble())
+                .ifPresent(move -> begin(move, move.reachesOffFloor() ? Optional.of(prey) : Optional.empty(), tick, !move.reachesOffFloor()));
     }
 
     private boolean level(Player player) {
@@ -554,6 +584,7 @@ public final class BossFight {
         interrupt();
         state = State.CHASE;
         readyAt = tick + spec.gapTicks();
+        pursuit.restart(tick);
         if (mob.isValid()) {
             mob.setAware(true);
         }
@@ -582,8 +613,9 @@ public final class BossFight {
 
     private void charge(Swing current, Move.Shape.Charge charge, int tick) {
         var at = mob.getLocation();
-        var next = at.clone().add(current.direction.clone().multiply(charge.speed()));
-        if (blocked(at, current.direction, charge.speed() + 0.4) || current.startedOpen && !host.open(next)) {
+        var step = current.direction.clone().multiply(charge.speed());
+        var next = at.clone().add(step);
+        if (blocked(at, current.direction, charge.speed() + 0.4) || walled(step) || current.startedOpen && !host.open(next)) {
             mob.getWorld().spawnParticle(Particle.EXPLOSION, at.clone().add(current.direction).add(0, 1, 0), 1);
             stagger(charge.stunTicks(), tick);
             return;
@@ -669,7 +701,7 @@ public final class BossFight {
             current.activeEnd = tick;
             return;
         }
-        var spot = mob.getLocation().add(current.direction.clone().multiply(HOLD_DISTANCE));
+        var spot = mob.getLocation().add(current.direction.clone().multiply(mob.getWidth() / 2 + HOLD_GAP));
         var at = victim.getLocation();
         if (host.open(spot) && spot.getBlock().isPassable() && spot.clone().add(0, 1, 0).getBlock().isPassable()
                 && at.distanceSquared(spot) > 0.25) {
@@ -807,27 +839,64 @@ public final class BossFight {
     }
 
     private void weakPoint(Player shooter) {
-        var at = mob.getLocation().add(0, mob.getHeight() * 0.6, 0);
+        var at = mob.getLocation().add(0, height() * 0.6, 0);
         mob.getWorld().spawnParticle(Particle.CRIT, at, 14, 0.3, 0.3, 0.3, 0.3);
         shooter.playSound(at, "minecraft:entity.player.attack.crit", SoundCategory.HOSTILE, 1, 0.7f);
         shooter.playSound(at, "minecraft:block.amethyst_block.break", SoundCategory.HOSTILE, 1, 1.4f);
         host.weakPointHit();
     }
 
-    /** Where a leap lands: where its target stands, or as far towards them as its reach allows if open ground is there. */
+    /** Where the swing's leap lands, found again only when its aim moves to another block; where it stands if nowhere. */
     private Vector landing(Swing current) {
-        var from = mob.getLocation().toVector();
-        var offset = current.aim.clone().subtract(from);
-        double limit = current.move.maxRange() * 1.25;
-        if (offset.length() <= limit) {
-            return current.aim.clone();
+        var key = current.aim.toBlockVector();
+        if (!key.equals(current.landingFor)) {
+            current.landingFor = key;
+            current.landing = land(current.aim, current.move).orElseGet(() -> mob.getLocation().toVector());
         }
-        var reachable = from.add(offset.normalize().multiply(limit));
+        return current.landing.clone();
+    }
+
+    /** The open floor nearest {@code aim}, or nearest as far towards it as the leap reaches, that the boss fits on. */
+    private Optional<Vector> land(Vector aim, Move leap) {
+        var from = mob.getLocation().toVector();
+        var offset = aim.clone().subtract(from);
+        double limit = leap.maxRange() * 1.25;
+        var goal = offset.length() <= limit ? aim : from.add(offset.normalize().multiply(limit));
+        return nearestFit(goal).or(() -> nearestFit(aim));
+    }
+
+    /**
+     * The spot within a few blocks of {@code around}, nearest first, where the boss stands on floor that fighters may
+     * enter, its body clear of every wall and ceiling.
+     */
+    public Optional<Vector> nearestFit(Vector around) {
         var world = mob.getWorld();
-        boolean clear = host.open(reachable.toLocation(world)) && world.getBlockAt(reachable.getBlockX(), reachable.getBlockY(), reachable.getBlockZ()).isPassable()
-                && world.getBlockAt(reachable.getBlockX(), reachable.getBlockY() + 1, reachable.getBlockZ()).isPassable()
-                && !world.getBlockAt(reachable.getBlockX(), reachable.getBlockY() - 1, reachable.getBlockZ()).isPassable();
-        return clear ? reachable : current.aim.clone();
+        double half = mob.getWidth() / 2;
+        double height = mob.getHeight();
+        for (var offset : AROUND) {
+            for (int rise : RISES) {
+                var feet = around.clone().add(offset).add(new Vector(0, rise, 0));
+                var body = new BoundingBox(feet.getX() - half, feet.getY() + 0.01, feet.getZ() - half, feet.getX() + half, feet.getY() + height, feet.getZ() + half);
+                if (!world.getBlockAt(feet.getBlockX(), (int) Math.floor(feet.getY() - 0.01), feet.getBlockZ()).isPassable()
+                        && !world.hasCollisionsIn(body) && host.open(feet.toLocation(world).add(0, 0.5, 0))) {
+                    return Optional.of(feet);
+                }
+            }
+        }
+        return Optional.empty();
+    }
+
+    private static List<Vector> around(int radius) {
+        var offsets = new ArrayList<Vector>();
+        for (int x = -radius; x <= radius; x++) {
+            for (int z = -radius; z <= radius; z++) {
+                if (x * x + z * z <= radius * radius) {
+                    offsets.add(new Vector(x, 0, z));
+                }
+            }
+        }
+        offsets.sort(Comparator.comparingDouble(Vector::lengthSquared));
+        return List.copyOf(offsets);
     }
 
     /** How far a charge from {@code origin} runs before the first wall, up to {@code length}. */
@@ -838,7 +907,12 @@ public final class BossFight {
     }
 
     private Location hand(Vector facing) {
-        return mob.getLocation().add(facing.clone().multiply(0.8)).add(0, mob.getHeight() * 0.75, 0);
+        return mob.getLocation().add(facing.clone().multiply(0.8)).add(0, height() * 0.75, 0);
+    }
+
+    /** How tall the boss is drawn, which its model sets rather than the mob beneath. */
+    private double height() {
+        return host.height(mob);
     }
 
     private Vector facing() {
@@ -857,6 +931,13 @@ public final class BossFight {
     private static Optional<Float> yawTo(Location from, Location to) {
         var toward = to.toVector().subtract(from.toVector()).setY(0);
         return toward.lengthSquared() == 0 ? Optional.empty() : Optional.of(Geometry.yaw(toward));
+    }
+
+    /** Whether its body, above its shins, would meet a wall or a ceiling one {@code step} on. */
+    private boolean walled(Vector step) {
+        var body = mob.getBoundingBox().shift(step);
+        return mob.getWorld().hasCollisionsIn(body.resize(body.getMinX(), body.getMinY() + SHINS_AND_SHOULDERS[0], body.getMinZ(),
+                body.getMaxX(), body.getMaxY(), body.getMaxZ()));
     }
 
     /** Whether a wall stands within {@code distance} ahead at shin or shoulder height. */

@@ -22,6 +22,9 @@ public interface BossHost {
 
     void play(Mob mob, String clip);
 
+    /** How tall {@code mob} is drawn: its model's height, or its own without one. */
+    double height(Mob mob);
+
     /** Sends {@code count} enemies of {@code kind} in through the windows of the room {@code near} lies in, part of the running wave. */
     void summon(EnemyKind kind, int count, Location near);
 

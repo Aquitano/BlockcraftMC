@@ -73,7 +73,8 @@ Neither attempt should spend gold or grant an item.
     from behind then crack with a crit and deal far more, and the first one explains this in chat. Enough damage in a
     few seconds staggers it. Below half health it roars, throwing you back, takes no damage for a moment, turns its bar
     purple, attacks faster, sometimes twice in a row, and its leaps and fireballs leave burning ground. Grenades and
-    instant kills leave it unhurt.
+    instant kills leave it unhurt. Stand on a perch two or more blocks up that it cannot climb: within about three
+   seconds of gaining no ground it leaps onto the floor beside you or throws a fireball, whatever the distance.
 
 ## Special enemies
 
@@ -128,6 +129,10 @@ still need playing once.
    come through the silo's windows, and it leaps, grabs one fighter until the others shoot it free, and throws an acid
    orb that can be shot down and otherwise leaves a burning pool. At 30 % it roars again, attacks faster and in
    combos and stomps a ring to jump. A fighter on the gallery gets leaps and orbs, never a slam from below.
+   It never climbs the stairs or enters the lift tunnel or a window's tunnel, and near a wall most of its body stays
+   out of the stone. Stand on the gallery or in a tunnel: within about three seconds it leaps onto the floor nearest
+   you or throws an orb, and before 65 % it roars instead. Left standing in one spot, it returns to the middle of the
+   silo.
 8. Kill it. A title shows that it is dead, nobody takes damage, and five seconds later the run ends as a win with the
    usual rewards. The console's round line names the outcome `quest`, followed by `, debug` after any `/zdebug`. The first kill per player shows a secret title and pays
    150 coins; a second kill on another run pays nothing more.

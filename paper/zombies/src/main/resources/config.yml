@@ -218,6 +218,9 @@ exploder:
 # recover-ticks. damage is a share of the boss's damage, knockback how hard a hit throws. Between moves the boss chases
 # and waits gap-ticks; it picks by weight among the moves of its phase whose min-range and max-range (both optional)
 # hold the nearest fighter it sees, never the same move three times running. A move in no phase only plays as a roar.
+# A boss that has neither moved nor come a block closer to any fighter for reach-ticks, as when they stand where it
+# cannot walk or see, plays a leap or projectile of its phase at the nearest whatever the range, else its phase's roar
+# unless that calls adds.
 # During the first exposed-ticks of a recovery, and while it staggers, a hit from more than weak-angle degrees off its
 # facing deals weak-multiplier. Losing posture.share of its health within posture.window-ticks staggers it for
 # posture.stagger-ticks. A phase begins at its share of health: entering it plays its roar move (the first phase's as the
@@ -235,6 +238,7 @@ exploder:
 bosses:
   inferno:
     gap-ticks: 30
+    reach-ticks: 60
     weak-angle: 110
     weak-multiplier: 2.5
     posture: {share: 0.2, window-ticks: 80, stagger-ticks: 40}
@@ -254,6 +258,7 @@ bosses:
   # the core until 2.6 s of the 3 s clip.
   exemplar7:
     gap-ticks: 24
+    reach-ticks: 60
     weak-angle: 110
     weak-multiplier: 2.5
     stagger-clip: stagger

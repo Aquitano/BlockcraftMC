@@ -367,7 +367,7 @@ public final class Enemies {
 
     /**
      * A chaser that has barely moved for a while, far from every fighter and not held still on purpose, climbs back in at
-     * a window nobody sees; a boss only at one of its own room's, so it stays in its arena.
+     * a window nobody sees; a boss goes back to the middle of its arena instead, which no window suits.
      */
     private void unstick(Enemy enemy, int tick) {
         if (tick % STUCK_INTERVAL != enemy.navigationSlot) {
@@ -383,11 +383,11 @@ public final class Enemies {
             return;
         }
         enemy.stillChecks = 0;
-        var windows = new ArrayList<>(game.arena().activeWindows());
         if (abilities.boss(enemy.kind)) {
-            var room = game.arena().roomAt(here).map(ArenaMap.Room::id);
-            windows.removeIf(window -> room.filter(window.room()::equals).isEmpty());
+            abilities.bosses().home(enemy).ifPresent(enemy.mob::teleport);
+            return;
         }
+        var windows = new ArrayList<>(game.arena().activeWindows());
         Collections.shuffle(windows);
         var fighters = game.fighters();
         windows.stream().filter(window -> fighters.stream().noneMatch(player -> sees(player, window.entry()))).findFirst()
