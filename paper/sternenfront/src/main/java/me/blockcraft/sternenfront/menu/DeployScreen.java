@@ -75,7 +75,6 @@ final class DeployScreen {
     private static final int BUTTON_PADDING = 3;
     /**
      * The three lines between the summary card and the deploy button, centred on the chest and as wide as it allows.
-     * A notice of two lines takes the order's line as well.
      */
     private static final int NOTICE_TOP = 168;
     private static final int ORDER_TOP = 177;
@@ -134,6 +133,8 @@ final class DeployScreen {
     private static final int STAT_ROWS = 4;
     private static final int ABILITY_ROWS = 2;
     private static final int PRICE_ROWS = 2;
+    /** An ability's warning stands under its icon, across the panel. */
+    private static final int WARNING_DROP = 18;
     private static final int EARNED_ROWS = 2;
     /** Headquarters, posts A to E and the dropship. */
     private static final int MOST_PLACES = 7;
@@ -172,8 +173,8 @@ final class DeployScreen {
     /** A line of the loadout read-out: what it is and how much, with the stat's symbol if it has one. */
     record Stat(String label, String value, Optional<StatIcon> icon) { }
 
-    /** An ability with the key it sits on. */
-    record Ability(String name, String key, AbilityIcon icon) { }
+    /** An ability with the key it sits on, and what its user must know before they pay for it, if anything. */
+    record Ability(String name, String key, AbilityIcon icon, Optional<String> warning) { }
 
     /** Who the player deploys as next, in full. */
     record Role(String kind, String name, Portrait portrait, List<Stat> body, String weapon, List<Ability> abilities,
@@ -200,10 +201,10 @@ final class DeployScreen {
     }
 
     /**
-     * The notice above the order, in one line or two: how the unit view chooses, what happens without a confirmation,
-     * or why a click was refused and what to do instead.
+     * The notice above the order, if there is one: how the unit view chooses, what happens without a confirmation, or
+     * why a click was refused. The order under it stays, so a refusal never hides what the player still gets.
      */
-    record Hint(List<String> lines, Tone tone) {
+    record Hint(Optional<String> line, Tone tone) {
         enum Tone { HELP, COST, REFUSED }
     }
 
@@ -309,23 +310,17 @@ final class DeployScreen {
         String other = plain(units ? "deploy.screen.map" : "deploy.screen.unit");
         label(OTHER_HEADING_RIGHT - labelWidth(other), 130, other, WHITE, 100);
         button(view.button());
-        var hint = view.hint();
-        int tone = switch (hint.tone()) {
+        view.hint().line().ifPresent(line -> centred(NOTICE_TOP, line, switch (view.hint().tone()) {
             case HELP -> WHITE;
             case COST -> GOLD;
             case REFUSED -> RED;
-        };
-        for (int index = 0; index < hint.lines().size() && index < 2; index++) {
-            centred(index == 0 ? NOTICE_TOP : ORDER_TOP, hint.lines().get(index), tone);
-        }
-        if (hint.lines().size() < 2) {
-            centred(ORDER_TOP, view.order().text(), switch (view.order().tone()) {
-                case FREE -> WHITE;
-                case PAID -> GOLD;
-                case UNPAYABLE -> RED;
-                case QUEUED -> GREEN;
-            });
-        }
+        }));
+        centred(ORDER_TOP, view.order().text(), switch (view.order().tone()) {
+            case FREE -> WHITE;
+            case PAID -> GOLD;
+            case UNPAYABLE -> RED;
+            case QUEUED -> GREEN;
+        });
         status(view.status());
     }
 
@@ -380,6 +375,7 @@ final class DeployScreen {
             glyph(-116, top, (char) (ABILITY_GLYPHS + ability.icon().ordinal()), ABILITY_ADVANCE, WHITE);
             text(-94, top, ability.name(), WHITE);
             label(-94, top + 10, ability.key(), MUTED, 88);
+            ability.warning().ifPresent(warning -> label(-117, top + WARNING_DROP, warning, AMBER, 110));
         }
         for (int index = 0; index < role.price().size() && index < PRICE_ROWS; index++) {
             var line = role.price().get(index);

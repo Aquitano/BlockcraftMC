@@ -53,6 +53,7 @@ vote:
   map: "<arrow><primary><map>"
   builders: "<bullet><muted>Erbaut von <accent><builders>"
   chance: "den Zufall"
+  choose: "<click>Wählen"
   preparing: "<prefix><muted>Die Map wird noch vorbereitet. Die Runde startet gleich."
   result:
     - "<prefix><muted>Gekämpft wird auf <accent><map><muted>."
@@ -424,24 +425,27 @@ deploy:
   dropship-plain: "<white>Landungsschiff"
   # The controls a player reads as they land, a line at a time under the objective: the weapon's clicks, then both
   # abilities' keys. Chat would lay its dark backing over the heat meter. The leap stands on the ability panel.
+  # <attack>, <use> and <key> are the client's own bindings, which it names itself.
   controls: "<accent><key> <dark>· <white><ability>"
   controls-gap: "   "
-  saber-controls: "<left><white>Schlagen   <right><white>Halten blockt"
-  blaster-controls: "<left><white>Schießen   <right><white>Halten zielt"
-  automatic-controls: "<left><white>Dauerfeuer   <right><white>Halten zielt"
-  scope-controls: "<left><white>Schießen   <right><white>Zielfernrohr"
+  saber-controls: "<success><attack> <dark>· <white>Schlagen   <accent><use> halten <dark>· <white>Blocken"
+  blaster-controls: "<success><attack> <dark>· <white>Schießen   <accent><use> halten <dark>· <white>Zielen"
+  automatic-controls: "<success><attack> halten <dark>· <white>Dauerfeuer   <accent><use> halten <dark>· <white>Zielen"
+  scope-controls: "<success><attack> <dark>· <white>Schießen   <accent><use> halten <dark>· <white>Zielfernrohr"
   target: "<accent>Gelbe Ecken <white>zeigen dein Ziel"
   title: "<arrow><sternenfront>Clone Wars <dark>· <muted>Einsatz"
   item: "<right><white>Einsatzplaner öffnen"
   lost: "<prefix><error>Dein Einsatzort ist unsicher. Du startest an einem sicheren Ersatzort."
   # One wording for the wait wherever it shows: the screen's status line, the tooltips and the action bar.
-  # Waiting names the phase that follows; ready names whom the timer deploys and where. The screen's status line
-  # holds 43 letters, which the longest class and spawn fill.
-  status-waiting: "<white>In <accent><seconds> <white>s einsatzbereit <dark>· <white>dann automatisch"
-  status-ready: "<white>Sonst in <accent><seconds> <white>s: <unit> <dark>· <white><target>"
+  # Waiting says that the spawn can be chosen meanwhile, as a marker's tooltip under it offers; ready counts down to
+  # the timer's deployment and names whom it deploys and where. The screen's status line holds 43 letters, and the
+  # longest class and spawn come to 42.
+  status-waiting: "<white>Bereit in <accent><seconds> <white>s <dark>· <white>Ort jetzt wählen"
+  status-ready: "<white>Einsatz in <accent><seconds> <white>s: <unit> <dark>· <white><target>"
   status-closed: "<status> <dark>· <accent>Rechtsklick mit dem Einsatzplaner <dark>· <white>Menü öffnen"
   status-queued: "<success>Einsatz vorgemerkt <dark>· <success>noch <accent><seconds> <success>s"
   landing: "<white>Landeanflug <dark>· <muted>die Türen öffnen sich gleich"
+  dropping: "<white>Absetzen läuft"
   close: "<white>Schließen"
   close-lore:
     - "<muted>Der Countdown läuft weiter."
@@ -485,30 +489,14 @@ deploy:
   choose-aim: "<click>Als Ziel wählen"
   aimed: "<success>✔ Ziel gewählt"
   aim-confirm: "<muted>Der gelbe Knopf bestätigt die Kosten."
-  # A refused click in two lines of the screen's notice: why, then what to do instead.
+  # Why a click was refused, on the screen's notice line of 43 letters. The order under it still says what the player gets.
   refused:
-    enemy-post:
-      - "Posten <letter> gehört dem Gegner."
-      - "Wähle <alternative>."
-    neutral-post:
-      - "Posten <letter> ist neutral."
-      - "Wähle <alternative>."
-    threatened-post:
-      - "Gegner zu nah an Posten <letter>."
-      - "Wähle <alternative>."
-    no-assault:
-      - "Landung nur für die zurückliegende Fraktion."
-      - "Wähle <alternative>."
-    points:
-      - "<unit>: dir fehlen <missing> KP."
-      - "Du startest als <class>."
-    taken:
-      - "<unit>: gerade kein Platz frei."
-      - "Du startest als <class>."
-  alternative:
-    headquarters: "das Hauptquartier"
-    post: "Posten <letter>"
-    dropship: "die Landung bei <letter>"
+    enemy-post: "Posten <letter> gehört dem Gegner"
+    neutral-post: "Posten <letter> ist neutral"
+    threatened-post: "Gegner zu nah an Posten <letter>"
+    no-assault: "Landung nur für die zurückliegende Fraktion"
+    points: "<unit>: dir fehlen <missing> KP"
+    taken: "<unit>: gerade kein Platz frei"
   locked: "<error>✖ Gesperrt"
   pending: "<click>Erneut anklicken, um zu bestätigen"
   post-neutral: "<muted>Noch niemand hält diesen Posten."
@@ -572,20 +560,23 @@ deploy:
     # The notice line, at most 43 letters each.
     hint: "Klick auf eine Karte wechselt die Einheit"
     fallback: "Ohne Klick: Start als <class>"
+    retargeted: "Neues Ziel · Kosten erneut bestätigen"
     # Beside the map, 27 letters to a line: after the star, 24 for the starred spawn, and its reason under it.
     recommended: "<target> empfohlen"
+    # What a click on a marker does. The list above only names the spawns, so the help points at the map.
     help:
       ready:
-        - "Ein Klick auf einen offenen"
-        - "Ort setzt dich dort ein."
+        - "Marker auf der Karte"
+        - "anklicken. Du landest"
+        - "sofort dort."
       waiting:
-        - "Ein Klick auf einen offenen"
-        - "Ort merkt den Einsatz dort"
-        - "vor."
+        - "Marker auf der Karte"
+        - "anklicken. Dein Einsatz"
+        - "dort wird vorgemerkt."
       paid:
-        - "Ein Klick auf einen Ort"
-        - "wählt nur das Ziel. Der"
-        - "gelbe Knopf bestätigt."
+        - "Marker auf der Karte"
+        - "anklicken. Nur das Ziel."
+        - "Der gelbe Knopf bestätigt."
     orientation: "Norden oben · Osten rechts"
     kind:
       class: "Klasse"
@@ -723,6 +714,8 @@ hero:
       name: "<white>Machtblitze"
     wrist-rocket:
       name: "<white>Handgelenkrakete"
+      # Beside the rocket on the deploy screen's loadout, 27 letters.
+      warning: "Rakete verletzt auch dich"
     jetpack:
       name: "<white>Raketenrucksack"
     grapple:
@@ -840,15 +833,15 @@ bot:
     easy:
       name: "<success>Leicht"
       lore:
-        - "<muted>Langsam und ungenau. Zum Üben."
+        - "<muted>Zum Üben"
     normal:
       name: "<accent>Normal"
       lore:
-        - "<muted>Flink und gezielt, mit Feuerpausen."
+        - "<muted>Ausgewogen"
     veteran:
       name: "<error>Veteran"
       lore:
-        - "<muted>Schnell, genau, voller Schaden."
+        - "<muted>Für Geübte"
 
 combat:
   # What an ability does, after its key in the landing's chat lines: at most 22 letters, see deploy.controls.

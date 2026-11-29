@@ -55,15 +55,27 @@ final class Minimap implements Listener {
         }
     }
 
+    /**
+     * A line under the objective and the width the client draws it at. The server counts that width, except where the
+     * client names a key binding itself: there the caller counts the default binding's name.
+     */
+    record Line(Component text, int width) {
+        static final Line NONE = new Line(Component.empty(), 0);
+
+        static Line of(Component text) {
+            return new Line(text, UiFont.width(text));
+        }
+    }
+
     private static final class Panel {
         private final BossBar bar = BossBar.bossBar(Component.empty(), 0, BossBar.Color.PINK, BossBar.Overlay.NOTCHED_20);
         private List<Glyph> drawnMap = List.of();
         private List<Glyph> drawnFeed = List.of();
-        private Component announcement = Component.empty();
+        private Line announcement = Line.NONE;
         private long announcedUntil;
-        private final ArrayDeque<Component> briefing = new ArrayDeque<>();
+        private final ArrayDeque<Line> briefing = new ArrayDeque<>();
         private int briefingTicks;
-        private Component drawnAnnouncement = Component.empty();
+        private Line drawnAnnouncement = Line.NONE;
         private boolean shown;
     }
 
@@ -109,7 +121,7 @@ final class Minimap implements Listener {
         if (panel == null || !panel.shown) {
             return false;
         }
-        panel.announcement = line;
+        panel.announcement = Line.of(line);
         panel.announcedUntil = game.tick() + ticks;
         draw(player, panel.drawnMap, panel.drawnFeed, game.tick());
         return true;
@@ -119,7 +131,7 @@ final class Minimap implements Listener {
      * {@code lines} under the objective one after another, each for {@code ticks}, from when the line there now is
      * over, for as long as the player stays on the field; false for a player without this line.
      */
-    boolean brief(Player player, List<Component> lines, int ticks) {
+    boolean brief(Player player, List<Line> lines, int ticks) {
         var panel = panels.get(player.getUniqueId());
         if (panel == null || !panel.shown) {
             return false;
@@ -214,13 +226,14 @@ final class Minimap implements Listener {
             panel.announcement = panel.briefing.poll();
             panel.announcedUntil = tick + panel.briefingTicks;
         }
-        var announcement = tick < panel.announcedUntil && !Scenes.isViewing(viewer) ? panel.announcement : Component.empty();
+        var announcement = tick < panel.announcedUntil && !Scenes.isViewing(viewer) ? panel.announcement : Line.NONE;
         if (!map.equals(panel.drawnMap) || !feed.equals(panel.drawnFeed) || !announcement.equals(panel.drawnAnnouncement)) {
             panel.drawnMap = List.copyOf(map);
             panel.drawnFeed = List.copyOf(feed);
             panel.drawnAnnouncement = announcement;
             var corners = MinimapLayout.render(map).append(HudPanel.render(Corner.TOP_RIGHT, MinimapLayout.FONT, feed));
-            panel.bar.name(announcement.equals(Component.empty()) ? corners : UiFont.centredOn(announcement, corners));
+            panel.bar.name(announcement.equals(Line.NONE) ? corners
+                    : UiFont.centredOn(UiFont.measured(announcement.text()), announcement.width(), corners));
         }
         if (!panel.shown) {
             viewer.showBossBar(panel.bar);

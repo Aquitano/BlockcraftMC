@@ -64,6 +64,22 @@ public final class Fighter {
             return new Choosing(readyTick, autoTick, Optional.of(spawn), hero, reinforcement, false, step);
         }
 
+        /** Whether a hero or a reinforcement is picked, payable right now or not: only the deploy button confirms its cost. */
+        public boolean paid() {
+            return hero.isPresent() || reinforcement.isPresent();
+        }
+
+        /**
+         * A click on a spawn's marker. A free class deploys there. A paid pick only takes the spawn as its destination:
+         * the destination it was confirmed for keeps the confirmation, another one needs it again.
+         */
+        public Choosing mark(Spawn spawn) {
+            if (!paid()) {
+                return choose(spawn);
+            }
+            return confirmed && chosen.equals(Optional.of(spawn)) ? this : aim(spawn);
+        }
+
         public Choosing show(Step step) {
             return new Choosing(readyTick, autoTick, chosen, hero, reinforcement, confirmed, step);
         }

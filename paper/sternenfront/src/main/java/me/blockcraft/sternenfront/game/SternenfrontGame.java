@@ -148,7 +148,10 @@ public final class SternenfrontGame implements RoundHost.Game {
     private final SternenfrontConfig config;
     private final Messages messages;
     private final FrontChoice maps;
+    /** How long the client shows a chat line. */
+    private static final int CHAT_LINE_TICKS = 200;
     private final int voteClosesAt;
+    private int startChatFadesAt;
     private FrontMap map;
     private final Location lobby;
     private final Teams teams;
@@ -545,17 +548,6 @@ public final class SternenfrontGame implements RoundHost.Game {
         RoundStart.go(List.of(player));
     }
 
-    /**
-     * The round's opening lines, as a player's first deploy screen opens: at a landing the chat's backing would lie
-     * over the heat meter.
-     */
-    void opening(Player player) {
-        messages.getLines("round.start").forEach(player::sendMessage);
-        if (music.enabled()) {
-            player.sendMessage(messages.get("round.music-credit"));
-        }
-    }
-
     Optional<Fighter> fighterIfAny(Player player) {
         return Optional.ofNullable(fighters.get(player.getUniqueId()));
     }
@@ -928,11 +920,10 @@ public final class SternenfrontGame implements RoundHost.Game {
     }
 
     /** Why a hero or a reinforcement cannot be picked: the battle points still missing, or that its slot is taken. */
-    private List<Component> unitRefusal(Player player, boolean open, String name, int cost) {
+    private Component unitRefusal(Player player, boolean open, String name, int cost) {
         var unit = Placeholder.component("unit", messages.get(name));
-        var fallback = deployment.fallback(player);
-        return open ? messages.getLines("deploy.refused.points", unit, Formatter.number("missing", cost - heroes.points(player)), fallback)
-                : messages.getLines("deploy.refused.taken", unit, fallback);
+        return open ? messages.get("deploy.refused.points", unit, Formatter.number("missing", cost - heroes.points(player)))
+                : messages.get("deploy.refused.taken", unit);
     }
 
     private void lobbySecond(int remaining) {
@@ -994,7 +985,30 @@ public final class SternenfrontGame implements RoundHost.Game {
             player.teleport(map.overview());
         }
         refreshAll();
+        var difficulties = List.of(BotDifficulty.values());
+        boolean voted = difficulties.stream().anyMatch(difficulty -> botDifficultyVotes.votes(Optional.of(difficulty)) > 0);
+        var difficulty = voted ? botDifficultyVotes.winner(difficulties, ThreadLocalRandom.current()).orElse(botConfig.difficulty())
+                : botConfig.difficulty();
+        bots.difficulty(difficulty);
+        if (bots.enabled() && voted) {
+            Bukkit.broadcast(messages.get("bot.difficulty.selected", Placeholder.component("difficulty",
+                    messages.get("bot.difficulty." + difficulty.key() + ".name"))));
+        }
+        messages.getLines("round.start").forEach(Bukkit::broadcast);
+        if (music.enabled()) {
+            Bukkit.broadcast(messages.get("round.music-credit"));
+        }
+        startChatFadesAt = Bukkit.getCurrentTick() + CHAT_LINE_TICKS;
         intro.start(round.players(), this::beginBattle);
+    }
+
+    /**
+     * Ticks until the chat lines of the round's start have left the screen: the countdown, the start, the side a player
+     * was assigned, the bots' strength and the opening lines. They would lie over the heat meter of whoever lands
+     * before, which only happens when every player skips the intro in its first seconds.
+     */
+    long startChatTicks() {
+        return Math.max(0, startChatFadesAt - Bukkit.getCurrentTick());
     }
 
     private void beginBattle() {
@@ -1008,15 +1022,6 @@ public final class SternenfrontGame implements RoundHost.Game {
         posts.show();
         fieldObjectives.start();
         if (presentationConfig.holographicPosts()) posts.holograms(plugin);
-        var difficulties = List.of(BotDifficulty.values());
-        boolean voted = difficulties.stream().anyMatch(difficulty -> botDifficultyVotes.votes(Optional.of(difficulty)) > 0);
-        var difficulty = voted ? botDifficultyVotes.winner(difficulties, ThreadLocalRandom.current()).orElse(botConfig.difficulty())
-                : botConfig.difficulty();
-        bots.difficulty(difficulty);
-        if (bots.enabled() && voted) {
-            Bukkit.broadcast(messages.get("bot.difficulty.selected", Placeholder.component("difficulty",
-                    messages.get("bot.difficulty." + difficulty.key() + ".name"))));
-        }
         bots.fill();
         speeders.start();
         battlefield.start();
@@ -1759,7 +1764,7 @@ public final class SternenfrontGame implements RoundHost.Game {
      * the minimap's line does not reach, such as a spectator, gets it as a subtitle.
      */
     /** {@code lines} one after another where {@link #announce} writes; false for a player without the minimap's line. */
-    boolean brief(Player player, List<Component> lines) {
+    boolean brief(Player player, List<Minimap.Line> lines) {
         return minimap.brief(player, lines, presentationConfig.deployment().hintTicks());
     }
 

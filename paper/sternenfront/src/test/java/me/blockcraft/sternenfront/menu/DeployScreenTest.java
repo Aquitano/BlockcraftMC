@@ -189,7 +189,7 @@ public class DeployScreenTest {
 
     /**
      * Both views with the headquarters and up to five posts, with and without the dropship, so every line of the list
-     * is drawn on, each state of the status line, a notice of one line and of two, and a killer in the header.
+     * is drawn on, each state of the status line, with a notice and without, and a killer in the header.
      */
     private List<DeployScreen.View> views() {
         var views = new java.util.ArrayList<DeployScreen.View>();
@@ -213,8 +213,8 @@ public class DeployScreenTest {
                         new DeployScreen.Stat("Tempo", "100 %", Optional.of(StatIcon.SPEED)),
                         new DeployScreen.Stat("Schaden", "2,5", Optional.of(StatIcon.DAMAGE)),
                         new DeployScreen.Stat("Reichweite", "60 m", Optional.of(StatIcon.RANGE))),
-                "Großer DC-15A-Blaster", List.of(new DeployScreen.Ability("Thermaldetonator", "Taste F", AbilityIcon.GRENADE),
-                        new DeployScreen.Ability("Adrenalin", "Taste Q", AbilityIcon.ADRENALINE)),
+                "Großer DC-15A-Blaster", List.of(new DeployScreen.Ability("Thermaldetonator", "Taste F", AbilityIcon.GRENADE, Optional.empty()),
+                        new DeployScreen.Ability("Adrenalin", "Taste Q", AbilityIcon.ADRENALINE, Optional.of("Rakete verletzt auch dich"))),
                 List.of(new DeployScreen.Stat("Kosten", "Kostenlos", Optional.empty()),
                         new DeployScreen.Stat("Deine Kampfpunkte", "1340 KP", Optional.empty())));
         var card = new DeployScreen.ClassCard("Soldat", DeployScreen.Portrait.KOLONIEN_SOLDIER, List.of(AbilityIcon.GRENADE, AbilityIcon.RALLY), true);
@@ -229,8 +229,8 @@ public class DeployScreenTest {
         if (dropship) {
             spawns.add(new DeployScreen.Place(new Spawn.Dropship(), "Landung bei A", 0xFFFFFF, true, true, DeployScreen.Selection.CONFIRMED));
         }
-        var lines = List.of("Posten A ist neutral.", "Wähle das Hauptquartier.");
-        var hint = new DeployScreen.Hint(lines.subList(0, 1 + posts % 2), DeployScreen.Hint.Tone.values()[posts % 3]);
+        var hint = new DeployScreen.Hint(Optional.of("Posten A ist neutral").filter(ignored -> posts % 2 == 0),
+                DeployScreen.Hint.Tone.values()[posts % 3]);
         var around = plain("deploy.status-" + state).split("<seconds>");
         var status = new DeployScreen.Status(around[0].strip(), around[1].strip(), DeployScreen.Status.State.valueOf(state.toUpperCase(Locale.ROOT)));
         var order = new DeployScreen.Order("B1-Droide · Hauptquartier · Kostenlos", DeployScreen.Order.Tone.values()[posts % 4]);

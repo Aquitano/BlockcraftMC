@@ -153,7 +153,7 @@ public final class VoteScreen extends Menu {
             lore.add(shared.get("vote.own"));
         }
         if (shelf.open()) {
-            lore.add(shared.get("vote.choose"));
+            lore.add(messages.get("vote.choose"));
         }
         var item = Items.of(card.icon()).name(card.name()).lore(lore).hideAttributes();
         if (mine) {

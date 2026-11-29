@@ -46,6 +46,24 @@ public class DeploymentChoiceTest {
     }
 
     @Test
+    public void aMarkerNeverConfirmsAPaidUnitAndKeepsOnlyTheConfirmedDestination() {
+        var headquarters = new Spawn.Headquarters();
+        var free = Fighter.Choosing.begin(100, 300).mark(headquarters);
+        assertTrue(free.manualReady(100));
+
+        var aimed = Fighter.Choosing.begin(100, 300).pick(Optional.of(Hero.JEDI)).mark(headquarters);
+        assertEquals(Optional.of(headquarters), aimed.chosen());
+        assertTrue(aimed.mark(headquarters).confirmedHero().isEmpty());
+
+        var confirmed = aimed.choose(headquarters);
+        assertEquals(Optional.of(Hero.JEDI), confirmed.mark(headquarters).confirmedHero());
+        var moved = confirmed.mark(new Spawn.Post(1));
+        assertEquals(Optional.of(new Spawn.Post(1)), moved.chosen());
+        assertTrue(moved.confirmedHero().isEmpty());
+        assertFalse(moved.manualReady(300));
+    }
+
+    @Test
     public void planningExtendsTheAutomaticDeploymentAndNeverShortensIt() {
         var choosing = Fighter.Choosing.begin(100, 160).choose(new Spawn.Post(1)).pick(Optional.of(Hero.JEDI));
         var planning = choosing.extend(400);

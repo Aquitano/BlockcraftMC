@@ -47,12 +47,21 @@ public final class Deployment {
     /** The deploy screen's status line draws two digits, so no place counts higher than they can. */
     private static final long MAX_COUNTDOWN = 99;
     /**
-     * The keys a role's first and second ability sit on, as the HUD and the deploy screen draw them. Their widths are
-     * counted, so they cannot name the player's own binding the way chat does with {@link #CONTROL_BINDINGS}.
+     * The default keys of a role's first and second ability, as the deploy screen and the unit viewer write them: a
+     * chest title places every part by its width, which the server cannot count for a binding the client names.
      */
     public static final List<String> CONTROL_KEYS = List.of("F", "Q");
     /** The client's bindings for those keys, which it names in the player's own language and layout. */
     private static final List<String> CONTROL_BINDINGS = List.of("key.swapOffhand", "key.drop");
+
+    /**
+     * What Minecraft's own language files call the default attack and use bindings. The server cannot know what a
+     * client's binding is called, so a control line is centred as if it were the default one in the client's language.
+     */
+    private record ClickNames(String attack, String use) {
+        static final ClickNames GERMAN = new ClickNames("Linksklick", "Rechtsklick");
+        static final ClickNames ENGLISH = new ClickNames("Left Button", "Right Button");
+    }
 
     private final SternenfrontGame game;
     private final SpawnSpots spawnSpots;
@@ -68,8 +77,10 @@ public final class Deployment {
     private final Map<UUID, Spawn> remembered = new HashMap<>();
     /** Who has boarded for a deployment this round, whose next landing is no longer their first. */
     private final Set<UUID> boarded = new HashSet<>();
-    /** Why the player's last click was refused and what to do instead, until their next choice. */
-    private final Map<UUID, List<Component>> refusals = new HashMap<>();
+    /** Why the player's last click was refused, until their next click. */
+    private final Map<UUID, Component> refusals = new HashMap<>();
+    /** Whose click on another spawn dropped a paid unit's confirmation, which the screen says until their next click. */
+    private final Set<UUID> retargeted = new HashSet<>();
     /** Who put each dead player on the deploy screen, for its header, until they land. */
     private final Map<UUID, Component> killerNames = new HashMap<>();
 
@@ -132,7 +143,7 @@ public final class Deployment {
         player.teleport(start.clone().subtract(0, player.getEyeHeight(), 0));
         presentation.black(player);
         BlockcraftApi.get().notifications().status(player, killCam.hint(player, killer));
-        refusals.remove(player.getUniqueId());
+        clearNotice(player);
         openDeploy(player);
     }
 
@@ -174,13 +185,13 @@ public final class Deployment {
     }
 
     /**
-     * The first deployment of a round or of a late joiner: the deploy screen's unit view, with no wait and with time to
-     * read it, since this is where a player chooses whom to fight as.
+     * The first deployment of a round or of a late joiner: the deploy screen's unit view, with time to read it, since
+     * this is where a player chooses whom to fight as. It has no wait, except for what is left of the round's opening
+     * chat when the intro was skipped.
      */
     void beginFirst(Player player) {
-        game.fighter(player).choosing(Optional.of(Fighter.Choosing.begin(game.tick(),
+        game.fighter(player).choosing(Optional.of(Fighter.Choosing.begin(game.tick() + game.startChatTicks(),
                 game.tick() + game.config().respawn().firstSeconds() * TICKS_PER_SECOND).show(Fighter.Choosing.Step.UNIT)));
-        game.opening(player);
         openScreen(player);
     }
 
@@ -221,7 +232,7 @@ public final class Deployment {
         ghost(player);
         player.teleport(game.map().overview());
         fighter.choosing(Optional.of(fighter.choosing().orElseGet(this::newChoosing)));
-        refusals.remove(player.getUniqueId());
+        clearNotice(player);
         openDeploy(player);
         showChoosing(player, true);
     }
@@ -274,22 +285,11 @@ public final class Deployment {
      * paid unit only takes the spawn as its destination, since the deploy button alone confirms a cost.
      */
     public void choose(Player player, Spawn spawn) {
-        choose(player, spawn, true, !paying(player));
+        choose(player, spawn, true, false);
     }
 
-    /** Whether the player picked a hero or a reinforcement they can pay for, which only the deploy button confirms. */
-    public boolean paying(Player player) {
-        var faction = game.factionOf(player);
-        var choosing = game.fighterIfAny(player).flatMap(Fighter::choosing);
-        if (faction.isEmpty() || choosing.isEmpty()) {
-            return false;
-        }
-        return choosing.get().hero().filter(hero -> game.heroes().affordable(player, faction.get(), hero)).isPresent()
-                || choosing.get().reinforcement().filter(unit -> game.reinforcementUnits().roster()
-                .affordable(player.getUniqueId(), faction.get(), unit)).isPresent();
-    }
-
-    private void choose(Player player, Spawn spawn, boolean remember, boolean confirm) {
+    /** {@code button}: the deploy button's click, which confirms whatever is picked; a marker's follows {@link Fighter.Choosing#mark}. */
+    private void choose(Player player, Spawn spawn, boolean remember, boolean button) {
         var fighter = game.fighterIfAny(player);
         var faction = game.factionOf(player);
         if (fighter.isEmpty() || fighter.get().choosing().isEmpty() || faction.isEmpty() || !deciding(player)) {
@@ -297,15 +297,17 @@ public final class Deployment {
         }
         var lock = lock(faction.get(), spawn);
         if (lock.isPresent()) {
-            refusals.put(player.getUniqueId(), refusal(player, lock.get(), spawn));
+            refusals.put(player.getUniqueId(), refusal(lock.get(), spawn));
             Sounds.MENU_DENY.play(player);
             refreshMenu(player);
             return;
         }
         if (remember) remembered.put(player.getUniqueId(), spawn);
-        var choosing = confirm ? fighter.get().choosing().get().choose(spawn) : fighter.get().choosing().get().aim(spawn);
+        var before = fighter.get().choosing().get();
+        var choosing = button ? before.choose(spawn) : before.mark(spawn);
+        if (before.confirmed() && !choosing.confirmed()) retargeted.add(player.getUniqueId());
         fighter.get().choosing(Optional.of(choosing));
-        if (confirm && game.tick() >= choosing.readyTick()) {
+        if (choosing.confirmed() && game.tick() >= choosing.readyTick()) {
             deploy(player, spawn);
         } else {
             showChoosing(player);
@@ -338,34 +340,33 @@ public final class Deployment {
         };
     }
 
-    /** Why {@code spawn} is closed, and the open spawn to take instead: the recommended one. */
-    private List<Component> refusal(Player player, Lock lock, Spawn spawn) {
-        var messages = game.messages();
-        var alternative = Placeholder.component("alternative", switch (recommended(player)) {
-            case Spawn.Headquarters ignored -> messages.get("deploy.alternative.headquarters");
-            case Spawn.Post post -> messages.get("deploy.alternative.post", game.posts().name(post.index()));
-            case Spawn.Dropship ignored -> messages.get("deploy.alternative.dropship", game.front()
-                    .map(front -> game.posts().name(front.post())).orElse(TagResolver.empty()));
-        });
+    /** Why {@code spawn} is closed. The star beside the map names the spawn to take instead. */
+    private Component refusal(Lock lock, Spawn spawn) {
         return spawn instanceof Spawn.Post post && post.index() >= 0 && post.index() < game.posts().size()
-                ? messages.getLines(lock.messageKey(), game.posts().name(post.index()), alternative)
-                : messages.getLines(lock.messageKey(), alternative);
+                ? game.messages().get(lock.messageKey(), game.posts().name(post.index())) : game.messages().get(lock.messageKey());
     }
 
-    /** Why the player's last click was refused, which the deploy screen shows until their next click; empty if it was not. */
-    public List<Component> refusal(Player player) {
-        return refusals.getOrDefault(player.getUniqueId(), List.of());
+    /** Why the player's last click was refused, which the deploy screen shows until their next click. */
+    public Optional<Component> refusal(Player player) {
+        return Optional.ofNullable(refusals.get(player.getUniqueId()));
     }
 
     /** A unit the player clicked and cannot take: the deploy screen says why, as it does for a spawn. */
-    void refuse(Player player, List<Component> reason) {
+    void refuse(Player player, Component reason) {
         refusals.put(player.getUniqueId(), reason);
         Sounds.MENU_DENY.play(player);
         refreshMenu(player);
     }
 
-    public void clearRefusal(Player player) {
+    /** Whether the player's last click moved a confirmed paid unit to another spawn, which costs it the confirmation. */
+    public boolean retargeted(Player player) {
+        return retargeted.contains(player.getUniqueId());
+    }
+
+    /** A new click answers the last one's notice. */
+    public void clearNotice(Player player) {
         refusals.remove(player.getUniqueId());
+        retargeted.remove(player.getUniqueId());
     }
 
     private boolean safePost(Faction faction, int index) {
@@ -585,7 +586,7 @@ public final class Deployment {
                     () -> enter(player, faction.get(), spot, spawn, picked));
             if (result == ReinforcementRoster.Deployment.DEPLOYED) {
                 var entered = messages.get("reinforcement.entered", Placeholder.component("unit", game.reinforcementUnits().name(unit)));
-                if (!game.brief(player, List.of(entered))) player.sendMessage(entered);
+                if (!game.brief(player, List.of(Minimap.Line.of(entered)))) player.sendMessage(entered);
                 return;
             }
             if (result == ReinforcementRoster.Deployment.FAILED) {
@@ -669,22 +670,30 @@ public final class Deployment {
         weapon.ifPresent(told::add);
         var previous = controls.put(player.getUniqueId(), told);
         if (told.equals(previous)) return;
-        var messages = game.messages();
-        if (!game.brief(player, controlLines(weapon, keys, previous == null, CONTROL_KEYS.stream().<Component>map(Component::text).toList()))) {
-            controlLines(weapon, keys, previous == null, CONTROL_BINDINGS.stream().<Component>map(Component::keybind).toList())
-                    .forEach(player::sendMessage);
+        var defaults = player.locale().getLanguage().equals("de") ? ClickNames.GERMAN : ClickNames.ENGLISH;
+        var bound = controlLines(weapon, keys, previous == null, CONTROL_BINDINGS.stream().<Component>map(Component::keybind).toList(),
+                Component.keybind("key.attack"), Component.keybind("key.use"));
+        var assumed = controlLines(weapon, keys, previous == null, CONTROL_KEYS.stream().<Component>map(Component::text).toList(),
+                Component.text(defaults.attack()), Component.text(defaults.use()));
+        var lines = new ArrayList<Minimap.Line>();
+        for (int index = 0; index < bound.size(); index++) {
+            lines.add(new Minimap.Line(bound.get(index), UiFont.width(assumed.get(index))));
+        }
+        if (!game.brief(player, lines)) {
+            bound.forEach(player::sendMessage);
         }
     }
 
     /**
      * What the weapon's clicks do, what each ability's key does, and on a {@code first} landing what the yellow corners
-     * mean, a line each. {@code named} are the ability keys' names: the letters the HUD draws where the line's width is
-     * counted, and the client's own bindings in chat.
+     * mean, a line each. {@code named}, {@code attack} and {@code use} name the keys: the client's own bindings for the
+     * line a player reads, and the default ones' names for the width the line is centred by.
      */
-    private List<Component> controlLines(Optional<String> weapon, List<String> keys, boolean first, List<Component> named) {
+    private List<Component> controlLines(Optional<String> weapon, List<String> keys, boolean first, List<Component> named,
+                                         Component attack, Component use) {
         var messages = game.messages();
         var lines = new ArrayList<Component>();
-        weapon.ifPresent(key -> lines.add(messages.get(key)));
+        weapon.ifPresent(key -> lines.add(messages.get(key, Placeholder.component("attack", attack), Placeholder.component("use", use))));
         var abilities = new ArrayList<Component>();
         for (int index = 0; index < Math.min(keys.size(), named.size()); index++) {
             var key = keys.get(index);
@@ -717,7 +726,7 @@ public final class Deployment {
         deployMenus.remove(player.getUniqueId());
         killers.remove(player.getUniqueId());
         killerNames.remove(player.getUniqueId());
-        refusals.remove(player.getUniqueId());
+        clearNotice(player);
     }
 
     void clear() {
@@ -726,6 +735,7 @@ public final class Deployment {
         killerNames.clear();
         deployMenus.clear();
         refusals.clear();
+        retargeted.clear();
         remembered.clear();
         boarded.clear();
         controls.clear();
