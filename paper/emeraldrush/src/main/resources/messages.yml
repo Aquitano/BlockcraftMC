@@ -43,7 +43,7 @@ tracker:
   found: "<primary><player> <arrow><primary><distance><muted> Blöcke"
   empty: "<muted>Kein Gegner in Reichweite"
 item:
-  perks: "<arrow><primary>Perks"
+  perks: "Perks"
   pickaxe: "<muted>Spitzhacke"
   shop: "<arrow><primary>Shop"
   compass: "<primary>Kompass"

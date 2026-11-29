@@ -183,9 +183,9 @@ items:
     left-second: "<bedwars>1 Sekunde"
 
 item:
-  vote: "<arrow><primary>Abstimmung"
+  vote: "Abstimmung"
   jump-reset: "<arrow><primary>Zurück zum Start"
-  perks: "<arrow><primary>Perks"
+  perks: "Perks"
 
 lobby:
   no-map: "<prefix><error>Es gibt keine spielbare Map, die Runde kann nicht starten."

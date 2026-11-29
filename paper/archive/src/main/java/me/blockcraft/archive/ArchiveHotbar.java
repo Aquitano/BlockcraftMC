@@ -1,6 +1,7 @@
 package me.blockcraft.archive;
 
 import me.blockcraft.api.BlockcraftApi;
+import me.blockcraft.api.game.LobbyHotbar;
 import me.blockcraft.api.item.HotbarItem;
 import me.blockcraft.api.pack.MenuIcon;
 import me.blockcraft.api.proxy.ProxyMessaging;
@@ -55,7 +56,7 @@ final class ArchiveHotbar implements Listener {
             inventory.setItem(NOTE_SLOT, null);
         }
         inventory.setItem(HUB_SLOT, Item.HUB.build(MenuIcon.TOOL_HOME.item()
-                .name(BlockcraftApi.get().messages().get("hotbar.hub"))));
+                .name(LobbyHotbar.prompt(BlockcraftApi.get().messages().get("hotbar.hub")))));
         inventory.setHeldItemSlot(GUIDE_SLOT);
     }
 

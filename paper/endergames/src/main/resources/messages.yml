@@ -180,7 +180,7 @@ kit:
       - "<bullet><muted>Suppe heilt sofort 3,5 Herzen"
 
 item:
-  kits: "<arrow><primary>Kits"
+  kits: "Kits"
   tracker:
     name: "<primary>Kompass"
     lore: "<bullet><muted>Tracke Spieler in deiner Nähe"

@@ -40,7 +40,7 @@ roles:
 item:
   shop: "<arrow><role>-Shop"
   tasks: "<arrow><primary>Aufgaben und Wegweiser"
-  vote: "<arrow><primary>Abstimmung"
+  vote: "Abstimmung"
 
 vote:
   title: "<arrow><ttt>TTT <dark>· <muted>Abstimmung"

@@ -755,10 +755,12 @@ curiosity:
 # vote, /forcemap and /setup. Their answers carry the game's prefix.
 stats-menu:
   players-lore: "<muted>Die Stats aller Spieler auf diesem Server."
+# prompt names every item of the lobby hotbar: how to use it, then what it does, bright enough to read over any world.
 hotbar:
-  stats: "<arrow><primary>Stats"
-  start: "<arrow><primary>Spiel starten"
-  hub: "<arrow><primary>Zur Lobby"
+  prompt: "<right><white><action>"
+  stats: "Statistiken"
+  start: "Spiel starten"
+  hub: "Zurück zur Hauptlobby"
 waiting-board:
   title: "<dark>● <accent><bold>TOP 5</bold> <dark>● <game> <dark>· <muted>Siege <dark>●"
   first: "<face> <accent><bold>#1 <reset><primary><name> <muted>( <white><value><muted> )"

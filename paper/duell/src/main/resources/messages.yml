@@ -134,9 +134,9 @@ top:
   entry: "<reset>#<rank> <primary><name> <muted>( <white><value><muted> )"
 
 item:
-  vote: "<arrow><primary>Abstimmung"
-  rematch: "<arrow><duell>Revanche"
-  ready: "<arrow><success>Bereit"
+  vote: "Abstimmung"
+  rematch: "Revanche"
+  ready: "Bereit"
   vs-kit:
     helmet: "<primary>Helm"
     chestplate: "<primary>Harnisch"
