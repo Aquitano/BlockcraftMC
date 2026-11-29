@@ -614,7 +614,14 @@ public final class Bots implements Listener {
                     .subtract(eye.toVector());
             var drift = moved.lengthSquared() > TELEPORT_STEP * TELEPORT_STEP ? new Vector() : moved;
             var wanted = relative.clone().add(BotAim.lead(relative, drift, stats.speed(), tuning.aimLead()));
-            soldier.life.sight = new Sight(eye.toVector().add(wanted), drift, tick);
+            var tracked = eye.toVector().add(wanted);
+            double wobble = relative.length() * Math.tan(Math.toRadians(tuning.aimWobble()));
+            if (wobble > 0) {
+                var random = ThreadLocalRandom.current();
+                tracked.add(new Vector(random.nextDouble(-wobble, wobble), random.nextDouble(-wobble, wobble),
+                        random.nextDouble(-wobble, wobble)));
+            }
+            soldier.life.sight = new Sight(tracked, drift, tick);
             if (soldier.life.flicking) {
                 soldier.life.flick = BotAim.overshoot(soldier.life.aim, wanted, tuning.flickOvershoot(), FLICK_OVERSHOOT_MAX_DEGREES);
                 soldier.life.flicking = false;

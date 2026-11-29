@@ -164,7 +164,8 @@ bound or a flank, to cover, to its medic or back, which it finishes with its gun
 its profile's `burst-shots` against an enemy `burst.close` blocks off and its profile's `burst-far-share` of that
 number from `burst.far`. It aims `aim-lead` of the way ahead of a moving target that its bolt needs, at
 the chest where it can see it and just under the eyes where a wall hides the chest, and fires only once its aim is within
-8 degrees of that point. It turns toward that point a little every tick, `tracking-degrees` every four ticks, and
+8 degrees of that point. It turns toward that point a little every tick, `tracking-degrees` every four ticks, wavers round it by up to
+`aim-wobble` degrees, a fresh error every four ticks, and
 a turn to a fresh target swings past it by `flick-overshoot` of the turn, six degrees at most, before it comes back. A bot with a long rifle sees `bots.marksman.sight-range` blocks and aims with `aim-share` of its
 profile's `aim-spread`. A hit and gunfire throw a bot off as they throw a player off: a body hit undoes
 `bots.shaken.hit-flinch` of its settling, and each enemy bolt that passes within the near-miss radius of its eyes

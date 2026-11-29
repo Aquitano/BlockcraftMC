@@ -69,7 +69,7 @@ public record BotConfig(boolean enabled, int perTeam, double range, double visio
 
     public record Tuning(int reactionTicks, int shotTicks, double spread, int burstShots, int burstPauseTicks,
                          double trackingDegrees, double damageScale, boolean headshots, int settleTicks, double settleSpread,
-                         double aimLead, double flickOvershoot, double burstFarShare, double ventCatch, boolean smart) { }
+                         double aimLead, double flickOvershoot, double burstFarShare, double ventCatch, boolean smart, double aimWobble) { }
 
     public static BotConfig from(ConfigurationSection config, int capacity) {
         var profiles = new EnumMap<BotDifficulty, Tuning>(BotDifficulty.class);
@@ -90,7 +90,8 @@ public record BotConfig(boolean enabled, int perTeam, double range, double visio
                     Math.clamp(config.getDouble(key + "flick-overshoot"), 0, 0.5),
                     Math.clamp(config.getDouble(key + "burst-far-share"), 0.25, 2),
                     Math.clamp(config.getDouble(key + "vent-catch"), 0, 1),
-                    config.getBoolean(key + "smart")));
+                    config.getBoolean(key + "smart"),
+                    Math.clamp(config.getDouble(key + "aim-wobble"), 0, 5)));
         }
         return new BotConfig(config.getBoolean("bots.enabled"),
                 Math.clamp(config.getInt("bots.fill-per-team"), 1, capacity),
