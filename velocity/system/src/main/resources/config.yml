@@ -167,6 +167,11 @@ unbannable:
 report:
   cooldown-seconds: 10
 
+# A player waits cooldown-seconds after a /bc before sending the next; blockcraft.system.bc.nocooldown skips the wait
+# and the console never waits. The default matches auto-broadcast-minutes, so no sender outpaces the network's own.
+broadcast:
+  cooldown-seconds: 300
+
 # Command names (without the slash) players need blockcraft.system.blockedcommands.bypass to run.
 blocked-commands:
   - plugins

@@ -128,6 +128,7 @@ public final class SystemConfig {
     private final int calendarPollSeconds;
     private final Duration privateChatCooldown;
     private final Duration reportCooldown;
+    private final Duration broadcastCooldown;
 
     private SystemConfig(Path file, Map<String, Object> yaml, NetworkConfig shared, Map<String, String> environment) {
         var root = StrictConfig.of("BlockcraftSystem config.yml", yaml);
@@ -213,6 +214,7 @@ public final class SystemConfig {
         this.calendarPollSeconds = shared.calendarPollSeconds();
         this.privateChatCooldown = Duration.ofSeconds(Math.max(0, root.integer("private-chat.cooldown-seconds")));
         this.reportCooldown = Duration.ofSeconds(Math.max(0, root.integer("report.cooldown-seconds")));
+        this.broadcastCooldown = Duration.ofSeconds(Math.max(0, root.integer("broadcast.cooldown-seconds")));
     }
 
     public static SystemConfig load(Path file, Supplier<InputStream> bundledDefault) {
@@ -368,6 +370,10 @@ public final class SystemConfig {
     /** How long a player waits after a report before filing the next one. */
     public Duration reportCooldown() {
         return reportCooldown;
+    }
+
+    public Duration broadcastCooldown() {
+        return broadcastCooldown;
     }
 
     public NetworkCalendar calendar() {
