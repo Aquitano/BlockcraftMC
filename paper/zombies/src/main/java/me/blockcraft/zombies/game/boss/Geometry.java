@@ -10,7 +10,7 @@ import java.util.OptionalDouble;
  */
 public final class Geometry {
 
-    static final double REACH = 2;
+    static final double REACH = 2.5;
     /** How far above their floor a fighter's feet must be for a shockwave to pass beneath them. */
     static final double JUMPED = 0.4;
     private static final double GRAVITY = 0.08;

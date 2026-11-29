@@ -288,16 +288,19 @@ public final class Enemies {
     }
 
     /**
-     * Takes the wave's enemies out of the arena, bosses aside, to be spawned again once it goes on; never as many as it
-     * began with, which in a boss wave would send its boss a second time.
+     * Takes everything but Exemplar 7 out of the arena while it fights: the wave's enemies to be spawned again once it
+     * goes on, never as many as it began with, and a boss of the wave for good, since it could reach nobody below.
      */
     void shelve() {
         int shelved = 0;
         for (var iterator = enemies.values().iterator(); iterator.hasNext(); ) {
             var enemy = iterator.next();
+            if (enemy.kind == EnemyKind.EXEMPLAR7) {
+                continue;
+            }
+            enemy.mob.remove();
+            iterator.remove();
             if (!abilities.boss(enemy.kind)) {
-                enemy.mob.remove();
-                iterator.remove();
                 shelved++;
             }
         }

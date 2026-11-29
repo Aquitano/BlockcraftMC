@@ -13,6 +13,7 @@ import org.bukkit.block.data.BlockData;
 import org.bukkit.entity.BlockDisplay;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
+import org.bukkit.util.BoundingBox;
 import org.bukkit.util.Transformation;
 import org.bukkit.util.Vector;
 import org.joml.Quaternionf;
@@ -35,6 +36,9 @@ import java.util.concurrent.ThreadLocalRandom;
  */
 final class LiftRide {
 
+    /** A standing player's box, which must land clear of the posts at the lift's foot. */
+    private static final double WIDTH = 0.6;
+    private static final double HEIGHT = 1.8;
     private static final int STEP = 2;
     /** Minecraft's vehicle attachment for players: a rider's feet sit this far below their seat. */
     private static final double RIDER_DROP = 0.6;
@@ -202,7 +206,7 @@ final class LiftRide {
             }
             var looking = player.getLocation();
             var spot = new Location(world, origin.getX() + rider.offset().getX(), lift.bottom().getY(), origin.getZ() + rider.offset().getZ());
-            if (!spot.getBlock().isPassable() || !spot.clone().add(0, 1, 0).getBlock().isPassable()) {
+            if (world.hasCollisionsIn(BoundingBox.of(spot.clone().add(-WIDTH / 2, 0, -WIDTH / 2), spot.clone().add(WIDTH / 2, HEIGHT, WIDTH / 2)))) {
                 spot = lift.bottom().clone();
             }
             spot.setYaw(looking.getYaw());
