@@ -196,8 +196,8 @@ public final class Fighter {
     }
 
     /** While the client may still come back from an ask, its cells stay even if it turns out to aim. */
-    public boolean askingAim(long tick) {
-        return tick - aimAskAt <= AIM_ASK_TICKS;
+    public boolean askingAim(long tick, int answerTicks) {
+        return tick - aimAskAt <= answerTicks;
     }
 
     public Trigger trigger() {
