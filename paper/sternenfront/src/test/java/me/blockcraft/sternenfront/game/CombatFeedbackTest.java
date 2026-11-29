@@ -1,6 +1,7 @@
 package me.blockcraft.sternenfront.game;
 
 import me.blockcraft.api.pack.UiFont;
+import me.blockcraft.api.presentation.HitMarker;
 import me.blockcraft.common.message.Messages;
 import me.blockcraft.sternenfront.PackFonts;
 import me.blockcraft.sternenfront.combat.DamageDirection;
@@ -109,7 +110,7 @@ public class CombatFeedbackTest {
         assertTrue(state.crosshairChanged(0, left, 30, Optional.empty()));
         assertFalse(state.crosshairChanged(1, left, 30, Optional.empty()));
         assertTrue("a new hit from the same side extends the arc", state.crosshairChanged(2, left, 32, Optional.empty()));
-        state.hit(CombatFeedback.HitMarker.HIT, 3, 6);
+        state.marker.hit(HitMarker.HIT, 3, 6);
         assertTrue(state.crosshairChanged(3, left, 32, Optional.empty()));
         assertFalse(state.crosshairChanged(4, left, 32, Optional.empty()));
         assertTrue(state.crosshairChanged(9, left, 32, Optional.empty()));
@@ -142,25 +143,6 @@ public class CombatFeedbackTest {
         state.readiness(true, true, 20, 8);
         assertEquals("a gun put away while down never comes up", Optional.empty(), state.readiness(false, false, 21, 8));
         assertEquals(Optional.empty(), state.readiness(true, false, 22, 8));
-    }
-
-    @Test
-    public void killAndHeadshotFeedbackSurviveWeakerHitsAndBurstSoundsDoNotStack() {
-        var state = new CombatFeedback.PlayerFeedback();
-        assertTrue(state.hit(CombatFeedback.HitMarker.HEADSHOT, 0, 6));
-        assertEquals(CombatFeedback.HitMarker.HEADSHOT, state.takeMarker(0).orElseThrow());
-        assertFalse(state.hit(CombatFeedback.HitMarker.HIT, 0, 6));
-        assertTrue(state.takeMarker(0).isEmpty());
-        assertEquals(CombatFeedback.HitMarker.HEADSHOT, state.marker);
-        assertTrue(state.hit(CombatFeedback.HitMarker.KILL, 0, 6));
-        assertEquals(CombatFeedback.HitMarker.KILL, state.takeMarker(0).orElseThrow());
-        state.hit(CombatFeedback.HitMarker.HIT, 1, 6);
-        assertEquals(CombatFeedback.HitMarker.KILL, state.marker);
-        assertTrue(state.takeMarker(1).isEmpty());
-        state.hit(CombatFeedback.HitMarker.HIT, 6, 6);
-        assertEquals(CombatFeedback.HitMarker.HIT, state.marker);
-        assertEquals(CombatFeedback.HitMarker.HIT, state.takeMarker(6).orElseThrow());
-        assertTrue(state.takeMarker(12).isEmpty());
     }
 
     @Test

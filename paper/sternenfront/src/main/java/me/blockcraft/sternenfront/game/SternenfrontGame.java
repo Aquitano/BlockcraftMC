@@ -28,6 +28,7 @@ import me.blockcraft.api.item.HotbarItem;
 import me.blockcraft.api.pack.HudPanel;
 import me.blockcraft.api.pack.MenuIcon;
 import me.blockcraft.api.pack.MenuTile;
+import me.blockcraft.api.presentation.HitMarker;
 import me.blockcraft.api.sound.Sounds;
 import me.blockcraft.api.scene.Scenes;
 import me.blockcraft.api.task.Tasks;
@@ -1223,7 +1224,7 @@ public final class SternenfrontGame implements RoundHost.Game {
             summary.awardMobKill(player, config.rewards().botKill());
             awardPoints(player, points, CombatFeedback.Reward.KILL);
             fieldKills.merge(player.getUniqueId(), 1, Integer::sum);
-            feedback.hit(player, CombatFeedback.HitMarker.KILL);
+            feedback.hit(player, HitMarker.KILL);
             killBonuses(player, points, dealingHeadshot);
             if (onField(player) && streaks.botKill(player.getUniqueId())) {
                 earnStrike(player);
@@ -1691,14 +1692,14 @@ public final class SternenfrontGame implements RoundHost.Game {
             dealingHeadshot = false;
         }
         if (by instanceof Player player && player.isOnline() && !player.equals(victim) && !victim.isDead()) {
-            feedback.hit(player, headshot ? CombatFeedback.HitMarker.HEADSHOT : CombatFeedback.HitMarker.HIT);
+            feedback.hit(player, headshot ? HitMarker.HEADSHOT : HitMarker.HIT);
         }
     }
 
     /** A melee hit that landed, such as a lightsaber's swing, marks like a bolt. */
     public void landed(Player attacker, LivingEntity victim) {
         if (!dealing && !victim.isDead() && onField(attacker)) {
-            feedback.hit(attacker, CombatFeedback.HitMarker.HIT);
+            feedback.hit(attacker, HitMarker.HIT);
         }
     }
 
@@ -1837,7 +1838,7 @@ public final class SternenfrontGame implements RoundHost.Game {
             summary.awardKill(killer, victim, Defeat.RESPAWN);
             fieldKills.merge(killer.getUniqueId(), 1, Integer::sum);
             awardPoints(killer, heroes.config().points().kill(), CombatFeedback.Reward.KILL);
-            feedback.hit(killer, CombatFeedback.HitMarker.KILL);
+            feedback.hit(killer, HitMarker.KILL);
             killBonuses(killer, heroes.config().points().kill(), dealingHeadshot);
             if (onField(killer) && streaks.kill(killer.getUniqueId())) {
                 earnStrike(killer);

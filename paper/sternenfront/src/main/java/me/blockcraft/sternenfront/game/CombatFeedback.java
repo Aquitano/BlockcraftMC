@@ -4,6 +4,8 @@ import me.blockcraft.api.BlockcraftApi;
 import me.blockcraft.api.config.BundledDefaults;
 import me.blockcraft.api.item.HotbarItem;
 import me.blockcraft.api.pack.UiFont;
+import me.blockcraft.api.presentation.HitMarker;
+import me.blockcraft.api.presentation.HitMarkers;
 import me.blockcraft.api.presentation.ScreenEffects;
 import me.blockcraft.api.scene.Scenes;
 import me.blockcraft.common.message.Messages;
@@ -29,16 +31,6 @@ import java.util.concurrent.ThreadLocalRandom;
 import java.util.function.Function;
 
 public final class CombatFeedback {
-
-    public enum HitMarker {
-        HIT(SoundCue.HITMARKER), HEADSHOT(SoundCue.HEADSHOT), KILL(SoundCue.KILL);
-
-        final SoundCue sound;
-
-        HitMarker(SoundCue sound) {
-            this.sound = sound;
-        }
-    }
 
     public enum Reward { KILL, ASSIST, DEFENCE, HEALING, CAPTURE, NEUTRALISE, HEADSHOT, CHAIN }
 
@@ -73,12 +65,7 @@ public final class CombatFeedback {
     }
 
     static final class PlayerFeedback {
-        HitMarker marker;
-        long markerUntil;
-        long shownMarkerUntil;
-        HitMarker shownMarker;
-        long soundedAt = Long.MIN_VALUE;
-        HitMarker sounded;
+        final HitMarkers.Track marker = new HitMarkers.Track();
         Reward reward;
         int points;
         int kills;
@@ -105,26 +92,6 @@ public final class CombatFeedback {
         float rattleYaw;
         boolean strained;
 
-        boolean hit(HitMarker next, long tick, int ticks) {
-            if (tick >= markerUntil || next.ordinal() >= marker.ordinal()) {
-                marker = next;
-                markerUntil = tick + ticks;
-            }
-            boolean play = soundedAt != tick || next.ordinal() > sounded.ordinal();
-            if (play) {
-                soundedAt = tick;
-                sounded = next;
-            }
-            return play;
-        }
-
-        Optional<HitMarker> takeMarker(long tick) {
-            if (tick >= markerUntil || marker == shownMarker && markerUntil == shownMarkerUntil) return Optional.empty();
-            shownMarker = marker;
-            shownMarkerUntil = markerUntil;
-            return Optional.of(marker);
-        }
-
         /**
          * Whether the gun in hand is down from a sprint, or came up within the last {@code raisedTicks}. Putting the gun
          * away while it is down shows nothing coming up.
@@ -143,8 +110,8 @@ public final class CombatFeedback {
          * its title runs out, since the title is all that keeps it on screen.
          */
         boolean crosshairChanged(long tick, Optional<DamageDirection> hurt, long hurtUntil, Optional<Character> aim) {
-            boolean marked = tick < markerUntil;
-            boolean changed = takeMarker(tick).isPresent() || marked != drawnMarked || !hurt.equals(drawnHurt) || hurtUntil != drawnHurtUntil
+            boolean marked = marker.showing(tick).isPresent();
+            boolean changed = marker.take(tick).isPresent() || marked != drawnMarked || !hurt.equals(drawnHurt) || hurtUntil != drawnHurtUntil
                     || !aim.equals(drawnAim) || aim.isPresent() && tick >= aimRefreshAt;
             drawnMarked = marked;
             drawnHurt = hurt;
@@ -231,7 +198,6 @@ public final class CombatFeedback {
     private static final double WHIZZ_PITCH_SPREAD = 0.04;
 
     private static final char FIRST_DAMAGE_ARC = '\uE228';
-    private static final char FIRST_CROSSHAIR_MARK = '\uE23A';
     private static final char FIRST_SPREAD_TICKS = '\uE250';
     private static final char FIRST_READINESS = '\uE255';
     private static final int AIM_REFRESH_TICKS = 20;
@@ -306,12 +272,13 @@ public final class CombatFeedback {
     }
 
     public void hit(Player player, HitMarker marker) {
-        if (state(player).hit(marker, game.tick(), markerTicks)) {
-            marker.sound.playTo(player, switch (marker) {
-                case HIT -> hitVolume;
-                case HEADSHOT -> headshotVolume;
-                case KILL -> killVolume;
-            });
+        if (state(player).marker.hit(marker, game.tick(), markerTicks)) {
+            switch (marker) {
+                case HIT -> SoundCue.HITMARKER.playTo(player, hitVolume);
+                case HEADSHOT -> SoundCue.HEADSHOT.playTo(player, headshotVolume);
+                case KILL -> SoundCue.KILL.playTo(player, killVolume);
+                default -> marker.play(player);
+            }
         }
         refresh(player);
     }
@@ -470,8 +437,8 @@ public final class CombatFeedback {
         }
         var ticks = aim.map(UiFont::centredBehind).orElse(Component.empty());
         var arc = hurt.map(direction -> UiFont.centredBehind((char) (FIRST_DAMAGE_ARC + direction.ordinal()))).orElse(Component.empty());
-        var marker = state.drawnMarked ? UiFont.centredBehind((char) (FIRST_CROSSHAIR_MARK + state.marker.ordinal())) : Component.empty();
-        long held = Math.max(Math.max(state.markerUntil - tick, game.combat().hurtTicks(player)), aim.isPresent() ? AIM_HOLD_TICKS : 0);
+        var marker = state.marker.showing(tick).map(shown -> UiFont.centredBehind(shown.glyph())).orElse(Component.empty());
+        long held = Math.max(Math.max(state.marker.ticksLeft(tick), game.combat().hurtTicks(player)), aim.isPresent() ? AIM_HOLD_TICKS : 0);
         notifications.markerNow(player, ticks.append(arc).append(marker), held);
     }
 
