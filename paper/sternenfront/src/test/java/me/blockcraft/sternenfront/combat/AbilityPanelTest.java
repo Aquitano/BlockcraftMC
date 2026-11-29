@@ -38,7 +38,7 @@ public class AbilityPanelTest {
         var bindings = Binding.values();
         var slots = new ArrayList<Slot>();
         for (var icon : AbilityIcon.values()) {
-            slots.add(new Slot(bindings[icon.ordinal() % bindings.length], icon, "Belagerungsmodus Ä", states.get(icon.ordinal() % states.size()),
+            slots.add(new Slot(bindings[icon.ordinal() % bindings.length], icon, "Belagerungsmodus Ä", "", states.get(icon.ordinal() % states.size()),
                     charges.get(icon.ordinal() % charges.size())));
         }
 
@@ -94,14 +94,14 @@ public class AbilityPanelTest {
     public void aTileCountsItsStoredUsesOnlyWhileItHoldsSeveralAndHasOneLeft() {
         var counted = List.of(new Charges(2, 2), new Charges(1, 2), new Charges(12, 12));
         for (var charges : counted) {
-            var glyphs = AbilityPanel.layout(List.of(new Slot(Binding.F, AbilityIcon.GRENADE, "Granate", new State.Ready(), charges)), Tint.AQUA);
+            var glyphs = AbilityPanel.layout(List.of(new Slot(Binding.F, AbilityIcon.GRENADE, "Granate", "", new State.Ready(), charges)), Tint.AQUA);
             var count = glyphs.stream().map(glyph -> glyph.text().charAt(0)).filter(glyph -> glyph >= AbilityPanel.FIRST_COUNT
                     && glyph < AbilityPanel.FIRST_COUNT + 10).map(glyph -> String.valueOf(glyph - AbilityPanel.FIRST_COUNT)).toList();
             assertEquals(charges.toString(), String.valueOf(charges.stored()), String.join("", count));
         }
         for (var charges : List.of(Charges.ONE, new Charges(0, 2))) {
             var state = charges.stored() > 0 ? new State.Ready() : new State.Cooling(5, 0.5);
-            var glyphs = AbilityPanel.layout(List.of(new Slot(Binding.F, AbilityIcon.GRENADE, "Granate", state, charges)), Tint.AQUA);
+            var glyphs = AbilityPanel.layout(List.of(new Slot(Binding.F, AbilityIcon.GRENADE, "Granate", "", state, charges)), Tint.AQUA);
             assertTrue(charges.toString(), glyphs.stream().map(glyph -> glyph.text().charAt(0))
                     .noneMatch(glyph -> glyph >= AbilityPanel.FIRST_COUNT && glyph < AbilityPanel.FIRST_COUNT + 10));
         }

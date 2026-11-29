@@ -15,6 +15,7 @@ import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.TextComponent;
 import net.kyori.adventure.text.format.TextColor;
 import net.kyori.adventure.text.minimessage.tag.resolver.Formatter;
+import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 
@@ -26,9 +27,11 @@ import java.util.Optional;
  * The deploy screen as its chest title draws it: a window wider and taller than the chest from
  * {@code resourcepack/DeployArt.java}, in one of two views. The unit view has the cards' pictures under the slots that
  * answer clicks and the battle points right of them; the map view has the spawn map in the chest and the spawns' names
- * right of it. Both have the chosen role's loadout left of the slots, a card for the other view's choice under the
- * chest, and the deploy button across the hotbar, whose seconds an item in it draws. The title is fixed once the
- * chest is open, so it shows only what changes on the player's own clicks or seldom; the markers show the rest.
+ * right of it. Both have the chosen role's loadout left of the slots and a card for the other view's choice under the
+ * chest. Under that card three lines stand at fixed places: a notice, the order (who, where and for how much) and
+ * when it happens, whose seconds an item draws. The deploy button across the hotbar names what a click does. The
+ * title is fixed once the chest is open, so it shows only what changes on the player's own clicks or seldom; the
+ * markers show the rest.
  * <p>
  * Every part moves the cursor back by the width it measures for itself, so a part at a wrong x moves nothing else, but
  * one whose width is measured wrongly shifts every part after it. A text line uses the font the pack writes for its
@@ -70,7 +73,15 @@ final class DeployScreen {
     private static final int BUTTON_TEXT = BUTTON_TOP + 6;
     /** How far the button's content keeps from its edges. */
     private static final int BUTTON_PADDING = 3;
-    /** The countdown's field starts at a multiple of this from the button's left: an item's edge or its middle. */
+    /**
+     * The three lines between the summary card and the deploy button, centred on the chest and as wide as it allows.
+     * A notice of two lines takes the order's line as well.
+     */
+    private static final int NOTICE_TOP = 168;
+    private static final int ORDER_TOP = 177;
+    private static final int STATUS_TOP = 186;
+    static final int LINE_WIDTH = 172;
+    /** The countdown's field starts at a multiple of this from the slots' left: an item's edge or its middle. */
     static final int FIELD_STEP = SLOT / 2;
     static final int FIELDS = COLUMNS * 2;
     /** Two digits wide in the label's capitals, so what follows it sits one space after either. */
@@ -90,12 +101,18 @@ final class DeployScreen {
     private static final int BADGE_GLYPHS = 0xE140;
     private static final int DEPLOY_GLYPH = 0xE150;
     private static final int PORTRAIT_WELL = 30;
-    /** The numbered badges {@code DeployArt} draws for the open view and the other one, which the headings stand right of. */
-    static final int STEP_SIZE = 10;
-    static final int STEP_LEFT = SLOT_LEFT;
-    static final int OTHER_STEP_LEFT = 114;
     /** The summary card under the chest: its top, its lines right of the well, and the word on the bar at its right. */
     private static final int SUMMARY_TOP = 139;
+    static final int SUMMARY_HEIGHT = 26;
+    /** Where the other view's heading ends, over the card's bar. */
+    private static final int OTHER_HEADING_RIGHT = 166;
+    /** The header's right end, where a dead player reads who put them here. */
+    private static final int HEADER_RIGHT = 290;
+    private static final int HEADER_TEXT = 5;
+    /** The map view's help under the list of spawns, a line every nine pixels. */
+    private static final int HELP_TOP = 166;
+    private static final int HELP_ROWS = 3;
+    private static final int LINE_PITCH = 9;
     private static final int SUMMARY_TEXT = SLOT_LEFT + 1 + PORTRAIT_WELL + 2;
     private static final int SUMMARY_WIDTH = 76;
     static final int CHANGE_WIDTH = 46;
@@ -122,16 +139,11 @@ final class DeployScreen {
     private static final int ROOMY_PLACES = 5;
     private static final int ROOMY_PITCH = 20;
     private static final int TIGHT_PITCH = 15;
-    /** The line between the summary card and the deploy button, and the widest it may be: the slots' width. */
-    private static final int HINT_WIDTH = 160;
-    private static final int HINT_TOP = 180;
-
     static final int MUTED = 0x9CA6B8;
     static final int WHITE = 0xFFFFFF;
     static final int GOLD = 0xFFD447;
     private static final int GREEN = 0x5BEA6B;
     private static final int RED = 0xFF5B4B;
-    private static final int DIM = 0x5D6678;
     private static final int AMBER = 0xFFB830;
     /** The deploy button's dark ink on its yellow, which the countdown's digits share. */
     private static final int BUTTON_INK = 0x1B1E26;
@@ -186,26 +198,39 @@ final class DeployScreen {
     }
 
     /**
-     * What the line above the deploy button tells the player: how to choose, what deploying costs, why a spawn was refused,
-     * or why the star stands where it does.
+     * The notice above the order, in one line or two: how the open view chooses, what happens without a confirmation,
+     * why a click was refused and what to do instead, or why the star stands where it does.
      */
-    record Hint(String text, Tone tone) {
+    record Hint(List<String> lines, Tone tone) {
         enum Tone { HELP, COST, REFUSED, ADVICE }
     }
 
-    /**
-     * The deploy button's line around its seconds, which an item draws since they change while the title cannot: what a
-     * click does before them and their unit after.
-     */
-    record Button(String before, String after) { }
+    /** Whom the player deploys as, where and for how much, in one line. */
+    record Order(String text, Tone tone) {
+        enum Tone { FREE, PAID, UNPAYABLE, QUEUED }
+    }
 
-    record View(Faction faction, Fighter.Choosing.Step step, Component title, Button button, Role role, List<ClassCard> classes,
-                List<Special> specials, List<Place> places, Hint hint) {
+    /**
+     * When the deployment comes, around its seconds, which an item draws since they change while the title cannot: the
+     * wait, the automatic deployment with the class it falls back to, or the queued deployment's wait.
+     */
+    record Status(String before, String after, State state) {
+        enum State { WAITING, READY, QUEUED }
+    }
+
+    /**
+     * {@code killer} is who put the player on this screen, {@code button} what a click on the deploy button does and
+     * where, and {@code help} the map view's instruction beside the map.
+     */
+    record View(Faction faction, Fighter.Choosing.Step step, Component title, Optional<String> killer, String button, Order order,
+                Status status, Role role, List<ClassCard> classes, List<Special> specials, List<Place> places, Hint hint,
+                List<String> help) {
 
         /** This view without what the battle flips on its own: which spawns are locked, which one is recommended and why. */
         View withoutSpawnMarks() {
-            return new View(faction, step, title, button, role, classes, specials, places.stream().map(Place::unmarked).toList(),
-                    hint.tone() == Hint.Tone.ADVICE ? new Hint("", Hint.Tone.ADVICE) : hint);
+            return new View(faction, step, title, killer, button, order, status, role, classes, specials,
+                    places.stream().map(Place::unmarked).toList(),
+                    hint.tone() == Hint.Tone.ADVICE ? new Hint(List.of(), Hint.Tone.ADVICE) : hint, help);
         }
 
         /** Where a click on the deploy button lands the player as the screen shows it: their open choice, else the recommended spawn. */
@@ -251,16 +276,22 @@ final class DeployScreen {
     }
 
     /**
-     * Where the countdown's field starts, in {@link #FIELD_STEP}s from the button's left: as near as the steps allow to
-     * where it stands with the whole line centred, and with the line inside the button.
+     * Where the countdown's field starts, in {@link #FIELD_STEP}s from the slots' left: as near as the steps allow to
+     * where it stands with the whole status line centred, and with the line inside the chest.
      */
-    static int countdownField(Button button) {
-        int lead = DEPLOY_ADVANCE + 1 + labelWidth(button.before()) + LABEL_ADVANCE;
-        int width = lead + FIELD_WIDTH + LABEL_ADVANCE + labelWidth(button.after()) - 1;
-        int lowest = Math.ceilDiv(BUTTON_PADDING + lead, FIELD_STEP);
-        int highest = Math.floorDiv(BUTTON_WIDTH - BUTTON_PADDING - width + lead, FIELD_STEP);
+    static int countdownField(Status status) {
+        int margin = (LINE_WIDTH - BUTTON_WIDTH) / 2;
+        int lead = labelWidth(status.before()) + LABEL_ADVANCE;
+        int width = lead + FIELD_WIDTH + LABEL_ADVANCE + labelWidth(status.after()) - 1;
+        int lowest = Math.ceilDiv(lead - margin, FIELD_STEP);
+        int highest = Math.floorDiv(BUTTON_WIDTH + margin - width + lead, FIELD_STEP);
         int centred = Math.round(((BUTTON_WIDTH - width) / 2f + lead) / FIELD_STEP);
         return Math.clamp(Math.clamp(centred, lowest, Math.max(lowest, highest)), 0, FIELDS - 1);
+    }
+
+    /** The colour of the countdown's digits, which stand out from their line until the deployment is queued. */
+    static int digits(Status.State state) {
+        return state == Status.State.QUEUED ? GREEN : GOLD;
     }
 
     private void window(View view) {
@@ -270,26 +301,58 @@ final class DeployScreen {
         art(0, (char) (pieces + 1), CHEST_WIDTH + 1);
         art(CHEST_WIDTH, (char) (pieces + 2), WINDOW_RIGHT - CHEST_WIDTH + 1);
         label(HEADER_LEFT, -3, plain("faction." + view.faction().key() + ".name"), view.faction().text().value(), 280);
-        label(STEP_LEFT + STEP_SIZE + 3, 21, plain(units ? "deploy.screen.units" : "deploy.screen.spawns"), WHITE, 110);
+        view.killer().ifPresent(this::killer);
+        label(SLOT_LEFT + 3, 21, plain(units ? "deploy.screen.units" : "deploy.screen.spawns"), WHITE, 140);
         icon(x(CLOSE) + 6, 19, Icon.CLOSE, RED);
-        label(OTHER_STEP_LEFT + STEP_SIZE + 3, 130, plain(units ? "deploy.screen.map" : "deploy.screen.unit"), WHITE, 44);
+        String other = plain(units ? "deploy.screen.map" : "deploy.screen.unit");
+        label(OTHER_HEADING_RIGHT - labelWidth(other), 130, other, WHITE, 100);
         button(view.button());
         var hint = view.hint();
         int tone = switch (hint.tone()) {
-            case HELP -> MUTED;
+            case HELP -> WHITE;
             case COST, ADVICE -> GOLD;
             case REFUSED -> RED;
         };
-        label(CHEST_WIDTH / 2 - Math.min(labelWidth(hint.text()), HINT_WIDTH) / 2, HINT_TOP, hint.text(), tone, HINT_WIDTH);
+        for (int index = 0; index < hint.lines().size() && index < 2; index++) {
+            centred(index == 0 ? NOTICE_TOP : ORDER_TOP, hint.lines().get(index), tone);
+        }
+        if (hint.lines().size() < 2) {
+            centred(ORDER_TOP, view.order().text(), switch (view.order().tone()) {
+                case FREE -> WHITE;
+                case PAID -> GOLD;
+                case UNPAYABLE -> RED;
+                case QUEUED -> GREEN;
+            });
+        }
+        status(view.status());
     }
 
-    /** The deploy icon and what a click does, the gap the countdown's item fills, then the seconds' unit. */
-    private void button(Button button) {
-        int field = BUTTON_LEFT + countdownField(button) * FIELD_STEP;
-        int before = field - LABEL_ADVANCE - labelWidth(button.before());
-        glyph(before - DEPLOY_ADVANCE - 1, BUTTON_TOP, (char) DEPLOY_GLYPH, DEPLOY_ADVANCE, WHITE);
-        label(before, BUTTON_TEXT, button.before(), BUTTON_INK, BUTTON_WIDTH);
-        label(field + FIELD_WIDTH + LABEL_ADVANCE, BUTTON_TEXT, button.after(), BUTTON_INK, BUTTON_WIDTH);
+    private void centred(int top, String text, int colour) {
+        label(CHEST_WIDTH / 2 - Math.min(labelWidth(text), LINE_WIDTH) / 2, top, text, colour, LINE_WIDTH);
+    }
+
+    /** At the header's right: who put the player here, the name in the text font since a player's own may hold any letter. */
+    private void killer(String name) {
+        String by = plain("deploy.screen.killed");
+        int left = HEADER_RIGHT - textWidth(name);
+        label(left - LABEL_ADVANCE - labelWidth(by), HEADER_TEXT + 2, by, RED, 120);
+        text(left, HEADER_TEXT, name, WHITE);
+    }
+
+    /** The deploy icon and what a click does, centred on the button. */
+    private void button(String action) {
+        int room = BUTTON_WIDTH - 2 * BUTTON_PADDING - DEPLOY_ADVANCE - 1;
+        int left = BUTTON_LEFT + (BUTTON_WIDTH - DEPLOY_ADVANCE - 1 - Math.min(labelWidth(action), room)) / 2;
+        glyph(left, BUTTON_TOP, (char) DEPLOY_GLYPH, DEPLOY_ADVANCE, WHITE);
+        label(left + DEPLOY_ADVANCE + 1, BUTTON_TEXT, action, BUTTON_INK, room);
+    }
+
+    /** The status around the gap the countdown's item fills. */
+    private void status(Status status) {
+        int field = SLOT_LEFT + countdownField(status) * FIELD_STEP;
+        int colour = status.state() == Status.State.QUEUED ? GREEN : WHITE;
+        label(field - LABEL_ADVANCE - labelWidth(status.before()), STATUS_TOP, status.before(), colour, LINE_WIDTH);
+        label(field + FIELD_WIDTH + LABEL_ADVANCE, STATUS_TOP, status.after(), colour, LINE_WIDTH);
     }
 
     private void loadout(View view) {
@@ -332,10 +395,10 @@ final class DeployScreen {
             int row = rows.indexOf(y);
             int side = x + 1 + PORTRAIT_WELL + 2;
             art(x + 1, (char) (CARD_PORTRAITS + row * CARD_PORTRAIT_ROWS + card.portrait().ordinal()), PORTRAIT_WELL + 1);
-            label(side, y + 4, card.name(), card.selected() ? WHITE : MUTED, 36);
+            label(side, y + 4, card.name(), WHITE, 36);
             for (int key = 0; key < card.abilities().size() && key < ABILITY_ROWS; key++) {
                 glyph(side + key * (ABILITY_ADVANCE + 1), y + 14, (char) (ABILITY_GLYPHS + card.abilities().get(key).ordinal()),
-                        ABILITY_ADVANCE, card.selected() ? WHITE : MUTED);
+                        ABILITY_ADVANCE, WHITE);
             }
             if (card.selected()) {
                 art(x - 1, (char) (CLASS_SELECTION + row), CLASS_CARD_COLUMNS * SLOT + 1);
@@ -347,10 +410,10 @@ final class DeployScreen {
             int y = y(SPECIALS.get(index));
             int side = x + SLOT - 1;
             art(x + 1, (char) (MINIS + special.portrait().ordinal()), SLOT - 3);
-            label(side, y + 3, special.name(), special.selected() ? WHITE : MUTED, 34);
+            label(side, y + 3, special.name(), special.open() ? WHITE : MUTED, 34);
             String cost = String.valueOf(special.cost());
             label(side, y + 10, cost, special.open() ? GOLD : RED, 24);
-            label(side + 2 + labelWidth(cost), y + 10, plain("deploy.screen.points"), DIM, 10);
+            label(side + 2 + labelWidth(cost), y + 10, plain("deploy.screen.points"), MUTED, 10);
             if (special.selected()) {
                 art(x - 1, (char) SPECIAL_SELECTION, SPECIAL_COLUMNS * SLOT + 1);
             }
@@ -376,7 +439,7 @@ final class DeployScreen {
         }
         var earned = messages.getLines("deploy.screen.points-earned");
         for (int index = 0; index < earned.size() && index < EARNED_ROWS; index++) {
-            label(182, 118 + index * 9, PlainTextComponentSerializer.plainText().serialize(earned.get(index)), DIM, 110);
+            label(182, 118 + index * 9, PlainTextComponentSerializer.plainText().serialize(earned.get(index)), MUTED, 110);
         }
     }
 
@@ -392,7 +455,10 @@ final class DeployScreen {
             text(199, top + 3, place.name(), place.open() ? WHITE : MUTED);
             marks(top + 2, place);
         }
-        label(182, 214, plain("deploy.screen.orientation"), DIM, 110);
+        for (int index = 0; index < view.help().size() && index < HELP_ROWS; index++) {
+            label(182, HELP_TOP + index * LINE_PITCH, view.help().get(index), WHITE, 110);
+        }
+        label(182, 214, plain("deploy.screen.orientation"), MUTED, 110);
     }
 
     /** A spawn's mark in a 13-pixel square: a post's letter badge, outlined while locked, or the headquarters' or dropship's symbol. */
@@ -407,27 +473,26 @@ final class DeployScreen {
 
     /** Under the unit view: where the deploy button lands the player, and how many spawns the map would offer. */
     private void summary(View view, Place target) {
-        badge(SLOT_LEFT + 1 + (PORTRAIT_WELL - BADGE_ADVANCE) / 2, SUMMARY_TOP + 10, target);
+        badge(SLOT_LEFT + 1 + (PORTRAIT_WELL - BADGE_ADVANCE) / 2, SUMMARY_TOP + (SUMMARY_HEIGHT - BADGE_ADVANCE) / 2, target);
         boolean chosen = target.selection() != Selection.NONE;
-        long open = view.places().stream().filter(Place::open).count();
-        summary(plain(chosen ? "deploy.screen.summary.chosen" : "deploy.screen.summary.recommended"), chosen ? GREEN : GOLD, target.name(),
-                plain(open == 1 ? "deploy.screen.summary.open-one" : "deploy.screen.summary.open", Formatter.number("count", open)), MUTED,
-                plain("deploy.screen.summary.to-map"));
+        var open = Formatter.number("count", view.places().stream().filter(Place::open).count());
+        summary(target.name(), plain(chosen ? "deploy.screen.summary.chosen" : "deploy.screen.summary.recommended", open),
+                chosen ? GREEN : GOLD, plain("deploy.screen.summary.to-map"));
     }
 
     /** Under the map view: whom the player deploys as and what that costs, in red while they cannot pay for it. */
     private void summary(Role role, List<Special> specials) {
         art(SLOT_LEFT + 1, (char) (SUMMARY_PORTRAITS + role.portrait().ordinal()), PORTRAIT_WELL + 1);
         var paid = specials.stream().filter(Special::selected).findFirst();
-        summary(role.kind(), MUTED, role.name(), role.price().getFirst().value(),
+        summary(role.name(), plain("deploy.screen.summary.unit", Placeholder.unparsed("kind", role.kind()),
+                        Placeholder.unparsed("cost", role.price().getFirst().value())),
                 paid.map(special -> special.open() ? GOLD : RED).orElse(MUTED), plain("deploy.screen.summary.to-units"));
     }
 
-    private void summary(String caption, int captionColour, String name, String note, int noteColour, String action) {
-        label(SUMMARY_TEXT, SUMMARY_TOP + 5, caption, captionColour, SUMMARY_WIDTH);
-        label(SUMMARY_TEXT, SUMMARY_TOP + 14, name, WHITE, SUMMARY_WIDTH);
-        label(SUMMARY_TEXT, SUMMARY_TOP + 23, note, noteColour, SUMMARY_WIDTH);
-        label(CHANGE_LEFT + 3, SUMMARY_TOP + 14, action, WHITE, CHANGE_WIDTH - 12);
+    private void summary(String name, String note, int noteColour, String action) {
+        label(SUMMARY_TEXT, SUMMARY_TOP + 6, name, WHITE, SUMMARY_WIDTH);
+        label(SUMMARY_TEXT, SUMMARY_TOP + 15, note, noteColour, SUMMARY_WIDTH);
+        label(CHANGE_LEFT + 3, SUMMARY_TOP + 10, action, WHITE, CHANGE_WIDTH - 12);
     }
 
     /** The marks a spawn's marker wears on the map, from the right: the player's choice, then the star; or the padlock. */
@@ -476,6 +541,10 @@ final class DeployScreen {
     /** A glyph of the line fonts with its top at {@code top}, for any chest title that starts where this screen's does. */
     static Component glyphAt(int x, int top, char glyph, int advance, int colour) {
         return at(x, Component.text(glyph).font(line(top)).color(TextColor.color(colour)), advance);
+    }
+
+    static Component iconAt(int x, int top, Icon icon, int colour) {
+        return glyphAt(x, top, (char) (ICON_GLYPHS + icon.ordinal()), ICON_ADVANCE, colour);
     }
 
     static Component abilityAt(int x, int top, AbilityIcon icon) {

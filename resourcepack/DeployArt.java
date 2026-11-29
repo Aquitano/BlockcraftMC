@@ -12,7 +12,7 @@ import java.util.Map;
  * Sternenfront's deploy screen: a window wider and taller than the chest it is drawn behind, with a loadout column left
  * of the slots and a column right of them. It has two views, one decision each: the unit view with the cards in the
  * chest, and the map view with the spawn map there. Under either, a card sums up the other view's choice and leads to
- * it, and the deploy button spans the hotbar. A window is three glyphs, each under the client's 256-pixel limit for a
+ * it, three text lines say what the player is about to do, and the deploy button spans the hotbar. A window is three glyphs, each under the client's 256-pixel limit for a
  * font texture, and each faction has its own colours. Everything that changes is drawn by the server from the fonts
  * written here: one font per text line, because a font places its glyphs at one height only.
  * <p>
@@ -43,11 +43,17 @@ public final class DeployArt {
     static final int MAP = 9;
     static final int MAP_COLUMNS = 9;
     static final int MAP_ROWS = 5;
-    /** The card under either view for the other one's choice, in the player's inventory below the chest. */
+    /**
+     * The card under either view for the other one's choice, in the player's inventory below the chest. Its slots take
+     * the clicks of two rows; the card is drawn lower than that, which leaves the rest for the server's text lines.
+     */
     static final int SUMMARY_COLUMNS = 9;
     static final int SUMMARY_ROWS = 2;
+    static final int SUMMARY_HEIGHT = 26;
     /** The bar at the card's right that says a click changes that choice; the server writes its word on it. */
     static final int CHANGE_WIDTH = 46;
+    /** The line over the map view's help text, under the longest list of spawns. */
+    static final int HELP_DIVIDER = 160;
     static final int[] CHANGE = {0xFF4A5468, 0xFF2B3342, 0xFF6F7C95};
 
     static final int SLOT = 18;
@@ -60,25 +66,18 @@ public final class DeployArt {
     /** Where the hotbar draws its items; the deploy button spans the whole row. */
     static final int HOTBAR_TOP = INVENTORY_TOP + 3 * 18 + 4;
     /**
-     * The deploy button's label line, and where on an item of it the countdown's digits draw: a two-digit field that
-     * starts at the item's left edge or half a slot further, its digits at the field's left and right, or one alone in
-     * its middle.
+     * The status line above the deploy button, in the inventory's third row, and where on an item of that row the
+     * countdown's digits draw: a two-digit field that starts at the item's left edge or half a slot further, its digits
+     * at the field's left and right, or one alone in its middle.
      */
-    static final int BUTTON_TEXT = HOTBAR_TOP + 6;
+    static final int STATUS_ROW_TOP = INVENTORY_TOP + 2 * 18;
+    static final int STATUS_TEXT = 186;
     static final int[] FIELD_LEFTS = {0, 9};
     static final int[] DIGIT_LEFTS = {0, 4, 2};
     static final int BUTTON_INK = 0xFF1B1E26;
-    /**
-     * The numbered badges of the two views, 1 for the unit and 2 for the spawn, which Sternenfront's DeployScreen writes
-     * its headings beside: the open view's filled over the chest, the other's as an outline over its card. That one
-     * stands right of where the client prints the player-inventory label, which would otherwise show on it.
-     */
-    static final int STEP_SIZE = 10;
-    static final int STEP_LEFT = SLOT_LEFT;
-    static final int OTHER_STEP_LEFT = 114;
 
-    /** Tops of the server's text lines; Sternenfront's DeployScreen and its unit viewer draw on no others. */
-    static final int[] LINES = {-3, 19, 21, 32, 34, 35, 38, 39, 40, 47, 48, 49, 50, 52, 54, 55, 59, 62, 64, 65, 68, 70, 71, 72, 73, 74, 75, 76, 77, 79, 80, 81, 82, 84, 86, 87, 89, 90, 91, 92, 94, 95, 96, 97, 98, 99, 107, 108, 109, 110, 111, 112, 114, 115, 117, 118, 122, 124, 125, 127, 130, 134, 144, 149, 151, 153, 154, 162, 168, 178, 180, 196, 197, 203, 206, 214};
+    /** Tops of the server's text lines; Sternenfront's DeployScreen and its lobby menus draw on no others. */
+    static final int[] LINES = {-3, 5, 7, 19, 20, 21, 24, 28, 32, 34, 35, 38, 39, 40, 47, 48, 49, 50, 52, 53, 54, 55, 59, 62, 64, 65, 68, 70, 71, 72, 73, 74, 75, 76, 77, 79, 80, 81, 82, 84, 86, 87, 89, 90, 91, 92, 94, 95, 96, 97, 98, 99, 107, 108, 109, 110, 111, 112, 114, 115, 117, 118, 122, 124, 125, 127, 129, 130, 134, 144, 145, 147, 149, 151, 153, 154, 162, 166, 168, 175, 177, 178, 180, 184, 186, 196, 197, 203, 206, 214};
 
     static final String[] FACTIONS = {"kolonien", "hegemonie"};
     static final String[] VIEWS = {"unit", "map"};
@@ -194,7 +193,11 @@ public final class DeployArt {
         }
         PackArt.write(selection(span(SPECIAL_COLUMNS) + 2, span(1) + 2), textures.resolve("selected_special.png"));
         artGlyphs.add(bitmap("deploy/selected_special.png", specialTop - 1, span(1) + 2, escape(SPECIAL_SELECTION)));
-        artGlyphs.add(bitmap("deploy/cards.png", INVENTORY_TOP + 1, span(SUMMARY_ROWS) - 2, run(SUMMARY_PORTRAITS, UNITS.size())));
+        var cards = sheet(art, "_card.png", PORTRAIT_WELL, span(CLASS_CARD_ROWS) - 2);
+        var heads = new BufferedImage(cards.getWidth(), SUMMARY_HEIGHT - 2, BufferedImage.TYPE_INT_ARGB);
+        heads.createGraphics().drawImage(cards, 0, 0, null);
+        PackArt.write(heads, textures.resolve("summaries.png"));
+        artGlyphs.add(bitmap("deploy/summaries.png", INVENTORY_TOP + 1, SUMMARY_HEIGHT - 2, run(SUMMARY_PORTRAITS, UNITS.size())));
         Files.writeString(fonts.resolve("art.json"), font(artGlyphs));
 
         PackArt.write(labels(), textures.resolve("labels.png"));
@@ -224,9 +227,9 @@ public final class DeployArt {
     }
 
     /**
-     * The deploy button's seconds, which change while the chest's title cannot: an item in one of the button's slots whose
-     * custom_model_data strings name the digit at each place {@link #BUTTON_TEXT} lists, field by field, in the label's
-     * capitals and the button's ink.
+     * The status line's seconds, which change while the chest's title cannot: an item in one of that row's slots whose
+     * custom_model_data strings name the digit at each place {@link #STATUS_TEXT} lists, field by field, in the label's
+     * capitals and the colour its first custom_model_data colour names.
      */
     static void countdown(Path root) throws IOException {
         Path textures = root.resolve("assets/blockcraft/textures/item/deploy");
@@ -242,13 +245,13 @@ public final class DeployArt {
             for (int y = 0; y < 5; y++) {
                 for (int x = 0; x < 3; x++) {
                     if (labels.getRGB(cell + x, 2 + y) >>> 24 != 0) {
-                        digits.setRGB(digit * 3 + x, y, BUTTON_INK);
+                        digits.setRGB(digit * 3 + x, y, PackArt.WHITE);
                     }
                 }
             }
         }
         PackArt.write(digits, textures.resolve("countdown_digits.png"));
-        int bottom = 16 - (BUTTON_TEXT - HOTBAR_TOP) - 5;
+        int bottom = 16 - (STATUS_TEXT - STATUS_ROW_TOP) - 5;
         var places = new ArrayList<String>();
         for (int place = 0; place < FIELD_LEFTS.length * DIGIT_LEFTS.length; place++) {
             int left = FIELD_LEFTS[place / DIGIT_LEFTS.length] + DIGIT_LEFTS[place % DIGIT_LEFTS.length];
@@ -260,11 +263,12 @@ public final class DeployArt {
                           "gui_light": "front",
                           "textures": {"digits": "blockcraft:item/deploy/countdown_digits", "particle": "#digits"},
                           "elements": [{"from": [%d, %d, 8], "to": [%d, %d, 8], "shade": false,
-                            "faces": {"south": {"uv": [%.1f, 0, %.1f, 10], "texture": "#digits"}}}]
+                            "faces": {"south": {"uv": [%.1f, 0, %.1f, 10], "texture": "#digits", "tintindex": 0}}}]
                         }
                         """, left, bottom, left + 3, bottom + 5, digit * 1.5, digit * 1.5 + 1.5));
                 cases.add("""
-                        {"when": "%d", "model": {"type": "minecraft:model", "model": "blockcraft:item/deploy/%s"}}""".formatted(digit, name));
+                        {"when": "%d", "model": {"type": "minecraft:model", "model": "blockcraft:item/deploy/%s",
+                            "tints": [{"type": "minecraft:custom_model_data", "index": 0, "default": 16777215}]}}""".formatted(digit, name));
             }
             places.add("""
                     {"type": "minecraft:select", "property": "minecraft:custom_model_data", "index": %d,
@@ -309,17 +313,16 @@ public final class DeployArt {
 
         canvas.fill(SLOT_LEFT - 1, 17, span(COLUMNS) + 2, 12, EDGE);
         canvas.fill(SLOT_LEFT, 18, span(COLUMNS), 10, HEADER);
-        step(canvas, map ? '2' : '1', STEP_LEFT, 18, accent, true);
         PackArt.button(image, SLOT_LEFT - LEFT, HOTBAR_TOP - TOP, span(COLUMNS), PackArt.BUTTONS[1]);
 
         canvas.fill(7, 126, 162, 1, 0xFF2A2A2A);
         canvas.fill(7, 127, 162, 10, LABEL_GREY);
         canvas.fill(7, 137, 162, 1, 0xFF262626);
-        step(canvas, map ? '1' : '2', OTHER_STEP_LEFT, 127, accent, false);
         summary(canvas, accent);
 
         if (map) {
             map(canvas, accent);
+            canvas.fill(181, HELP_DIVIDER, 113, 1, EDGE);
         } else {
             for (int divider : new int[] {54, 112}) {
                 canvas.fill(181, divider, 113, 1, EDGE);
@@ -382,31 +385,15 @@ public final class DeployArt {
         int x = SLOT_LEFT;
         int y = INVENTORY_TOP;
         int width = span(SUMMARY_COLUMNS);
-        card(canvas, x, y, width, span(SUMMARY_ROWS), accent);
+        card(canvas, x, y, width, SUMMARY_HEIGHT, accent);
         int left = x + width - 3 - CHANGE_WIDTH;
-        int top = y + (span(SUMMARY_ROWS) - 16) / 2;
+        int top = y + (SUMMARY_HEIGHT - 16) / 2;
         PackArt.button(canvas.image(), left - LEFT, top - TOP, CHANGE_WIDTH, CHANGE);
         for (int[] corner : new int[][] {{left, top}, {left + CHANGE_WIDTH - 1, top}, {left, top + 15}, {left + CHANGE_WIDTH - 1, top + 15}}) {
             canvas.set(corner[0], corner[1], CARD);
         }
         for (int row = 0; row < 7; row++) {
             canvas.fill(left + CHANGE_WIDTH - 7, top + 4 + row, 4 - Math.abs(3 - row), 1, PackArt.WHITE);
-        }
-    }
-
-    /** A view's number: in the button's ink on the faction's colour for the open view, as an outline for the other. */
-    static void step(Canvas canvas, char number, int x, int y, int accent, boolean open) {
-        canvas.fill(x, y, STEP_SIZE, STEP_SIZE, accent);
-        if (!open) {
-            canvas.fill(x + 1, y + 1, STEP_SIZE - 2, STEP_SIZE - 2, BUTTON_INK);
-        }
-        String pixels = EXTRA_LABELS.getOrDefault(number, PackArt.TileArt.LETTER_PIXELS.get(number));
-        for (int row = 0; row < 5; row++) {
-            for (int column = 0; column < 3; column++) {
-                if (pixels.charAt(row * 3 + column) == '1') {
-                    canvas.set(x + 3 + column, y + 3 + row, open ? BUTTON_INK : accent);
-                }
-            }
         }
     }
 

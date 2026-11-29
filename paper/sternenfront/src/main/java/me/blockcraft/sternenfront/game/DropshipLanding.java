@@ -179,6 +179,8 @@ final class DropshipLanding implements Listener, AutoCloseable {
     private static final float ARRIVAL_RING = 3;
     private static final int ARRIVAL_RING_TICKS = 10;
     private static final int PROMPT_TICKS = 2;
+    /** The action bar fades after a few seconds, so the riders' line is sent again this often until they are set down. */
+    private static final int PROMPT_EVERY = 20;
 
     private record Rider(Player player, Location spot, Consumer<Location> land) { }
 
@@ -516,6 +518,9 @@ final class DropshipLanding implements Listener, AutoCloseable {
         }
         if (age % ENGINE_SOUND_TICKS == 0) {
             SoundCue.JETPACK.play(craft.hull.getLocation(), 1.5f, age < timing.releaseAt() ? .55f : .7f);
+        }
+        if (age < timing.releaseAt() && age % PROMPT_EVERY == 0) {
+            craft.riders.forEach(rider -> BlockcraftApi.get().notifications().status(rider.player(), game.messages().get("deploy.landing")));
         }
         if (age % STEP_TICKS == 0) {
             wash(craft, craft.at(age));

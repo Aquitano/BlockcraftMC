@@ -19,6 +19,6 @@
     {"type":"bitmap","file":"blockcraft:font/deploy/selected_class.png","ascent":-22,"height":36,"chars":["\ue060"]},
     {"type":"bitmap","file":"blockcraft:font/deploy/selected_class.png","ascent":-58,"height":36,"chars":["\ue061"]},
     {"type":"bitmap","file":"blockcraft:font/deploy/selected_special.png","ascent":-94,"height":18,"chars":["\ue062"]},
-    {"type":"bitmap","file":"blockcraft:font/deploy/cards.png","ascent":-127,"height":32,"chars":["\ue070\ue071\ue072\ue073\ue074\ue075\ue076\ue077\ue078\ue079\ue07a\ue07b\ue07c\ue07d\ue07e"]}
+    {"type":"bitmap","file":"blockcraft:font/deploy/summaries.png","ascent":-127,"height":24,"chars":["\ue070\ue071\ue072\ue073\ue074\ue075\ue076\ue077\ue078\ue079\ue07a\ue07b\ue07c\ue07d\ue07e"]}
   ]
 }

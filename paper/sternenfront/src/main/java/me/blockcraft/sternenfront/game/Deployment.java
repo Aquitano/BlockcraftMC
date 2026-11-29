@@ -4,6 +4,7 @@ import me.blockcraft.api.BlockcraftApi;
 import me.blockcraft.api.game.GamePhase;
 import me.blockcraft.api.game.PlayerReset;
 import me.blockcraft.api.menu.Menu;
+import me.blockcraft.api.pack.UiFont;
 import me.blockcraft.api.sound.Sounds;
 import me.blockcraft.api.task.Tasks;
 import me.blockcraft.sternenfront.config.FeelConfig;
@@ -14,6 +15,7 @@ import me.blockcraft.sternenfront.menu.DeployMenu;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.tag.resolver.Formatter;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
+import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
 import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
@@ -41,6 +43,8 @@ public final class Deployment {
 
     private static final long TICKS_PER_SECOND = 20;
     private static final int DEPLOY_SLOT = 4;
+    /** The deploy screen's status line draws two digits, so no place counts higher than they can. */
+    private static final long MAX_COUNTDOWN = 99;
     /**
      * The keys a role's first and second ability sit on, as the HUD and the deploy screen draw them. Their widths are
      * counted, so they cannot name the player's own binding the way chat does with {@link #CONTROL_BINDINGS}.
@@ -63,8 +67,10 @@ public final class Deployment {
     private final Map<UUID, Spawn> remembered = new HashMap<>();
     /** Who has boarded for a deployment this round, whose next landing is no longer their first. */
     private final Set<UUID> boarded = new HashSet<>();
-    /** Why the player's last click on a spawn was refused, until their next choice. */
-    private final Map<UUID, Component> refusals = new HashMap<>();
+    /** Why the player's last click was refused and what to do instead, until their next choice. */
+    private final Map<UUID, List<Component>> refusals = new HashMap<>();
+    /** Who put each dead player on the deploy screen, for its header, until they land. */
+    private final Map<UUID, Component> killerNames = new HashMap<>();
     /** Who has been on the field this round, so the round's opening reaches each player once, as they first land. */
     private final Set<UUID> landed = new HashSet<>();
 
@@ -77,6 +83,9 @@ public final class Deployment {
         }
     }
 
+    /** Where a choosing player stands: before the wait is over, free to deploy, or deploying on their own once it is. */
+    public enum Stage { WAITING, READY, QUEUED }
+
     Deployment(SternenfrontGame game, SpawnSpots spawnSpots, FeelConfig feel, BattlePresentation presentation, Runnable sidebarChanged) {
         this.game = game;
         this.spawnSpots = spawnSpots;
@@ -88,6 +97,12 @@ public final class Deployment {
 
     void killedBy(Player victim, LivingEntity killer) {
         killers.put(victim.getUniqueId(), killer.getUniqueId());
+        killerNames.put(victim.getUniqueId(), game.nameOf(killer));
+    }
+
+    /** Who killed the player now choosing, if anyone did. */
+    public Optional<Component> killer(Player player) {
+        return Optional.ofNullable(killerNames.get(player.getUniqueId()));
     }
 
     /**
@@ -117,7 +132,7 @@ public final class Deployment {
         var start = killCam.film(player, killer);
         player.teleport(start.clone().subtract(0, player.getEyeHeight(), 0));
         presentation.black(player);
-        BlockcraftApi.get().notifications().status(player, game.messages().get("killcam.watching", Placeholder.component("killer", game.nameOf(killer))));
+        BlockcraftApi.get().notifications().status(player, killCam.hint(player, killer));
         refusals.remove(player.getUniqueId());
         openDeploy(player);
     }
@@ -141,7 +156,7 @@ public final class Deployment {
             return;
         }
         if (!menuOpen(player)) openDeploy(player);
-        showChoosing(player);
+        showChoosing(player, true);
     }
 
     private boolean menuOpen(Player player) {
@@ -208,7 +223,7 @@ public final class Deployment {
         fighter.choosing(Optional.of(fighter.choosing().orElseGet(this::newChoosing)));
         refusals.remove(player.getUniqueId());
         openDeploy(player);
-        showChoosing(player);
+        showChoosing(player, true);
     }
 
     /** Unseen, unhurt and flying, with only the deploy item. */
@@ -267,7 +282,7 @@ public final class Deployment {
         }
         var lock = lock(faction.get(), spawn);
         if (lock.isPresent()) {
-            refusals.put(player.getUniqueId(), refusal(lock.get(), spawn));
+            refusals.put(player.getUniqueId(), refusal(player, lock.get(), spawn));
             Sounds.MENU_DENY.play(player);
             refreshMenu(player);
             return;
@@ -308,19 +323,27 @@ public final class Deployment {
         };
     }
 
-    private Component refusal(Lock lock, Spawn spawn) {
+    /** Why {@code spawn} is closed, and the open spawn to take instead: the recommended one. */
+    private List<Component> refusal(Player player, Lock lock, Spawn spawn) {
+        var messages = game.messages();
+        var alternative = Placeholder.component("alternative", switch (recommended(player)) {
+            case Spawn.Headquarters ignored -> messages.get("deploy.alternative.headquarters");
+            case Spawn.Post post -> messages.get("deploy.alternative.post", game.posts().name(post.index()));
+            case Spawn.Dropship ignored -> messages.get("deploy.alternative.dropship", game.front()
+                    .map(front -> game.posts().name(front.post())).orElse(TagResolver.empty()));
+        });
         return spawn instanceof Spawn.Post post && post.index() >= 0 && post.index() < game.posts().size()
-                ? game.messages().get(lock.messageKey(), game.posts().name(post.index()))
-                : game.messages().get(lock.messageKey());
+                ? messages.getLines(lock.messageKey(), game.posts().name(post.index()), alternative)
+                : messages.getLines(lock.messageKey(), alternative);
     }
 
-    /** Why the player's last click on a spawn was refused, which the deploy screen shows until their next click. */
-    public Optional<Component> refusal(Player player) {
-        return Optional.ofNullable(refusals.get(player.getUniqueId()));
+    /** Why the player's last click was refused, which the deploy screen shows until their next click; empty if it was not. */
+    public List<Component> refusal(Player player) {
+        return refusals.getOrDefault(player.getUniqueId(), List.of());
     }
 
     /** A unit the player clicked and cannot take: the deploy screen says why, as it does for a spawn. */
-    void refuse(Player player, Component reason) {
+    void refuse(Player player, List<Component> reason) {
         refusals.put(player.getUniqueId(), reason);
         Sounds.MENU_DENY.play(player);
         refreshMenu(player);
@@ -348,15 +371,33 @@ public final class Deployment {
         return game.fighterIfAny(player).flatMap(Fighter::choosing).map(choosing -> seconds(choosing.autoTick() - game.tick())).orElse(0L);
     }
 
-    /** When the player deploys: after the wait once confirmed, else when they may or when the timer deploys them. */
+    public Stage stage(Player player) {
+        return game.fighterIfAny(player).flatMap(Fighter::choosing).filter(Fighter.Choosing::confirmed).isPresent() ? Stage.QUEUED
+                : waitSeconds(player) > 0 ? Stage.WAITING : Stage.READY;
+    }
+
+    /**
+     * The one countdown every place shows: the seconds until the player may deploy, and once they may, until the timer
+     * deploys them.
+     */
+    public long countdown(Player player) {
+        return Math.min(MAX_COUNTDOWN, stage(player) == Stage.READY ? autoSeconds(player) : waitSeconds(player));
+    }
+
+    /** When the player deploys: once the wait is over, by the timer as their free class, or on their own once queued. */
     public Component status(Player player) {
-        var messages = game.messages();
-        var choosing = game.fighterIfAny(player).flatMap(Fighter::choosing);
-        long wait = waitSeconds(player);
-        return choosing.filter(Fighter.Choosing::confirmed).isPresent()
-                ? messages.get("deploy.status-queued", Formatter.number("seconds", wait)) : wait > 0
-                ? messages.get("deploy.status-waiting", Formatter.number("seconds", wait))
-                : messages.get("deploy.status-ready", Formatter.number("seconds", autoSeconds(player)));
+        return status(player, Formatter.number("seconds", countdown(player)));
+    }
+
+    /** {@link #status(Player)} with {@code seconds} in place of the countdown, for the screen that draws it apart. */
+    public Component status(Player player, TagResolver seconds) {
+        return game.messages().get("deploy.status-" + stage(player).name().toLowerCase(Locale.ROOT), seconds, fallback(player));
+    }
+
+    /** The free class the timer deploys the player as, whatever they picked and did not confirm. */
+    public TagResolver fallback(Player player) {
+        var name = game.factionOf(player).map(faction -> game.messages().get(game.fighter(player).combatClass().messageKey(faction) + ".name"));
+        return Placeholder.component("class", name.orElse(Component.empty()));
     }
 
     public BattlePlan.Recommendation recommendation(Player player) {
@@ -422,14 +463,27 @@ public final class Deployment {
     }
 
     void showChoosing(Player player) {
+        showChoosing(player, menuOpen(player));
+    }
+
+    /** {@code menu}: the deploy menu is open or opens this tick, so the line need not say how to open it. */
+    private void showChoosing(Player player, boolean menu) {
         var fighter = game.fighterIfAny(player);
         if (fighter.isEmpty() || fighter.get().choosing().isEmpty() || player.getGameMode() == GameMode.SPECTATOR
                 || presentation.deploying(player)) {
             return;
         }
-        BlockcraftApi.get().notifications().status(player, menuOpen(player) ? status(player)
-                : game.messages().get("deploy.status-closed", Placeholder.component("status", status(player))));
+        var closed = game.messages().get("deploy.status-closed", Placeholder.component("status", status(player)));
+        BlockcraftApi.get().notifications().status(player, menu ? status(player) : overWorld(player, closed, UiFont.width(closed)));
         refreshMenu(player);
+    }
+
+    /**
+     * {@code line}, {@code width} pixels wide, for the action bar of a player who looks at the battle with no menu over
+     * it: on the pack's dark plate, since the scenery behind it may be any colour.
+     */
+    Component overWorld(Player player, Component line, int width) {
+        return BlockcraftApi.get().resourcePack().applied(player) ? UiFont.backed(UiFont.measured(line), width) : line;
     }
 
     void refreshMenu(Player player) {
@@ -445,6 +499,8 @@ public final class Deployment {
         leaveCamera(player);
         killCam.stop(player);
         if (deployMenus.remove(player.getUniqueId()) != null) Menu.close(player);
+        player.getInventory().setItem(DEPLOY_SLOT, null);
+        BlockcraftApi.get().notifications().status(player, Component.empty());
         presentation.deploy(player, () -> board(player, wanted));
     }
 
@@ -560,9 +616,10 @@ public final class Deployment {
         player.setFoodLevel(20);
         player.setSaturation(20);
         Sounds.TELEPORT.play(player);
-        if (landed.add(player.getUniqueId())) {
-            game.firstLanding(player);
-        }
+        // The landing's line would fade out over the first chat lines; the combat HUD takes the action bar from here.
+        BlockcraftApi.get().notifications().status(player, Component.empty());
+        killerNames.remove(player.getUniqueId());
+        game.landed(player, landed.add(player.getUniqueId()));
         controlsChanged(player);
         presentation.deployed(player, spawn);
         sidebarChanged.run();
@@ -584,11 +641,10 @@ public final class Deployment {
         var previous = controls.put(player.getUniqueId(), told);
         if (told.equals(previous)) return;
         var messages = game.messages();
-        weapon.ifPresent(line -> player.sendMessage(messages.get(line)));
+        weapon.ifPresent(lines -> messages.getLines(lines).forEach(player::sendMessage));
         for (int index = 0; index < Math.min(keys.size(), CONTROL_KEYS.size()); index++) {
             var key = keys.get(index);
             player.sendMessage(messages.get("deploy.controls", Placeholder.component("key", Component.keybind(CONTROL_BINDINGS.get(index))),
-                    Placeholder.component("name", messages.get(key + ".name")),
                     Placeholder.component("ability", messages.get("combat.hints." + key.substring(key.lastIndexOf('.') + 1)))));
         }
         if (previous == null) {
@@ -612,12 +668,14 @@ public final class Deployment {
         killCam.stop(player);
         deployMenus.remove(player.getUniqueId());
         killers.remove(player.getUniqueId());
+        killerNames.remove(player.getUniqueId());
         refusals.remove(player.getUniqueId());
     }
 
     void clear() {
         killCam.clear();
         killers.clear();
+        killerNames.clear();
         deployMenus.clear();
         refusals.clear();
         remembered.clear();

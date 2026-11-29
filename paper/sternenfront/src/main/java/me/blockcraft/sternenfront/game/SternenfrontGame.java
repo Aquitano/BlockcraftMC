@@ -540,9 +540,15 @@ public final class SternenfrontGame implements RoundHost.Game {
         BlockcraftApi.get().settings().set(player, PlayerSetting.STERNENFRONT_CLASS, combatClass.key());
     }
 
-    /** A player's first landing of the round, when they can act on what the opening lines tell them. */
-    void firstLanding(Player player) {
+    /**
+     * A player on the field again, which the cue tells them: control is theirs. Their {@code first} landing of the round
+     * is when they can act on what the opening lines tell them.
+     */
+    void landed(Player player, boolean first) {
         RoundStart.go(List.of(player));
+        if (!first) {
+            return;
+        }
         messages.getLines("round.start").forEach(player::sendMessage);
         if (music.enabled()) {
             player.sendMessage(messages.get("round.music-credit"));
@@ -912,10 +918,11 @@ public final class SternenfrontGame implements RoundHost.Game {
     }
 
     /** Why a hero or a reinforcement cannot be picked: the battle points still missing, or that its slot is taken. */
-    private Component unitRefusal(Player player, boolean open, String name, int cost) {
+    private List<Component> unitRefusal(Player player, boolean open, String name, int cost) {
         var unit = Placeholder.component("unit", messages.get(name));
-        return open ? messages.get("deploy.refused.points", unit, Formatter.number("missing", cost - heroes.points(player)))
-                : messages.get("deploy.refused.taken", unit);
+        var fallback = deployment.fallback(player);
+        return open ? messages.getLines("deploy.refused.points", unit, Formatter.number("missing", cost - heroes.points(player)), fallback)
+                : messages.getLines("deploy.refused.taken", unit, fallback);
     }
 
     private void lobbySecond(int remaining) {

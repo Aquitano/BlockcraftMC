@@ -34,7 +34,8 @@ import java.util.function.Consumer;
  * Under them the chest's title writes what that role carries, as the deploy screen does: its blaster, both abilities
  * with their keys and its stats. The title is fixed once the chest is open, so a click on a card or on the blaster
  * opens the menu anew. Nothing is decided here: the deploy screen asks whom to fight as and marks the role looked at
- * last. A player without a faction yet sees the one that would seat them now, and the banner in the toolbar says so.
+ * last, which the chest's foot says. A player without a faction yet sees the one that would seat them now; the
+ * faction's name stands beside its banner in the toolbar, and the banner's tooltip says which of the two it is.
  */
 public final class ClassMenu extends Menu {
 
@@ -51,6 +52,11 @@ public final class ClassMenu extends Menu {
     private static final int STATS_LEFT = 97;
     private static final int RIGHT = 168;
     private static final int LINE = 8;
+    /** The faction's name right of its banner, a word to a line, and the line at the chest's foot. */
+    private static final int FACTION_LEFT = 118;
+    private static final int FACTION_TOP = 20;
+    private static final int FOOT_TOP = 129;
+    private static final int CHEST_WIDTH = 176;
 
     private final Messages messages;
     private final Component title;
@@ -130,11 +136,18 @@ public final class ClassMenu extends Menu {
                 screen.append(UiFont.selected(card));
             }
         }
+        var words = plain("faction." + faction.key() + ".name").split(" ");
+        for (int index = 0; index < words.length && index < 2; index++) {
+            screen.append(DeployScreen.labelAt(FACTION_LEFT, FACTION_TOP + (words.length == 1 ? LINE / 2 : index * LINE), words[index],
+                    faction.text().value(), RIGHT - FACTION_LEFT));
+        }
+        String later = plain("class.screen.later");
+        screen.append(DeployScreen.labelAt((CHEST_WIDTH - DeployScreen.labelWidth(later)) / 2, FOOT_TOP, later, DeployScreen.WHITE, CHEST_WIDTH));
         int top = DeployScreen.y(BLASTER_SLOT);
         screen.append(DeployScreen.statAt(DeployScreen.x(BLASTER_SLOT) + 4, top + 4, StatIcon.DAMAGE));
         screen.append(DeployScreen.labelAt(TEXT_LEFT, top + 1, plain("blaster." + weapon.key() + ".name"), DeployScreen.WHITE, RIGHT - TEXT_LEFT));
         screen.append(DeployScreen.labelAt(TEXT_LEFT, top + 1 + LINE, plain(cyclable() ? "class.screen.weapon-cycle" : "class.screen.weapon"),
-                DeployScreen.MUTED, RIGHT - TEXT_LEFT));
+                cyclable() ? DeployScreen.GOLD : DeployScreen.MUTED, RIGHT - TEXT_LEFT));
         var abilities = shown.abilities(faction);
         for (int key = 0; key < ABILITY_SLOTS.size() && key < abilities.size(); key++) {
             var ability = abilities.get(key);

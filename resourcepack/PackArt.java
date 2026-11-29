@@ -2126,7 +2126,7 @@ public final class PackArt {
                 providers.add(bitmap("tiles/selected_wide.png", 13 - (18 * (row + 1) - 1), 18, String.valueOf((char) (SELECTED_WIDE + row))));
             }
             Files.writeString(fonts.resolve("tiles.json"), "{\n  \"providers\": [\n    " + String.join(",\n    ", providers) + "\n  ]\n}\n");
-            PackArt.write(letters(), textures.resolve("labels.png"));
+            PackArt.write(noteLetters(), textures.resolve("labels.png"));
             for (boolean large : new boolean[] {false, true}) {
                 for (int row = 0; row < (large ? 5 : 6); row++) {
                     String shape = large ? "large" : "wide";
@@ -2171,6 +2171,11 @@ public final class PackArt {
             return image;
         }
 
+        /** Clears the panel's rule between the chest and the inventory, where the server writes a line of its own. */
+        static void footer(BufferedImage image) {
+            PackArt.fill(image, 7, 131, 162, 1, PackArt.BODY);
+        }
+
         /**
          * Under the role cards, the rows the player only reads: a well each for the blaster and both abilities, whose
          * names and keys the server writes beside them, and a rule left of the stats it writes at the right.
@@ -2184,18 +2189,18 @@ public final class PackArt {
             }
             PackArt.fill(image, 7, rowY(4) - 1, 162, 1, PackArt.EDGE);
             PackArt.fill(image, 94, rowY(4), 1, 34, PackArt.EDGE);
+            footer(image);
             return image;
         }
 
         /**
-         * The vote's two shelves of three large cards: the server writes each shelf's heading, right of the close button
-         * for the upper one and over the rule drawn here for the lower.
+         * The vote's two shelves of three large cards: the server writes each shelf's heading and the viewer's vote, right
+         * of the close button for the upper one and between the shelves for the lower, and the marks' legend at the foot.
          */
         static BufferedImage voteOverlay() {
             var image = overlay(false);
             PackArt.fill(image, columnX(3), rowY(0), 52, 16, PackArt.BODY);
-            PackArt.fill(image, 7, rowY(3) + 11, 162, 1, PackArt.BORDER);
-            PackArt.fill(image, 7, rowY(3) + 12, 162, 1, PackArt.EDGE);
+            footer(image);
             return image;
         }
 
@@ -2206,6 +2211,7 @@ public final class PackArt {
             PackArt.fill(image, 7, rowY(1) - 1, 162, 90, PackArt.BODY);
             factionCard(image, art, "kolonien", "REPUBLIK", KOLONIEN, columnX(0) - 1);
             factionCard(image, art, "hegemonie", "SEPARATISTEN", HEGEMONIE, columnX(5) - 1);
+            footer(image);
             return image;
         }
 
