@@ -400,7 +400,7 @@ deploy:
   paid-unavailable: "<error>Ausgewählte Einheit derzeit nicht verfügbar."
   quick-lore: "<click>Mit dieser Klasse am gezeigten Ort einsetzen"
   confirm-paid: "<click>Einsatz und Kosten bestätigen"
-  auto-free: "<muted>Ohne Bestätigung startet nur deine kostenlose Klasse."
+  auto-free: "<muted>Ohne Klick startest du automatisch mit deiner kostenlosen Klasse."
   recommended: "<success>Empfohlener sicherer Einsatzort"
   post-own: "<success>Deine Fraktion hält diesen Posten."
   headquarters: "<white>Hauptquartier"
@@ -440,7 +440,7 @@ deploy:
     places: "Einsatzorte"
     post: "<post>"
     dropship: "Landung bei <letter>"
-    hint: "Ort anklicken: Einsatz dort, sobald möglich"
+    hint: "Oben Einheit wählen · unten Ort anklicken"
     hint-paid: "Ort anklicken: als <unit> für <cost> KP"
     orientation: "Norden oben · Osten rechts"
     kind:

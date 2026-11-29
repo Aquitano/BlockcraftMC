@@ -30,7 +30,10 @@ import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.UUID;
 
-/** The way back onto the field: the kill cam, the wait above the map with the deploy menu open, and the deployment. */
+/**
+ * The way onto the field: the deploy menu above the map, at once for the first deployment and after the kill cam and a
+ * wait for every later one, and the deployment.
+ */
 public final class Deployment {
 
     private static final long TICKS_PER_SECOND = 20;
@@ -122,6 +125,24 @@ public final class Deployment {
         var respawn = game.config().respawn();
         return Fighter.Choosing.begin(game.tick() + respawn.seconds() * TICKS_PER_SECOND,
                 game.tick() + respawn.autoSeconds() * TICKS_PER_SECOND);
+    }
+
+    /**
+     * The first deployment of a round or of a late joiner: the same screen as after a death, with no wait and with
+     * time to read it, since this is where a player chooses whom to fight as.
+     */
+    void beginFirst(Player player) {
+        game.fighter(player).choosing(Optional.of(Fighter.Choosing.begin(game.tick(),
+                game.tick() + game.config().respawn().firstSeconds() * TICKS_PER_SECOND)));
+        beginChoosing(player);
+    }
+
+    /** A change of whom the player deploys as, which leaves them the planning time to pick a spawn as well. */
+    void planning(Player player) {
+        var respawn = game.config().respawn();
+        game.fighterIfAny(player).ifPresent(fighter -> fighter.choosing().ifPresent(choosing -> fighter.choosing(Optional.of(
+                choosing.extend(choosing.readyTick() + (respawn.planningSeconds() - respawn.seconds()) * TICKS_PER_SECOND)))));
+        refreshMenu(player);
     }
 
     void rejoined(Player player) {
@@ -324,19 +345,10 @@ public final class Deployment {
         return Math.max(0, (ticks + TICKS_PER_SECOND - 1) / TICKS_PER_SECOND);
     }
 
-    void arrive(Player player, Spawn wanted) {
-        deploy(player, wanted, true);
-    }
-
     void deploy(Player player, Spawn wanted) {
-        deploy(player, wanted, false);
-    }
-
-    private void deploy(Player player, Spawn wanted, boolean arrival) {
         if (!deployable(player)) return;
         if (deployMenus.remove(player.getUniqueId()) != null) Menu.close(player);
-        if (arrival) presentation.arrive(player, () -> deployNow(player, wanted, Optional.empty()));
-        else presentation.deploy(player, () -> board(player, wanted));
+        presentation.deploy(player, () -> board(player, wanted));
     }
 
     /** Where a lander set the player down, which stands in for a spot of the spawn it came down at. */

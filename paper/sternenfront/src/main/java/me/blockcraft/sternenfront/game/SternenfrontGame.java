@@ -614,7 +614,7 @@ public final class SternenfrontGame implements RoundHost.Game {
             teams.join(player.getUniqueId(), faction);
             roster.put(player.getUniqueId(), faction);
             BlockcraftApi.get().tabTeams().color(player, faction.text());
-            deployment.arrive(player, new Spawn.Headquarters());
+            deployment.beginFirst(player);
             bots.fill();
         } else {
             entrance.admit(player);
@@ -770,7 +770,7 @@ public final class SternenfrontGame implements RoundHost.Game {
         fighter.choosing().ifPresent(choosing -> fighter.choosing(Optional.of(choosing.pick(Optional.empty()))));
         Sounds.EQUIP.play(player);
         BlockcraftApi.get().notifications().feedback(player, messages.get("class.chosen", className(factionOrSmallest(player), combatClass)));
-        deployment.refreshMenu(player);
+        deployment.planning(player);
         dirty = true;
         if (phase() == GamePhase.LOBBY) {
             refreshAll();
@@ -811,7 +811,7 @@ public final class SternenfrontGame implements RoundHost.Game {
         fighter.choosing(Optional.of(fighter.choosing().get().pick(Optional.of(hero))));
         Sounds.EQUIP.play(player);
         BlockcraftApi.get().notifications().feedback(player, messages.get("hero.chosen", Placeholder.component("hero", heroes.name(hero))));
-        deployment.refreshMenu(player);
+        deployment.planning(player);
     }
 
     public void chooseReinforcement(Player player, Reinforcement unit) {
@@ -831,7 +831,7 @@ public final class SternenfrontGame implements RoundHost.Game {
         Sounds.EQUIP.play(player);
         BlockcraftApi.get().notifications().feedback(player, messages.get("reinforcement.chosen",
                 Placeholder.component("unit", reinforcementUnits.name(unit))));
-        deployment.refreshMenu(player);
+        deployment.planning(player);
     }
 
     private void lobbySecond(int remaining) {
@@ -922,7 +922,7 @@ public final class SternenfrontGame implements RoundHost.Game {
         for (var player : round.players()) {
             var faction = teams.of(player.getUniqueId()).orElseThrow();
             roster.put(player.getUniqueId(), faction);
-            deployment.arrive(player, new Spawn.Headquarters());
+            deployment.beginFirst(player);
         }
         round.spectators().forEach(spectator -> spectator.teleport(map.spectatorSpawn()));
         RoundStart.go(round.players());

@@ -338,9 +338,14 @@ secrets:
 
 # A dead player may confirm deployment after seconds. Auto-deployment uses a safe recommendation and the free class.
 # A deployed player cannot be hurt for protection-seconds or until they fire.
+# A fallen player may deploy seconds after their death. Who clicks nothing deploys after auto-seconds at the
+# recommended spawn as their class; who changes class, elite or hero has until planning-seconds after their death. The
+# round's first deployment has no wait and deploys after first-seconds.
 respawn:
   seconds: 5
-  auto-seconds: 15
+  auto-seconds: 8
+  planning-seconds: 20
+  first-seconds: 20
   protection-seconds: 3
   enemy-clearance: 12
   # How long a spawn locking, opening or becoming the recommendation must hold before the open deploy screen redraws

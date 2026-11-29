@@ -34,15 +34,7 @@ final class BattlePresentation implements AutoCloseable {
         landing = new DropshipLanding(game, DropshipLanding.Settings.from(game.plugin().getConfig()));
     }
 
-    void arrive(Player player, Runnable deploy) {
-        transition(player, deploy, true);
-    }
-
     void deploy(Player player, Runnable deploy) {
-        transition(player, deploy, false);
-    }
-
-    private void transition(Player player, Runnable deploy, boolean arrival) {
         if (deploying(player)) return;
         int fadeTicks = game.presentationConfig().deployment().fadeTicks();
         if (fadeTicks == 0 || !game.presentationConfig().effects()
@@ -55,8 +47,7 @@ final class BattlePresentation implements AutoCloseable {
         scope.own(() -> deployments.remove(player.getUniqueId(), scope));
         var world = player.getWorld();
         DoubleConsumer frame = fade -> ScreenEffects.frame(scope, player, fade, false);
-        var transition = arrival ? DeploymentTransition.arrival(fadeTicks, deploy, frame)
-                : new DeploymentTransition(fadeTicks, deploy, frame);
+        var transition = new DeploymentTransition(fadeTicks, deploy, frame);
         scope.own(transition::close);
         try {
             if (transition.tick() || scope.closed()) {
