@@ -1,8 +1,8 @@
 # /// script
 # requires-python = ">=3.11"
-# dependencies = ["piper-tts==1.4.2", "pyyaml>=6"]
+# dependencies = ["pyyaml>=6"]
 # ///
-"""Regenerate faction infantry variants from checked-in WAVs, or use --model for local Piper synthesis."""
+"""Regenerate faction infantry variants from checked-in WAVs, or record new takes with --key-file."""
 from pathlib import Path
 
 import SpeechRecordings

@@ -615,7 +615,7 @@ intro:
     voice-volume: 0.8
     effects-volume: 0.35
     captions: true
-    briefing-ticks: 48
+    briefing-ticks: 64
   focus:
     enabled: true
     from: 0.75

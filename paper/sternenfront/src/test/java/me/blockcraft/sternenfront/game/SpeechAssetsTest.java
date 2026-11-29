@@ -64,13 +64,13 @@ public class SpeechAssetsTest {
             for (var event : BattleRadio.Event.values()) assertTrue(texts.contains("radio." + faction.key() + "." + event.key));
             for (var cue : List.of("contact", "cover", "advance", "heal")) {
                 assertTrue(texts.contains("bot.voice." + faction.key() + "." + cue));
-                assertTrue(texts.contains("bot.voice." + faction.key() + "." + cue + "-2"));
+                for (int variant = 2; variant <= 4; variant++) assertTrue(texts.contains("bot.voice." + faction.key() + "." + cue + "-" + variant));
                 var variants = events.getAsJsonObject("sternenfront.bot." + faction.key() + "." + cue).getAsJsonArray("sounds");
-                assertEquals(2, variants.size());
+                assertEquals(4, variants.size());
                 variants.forEach(variant -> assertEquals(24, variant.getAsJsonObject().get("attenuation_distance").getAsInt()));
             }
         }
-        assertEquals(26, texts.size());
+        assertEquals(42, texts.size());
     }
 
     private static String sha256(byte[] bytes) throws Exception {

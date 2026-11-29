@@ -326,6 +326,14 @@
       {
         "name": "blockcraft:sternenfront/bot_kolonien_contact_2",
         "attenuation_distance": 24
+      },
+      {
+        "name": "blockcraft:sternenfront/bot_kolonien_contact_3",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "blockcraft:sternenfront/bot_kolonien_contact_4",
+        "attenuation_distance": 24
       }
     ]
   },
@@ -337,6 +345,14 @@
       },
       {
         "name": "blockcraft:sternenfront/bot_hegemonie_contact_2",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "blockcraft:sternenfront/bot_hegemonie_contact_3",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "blockcraft:sternenfront/bot_hegemonie_contact_4",
         "attenuation_distance": 24
       }
     ]
@@ -350,6 +366,14 @@
       {
         "name": "blockcraft:sternenfront/bot_kolonien_cover_2",
         "attenuation_distance": 24
+      },
+      {
+        "name": "blockcraft:sternenfront/bot_kolonien_cover_3",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "blockcraft:sternenfront/bot_kolonien_cover_4",
+        "attenuation_distance": 24
       }
     ]
   },
@@ -361,6 +385,14 @@
       },
       {
         "name": "blockcraft:sternenfront/bot_hegemonie_cover_2",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "blockcraft:sternenfront/bot_hegemonie_cover_3",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "blockcraft:sternenfront/bot_hegemonie_cover_4",
         "attenuation_distance": 24
       }
     ]
@@ -374,6 +406,14 @@
       {
         "name": "blockcraft:sternenfront/bot_kolonien_advance_2",
         "attenuation_distance": 24
+      },
+      {
+        "name": "blockcraft:sternenfront/bot_kolonien_advance_3",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "blockcraft:sternenfront/bot_kolonien_advance_4",
+        "attenuation_distance": 24
       }
     ]
   },
@@ -385,6 +425,14 @@
       },
       {
         "name": "blockcraft:sternenfront/bot_hegemonie_advance_2",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "blockcraft:sternenfront/bot_hegemonie_advance_3",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "blockcraft:sternenfront/bot_hegemonie_advance_4",
         "attenuation_distance": 24
       }
     ]
@@ -398,6 +446,14 @@
       {
         "name": "blockcraft:sternenfront/bot_kolonien_heal_2",
         "attenuation_distance": 24
+      },
+      {
+        "name": "blockcraft:sternenfront/bot_kolonien_heal_3",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "blockcraft:sternenfront/bot_kolonien_heal_4",
+        "attenuation_distance": 24
       }
     ]
   },
@@ -409,6 +465,14 @@
       },
       {
         "name": "blockcraft:sternenfront/bot_hegemonie_heal_2",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "blockcraft:sternenfront/bot_hegemonie_heal_3",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "blockcraft:sternenfront/bot_hegemonie_heal_4",
         "attenuation_distance": 24
       }
     ]

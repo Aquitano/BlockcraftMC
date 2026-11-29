@@ -1,26 +1,7 @@
 {
-  "voice": {
-    "name": "de_DE-thorsten-high",
-    "author": "Thorsten Müller (Thorsten-Voice), Piper model by rhasspy",
-    "dataset_license": "CC0-1.0",
-    "dataset_source": "https://github.com/thorstenMueller/Thorsten-Voice",
-    "model_card": "https://huggingface.co/rhasspy/piper-voices/blob/main/de/de_DE/thorsten/high/MODEL_CARD",
-    "model_url": "https://huggingface.co/rhasspy/piper-voices/resolve/main/de/de_DE/thorsten/high/de_DE-thorsten-high.onnx",
-    "engine": "piper-tts 1.4.2",
-    "model_sha256": "9df1c43c61149ef9b39e618e2b861fbe41e1fcea9390b2dac62e8761573ea4f1",
-    "config_sha256": "6de734444e4c3f9e33b7ebe2746dbc19b71e85f613e79c65acf623200b99a76a",
-    "delivery": {
-      "kolonien": {
-        "length_scale": 0.9,
-        "noise_scale": 0.4,
-        "noise_w_scale": 0.6
-      },
-      "hegemonie": {
-        "length_scale": 0.96,
-        "noise_scale": 0.2,
-        "noise_w_scale": 0.4
-      }
-    }
+  "voices": {
+    "kolonien": "clone",
+    "hegemonie": "droid"
   },
   "calls": {
     "kolonien_contact": {
@@ -28,116 +9,274 @@
       "faction": "kolonien",
       "sound": "bot_kolonien_contact",
       "event": "sternenfront.bot.kolonien.contact",
-      "duration_ticks": 30,
-      "sha256": "bf589de34c0bee44023cba06cf597ec01711a92c37615eeff7ecd1c4a25335e2",
-      "text_sha256": "5ec06b4ebe62c7cea936652eb2b2cc48b6154165e4b98a957eb958ce58ea26ab"
+      "direction": "[shouting]",
+      "seed": 2,
+      "duration_ticks": 39,
+      "sha256": "971adda221dcbdd31f21d42ffde1a4f9ca656747f4499f42cbf2a8849596ec34",
+      "text_sha256": "fcd08dfc67cd3b818883bf4838a182838f9fc699c7f75b14dba8c83348002a36"
     },
     "kolonien_contact_2": {
       "message": "bot.voice.kolonien.contact-2",
       "faction": "kolonien",
       "sound": "bot_kolonien_contact_2",
       "event": "sternenfront.bot.kolonien.contact",
-      "duration_ticks": 23,
-      "sha256": "b85710c084e40616923c79eb6863652cae0174c7b8faf80c7cbd98a7cfcb728a",
-      "text_sha256": "a815d3750ab7d15ae01939d022d724cc197ef5688a8d7258f243203c957b27fd"
+      "direction": "[shouting]",
+      "seed": 1,
+      "duration_ticks": 21,
+      "sha256": "fdfc71caa747b806498b972de06f70d16b924a4d325e782bd17af0c81af1dd66",
+      "text_sha256": "b37fac6a126f6cf77b1a04eb1fa8ca401ab66a6a21900d8564cdb051de07b97d"
+    },
+    "kolonien_contact_3": {
+      "message": "bot.voice.kolonien.contact-3",
+      "faction": "kolonien",
+      "sound": "bot_kolonien_contact_3",
+      "event": "sternenfront.bot.kolonien.contact",
+      "direction": "[shouting]",
+      "seed": 1,
+      "duration_ticks": 34,
+      "sha256": "a2c3e2a171b379d87bc61b955937cf97e8990afdc587a5ff31efba70e24ac3a6",
+      "text_sha256": "479be78412d5de6d2774d5d947f5036cc84ede2444e94f220657dfdc006468aa"
+    },
+    "kolonien_contact_4": {
+      "message": "bot.voice.kolonien.contact-4",
+      "faction": "kolonien",
+      "sound": "bot_kolonien_contact_4",
+      "event": "sternenfront.bot.kolonien.contact",
+      "direction": "[shouting]",
+      "seed": 1,
+      "duration_ticks": 22,
+      "sha256": "95b155f5c77c7024377b52fc3577318b5bc2a98711ea0774a101c71dc2358a24",
+      "text_sha256": "264510395ca7bd0f51a1eddad8ac2c519925c299f4198c958371f1225412e7d1"
     },
     "kolonien_cover": {
       "message": "bot.voice.kolonien.cover",
       "faction": "kolonien",
       "sound": "bot_kolonien_cover",
       "event": "sternenfront.bot.kolonien.cover",
-      "duration_ticks": 24,
-      "sha256": "108bd86d23c4945f71036435da472504b34a28a121589b11aea881b04a0655b4",
-      "text_sha256": "6b6bac4fffcdcacdf31134185d9b4c72b5010886e975bb2367714f4245416a81"
+      "direction": "[shouting]",
+      "seed": 2,
+      "duration_ticks": 21,
+      "sha256": "f93551590470aaac84d8b0a19e70d9b2b3426142d34b278544b4e6d53374cc83",
+      "text_sha256": "d265e4c485edb3c289231e87fbe9c7da04fc80aa8b1adea6334c118f968ab515"
     },
     "kolonien_cover_2": {
       "message": "bot.voice.kolonien.cover-2",
       "faction": "kolonien",
       "sound": "bot_kolonien_cover_2",
       "event": "sternenfront.bot.kolonien.cover",
-      "duration_ticks": 30,
-      "sha256": "46385004aa461c954a54f8bc18a4b8348afb763f526d6f6b9d9bf2a64fd6fbac",
-      "text_sha256": "1ad2b9d1a76a80dd33cf523d9cb29c03cbb2689fa93368beed8b1fdf58d2dcd1"
+      "direction": "[shouting]",
+      "seed": 1,
+      "duration_ticks": 33,
+      "sha256": "570559e1cc57cb018502f45d07a173943fe022f6cb21fc75156799cb639a2e54",
+      "text_sha256": "548fc9aae7be4adca69edb17f2e9e6c2a5f56e9dcf374b202be06da00bdb7b76"
+    },
+    "kolonien_cover_3": {
+      "message": "bot.voice.kolonien.cover-3",
+      "faction": "kolonien",
+      "sound": "bot_kolonien_cover_3",
+      "event": "sternenfront.bot.kolonien.cover",
+      "direction": "[shouting]",
+      "seed": 2,
+      "duration_ticks": 29,
+      "sha256": "72e2c691cba8117ffc27c9e9ef13ecbc6009b8f74942d2a8732d006d075038c2",
+      "text_sha256": "4265b90181f78ad1257bee797700b9c637f42edcdfee17815b0fe035d6afee33"
+    },
+    "kolonien_cover_4": {
+      "message": "bot.voice.kolonien.cover-4",
+      "faction": "kolonien",
+      "sound": "bot_kolonien_cover_4",
+      "event": "sternenfront.bot.kolonien.cover",
+      "direction": "[shouting]",
+      "seed": 1,
+      "duration_ticks": 37,
+      "sha256": "4e061d841a47a26f545d6d574237191605e86a04d2e246dd706a259854ce9e70",
+      "text_sha256": "80594c6154f70fa091cd549ab4fb26fc400629d2ed3312710823455b9bd2dd5b"
     },
     "kolonien_advance": {
       "message": "bot.voice.kolonien.advance",
       "faction": "kolonien",
       "sound": "bot_kolonien_advance",
       "event": "sternenfront.bot.kolonien.advance",
-      "duration_ticks": 36,
-      "sha256": "7681fec1f21e29833128c432018524e7c9ddd3ae3d2f5e2df38f19febc812a9d",
-      "text_sha256": "44c6ec6cddd103cd09ec6f2c1cf3c87e87ab17e032b4d1be735188bcf7190455"
+      "direction": "[shouting]",
+      "seed": 1,
+      "duration_ticks": 41,
+      "sha256": "21d53d99d30c38b5bb80984aac7ffce83aa1c0fc77fcf9262d7b87fd5e330bf7",
+      "text_sha256": "4eab2ac50db6351429c0bd56f4dc008646d418460dc15c1ce4b5d65693c12e79"
     },
     "kolonien_advance_2": {
       "message": "bot.voice.kolonien.advance-2",
       "faction": "kolonien",
       "sound": "bot_kolonien_advance_2",
       "event": "sternenfront.bot.kolonien.advance",
-      "duration_ticks": 27,
-      "sha256": "0fbc746118c7349d84b4eb1ae9bf2a990a9e4a2fb26926f01c742ab2b6a53688",
-      "text_sha256": "93f582261143d4beee44d9251180e6cb24a7d7fe65ec69d707ef1618d1a08455"
+      "direction": "[shouting]",
+      "seed": 1,
+      "duration_ticks": 44,
+      "sha256": "8d3063f586f44843972a23bd10b6f80b2ad1cb0fb98b45fb8fdaa8af97961a2d",
+      "text_sha256": "44c6ec6cddd103cd09ec6f2c1cf3c87e87ab17e032b4d1be735188bcf7190455"
+    },
+    "kolonien_advance_3": {
+      "message": "bot.voice.kolonien.advance-3",
+      "faction": "kolonien",
+      "sound": "bot_kolonien_advance_3",
+      "event": "sternenfront.bot.kolonien.advance",
+      "direction": "[shouting]",
+      "seed": 1,
+      "duration_ticks": 46,
+      "sha256": "3bfead5d2f10faa7dda1299e0315be7fa333c03ec68587caef86f7bc0017def1",
+      "text_sha256": "d8eb1533fc9b0041cdd6d31089dec6d9fff7e39bb7197be6ef849d4f6bca23bd"
+    },
+    "kolonien_advance_4": {
+      "message": "bot.voice.kolonien.advance-4",
+      "faction": "kolonien",
+      "sound": "bot_kolonien_advance_4",
+      "event": "sternenfront.bot.kolonien.advance",
+      "direction": "[shouting]",
+      "seed": 1,
+      "duration_ticks": 42,
+      "sha256": "c0a253528d7fef9085e77b15fd2bbfa3cd8e831af02e5c1a34fc8dfe26ba1f5a",
+      "text_sha256": "f51822b93413cc1a8c2cd6d8bc6dd840d171edbc2efe72e292b0dee3318d349e"
     },
     "kolonien_heal": {
       "message": "bot.voice.kolonien.heal",
       "faction": "kolonien",
       "sound": "bot_kolonien_heal",
       "event": "sternenfront.bot.kolonien.heal",
-      "duration_ticks": 23,
-      "sha256": "751c6182c805947aec765db244d2b1098159b2826d36519acfcaf60dffd32ab6",
-      "text_sha256": "00e5532848958813f5656f647a05a7a7b67d0773afff94cda6adf3b73be65848"
+      "direction": "[urgent]",
+      "seed": 1,
+      "duration_ticks": 32,
+      "sha256": "27de1d7269fc4a72abc94a2694457e6b1e9bcf0a973cbd9de990339549205867",
+      "text_sha256": "8afb014410c6b870aa8d9b7399f5d43483ae753371ac9857735ccbc2a7b33fbb"
     },
     "kolonien_heal_2": {
       "message": "bot.voice.kolonien.heal-2",
       "faction": "kolonien",
       "sound": "bot_kolonien_heal_2",
       "event": "sternenfront.bot.kolonien.heal",
-      "duration_ticks": 21,
-      "sha256": "b613fd1617a7ba0ebd68a6e2227d4446aa2114fc77d1b7e50b5f8f7991f02c53",
-      "text_sha256": "941aca63e90794d18cbe46d026498e6007ae05eac93f39bf458b406b79004af0"
+      "direction": "[urgent]",
+      "seed": 1,
+      "duration_ticks": 25,
+      "sha256": "c68adf9bcb2021c2da2c693e19338602bfa44fba0fcbe1f6ee2ff4dc22ddfd22",
+      "text_sha256": "1ed06bbae65c0bd8520d89e2d698dcb6893217258541ad15f1133aef4363a23b"
+    },
+    "kolonien_heal_3": {
+      "message": "bot.voice.kolonien.heal-3",
+      "faction": "kolonien",
+      "sound": "bot_kolonien_heal_3",
+      "event": "sternenfront.bot.kolonien.heal",
+      "direction": "[urgent]",
+      "seed": 1,
+      "duration_ticks": 28,
+      "sha256": "1c0959e1d84abcba505b18ce660a8c8381b48c32910488d20c1f3b634d4bd9f4",
+      "text_sha256": "bd9cb144bd029bc874301dd7802e47875aa255abfa1a39e8a68f37a4acf93846"
+    },
+    "kolonien_heal_4": {
+      "message": "bot.voice.kolonien.heal-4",
+      "faction": "kolonien",
+      "sound": "bot_kolonien_heal_4",
+      "event": "sternenfront.bot.kolonien.heal",
+      "direction": "[urgent]",
+      "seed": 1,
+      "duration_ticks": 40,
+      "sha256": "fb65562bc752854477e8ee655f5fd551e44d2fb1ff21444dabfde10706e4e328",
+      "text_sha256": "875f6462f79e0032575afbc4750fbf2b24801dbc409de32322b46f2d2247cbb9"
     },
     "hegemonie_contact": {
       "message": "bot.voice.hegemonie.contact",
       "faction": "hegemonie",
       "sound": "bot_hegemonie_contact",
       "event": "sternenfront.bot.hegemonie.contact",
-      "duration_ticks": 23,
-      "sha256": "9cd121ff8459998835e3424cf58ed4ded0e8e66ef81470f1cf0d60f0a1953a11",
-      "text_sha256": "bc951ab0be7ca52817c06328dd6a51f7b935899a844bcd32948f9190d5279327"
+      "direction": "",
+      "seed": 2,
+      "duration_ticks": 34,
+      "sha256": "ed5a444dfe0052d0124c125392549e97c1f659089c97f6f44422a95d68dff0f4",
+      "text_sha256": "fb496c31ed5c8f309d57d6534f412435d60da7ecb8aa2e9757d8662be1e79225"
     },
     "hegemonie_contact_2": {
       "message": "bot.voice.hegemonie.contact-2",
       "faction": "hegemonie",
       "sound": "bot_hegemonie_contact_2",
       "event": "sternenfront.bot.hegemonie.contact",
-      "duration_ticks": 45,
-      "sha256": "b291f39f20467b3a9de34dd392fcc8677ca995592c10a7345151d3a67a1ee247",
-      "text_sha256": "59381a488ee7f83849424e7fe92236bedd822d3a3130a8b892b14f7b8a8a37cf"
+      "direction": "",
+      "seed": 1,
+      "duration_ticks": 46,
+      "sha256": "3169711fb9118201a11c0bc5f4fea30d189751cdf1f5f4ad3cb0eaf606444515",
+      "text_sha256": "1f95b35eb193981dd9657563c07da9d12362c85a6dfd634746389edf862aa342"
+    },
+    "hegemonie_contact_3": {
+      "message": "bot.voice.hegemonie.contact-3",
+      "faction": "hegemonie",
+      "sound": "bot_hegemonie_contact_3",
+      "event": "sternenfront.bot.hegemonie.contact",
+      "direction": "[nervous]",
+      "seed": 2,
+      "duration_ticks": 50,
+      "sha256": "0478f839e9d6ebdefb6ba0002c8714c3cff7ced62a2ed8ec43d9d53b02499106",
+      "text_sha256": "f99c3b616feaa8224423dd84d71eb85e853c98e6ce6da3ae4735d2d6c590e742"
+    },
+    "hegemonie_contact_4": {
+      "message": "bot.voice.hegemonie.contact-4",
+      "faction": "hegemonie",
+      "sound": "bot_hegemonie_contact_4",
+      "event": "sternenfront.bot.hegemonie.contact",
+      "direction": "",
+      "seed": 1,
+      "duration_ticks": 24,
+      "sha256": "ce0befd6e8a1efe13cb67fbe87f06947309f40ae8e0a82345f8639bae0dbc815",
+      "text_sha256": "264510395ca7bd0f51a1eddad8ac2c519925c299f4198c958371f1225412e7d1"
     },
     "hegemonie_cover": {
       "message": "bot.voice.hegemonie.cover",
       "faction": "hegemonie",
       "sound": "bot_hegemonie_cover",
       "event": "sternenfront.bot.hegemonie.cover",
-      "duration_ticks": 28,
-      "sha256": "35bcf3d97cd3dddccfc4c2c14dd9cc36837ee0aba0ea437f2e497c0b9969089b",
-      "text_sha256": "9f56f6fc419c18775a9e18b0b30991a865ba7891b5904b6f7b017afd93bb480b"
+      "direction": "",
+      "seed": 1,
+      "duration_ticks": 30,
+      "sha256": "77cb20acf50015bfe0e547a80979023dd7a254399592dc8eeed9789e70727828",
+      "text_sha256": "fcd4ef09b5da0713e13f3d0058a2cd9a80c9eb4e894e7564ccb3e04ec96daa16"
     },
     "hegemonie_cover_2": {
       "message": "bot.voice.hegemonie.cover-2",
       "faction": "hegemonie",
       "sound": "bot_hegemonie_cover_2",
       "event": "sternenfront.bot.hegemonie.cover",
-      "duration_ticks": 28,
-      "sha256": "d9c1f6d00cfbffcfb28a683a14f5d9e374f08538c03bf5253a87a8f00b9be7e0",
-      "text_sha256": "5439e136e4440c54ea5760b9aaecd758b0e3f977a3b4a7242cc4271f00ea8de6"
+      "direction": "",
+      "seed": 2,
+      "duration_ticks": 49,
+      "sha256": "96deb7710a8a91e8c14204860f0fecb3886d4457331c9ee9388a5a1d63edfc27",
+      "text_sha256": "219e7bffb17e28331bd2a3e669d64435b99d65138f5bc61149485293c169de22"
+    },
+    "hegemonie_cover_3": {
+      "message": "bot.voice.hegemonie.cover-3",
+      "faction": "hegemonie",
+      "sound": "bot_hegemonie_cover_3",
+      "event": "sternenfront.bot.hegemonie.cover",
+      "direction": "[panicked]",
+      "seed": 1,
+      "duration_ticks": 48,
+      "sha256": "bd15f8a207eabe361df2921d042aada7b8f601a7685265c1104cb882c4820d4e",
+      "text_sha256": "bb8d928c7fa122d002ea1b680f8018d307fc36a2abd178ca9ac745ed2ec8a9fb"
+    },
+    "hegemonie_cover_4": {
+      "message": "bot.voice.hegemonie.cover-4",
+      "faction": "hegemonie",
+      "sound": "bot_hegemonie_cover_4",
+      "event": "sternenfront.bot.hegemonie.cover",
+      "direction": "",
+      "seed": 1,
+      "duration_ticks": 44,
+      "sha256": "a37e67076a6cc6538e6cc258ea7a6ab04e3ccf184d9b5400e5c66413317a0be9",
+      "text_sha256": "f87748ad636dc532639984ca7b1f9d2414e15ccddcc13ddbf6303cbdc5cd7155"
     },
     "hegemonie_advance": {
       "message": "bot.voice.hegemonie.advance",
       "faction": "hegemonie",
       "sound": "bot_hegemonie_advance",
       "event": "sternenfront.bot.hegemonie.advance",
-      "duration_ticks": 39,
-      "sha256": "ebb4e01ec3b24d3b0bfc1ba69a265cc906d315c30027bfcef8a22d7309924ede",
+      "direction": "",
+      "seed": 1,
+      "duration_ticks": 41,
+      "sha256": "ff20b1df6060955a429712bc9f8662480abb5a6c7d1b2158506ae58bdcfd5acd",
       "text_sha256": "3ea993f1e364d4446f41e95a479d197bd8739d105981dc0fdd086536259d02c6"
     },
     "hegemonie_advance_2": {
@@ -145,26 +284,76 @@
       "faction": "hegemonie",
       "sound": "bot_hegemonie_advance_2",
       "event": "sternenfront.bot.hegemonie.advance",
-      "duration_ticks": 29,
-      "sha256": "e7bc7b3d576f70d7ffec6e72a159d41a80314dc4a6dca1128815a956552f1a6a",
-      "text_sha256": "0d1fdfd81fb3c7205aae6354bd7a8c4e31a736efa02f3a60c1edf9c0be6bea83"
+      "direction": "",
+      "seed": 1,
+      "duration_ticks": 35,
+      "sha256": "4c4c81d846cee9e9084382a97ed308efb08e9dce4d6c401afe14ef9623e0da89",
+      "text_sha256": "49b8cc4dfd62334cd376ce3c2c672585ab06b4ab4bbbac2383e6f90e39ed04f9"
+    },
+    "hegemonie_advance_3": {
+      "message": "bot.voice.hegemonie.advance-3",
+      "faction": "hegemonie",
+      "sound": "bot_hegemonie_advance_3",
+      "event": "sternenfront.bot.hegemonie.advance",
+      "direction": "",
+      "seed": 1,
+      "duration_ticks": 44,
+      "sha256": "7898a8f2d02ba8b442f944b2014eaf9dbd84800f873e54b2ac25a54561d1acf5",
+      "text_sha256": "b783845acd56acd65010ca779b48ca1d3ed89da6cfd791ec6c0ba3e3316db4c8"
+    },
+    "hegemonie_advance_4": {
+      "message": "bot.voice.hegemonie.advance-4",
+      "faction": "hegemonie",
+      "sound": "bot_hegemonie_advance_4",
+      "event": "sternenfront.bot.hegemonie.advance",
+      "direction": "",
+      "seed": 1,
+      "duration_ticks": 42,
+      "sha256": "c06be8ddb8e0deaf9ab8d89273b20a05eff7ab09393bfaec2b61bb756c65a0e5",
+      "text_sha256": "eb57690fc04a84ff3a0c7bfd0c2d52f3d53590bd21376c7ef1f55e8b95fc4bc8"
     },
     "hegemonie_heal": {
       "message": "bot.voice.hegemonie.heal",
       "faction": "hegemonie",
       "sound": "bot_hegemonie_heal",
       "event": "sternenfront.bot.hegemonie.heal",
-      "duration_ticks": 30,
-      "sha256": "c91fa48966fb2d115d786dbe29d4ccbceb757255d3781b050e6a20ddfe4833b6",
-      "text_sha256": "3e4ab39180df091450c4ad6b08b670b226d43f960a0d3666233607dc1f3e255f"
+      "direction": "",
+      "seed": 1,
+      "duration_ticks": 31,
+      "sha256": "fb73923b8d6eb767aa8605aaf9ca3f2a89a5d937af4a6ce75d98e61e26bafd60",
+      "text_sha256": "ae1eccfa2e339e0e42aff8bb262a8906c5b9964941970755f88a91999a218197"
     },
     "hegemonie_heal_2": {
       "message": "bot.voice.hegemonie.heal-2",
       "faction": "hegemonie",
       "sound": "bot_hegemonie_heal_2",
       "event": "sternenfront.bot.hegemonie.heal",
-      "duration_ticks": 23,
-      "sha256": "ff0d898439ad5f9bdce10107a87d2e07e765095b0b5906dde8fc31742446f7bd",
+      "direction": "",
+      "seed": 1,
+      "duration_ticks": 31,
+      "sha256": "063adc4a6285dd34f98a46b2130ed454b100a0c65120246a43fa43c0df42d177",
+      "text_sha256": "7d0d8f12876930eb3cc430ca6679a6e66d6f99d20a40cb866698f1e6a531f902"
+    },
+    "hegemonie_heal_3": {
+      "message": "bot.voice.hegemonie.heal-3",
+      "faction": "hegemonie",
+      "sound": "bot_hegemonie_heal_3",
+      "event": "sternenfront.bot.hegemonie.heal",
+      "direction": "",
+      "seed": 1,
+      "duration_ticks": 36,
+      "sha256": "29b12ec27eaf58927b530d018cf93ddd5ab8a33d06fbfc724fc42c12df770000",
+      "text_sha256": "eab3ab9316dfd74a1f71ee98319d68b9bf162ae92a80d684fd1fb2bb0a98b5eb"
+    },
+    "hegemonie_heal_4": {
+      "message": "bot.voice.hegemonie.heal-4",
+      "faction": "hegemonie",
+      "sound": "bot_hegemonie_heal_4",
+      "event": "sternenfront.bot.hegemonie.heal",
+      "direction": "",
+      "seed": 1,
+      "duration_ticks": 37,
+      "sha256": "a31dae9448efc5ac0f0b48a540f85fad9f57d234c63ce845db4edb2edb6e7419",
       "text_sha256": "a34aa8da801a95cba40d9e5aeaa319b266d27adaa67f588957a6b8c5243bbf41"
     }
   }
