@@ -1,0 +1,180 @@
+package me.blockcraft.zombies.game;
+
+import me.blockcraft.api.BlockcraftApi;
+import me.blockcraft.common.message.Messages;
+import me.blockcraft.zombies.arena.ArenaMap;
+import me.blockcraft.zombies.game.boss.BossFight;
+import me.blockcraft.zombies.game.boss.BossHost;
+import me.blockcraft.zombies.game.boss.BossSpec;
+import me.blockcraft.zombies.game.boss.Move;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
+import org.bukkit.Location;
+import org.bukkit.entity.Mob;
+import org.bukkit.entity.Player;
+import org.bukkit.util.Vector;
+
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.OptionalDouble;
+import java.util.concurrent.ThreadLocalRandom;
+
+/** Runs a {@link BossFight} for every enemy whose kind has a moveset under {@code bosses} in config.yml. */
+final class Bosses implements Ability, BossHost {
+
+    private final ZombiesGame game;
+    private final Enemies enemies;
+    private final Map<EnemyKind, BossSpec> specs;
+    private final Map<Enemies.Enemy, BossFight> fights = new LinkedHashMap<>();
+    private boolean explained;
+
+    /** An orb's item is checked here rather than with the config, since telling items from blocks needs the server's registries. */
+    Bosses(ZombiesGame game, Enemies enemies, Map<EnemyKind, BossSpec> specs) {
+        this.game = game;
+        this.enemies = enemies;
+        this.specs = specs;
+        specs.forEach((kind, spec) -> spec.moves().values().forEach(move -> {
+            if (move.shape() instanceof Move.Shape.Projectile projectile && !projectile.item().isItem()) {
+                throw new IllegalStateException("config.yml: bosses." + kind.key() + ".moves." + move.id() + ".item must be an item, not " + projectile.item());
+            }
+        }));
+    }
+
+    Optional<BossFight> fight(Mob mob) {
+        return Optional.ofNullable(enemies.enemy(mob)).map(fights::get);
+    }
+
+    List<BossFight> fights() {
+        return List.copyOf(fights.values());
+    }
+
+    boolean grips(Player player) {
+        return fights.values().stream().anyMatch(fight -> fight.holds(player));
+    }
+
+    /** Pops the nearest orb of any boss that a shot meets within {@code reach}; how far along it was. */
+    OptionalDouble intercept(Vector eye, Vector direction, double reach) {
+        BossFight nearest = null;
+        double distance = reach;
+        for (var fight : fights.values()) {
+            var hit = fight.orbAlong(eye, direction, distance);
+            if (hit.isPresent()) {
+                distance = hit.getAsDouble();
+                nearest = fight;
+            }
+        }
+        return nearest == null ? OptionalDouble.empty() : nearest.intercept(eye, direction, reach);
+    }
+
+    @Override
+    public void spawned(Enemies.Enemy enemy) {
+        var mob = enemy.mob;
+        double fullHealth = mob.getHealth() * enemy.toughness;
+        fights.put(enemy, new BossFight(this, mob, enemy.kind.key(), specs.get(enemy.kind), fullHealth, enemies.damage(enemy), game.tickNumber()));
+    }
+
+    @Override
+    public boolean holds(Enemies.Enemy enemy) {
+        var fight = fights.get(enemy);
+        return fight != null && fight.busy();
+    }
+
+    @Override
+    public void tick(int tick) {
+        boolean anyone = !game.fighters().isEmpty();
+        for (var entry : List.copyOf(fights.entrySet())) {
+            if (!entry.getKey().mob.isValid()) {
+                fights.remove(entry.getKey());
+                entry.getValue().end();
+                continue;
+            }
+            entry.getValue().tick(tick, anyone && entry.getKey().breached);
+        }
+    }
+
+    @Override
+    public double shot(Enemies.Enemy enemy, Player shooter, Vector from, double damage, boolean head) {
+        var fight = fights.get(enemy);
+        return fight == null ? damage : fight.shot(shooter, from, damage, game.tickNumber());
+    }
+
+    @Override
+    public void died(Enemies.Enemy enemy) {
+        var fight = fights.remove(enemy);
+        if (fight != null) {
+            fight.defeated();
+        }
+    }
+
+    @Override
+    public void clear() {
+        fights.values().forEach(BossFight::end);
+        fights.clear();
+    }
+
+    @Override
+    public List<Player> fighters() {
+        return game.fighters();
+    }
+
+    @Override
+    public boolean fighting(Player player) {
+        return game.fighting(player);
+    }
+
+    @Override
+    public boolean open(Location at) {
+        return game.arena().enterable(at);
+    }
+
+    @Override
+    public void play(Mob mob, String clip) {
+        var enemy = enemies.enemy(mob);
+        if (enemy != null) {
+            enemies.play(enemy, clip);
+        }
+    }
+
+    /** The adds come in through the windows of the boss's room, or through any when its room has none. */
+    @Override
+    public void summon(EnemyKind kind, int count, Location near) {
+        var open = game.arena().activeWindows();
+        var room = game.arena().roomAt(near).map(ArenaMap.Room::id);
+        var close = open.stream().filter(window -> room.filter(window.room()::equals).isPresent()).toList();
+        var windows = close.isEmpty() ? open : close;
+        for (int add = 0; add < count && !windows.isEmpty(); add++) {
+            var window = windows.get(ThreadLocalRandom.current().nextInt(windows.size()));
+            enemies.summon(kind, window, window.spawn(), false);
+        }
+    }
+
+    @Override
+    public Messages messages() {
+        return game.messages();
+    }
+
+    @Override
+    public void broadcast(String key, TagResolver... tags) {
+        game.broadcast(key, tags);
+    }
+
+    @Override
+    public void status(Player player, Component text) {
+        game.status(player, text);
+    }
+
+    @Override
+    public void feedback(Player player, Component text) {
+        BlockcraftApi.get().notifications().feedback(player, text);
+    }
+
+    @Override
+    public void weakPointHit() {
+        if (!explained) {
+            explained = true;
+            game.broadcast("boss.weak-hint");
+        }
+    }
+}

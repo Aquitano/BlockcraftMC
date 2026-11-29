@@ -7,6 +7,7 @@ import me.blockcraft.api.item.Items;
 import me.blockcraft.api.pack.PackModel;
 import me.blockcraft.zombies.arena.ArenaMap;
 import me.blockcraft.zombies.config.ZombiesConfig;
+import me.blockcraft.zombies.game.boss.BossFight;
 import org.bukkit.Color;
 import org.bukkit.Location;
 import me.blockcraft.zombies.arena.RoomRoutes;
@@ -53,7 +54,7 @@ public final class Enemies {
     private static final double STUCK_DISTANCE = 1;
     private static final double REACH = 3;
     private static final double CROWD = 1.5;
-    private static final Set<EnemyKind> HUNT_ABILITIES = EnumSet.of(EnemyKind.EXPLODER, EnemyKind.TOXIC, EnemyKind.INFERNO,
+    private static final Set<EnemyKind> HUNT_ABILITIES = EnumSet.of(EnemyKind.EXPLODER, EnemyKind.TOXIC,
             EnemyKind.FROST, EnemyKind.ARSONIST, EnemyKind.ELECTRIC, EnemyKind.SHADOW, EnemyKind.POUNCER, EnemyKind.RAM);
     private static final String OWNER_TAG = "blockcraft_zombies_enemy";
     private static final Color RUNNER_COLOR = Color.fromRGB(0xE0, 0x6C, 0x1F);
@@ -61,7 +62,7 @@ public final class Enemies {
     private static final double HEALTH_LIMIT = 1024;
     /** How much a shot may miss an enemy's box by and still hit it, as {@code rayTraceEntities} allowed before. */
     private static final double SHOT_MARGIN = 0.08;
-    private static final Set<EnemyKind> EXPLAINED = EnumSet.of(EnemyKind.POUNCER, EnemyKind.RAM, EnemyKind.SCAVENGER);
+    private static final Set<EnemyKind> EXPLAINED = EnumSet.of(EnemyKind.POUNCER, EnemyKind.RAM, EnemyKind.SCAVENGER, EnemyKind.INFERNO, EnemyKind.EXEMPLAR7);
     private final ZombiesGame game;
     private final Abilities abilities;
     private final RoomRoutes routes;
@@ -191,7 +192,7 @@ public final class Enemies {
                     enemy.mob.getWorld().spawnParticle(Particle.FLAME, fuse, 1, 0.05, 0.05, 0.05, 0.01);
                 }
             }
-            if (stragglers && enemy.kind != EnemyKind.INFERNO) {
+            if (stragglers && !abilities.boss(enemy.kind)) {
                 hurry(enemy.mob, waves.stragglerSpeed());
             }
             if (!enemy.breached) {
@@ -210,9 +211,6 @@ public final class Enemies {
 
     private void spawn(ArenaMap.Window window) {
         EnemyKind kind = plan.boss() && unspawned == plan.enemies() ? EnemyKind.INFERNO : plan.hounds() ? EnemyKind.HELLHOUND : choose();
-        if (EXPLAINED.contains(kind) && introduced.add(kind)) {
-            game.broadcast("enemy-hint." + kind.key());
-        }
         int pack = Math.min(abilities.of(kind).pack(), game.config().waves().maxAlive() - enemies.size());
         for (int member = 0; member < pack && unspawned > 0; member++) {
             if (summon(kind, window, window.spawn(), false) != null) {
@@ -223,6 +221,9 @@ public final class Enemies {
 
     /** Adds an enemy to the running wave, which clears only once it is dead, whether or not its plan counted it. */
     Enemy summon(EnemyKind kind, ArenaMap.Window window, Location at, boolean breached) {
+        if (EXPLAINED.contains(kind) && introduced.add(kind)) {
+            game.broadcast("enemy-hint." + kind.key());
+        }
         var stats = game.config().enemies().get(kind);
         var mob = (Mob) game.arena().world().spawnEntity(at, kind.entity(),
                 org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.CUSTOM);
@@ -250,7 +251,7 @@ public final class Enemies {
             wolf.setSoundVariant(Wolf.SoundVariant.ANGRY);
             wolf.setAngry(true);
         }
-        double bossScale = kind == EnemyKind.INFERNO ? 1 + (game.teamSize() - 1) * game.config().waves().extraPlayer() : 1;
+        double bossScale = abilities.boss(kind) ? 1 + (game.teamSize() - 1) * game.config().waves().extraPlayer() : 1;
         double health = stats.health() * plan.healthMultiplier() * bossScale;
         double toughness = Math.max(1, health / HEALTH_LIMIT);
         attribute(mob, Attribute.MAX_HEALTH, health / toughness);
@@ -271,7 +272,25 @@ public final class Enemies {
         enemy.navigationSlot = nextNavigationSlot;
         nextNavigationSlot = (nextNavigationSlot + 1) % HUNT_INTERVAL;
         enemies.put(mob.getUniqueId(), enemy);
+        abilities.of(kind).spawned(enemy);
         return enemy;
+    }
+
+    /**
+     * Puts a boss at {@code at}, outside the wave's plan, as a quest calls one: the running wave clears only once it is
+     * dead. None before the first wave, or without a window to name as where it came from.
+     */
+    Optional<BossFight> summonBoss(EnemyKind kind, Location at) {
+        var windows = game.arena().activeWindows();
+        if (plan == null || windows.isEmpty() || !abilities.boss(kind)) {
+            return Optional.empty();
+        }
+        return Optional.ofNullable(summon(kind, windows.getFirst(), at, true)).flatMap(enemy -> abilities.bosses().fight(enemy.mob));
+    }
+
+    /** The wave sends nobody more; those already in stay, and it clears once they are dead. */
+    void stopSpawning() {
+        unspawned = 0;
     }
 
     private EnemyKind choose() {
@@ -346,7 +365,10 @@ public final class Enemies {
         }
     }
 
-    /** A chaser that has barely moved for a while, far from every fighter and not held still on purpose, climbs back in at a window nobody sees. */
+    /**
+     * A chaser that has barely moved for a while, far from every fighter and not held still on purpose, climbs back in at
+     * a window nobody sees; a boss only at one of its own room's, so it stays in its arena.
+     */
     private void unstick(Enemy enemy, int tick) {
         if (tick % STUCK_INTERVAL != enemy.navigationSlot) {
             return;
@@ -362,6 +384,10 @@ public final class Enemies {
         }
         enemy.stillChecks = 0;
         var windows = new ArrayList<>(game.arena().activeWindows());
+        if (abilities.boss(enemy.kind)) {
+            var room = game.arena().roomAt(here).map(ArenaMap.Room::id);
+            windows.removeIf(window -> room.filter(window.room()::equals).isEmpty());
+        }
         Collections.shuffle(windows);
         var fighters = game.fighters();
         windows.stream().filter(window -> fighters.stream().noneMatch(player -> sees(player, window.entry()))).findFirst()
@@ -461,24 +487,7 @@ public final class Enemies {
             player.getWorld().spawnParticle(Particle.ITEM_SLIME, player.getLocation().add(0, 1, 0), 16, 0.3, 0.5, 0.3, 0);
             player.getWorld().playSound(player.getLocation(), Sound.ENTITY_SLIME_SQUISH, 0.8f, 0.7f);
             player.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS, slowTicks, 1));
-        } else if (enemy.kind == EnemyKind.INFERNO && enemy.mob.hasLineOfSight(player)
-                && enemy.mob.getLocation().distanceSquared(player.getLocation()) <= Math.pow(game.config().inferno().blastRange(), 2)) {
-            enemy.specialAt = tick + 80;
-            blast(enemy, player);
         }
-    }
-
-    private void blast(Enemy enemy, Player player) {
-        var world = enemy.mob.getWorld();
-        var from = enemy.mob.getEyeLocation();
-        var line = player.getLocation().add(0, player.getHeight() / 2, 0).toVector().subtract(from.toVector());
-        int steps = (int) Math.ceil(line.length() / 0.4);
-        world.spawnParticle(Particle.FLAME, from, 20, 0.3, 0.3, 0.3, 0.05);
-        for (int step = 1; step <= steps; step++) {
-            world.spawnParticle(Particle.FLAME, from.clone().add(line.clone().multiply(step / (double) steps)), 2, 0.05, 0.05, 0.05, 0.01);
-        }
-        world.playSound(from, Sound.ENTITY_BLAZE_SHOOT, 2, 0.6f);
-        player.damage(damage(enemy), enemy.mob);
     }
 
     /** Nobody earns an exploder that blew itself up, even if someone hit it before. */
@@ -553,7 +562,7 @@ public final class Enemies {
     /** A burst at {@code center} that the boss shrugs off, as it does an instant kill. */
     public void blast(Player player, Mob mob, Vector center, double damage) {
         var enemy = enemies.get(mob.getUniqueId());
-        if (enemy != null && enemy.kind != EnemyKind.INFERNO) {
+        if (enemy != null && !abilities.boss(enemy.kind)) {
             strike(player, mob, center, damage, 0);
         }
     }
@@ -570,7 +579,7 @@ public final class Enemies {
                 + (headDamage > 0 ? ability.shot(enemy, player, from, headDamage, true) : 0);
         applyingDamage = true;
         try {
-            mob.damage(game.instantKill() && enemy.kind != EnemyKind.INFERNO ? mob.getHealth() * 100 : dealt / enemy.toughness, player);
+            mob.damage(game.instantKill() && !abilities.boss(enemy.kind) ? mob.getHealth() * 100 : dealt / enemy.toughness, player);
         } finally {
             applyingDamage = false;
         }

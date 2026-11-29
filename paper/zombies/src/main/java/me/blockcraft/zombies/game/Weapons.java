@@ -133,8 +133,9 @@ public final class Weapons {
         if (!game.fighting(player) || !game.inWave()) {
             return;
         }
-        if (game.enemies().abilities().pinned(player)) {
-            BlockcraftApi.get().notifications().feedback(player, game.messages().get("pouncer.pinned"));
+        var hold = game.enemies().abilities().hold(player);
+        if (hold.isPresent()) {
+            BlockcraftApi.get().notifications().feedback(player, game.messages().get(hold.get()));
             return;
         }
         held(player).ifPresent(weapon -> shoot(player, weapon, tick));
@@ -207,8 +208,11 @@ public final class Weapons {
             }
             var wall = world.rayTraceBlocks(eye, direction, stats.range(), FluidCollisionMode.NEVER, true);
             double range = wall == null ? stats.range() : wall.getHitPosition().distance(eye.toVector());
-            var shot = range <= 0 ? Optional.<Enemies.Shot>empty() : game.enemies().trace(eye.toVector(), direction, range);
-            double length = shot.map(hit -> hit.at().distance(eye.toVector())).orElse(range);
+            var traced = range <= 0 ? Optional.<Enemies.Shot>empty() : game.enemies().trace(eye.toVector(), direction, range);
+            double reach = traced.map(hit -> hit.at().distance(eye.toVector())).orElse(range);
+            var orb = game.enemies().abilities().intercept(eye.toVector(), direction, reach);
+            var shot = orb.isPresent() ? Optional.<Enemies.Shot>empty() : traced;
+            double length = orb.orElse(reach);
             for (double step = 0.5; step < length; step += 1.5) {
                 world.spawnParticle(Particle.CRIT, eye.clone().add(direction.clone().multiply(step)), 1, 0, 0, 0, 0);
             }
@@ -225,6 +229,7 @@ public final class Weapons {
         var world = eye.getWorld();
         var direction = eye.getDirection();
         flameJet(eye, direction, stats);
+        game.enemies().abilities().intercept(eye.toVector(), direction, stats.range());
         var hits = new LinkedHashMap<Mob, Hit>();
         for (var entity : world.getNearbyEntities(eye, stats.range(), stats.range(), stats.range(),
                 entity -> game.enemies().contains(entity) && !entity.isDead())) {

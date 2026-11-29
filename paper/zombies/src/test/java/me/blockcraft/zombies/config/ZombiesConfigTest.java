@@ -3,6 +3,7 @@ package me.blockcraft.zombies.config;
 import me.blockcraft.api.game.GameConfig;
 import me.blockcraft.zombies.game.EnemyKind;
 import me.blockcraft.zombies.game.Perk;
+import me.blockcraft.zombies.game.QuestPart;
 import me.blockcraft.zombies.game.WaveEvent;
 import me.blockcraft.zombies.game.WavePlan;
 import me.blockcraft.zombies.game.Weapon;
@@ -100,6 +101,44 @@ public class ZombiesConfigTest {
             assertTrue(share(config, first, kind) > 0);
             previous = first;
         }
+    }
+
+    @Test
+    public void theInfernoFightsInTwoPhasesAndABrokenMovesetStopsTheStart() {
+        var yaml = bundled();
+        var inferno = ZombiesConfig.from(yaml).bosses().get(EnemyKind.INFERNO);
+        assertEquals(1, inferno.phaseAt(0.6));
+        assertEquals(2, inferno.phaseAt(0.5));
+        yaml.set("bosses.inferno.phases.2.roar", "missing");
+        assertThrows(IllegalStateException.class, () -> ZombiesConfig.from(yaml));
+        yaml.set("bosses.inferno.phases.2.roar", "roar");
+        yaml.set("bosses.inferno.moves.leap.phases", List.of(1, 3));
+        assertThrows(IllegalStateException.class, () -> ZombiesConfig.from(yaml));
+    }
+
+    @Test
+    public void exemplar7FightsInThreePhasesTimedToItsRigAndNeverJoinsTheMix() {
+        var yaml = bundled();
+        var config = ZombiesConfig.from(yaml);
+        var exemplar = config.bosses().get(EnemyKind.EXEMPLAR7);
+        assertEquals(1, exemplar.phaseAt(0.7));
+        assertEquals(2, exemplar.phaseAt(0.65));
+        assertEquals(3, exemplar.phaseAt(0.3));
+        assertEquals(24, exemplar.moves().get("slam").clips().lead());
+        assertFalse(config.mix(config.waves().total()).containsKey(EnemyKind.EXEMPLAR7));
+        yaml.set("bosses.exemplar7.moves.slam.clip-lead-ticks", 40);
+        assertThrows(IllegalStateException.class, () -> ZombiesConfig.from(yaml));
+    }
+
+    @Test
+    public void theQuestNamesAnItemForEveryPartAndAStrangeOneStopsTheStart() {
+        var yaml = bundled();
+        var quest = ZombiesConfig.from(yaml).quest();
+        assertEquals(Set.of(QuestPart.values()), quest.items().keySet());
+        assertEquals(150, quest.coins());
+        assertEquals(200, quest.countdownTicks());
+        yaml.set("quest.items.board", "no_such_item");
+        assertThrows(IllegalStateException.class, () -> ZombiesConfig.from(yaml));
     }
 
     private static double share(ZombiesConfig config, int wave, EnemyKind kind) {

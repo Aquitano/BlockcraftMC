@@ -12,7 +12,7 @@ class BetterModelPackTest(unittest.TestCase):
         model = {'blockcraft_native': 1,
                  'groups': [{'uuid': 'body', 'name': 'body', 'origin': [4, 8, 12]}],
                  'elements': [{'uuid': 'cube', 'from': [-28, 8, 12], 'to': [36, 24, 28],
-                               'origin': [4, 8, 12], 'rotation': [0, 0, 22.5],
+                               'origin': [4, 8, 12], 'rotation': [0, 0, 22.5], 'light_emission': 15,
                                'faces': {'north': {'uv': [0, 0, 32, 16], 'texture': 0}}}],
                  'outliner': [{'uuid': 'body', 'children': ['cube']}],
                  'textures': [{'name': 'body.png', 'width': 32, 'height': 16, 'source': 'data:image/png;base64,cG5n'}]}
@@ -29,6 +29,7 @@ class BetterModelPackTest(unittest.TestCase):
             self.assertEqual(mesh['elements'][0]['to'], [24, 16, 16])
             self.assertEqual(mesh['elements'][0]['rotation']['origin'], [8, 8, 8])
             self.assertEqual(mesh['elements'][0]['faces']['north']['uv'], [0, 0, 16, 16])
+            self.assertEqual(mesh['elements'][0]['light_emission'], 15)
             for changed in ('geometry', 'texture'):
                 with self.subTest(changed=changed):
                     stale = json.loads(json.dumps(model))

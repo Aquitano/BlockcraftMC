@@ -59,8 +59,9 @@ public final class Grenades {
         if (!game.inWave()) {
             return;
         }
-        if (game.enemies().abilities().pinned(player)) {
-            BlockcraftApi.get().notifications().feedback(player, game.messages().get("pouncer.pinned"));
+        var hold = game.enemies().abilities().hold(player);
+        if (hold.isPresent()) {
+            BlockcraftApi.get().notifications().feedback(player, game.messages().get(hold.get()));
             return;
         }
         if (!survivor.useGrenade()) {

@@ -38,6 +38,7 @@ import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.event.player.PlayerRespawnEvent;
 import org.bukkit.event.player.PlayerSwapHandItemsEvent;
 import org.bukkit.event.player.PlayerTeleportEvent;
+import org.bukkit.event.player.PlayerToggleSneakEvent;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.plugin.Plugin;
 
@@ -105,6 +106,9 @@ public final class GameListener implements Listener {
                 var station = game.arena().stationAt(block);
                 if (station.isPresent()) {
                     game.openStation(player, station.get());
+                    return;
+                }
+                if (game.useQuest(player, block)) {
                     return;
                 }
             }
@@ -206,6 +210,13 @@ public final class GameListener implements Listener {
     public void onPostRespawn(PlayerPostRespawnEvent event) {
         if (game.running() && game.survivor(event.getPlayer()) != null) {
             event.getPlayer().setGameMode(GameMode.SPECTATOR);
+        }
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onSneak(PlayerToggleSneakEvent event) {
+        if (event.isSneaking() && game.running() && !building(event.getPlayer())) {
+            game.sneaked(event.getPlayer());
         }
     }
 

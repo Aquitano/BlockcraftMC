@@ -200,6 +200,14 @@ The [actor guide](art/kit_actors/README.md) covers bone routes, clips and static
 All three kits belong to the Star Wars pack. The ordinary lobby does not load that pack.
 Production profile delivery must be enabled separately; packaging does not activate it.
 
+## Exemplar 7
+
+`ExemplarArt.py` authors Zombies' boss rig `zombies_exemplar7` from cubes, writes its bone meshes with `RigExport` and
+renders its key poses to `build/previews/exemplar`. Its family is `exemplar` (`:resourcepack:generateExemplarArt`).
+Zombies times damage and hitboxes to the clip moments in `MOMENTS`, so generation fails when one of them is not a
+keyframe, or when the creature outgrows its sizes or a doorway 7 blocks wide and 8 tall in any clip. The core's cubes
+set `light_emission`, which the software previews do not show.
+
 ## Sturmwerft shipyard props
 
 `YardArt.java` authors nine original props with separate 64-pixel atlases in

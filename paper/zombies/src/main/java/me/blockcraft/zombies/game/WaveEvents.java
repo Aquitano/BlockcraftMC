@@ -29,9 +29,8 @@ final class WaveEvents {
     void begin(WavePlan plan) {
         end();
         var random = ThreadLocalRandom.current();
-        int openRooms = (int) game.arena().rooms().stream().filter(room -> game.arena().unlocked(room.id())).count();
         var rules = game.rules();
-        var choices = config.choices(plan, game.powered(), openRooms);
+        var choices = config.choices(plan, game.powered(), openRooms());
         choices.replaceAll((kind, weight) -> weight * rules.eventWeight(kind));
         choices.values().removeIf(weight -> weight <= 0);
         if (choices.isEmpty() || random.nextDouble() >= config.chance() * rules.eventChance()) {
@@ -75,14 +74,31 @@ final class WaveEvents {
         return running instanceof BloodMoon;
     }
 
+    void cancelPending() {
+        pending = null;
+    }
+
     /** Starts an outage unless another event is running; whether it did. */
     boolean cutPower() {
+        return force(WaveEvent.Kind.POWER_OUTAGE);
+    }
+
+    /** Starts {@code kind} now unless another event is running; whether it did. */
+    boolean force(WaveEvent.Kind kind) {
         if (running != null) {
             return false;
         }
         pending = null;
-        start(WaveEvent.Kind.POWER_OUTAGE);
+        start(kind);
         return true;
+    }
+
+    Optional<WaveEvent.Kind> current() {
+        return Optional.ofNullable(running).map(WaveEvent::kind);
+    }
+
+    int openRooms() {
+        return (int) game.arena().rooms().stream().filter(room -> game.arena().unlocked(room.id())).count();
     }
 
     boolean powerOut() {
