@@ -570,8 +570,10 @@ public final class Bots implements Listener {
                         && (other.getUniqueId().equals(soldier.life.target) && tick <= soldier.life.seenUntil
                         || BotSight.sees(soldier.life.aim, other.getEyeLocation().toVector().subtract(mob.getEyeLocation().toVector()), config.visionAngle())))
                 .filter(other -> sees(mob, other)).toList();
+        var focus = tuning.smart() && soldier.team != null ? soldier.team.focus : null;
         var chosen = BotTargeting.choose(visible.stream().map(other -> new BotTargeting.Target(other.getUniqueId(),
-                here.distanceSquared(other.getLocation()), attackedBy(soldier, other, tick))).toList(), soldier.life.target);
+                here.distanceSquared(other.getLocation()), attackedBy(soldier, other, tick)
+                || other.getUniqueId().equals(focus))).toList(), soldier.life.target);
         var target = visible.stream().filter(other -> chosen.filter(other.getUniqueId()::equals).isPresent()).findFirst();
         soldier.life.idleAim = null;
         soldier.life.sight = null;
@@ -601,6 +603,9 @@ public final class Bots implements Listener {
             if (soldier.life.flicking) {
                 soldier.life.flick = BotAim.overshoot(soldier.life.aim, wanted, tuning.flickOvershoot(), FLICK_OVERSHOOT_MAX_DEGREES);
                 soldier.life.flicking = false;
+            }
+            if (tick >= soldier.life.reactAt && soldier.team != null && soldier.guarding < 0) {
+                soldier.team.focus = enemy.getUniqueId();
             }
             if (tick >= soldier.life.reactAt && BotAim.onTarget(soldier.life.aim, wanted, ON_TARGET_DEGREES)) {
                 fire(soldier, relative.length(), tick);

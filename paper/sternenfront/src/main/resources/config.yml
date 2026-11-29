@@ -24,11 +24,12 @@ bots:
   # its first shots go to one side, as far off as that fresh scatter, and close in over the same aim-settle-ticks. A bot
   # aims aim-lead of the way ahead of a moving target that its bolt needs to meet it. It turns tracking-degrees every four
   # ticks, and a turn to a fresh target carries on past it by flick-overshoot of the turn, six degrees at most, before
-  # it comes back. A bot that overheats catches the vent's window with chance vent-catch, as a player can.
+  # it comes back. A bot that overheats catches the vent's window with chance vent-catch, as a player can. A smart bot
+  # uses the game as a practised player does; the README's Bots section lists how.
   profiles:
-    easy: {reaction-ticks: 18, shot-ticks: 12, aim-spread: 0.13, burst-shots: 3, burst-pause-ticks: 30, tracking-degrees: 12, damage-scale: 0.6, headshots: false, aim-settle-ticks: 40, aim-settle-spread: 3, aim-lead: 0.3, flick-overshoot: 0.15, burst-far-share: 0.5, vent-catch: 0}
-    normal: {reaction-ticks: 8, shot-ticks: 4, aim-spread: 0.045, burst-shots: 4, burst-pause-ticks: 16, tracking-degrees: 90, damage-scale: 0.8, headshots: false, aim-settle-ticks: 20, aim-settle-spread: 2, aim-lead: 0.85, flick-overshoot: 0.06, burst-far-share: 0.75, vent-catch: 0.3}
-    veteran: {reaction-ticks: 5, shot-ticks: 4, aim-spread: 0.01, burst-shots: 0, burst-pause-ticks: 0, tracking-degrees: 180, damage-scale: 1, headshots: true, aim-settle-ticks: 8, aim-settle-spread: 1.3, aim-lead: 1, flick-overshoot: 0.02, burst-far-share: 1, vent-catch: 0.8}
+    easy: {reaction-ticks: 18, shot-ticks: 12, aim-spread: 0.13, burst-shots: 3, burst-pause-ticks: 30, tracking-degrees: 12, damage-scale: 0.6, headshots: false, aim-settle-ticks: 40, aim-settle-spread: 3, aim-lead: 0.3, flick-overshoot: 0.15, burst-far-share: 0.5, vent-catch: 0, smart: false}
+    normal: {reaction-ticks: 8, shot-ticks: 4, aim-spread: 0.045, burst-shots: 4, burst-pause-ticks: 16, tracking-degrees: 90, damage-scale: 0.8, headshots: false, aim-settle-ticks: 20, aim-settle-spread: 2, aim-lead: 0.85, flick-overshoot: 0.06, burst-far-share: 0.75, vent-catch: 0.3, smart: false}
+    veteran: {reaction-ticks: 5, shot-ticks: 4, aim-spread: 0.01, burst-shots: 0, burst-pause-ticks: 0, tracking-degrees: 180, damage-scale: 1, headshots: true, aim-settle-ticks: 8, aim-settle-spread: 1.3, aim-lead: 1, flick-overshoot: 0.02, burst-far-share: 1, vent-catch: 0.8, smart: true}
   medic: {heal-ticks: 60, heal-amount: 3, pursuit-ticks: 80, retry-ticks: 100}
   # A bot sees enemies within sight-range blocks and vision-angle degrees of where it aims, and keeps a target in mind for
   # memory-ticks after losing sight of it. It sees an enemy that hit it within memory-ticks all round, and as far as its
