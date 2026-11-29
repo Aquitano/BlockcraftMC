@@ -8,6 +8,7 @@ import me.blockcraft.zombies.game.EnemyKind;
 import me.blockcraft.zombies.game.WaveEvent;
 import me.blockcraft.zombies.game.WavePlan;
 import me.blockcraft.zombies.game.Weapon;
+import me.blockcraft.zombies.game.boss.BossSpec;
 import me.blockcraft.common.config.StrictConfig;
 import org.bukkit.configuration.ConfigurationSection;
 
@@ -27,7 +28,7 @@ public record ZombiesConfig(int maxPlayers, int startingGold, int intermissionSe
                             int noteCoins, int healthRegenTicks, double extraHealth, double headshotMultiplier, double knifeDamage, int knifeCooldownTicks, int damageImmunityTicks,
                             double burnDamage, int burnTicks,
                             Waves waves, Map<Weapon, Gun> guns, Map<Perk, Integer> perks, Map<EnemyKind, Enemy> enemies, Exploder exploder,
-                            Inferno inferno,
+                            Map<EnemyKind, BossSpec> bosses,
                             Events events, Abilities abilities, Burrower burrower, Mystery mystery, Armory armory, Presentation presentation,
                             Map<Difficulty, RunRules> difficulties, Map<String, RunRules> situations, Pacing pacing, Boons boons,
                             Grenades grenades, int maxSpecialsEarlier) {
@@ -91,7 +92,7 @@ public record ZombiesConfig(int maxPlayers, int startingGold, int intermissionSe
         return Arrays.stream(Weapon.values()).filter(weapon -> guns.get(weapon).price() > 0).toList();
     }
 
-    /** Each kind's weight in a mixed wave; the boss comes only on boss waves. */
+    /** Each kind's weight in a mixed wave; bosses come only on their own. */
     public Map<EnemyKind, Double> mix(int wave) {
         return mix(wave, RunRules.NONE);
     }
@@ -101,7 +102,7 @@ public record ZombiesConfig(int maxPlayers, int startingGold, int intermissionSe
         int shifted = wave + Math.min(rules.specialsEarlier(), maxSpecialsEarlier);
         var weights = new EnumMap<EnemyKind, Double>(EnemyKind.class);
         enemies.forEach((kind, enemy) -> {
-            if (kind != EnemyKind.INFERNO) {
+            if (!bosses.containsKey(kind)) {
                 double weight = enemy.weightAt(shifted, waves.total());
                 weights.put(kind, shifted >= enemy.firstWave() ? weight + rules.kinds().getOrDefault(kind, 0.0) : weight);
             }
@@ -114,9 +115,6 @@ public record ZombiesConfig(int maxPlayers, int startingGold, int intermissionSe
      * {@code fuseTicks} it blasts everyone in sight within {@code radius}, harder the closer they stand.
      */
     public record Exploder(double triggerRange, int fuseTicks, double rushSpeed, double radius, double knockback) { }
-
-    /** The boss throws fire for its damage at the nearest fighter it sees within {@code blastRange}. */
-    public record Inferno(double blastRange) { }
 
     /**
      * From {@code fromWave}, a wave that is neither a boss nor a hound wave gets one event with {@code chance}, picked
@@ -289,7 +287,7 @@ public record ZombiesConfig(int maxPlayers, int startingGold, int intermissionSe
                 new Exploder(Math.clamp(yaml.decimal("exploder.trigger-range"), 1, 8), positive(yaml, "exploder.fuse-ticks"),
                         Math.clamp(yaml.decimal("exploder.rush-speed"), 0.05, 0.6), Math.clamp(yaml.decimal("exploder.radius"), 1, 8),
                         Math.max(0, yaml.decimal("exploder.knockback"))),
-                new Inferno(Math.clamp(yaml.decimal("inferno.blast-range"), 4, 64)),
+                BossSpecs.from(yaml),
                 events(yaml), abilities(yaml),
                 new Burrower(positive(yaml, "burrower.from-wave"), Math.clamp(yaml.decimal("burrower.radius"), 1, 8),
                         positive(yaml, "burrower.rumble-seconds") * 20,

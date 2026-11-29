@@ -102,6 +102,19 @@ public class ZombiesConfigTest {
         }
     }
 
+    @Test
+    public void theInfernoFightsInTwoPhasesAndABrokenMovesetStopsTheStart() {
+        var yaml = bundled();
+        var inferno = ZombiesConfig.from(yaml).bosses().get(EnemyKind.INFERNO);
+        assertEquals(1, inferno.phaseAt(0.6));
+        assertEquals(2, inferno.phaseAt(0.5));
+        yaml.set("bosses.inferno.phases.2.roar", "missing");
+        assertThrows(IllegalStateException.class, () -> ZombiesConfig.from(yaml));
+        yaml.set("bosses.inferno.phases.2.roar", "roar");
+        yaml.set("bosses.inferno.moves.leap.phases", List.of(1, 3));
+        assertThrows(IllegalStateException.class, () -> ZombiesConfig.from(yaml));
+    }
+
     private static double share(ZombiesConfig config, int wave, EnemyKind kind) {
         var mix = config.mix(wave);
         return mix.get(kind) / mix.values().stream().mapToDouble(Double::doubleValue).sum();

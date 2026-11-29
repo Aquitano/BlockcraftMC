@@ -13,6 +13,13 @@ the generator while the power is on and cut it as the outage event does. From wa
 whoever stays near one spot hears it rumble and is bitten if they stay. Sneaking at a window, a revive or the generator
 does not count. Each new kind explains itself in chat the first time it appears.
 
+Every tenth wave brings the Inferno, a boss that fights like one in a souls-like game. Each attack draws its zone on the
+floor in dust while a sound rises, and the zone fills just as the attack lands, so a fighter who reads it steps out:
+a leap onto where they stood, a cone of flame, a charge down a lane that stuns it against a wall, a stomp whose ring of
+fire they jump, and a fireball they can shoot down. After each attack its back stays open for a moment, and hits from
+behind deal more. Damage in quick succession breaks its posture and staggers it. Below half health it roars, attacks
+faster, chains two attacks and leaves burning ground. A bar shows its health, and grenades and instant kills spare it.
+
 A run lasts 20 waves. The lobby votes Normal, Schwer or Albtraum with the hotbar's difficulty item, and a lobby
 that does not vote plays Normal. Every run also draws one situation, such as an unstable power grid or an armored
 horde, and names both at the start and in the sidebar. Each comes from `difficulties` and `situations` in
@@ -121,6 +128,13 @@ A map save writes the intact doors and barricades, even during a match. It resto
 
 The bundled [config.yml](src/main/resources/config.yml) holds the waves, events, weapons, enemies, perks, prices and
 gold. To change a value, put only that key into the server's `plugins/Zombies/config.yml` and restart the game server.
+
+A boss is an enemy kind with an entry under `bosses`: its moves, each with a kind (`slam`, `sweep`, `charge`, `leap`,
+`shockwave`, `grab`, `projectile` or `roar`), its timings, its zone and the phases it plays in; its phases by share of
+health; its weak point, posture and the colours and sounds of its telegraphs. The comment above `bosses` in config.yml
+lists every key. Its bar texts and phase announcements are `boss.<kind>.phase-<n>` in `messages.yml`. A boss with a
+BetterModel rig names its clips per move; without one the telegraphs carry the fight alone. The code lives in
+`game/boss`, and `Bosses` connects it to the waves.
 
 The squad size is sampled at the start of each wave, and temporary deaths do not reduce it. `rewards` pays network coins
 through the shared round summary, while gold stays in the match.

@@ -230,6 +230,7 @@ enemy-hint:
   pouncer: "<prefix><error>Ein Lauerer! <muted>Er springt auf Spieler, die allein stehen, und hält sie fest. Bleibt zusammen und schießt euren Mitspieler frei."
   ram: "<prefix><error>Ein Rammbock! <muted>Scharrt er mit den Füßen, stürmt er geradeaus los. Weicht zur Seite aus: Prallt er gegen eine Wand, ist er kurz betäubt und verwundbar. Von vorn hält er viel aus."
   scavenger: "<prefix><accent>Kabelratten! <muted>Solange Strom fließt, nagen sie am Generatorkabel. Erledigt sie, bevor der Strom ausfällt."
+  inferno: "<prefix><error>Das Inferno! <muted>Jeder Angriff zeichnet sich vorher am Boden ab. Tretet aus der Markierung, springt über die Druckwelle und trefft seinen Rücken, solange es nach einem Angriff verschnauft."
 pouncer:
   caught: "<prefix><error><player> wird festgehalten! <muted>Schießt den Lauerer herunter."
   pinned: "<error>Festgehalten <dark>· <muted>Ein Mitspieler muss den Lauerer treffen"
@@ -237,6 +238,18 @@ pouncer:
 scavenger:
   gnawing: "<prefix><accent>Kabelratten nagen am Generator! <muted>Erledigt sie, sonst fällt der Strom aus."
   cut: "<prefix><error>Die Kabelratten haben das Generatorkabel durchgebissen!"
+boss:
+  weak-hint: "<prefix><accent>Schwachstelle! <muted>Nach einem Angriff und wenn er taumelt, ist ein Boss im Rücken verwundbar. Treffer von hinten richten dann viel mehr Schaden an."
+  grab:
+    caught: "<prefix><error><player> wurde gepackt! <muted>Schießt auf den Boss, damit er loslässt."
+    held: "<error>Gepackt <dark>· <muted>Deine Mitspieler müssen den Boss treffen"
+    freed: "<success><player> hat dich befreit"
+  inferno:
+    phase-1:
+      bar: "<error><bold>Inferno"
+    phase-2:
+      bar: "<error><bold>Inferno <dark>· <accent>Entfesselt"
+      announce: "<prefix><error>Das Inferno ist entfesselt! <muted>Es holt schneller aus, schlägt zweimal hintereinander zu und lässt brennenden Boden zurück."
 burrower:
   rumble: "<error>Der Boden bebt unter dir <dark>· <muted>Bleib in Bewegung"
 revive:

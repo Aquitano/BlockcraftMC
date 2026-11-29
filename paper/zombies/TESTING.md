@@ -52,13 +52,21 @@ Neither attempt should spend gold or grant an item.
 7. Start a reload, then buy ammo or an upgrade. Check that the pending reload does not change the refill later.
 8. Use the knife and collect each powerup. Check team-wide ammo, double gold, and instant kills.
 9. Take damage at full food. Health must stay unchanged for five seconds, then recover through the mode's regeneration.
-10. Let an Inferno blast or Exploder explosion defeat the last fighter on the final wave. The result must remain a loss without clear rewards or another wave.
+10. Let an Inferno attack or Exploder explosion defeat the last fighter on the final wave. The result must remain a loss without clear rewards or another wave.
 11. Use the courtyard features and each wing's cover (racks, jeep, generator, operating room) to break line of sight. Check that enemies can still follow both routes around the cover.
 12. Listen at the start of each wave for the horn, and during intermissions for groans behind the boards. A wave clear shows a title.
 13. Reach wave 7. It sends only black hellhounds under its own title. Get slowed by a Giftzombie from wave 12 on.
 14. When three enemies remain in a wave, check that they speed up, and that a wave with nobody alive spawns its next enemy at once.
 15. Let an Exploder come within four blocks. It hisses, glows, smokes and rushes for 1.5 seconds. Shoot one before it goes off and nothing explodes; let another go off and the blast hurts less at its edge and throws you back. A wave drops at most two powerups.
-16. Stand in the Inferno's sight within 24 blocks. About every four seconds a flame runs from its head to you with a blaze's shot, and the hit lands with it. Step behind cover or further away and it stops.
+16. Fight the Inferno on wave 10, alone with the pistol and one bought gun. A red bar names it. Before each attack its zone
+    shows on the floor in orange dust while a blaze's hiss rises: a circle where it will land after a leap, a cone for its
+    breath, a lane for its charge, a ring around it for its stomp and a circle where its fireball will burst. Each zone
+    fills just as the attack lands. Step out of each in time and take nothing; jump as the stomp's ring of flame reaches
+    you and it passes beneath. Shoot a fireball in flight and it pops. Sidestep a charge into a wall and it stands dazed.
+    After each attack, and while dazed, glowing specks show on its back: hits from behind then crack with a crit and
+    deal far more, and the first one explains this in chat. Enough damage in a few seconds staggers it. Below half health
+    it roars, throwing you back, takes no damage for a moment, turns its bar purple, attacks faster, sometimes twice in a
+    row, and its leaps and fireballs leave burning ground. Grenades and instant kills leave it unhurt.
 
 ## Special enemies
 

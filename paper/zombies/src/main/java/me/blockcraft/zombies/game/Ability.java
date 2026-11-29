@@ -15,6 +15,9 @@ interface Ability {
 
     default void equip(Mob mob, EntityEquipment equipment) { }
 
+    /** It joined the wave, dressed and at full health. */
+    default void spawned(Enemies.Enemy enemy) { }
+
     /** How many of the kind come through a window at once, each one enemy of the wave. */
     default int pack() {
         return 1;

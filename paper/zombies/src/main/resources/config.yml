@@ -210,10 +210,40 @@ exploder:
   rush-speed: 0.34
   radius: 4.5
   knockback: 1.1
-# About every four seconds the Inferno throws fire at the nearest fighter it sees within blast-range blocks, for its
-# damage: a flame runs from its head to the fighter. Cover or distance saves them.
-inferno:
-  blast-range: 24
+# Bosses fight with a moveset; their health and damage come from enemies above. Each move winds up for windup-ticks
+# while its zone shows on the floor, strikes as the wind-up ends, stays active for active-ticks and recovers for
+# recover-ticks. damage is a share of the boss's damage, knockback how hard a hit throws. Between moves the boss chases
+# and waits gap-ticks; it picks by weight among the moves of its phase whose min-range and max-range (both optional)
+# hold the nearest fighter it sees, never the same move three times running. A move in no phase only plays as a roar.
+# During the first exposed-ticks of a recovery, and while it staggers, a hit from more than weak-angle degrees off its
+# facing deals weak-multiplier. Losing posture.share of its health within posture.window-ticks staggers it for
+# posture.stagger-ticks. A phase begins at its share of health: entering it plays its roar move, wind-ups take windup
+# times as long, and with chance combo a second move follows at once. The bar colour and its text,
+# boss.<kind>.phase-<n> in messages.yml, change with the phase. Kinds and their keys:
+#   slam: radius, offset (blocks in front)        sweep: angle (either side), range
+#   charge: speed (blocks a tick), width (either side), stun-ticks when it hits a wall; active-ticks is the longest run
+#   leap: radius where it lands, height           shockwave: radius the ring runs out to over active-ticks; jump it
+#   grab: angle, range, solo-hold-ticks, free-share (teammates free the held fighter by dealing that share of health)
+#   projectile: speed, radius of the burst, item, scale; a shot pops the orb    roar: radius, adds {kind, count}
+# clip, strike-clip and end-clip name the rig's clips for a boss with a model. A hazard leaves ground that burns from
+# its phase on, for ticks, dealing damage (a share of the boss's) every second.
+bosses:
+  inferno:
+    gap-ticks: 30
+    weak-angle: 110
+    weak-multiplier: 2.5
+    posture: {share: 0.2, window-ticks: 80, stagger-ticks: 40}
+    style: {outline: "#FF4A1A", fill: "#FFC23F", particle: flame, windup-sound: "minecraft:entity.blaze.ambient", strike-sound: "minecraft:entity.generic.explode"}
+    phases:
+      1: {health: 1, bar: red, windup: 1, combo: 0}
+      2: {health: 0.5, bar: purple, windup: 0.75, combo: 0.35, roar: roar}
+    moves:
+      leap: {kind: leap, windup-ticks: 26, active-ticks: 16, recover-ticks: 30, exposed-ticks: 30, damage: 0.7, knockback: 0.9, weight: 3, phases: [1, 2], min-range: 5, max-range: 16, radius: 3, height: 3, hazard: {phase: 2, ticks: 80, radius: 2.5, damage: 0.15}}
+      breath: {kind: sweep, windup-ticks: 22, active-ticks: 6, recover-ticks: 24, exposed-ticks: 24, damage: 0.5, knockback: 0.7, weight: 3, phases: [1, 2], max-range: 5, angle: 40, range: 6}
+      charge: {kind: charge, windup-ticks: 28, active-ticks: 30, recover-ticks: 20, exposed-ticks: 20, damage: 0.7, knockback: 1.4, weight: 2, phases: [1, 2], min-range: 6, max-range: 18, speed: 0.7, width: 1.1, stun-ticks: 60}
+      stomp: {kind: shockwave, windup-ticks: 24, active-ticks: 24, recover-ticks: 20, exposed-ticks: 20, damage: 0.45, knockback: 0.8, weight: 2, phases: [1, 2], max-range: 8, radius: 9}
+      fireball: {kind: projectile, windup-ticks: 20, active-ticks: 6, recover-ticks: 16, damage: 0.45, knockback: 0.6, weight: 2, phases: [1, 2], min-range: 8, max-range: 28, speed: 0.4, radius: 2.2, item: fire_charge, scale: 1.4, hazard: {phase: 2, ticks: 100, radius: 2, damage: 0.15}}
+      roar: {kind: roar, windup-ticks: 20, active-ticks: 20, recover-ticks: 10, damage: 0.2, knockback: 1.5, weight: 0, phases: [], radius: 6}
 # From from-wave, each wave that is neither a boss nor a hound wave gets one event with chance, picked by weight.
 # The blood moon is decided as the wave starts; the others strike once a random share between earliest-share and
 # latest-share of the wave has spawned. The power outage needs bought power, the toxic fog a second open room.
