@@ -251,8 +251,7 @@ public final class Enemies {
             wolf.setSoundVariant(Wolf.SoundVariant.ANGRY);
             wolf.setAngry(true);
         }
-        double bossScale = abilities.boss(kind) ? 1 + (game.teamSize() - 1) * game.config().waves().extraPlayer() : 1;
-        double health = stats.health() * plan.healthMultiplier() * bossScale;
+        double health = abilities.boss(kind) ? abilities.bosses().health(kind, stats.health(), plan) : stats.health() * plan.healthMultiplier();
         double toughness = Math.max(1, health / HEALTH_LIMIT);
         attribute(mob, Attribute.MAX_HEALTH, health / toughness);
         mob.setHealth(health / toughness);
@@ -546,8 +545,24 @@ public final class Enemies {
     }
 
     void play(Enemy enemy, String animation) {
+        play(enemy, animation, 1);
+    }
+
+    void play(Enemy enemy, String animation, double speed) {
         if (enemy.body.isPresent()) {
-            bodies.play(enemy.mob, animation);
+            bodies.play(enemy.mob, animation, speed);
+        }
+    }
+
+    void loop(Enemy enemy, String animation, int lerp) {
+        if (enemy.body.isPresent()) {
+            bodies.loop(enemy.mob, animation, lerp);
+        }
+    }
+
+    void stop(Enemy enemy, String animation) {
+        if (enemy.body.isPresent()) {
+            bodies.stop(enemy.mob, animation);
         }
     }
 
@@ -560,12 +575,9 @@ public final class Enemies {
         strike(mob, new Blow(player, player.getLocation().toVector(), bodyDamage, headDamage, kind, count));
     }
 
-    /** A burst at {@code center} that the boss shrugs off, as it does an instant kill. */
+    /** A burst at {@code center}, which a boss shrugs off but for its stance, as it does an instant kill. */
     public void blast(Player player, Mob mob, Vector center, double damage) {
-        var enemy = enemies.get(mob.getUniqueId());
-        if (enemy != null && !abilities.boss(enemy.kind)) {
-            strike(mob, new Blow(player, center, damage, 0, Blow.Kind.GRENADE, 1));
-        }
+        strike(mob, new Blow(player, center, damage, 0, Blow.Kind.GRENADE, 1));
     }
 
     private void strike(Mob mob, Blow blow) {
@@ -577,9 +589,13 @@ public final class Enemies {
         enemy.attacker = player.getUniqueId();
         mob.setNoDamageTicks(0);
         double dealt = abilities.of(enemy.kind).shot(enemy, blow);
+        double damage = game.instantKill() && !abilities.boss(enemy.kind) ? mob.getHealth() * 100 : dealt / enemy.toughness;
+        if (damage <= 0) {
+            return;
+        }
         applyingDamage = true;
         try {
-            mob.damage(game.instantKill() && !abilities.boss(enemy.kind) ? mob.getHealth() * 100 : dealt / enemy.toughness, player);
+            mob.damage(damage, player);
         } finally {
             applyingDamage = false;
         }

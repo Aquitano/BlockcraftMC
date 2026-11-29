@@ -15,10 +15,17 @@ does not count. Each new kind explains itself in chat the first time it appears.
 
 Every tenth wave brings the Inferno, a boss that fights like one in a souls-like game. Each attack draws its zone on the
 floor in dust while a sound rises, and the zone fills just as the attack lands, so a fighter who reads it steps out:
-a leap onto where they stood, a cone of flame, a charge down a lane that stuns it against a wall, a stomp whose ring of
-fire they jump, and a fireball they can shoot down. After each attack its back stays open for a moment, and hits from
-behind deal more. Damage in quick succession breaks its posture and staggers it. Below half health it roars, attacks
-faster, chains two attacks and leaves burning ground. A bar shows its health, and grenades and instant kills spare it.
+a leap onto where they will be, a sweep of flame, a charge down a lane that stuns it against a wall, a stomp whose ring
+of fire they jump, and a fireball they can shoot down. It turns after its target only so fast and stops turning just
+before it strikes, so a late sidestep still dodges. Between attacks it circles its target. After each attack its back
+stays open for a moment, and hits from behind deal more. Below half health it roars, attacks faster, sometimes chains a
+second attack and leaves burning ground. A bar shows its health, and instant kills spare it.
+
+Every boss has a stance that the players need to know about. Each hit wears it down: a bullet a little, a flame less, a
+knife stab or a grenade's burst a lot, a hit on its back more. Near the end of a wind-up and while it attacks only a
+quarter counts, and left alone for six seconds the stance comes back. Worn out, the boss collapses as soon as its attack
+is over, its back wide open, and the first knife stab into its back then is a riposte that takes a share of its health.
+It rises with part of its stance and cannot collapse again for a while. A grenade never hurts a boss, only its stance.
 
 Dr. Winter speaks four radio recordings during Kammer 7: when the power first runs, when the parts are found, when the
 lift leaves and at the breakout. Their words are `quest.radio` in `messages.yml`, shown in chat as subtitles, and
@@ -31,10 +38,16 @@ With all three, sneaking at the lift's controls while the power runs repairs the
 a ten-second ride that wakes Exemplar 7. Whoever stands on the platform rides down; Generator B fails and the silo gate
 opens for the others. Once a wave runs, Exemplar 7 breaks through its wall. That wave sends nobody more, and its time
 limit stops while a fighter is down in the silo with the boss; a team that stays on the surface still runs out of time.
-It fights as the Inferno does, in three phases: slams, sweeps, charges and an acid orb to shoot down; from 65 % a roar
-that calls the brood through the silo's windows, leaps and a grab; from 30 % faster wind-ups, combos and a stomp to
-jump. It is too big for the silo's stairs, gallery and tunnels, so its orbs, and from 65 % its leaps, reach a fighter
-there. It only goes after fighters in the silo, never through the rock to the surface. Killing it wins the run, and the first kill
+It is the harder boss and fights in strings: a knuckle slam, a low backhand to jump, a double slam that turns into a
+lunge when its target dodges, a lunge that seizes one fighter until the others shoot them free, a charge, an overhead
+smash held for a random time, a feint that starts like the knuckle and becomes the backhand, a shockwave, a roaring
+stomp and a lobbed acid orb to shoot down. At 70 % and 35 % it roars untouchable for three seconds, throws everyone back
+and gives every fighter a quarter of their health. From 70 % it adds a triple string, a double charge, debris on every
+fighter far away, a flare that spares only those close to it, a leaping slam and the brood. From 35 % it winds up
+faster, adds a link to every string, follows its flare with the shockwave and hurls whoever it seizes. Its health
+depends on the team's size, not the wave. It is too big for the silo's stairs, gallery and tunnels, so its orbs and
+leaps reach a fighter there, and one who stays up there long enough brings down debris and the flare. It only goes
+after fighters in the silo, never through the rock to the surface. Killing it wins the run, and the first kill
 unlocks `zombies.secret.exemplar7` with `quest.coins` network coins. The sidebar follows the quest under KAMMER 7.
 The quest comes from the arena's `quest` section, which Außenposten lacks; a `quest.parts` list of points there
 replaces the lecterns as the parts' spots.
@@ -153,18 +166,27 @@ A map save writes the intact doors, barricades and quest wall, even during a mat
 The bundled [config.yml](src/main/resources/config.yml) holds the waves, events, weapons, enemies, perks, prices and
 gold. To change a value, put only that key into the server's `plugins/Zombies/config.yml` and restart the game server.
 
-A boss is an enemy kind with an entry under `bosses`: its moves, each with a kind (`slam`, `sweep`, `charge`, `leap`,
-`shockwave`, `grab`, `projectile` or `roar`), its timings, its zone and the phases it plays in; its phases by share of
-health; its weak point, posture and the colours and sounds of its telegraphs. The comment above `bosses` in config.yml
-lists every key. Its bar texts and phase announcements are `boss.<kind>.phase-<n>` in `messages.yml`. A boss with a
-BetterModel rig names its clips per move, and `clip-lead-ticks` starts a clip that long before the strike, so the
-clip's hit lands with the move's however much a phase shortens the wind-up; without a rig the telegraphs carry the
-fight alone. A move reaches a fighter above or below the boss only as a leap or a projectile. A boss that has neither
-moved nor come a block closer to any fighter for `reach-ticks`, because they stand where it cannot walk or see, leaps at
-the open floor nearest them that it fits on or throws its projectile, whatever the range; with neither in its phase it
-roars, unless that roar calls adds. The quest's timings, part
-items and coins are under `quest`. The code lives in
-`game/boss`, and `Bosses` connects it to the waves.
+A boss is an enemy kind with an entry under `bosses`; the comment above it in config.yml lists every key. Each move has
+a kind (`slam`, `sweep`, `charge`, `leap`, `shockwave`, `grab`, `toss`, `projectile`, `roar`, `flare` or `debris`), a
+wind-up that may be a range such as `20to44`, an active part and a recovery, a turn rate and lock, an aim lead, its zone,
+damage, sound, cooldown and the phases and ranges it is picked in. `follow-ups` string it into the next move: the first
+whose condition holds (`near`, `far`, `behind`, `dodged`, `holding` or always) and whose chance comes up plays after its
+delay, with no recovery between, and a phase can replace a move's follow-ups, widen every delay and, with `combo`, add
+one link to every string. A `feint` turns a move into another partway through its wind-up. Between strings `footwork`
+circles the target, hops back after a run of strings and closes the gap on a target that stays far; `aggro` picks the
+target by damage dealt, closeness and chance, and `reads` makes fast moves likelier against a fighter who just started a
+reload. `stance`, `weak-point` and `cheese` (debris and flare against fighters it cannot reach) complete it. With
+`team-health` its health is fixed by the team's size and the difficulty, and its damage shares are of a fighter's 20
+health points; without it both grow with the wave. Its bar texts, phase titles and announcements are
+`boss.<kind>.phase-<n>` in `messages.yml`. A boss with a BetterModel rig names its clips per move: `clip-lead-ticks`
+starts the wind-up's clip that long before the strike, faster when the wind-up is shorter, so the clip's hit lands with
+the move's; `hold-clip` and `active-clip` loop. Without a rig the telegraphs carry the fight alone. A move reaches a
+fighter above or below the boss only as a leap, projectile, flare or debris. A boss that has neither moved nor come a
+block closer to any fighter for `reach-ticks` leaps at the open floor nearest them or throws its projectile, whatever
+the range; with neither in its phase it roars, unless that roar calls adds. The quest's timings, part items and coins
+are under `quest`. The code lives in `game/boss`, and `Bosses` connects it to the waves. For the Kammer 7 lift,
+`BossFight.script` makes the boss play one move towards a point first, its listener hears when that move's active part
+ends, and `addsFrom` brings a roar's adds out at a spot instead of the windows.
 
 The squad size is sampled at the start of each wave, and temporary deaths do not reduce it. `rewards` pays network coins
 through the shared round summary, while gold stays in the match.
@@ -179,13 +201,17 @@ player; the rest also run from the console.
 
 | Subcommand | What it does |
 | --- | --- |
-| `info`, or none | Wave, phase, difficulty, situation, the run's multipliers, enemies alive and left, power, event, quest step and each boss's phase and health. In the lobby, what the next round is forced to. |
+| `info`, or none | Wave, phase, difficulty, situation, the run's multipliers, enemies alive and left, power, event, quest step and each boss's phase, health, current move and stance. In the lobby, what the next round is forced to. |
 | `wave <n>` | Ends the running wave without its rewards, or the intermission, and starts wave `n` at once with its own scaling, kinds and boss. |
 | `wave skip` | Removes the wave's enemies, so it clears as usual with its gold, coins and boon pick. |
 | `boss <inferno\|exemplar7>` | Spawns that boss five blocks ahead, or where the caller stands if a wall is there. In an intermission the next wave starts first. |
-| `boss phase <n>` | Drops the nearest boss's health just below phase `n`, which it enters on its next tick with that phase's roar. |
+| `boss phase <n>` | Drops the nearest boss's health just below phase `n`, which it enters with that phase's roar as soon as its current attack is over. |
 | `boss kill` | Kills the nearest boss as a hit would, so Kammer 7 counts it as won. |
-| `boss move <move>` | The nearest boss plays that move next, whatever its range and phase. |
+| `boss move <move>` | The nearest boss plays that move next on its own, whatever its range and phase. |
+| `boss string <move>` | The nearest boss plays that move next with every link that follows it in its current phase. |
+| `boss stance <0-100>` | Sets the nearest boss's stance to that percent; at 0 it collapses as soon as its attack is over. |
+| `boss trace` | Toggles chat lines for the caller on every choice a boss makes: the move or step and why, its target and its stance. It changes nothing in the round. |
+| `boss reload` | Reads `bosses` from config.yml again, as strictly as at the start, for the next fight of this round; a broken section is refused with its error. |
 | `quest <hook\|parts\|repair\|ride\|breakout>` | On Silo 7, plays Kammer 7 up to that step as if the team had done the ones before it: the recording, every part found by the caller, the lift repaired, the ride down for whoever is on the platform or within eight blocks of the caller, and Exemplar 7's breakout, which starts a wave if none runs. After `ride` the breakout follows with its usual delay. |
 | `quest status` | Where Kammer 7 stands. |
 | `power` | Turns the power on as the generator does, which also plays Kammer 7's recording. |

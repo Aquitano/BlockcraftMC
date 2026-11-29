@@ -241,6 +241,11 @@ public record ZombiesConfig(int maxPlayers, int startingGold, int intermissionSe
     public record Presentation(boolean enabled, int outageAccentTicks, int ambientTicks, float ambientVolume,
                                int recoveryTicks, int ringPoints, double reviveRadius) { }
 
+    /** Only the {@code bosses} section, read as strictly as at the start, for /zdebug to reload. */
+    public static Map<EnemyKind, BossSpec> bosses(ConfigurationSection section) {
+        return BossSpecs.from(BundledDefaults.strict(section));
+    }
+
     public static ZombiesConfig from(ConfigurationSection section) {
         var yaml = BundledDefaults.strict(section);
         var waves = new Waves(positive(yaml, "waves.total"), positive(yaml, "waves.base-enemies"),

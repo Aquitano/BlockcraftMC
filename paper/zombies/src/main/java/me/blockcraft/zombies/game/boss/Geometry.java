@@ -13,6 +13,9 @@ public final class Geometry {
     static final double REACH = 2;
     /** How far above the floor a fighter's feet must be for a shockwave to pass beneath them. */
     static final double JUMPED = 0.4;
+    private static final double GRAVITY = 0.08;
+    private static final double FALL_DRAG = 0.98;
+    private static final double AIR_DRAG = 0.91;
 
     private Geometry() {
     }
@@ -27,6 +30,17 @@ public final class Geometry {
         return (float) Math.toDegrees(Math.atan2(-direction.getX(), direction.getZ()));
     }
 
+    /** Turns from {@code from} towards {@code to}, the short way round, by at most {@code step} degrees. */
+    public static float turn(float from, float to, double step) {
+        double delta = wrap(to - from);
+        return (float) wrap(from + Math.clamp(delta, -step, step));
+    }
+
+    /** An angle in degrees brought into [-180, 180). */
+    static double wrap(double degrees) {
+        return ((degrees + 180) % 360 + 360) % 360 - 180;
+    }
+
     public static boolean inCircle(Vector center, double radius, Vector feet) {
         return level(center, feet) && flat(center, feet) <= radius;
     }
@@ -38,6 +52,27 @@ public final class Geometry {
             return false;
         }
         return distance < 0.5 || angleTo(facing, feet.clone().subtract(apex)) <= angle;
+    }
+
+    /**
+     * Within {@code range} of {@code apex} and between the bearings {@code fromYaw} and {@code toYaw}, turning the way
+     * yaw grows: the stretch a sweeping blade crosses in one tick. One standing in the apex counts too.
+     */
+    public static boolean inSector(Vector apex, double fromYaw, double toYaw, double range, Vector feet) {
+        double distance = flat(apex, feet);
+        if (!level(apex, feet) || distance > range) {
+            return false;
+        }
+        if (distance < 0.5) {
+            return true;
+        }
+        double along = ((yaw(feet.clone().subtract(apex)) - fromYaw) % 360 + 360) % 360;
+        return along <= toYaw - fromYaw + 1e-6;
+    }
+
+    /** Beyond {@code safe} across the floor yet within {@code radius} of {@code center}, whatever the height. */
+    public static boolean inFlare(Vector center, double safe, double radius, Vector feet) {
+        return flat(center, feet) >= safe && center.distance(feet) <= radius;
     }
 
     /** Along the {@code length} from {@code start} in {@code direction}, no more than {@code width} to either side. */
@@ -71,6 +106,24 @@ public final class Geometry {
         return from.clone().multiply(1 - progress).add(to.clone().multiply(progress)).add(new Vector(0, 4 * height * progress * (1 - progress), 0));
     }
 
+    /**
+     * The speed across the floor that throws a player {@code distance} blocks with an upward speed of {@code lift}, so
+     * they land that far away on their own floor.
+     */
+    public static double hurl(double distance, double lift) {
+        double height = 0;
+        double rise = lift;
+        double reach = 0;
+        double carried = 1;
+        do {
+            reach += carried;
+            carried *= AIR_DRAG;
+            height += rise;
+            rise = (rise - GRAVITY) * FALL_DRAG;
+        } while (height > 0);
+        return distance / reach;
+    }
+
     /** How far along a ray from {@code origin} in the unit {@code direction} it first meets a ball, if within {@code reach}. */
     public static OptionalDouble rayToBall(Vector origin, Vector direction, double reach, Vector center, double radius) {
         var toCenter = center.clone().subtract(origin);
@@ -92,7 +145,7 @@ public final class Geometry {
         return Math.abs(feet.getY() - floor.getY()) < REACH;
     }
 
-    private static double angleTo(Vector facing, Vector toward) {
+    static double angleTo(Vector facing, Vector toward) {
         var flat = toward.clone().setY(0);
         return flat.lengthSquared() == 0 ? 0 : Math.toDegrees(facing.clone().setY(0).angle(flat));
     }

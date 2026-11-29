@@ -3,39 +3,70 @@ package me.blockcraft.zombies.game.boss;
 import me.blockcraft.zombies.game.EnemyKind;
 import org.bukkit.Material;
 
+import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
 /**
- * One attack of a boss. It winds up for {@code windupTicks} while its zone shows on the floor, strikes as the wind-up
- * ends, stays active for {@code activeTicks} and recovers for {@code recoverTicks}, the first {@code exposedTicks} of
- * which leave its back open. {@code damage} is a share of the boss's own damage and {@code knockback} the speed a hit
- * throws a fighter. The boss picks it by {@code weight} in {@code phases} while its target stands between
- * {@code minRange} and {@code maxRange}; a move in no phase plays only as a phase's roar.
+ * One attack of a boss. It winds up while its zone shows on the floor and it turns after its target, strikes as the
+ * wind-up ends, stays active, and recovers with its back open for part of that. Its follow-ups string it into the next
+ * move with no recovery between. {@code damage} is a share of the boss's damage, {@code knockback} the speed a hit
+ * throws a fighter, {@code sound} rises through its wind-up, and an {@code invulnerable} move takes no damage from its
+ * wind-up to the end of its recovery.
  */
-public record Move(String id, Shape shape, Clips clips, int windupTicks, int activeTicks, int recoverTicks, int exposedTicks,
-                   double damage, double knockback, double weight, Set<Integer> phases, double minRange, double maxRange,
-                   Optional<Hazard> hazard) {
+public record Move(String id, Shape shape, Clips clips, Timing timing, Aim aim, Pick pick, double damage, double knockback,
+                   Optional<String> sound, boolean invulnerable, Optional<Hazard> hazard, List<FollowUp> followUps,
+                   Optional<Feint> feint) {
 
     public Move {
-        phases = Set.copyOf(phases);
+        followUps = List.copyOf(followUps);
     }
 
     /**
-     * The rig's clips through the wind-up, at the strike and as the active part ends; a plain mob plays none. The
-     * wind-up's clip starts {@code lead} ticks before the strike, so the moment it strikes in the clip meets the hit,
-     * or as the wind-up begins with no lead.
+     * It winds up for {@code windup} ticks, rolled anew each time, stays active for {@code activeTicks} and recovers for
+     * {@code recoverTicks}, the first {@code exposedTicks} of which leave its back open.
      */
-    public record Clips(Optional<String> windup, Optional<String> strike, Optional<String> end, int lead) {
+    public record Timing(Span windup, int activeTicks, int recoverTicks, int exposedTicks) { }
 
-        public static final Clips NONE = new Clips(Optional.empty(), Optional.empty(), Optional.empty(), 0);
+    /**
+     * Through its wind-up it turns at most {@code turn} degrees a tick towards where its target will stand
+     * {@code leadTicks} later, until {@code lockTicks} before the strike; while active it turns {@code activeTurn}.
+     */
+    public record Aim(double turn, int lockTicks, double activeTurn, int leadTicks) { }
+
+    /**
+     * The boss picks it by {@code weight} in {@code phases} while its target stands between {@code minRange} and
+     * {@code maxRange}, no sooner than {@code cooldownTicks} after the last time, and with {@code afterDodgeTicks} only
+     * that long after its target dodged. A move in no phase plays only as a follow-up or a phase's roar.
+     */
+    public record Pick(double weight, Set<Integer> phases, double minRange, double maxRange, int cooldownTicks,
+                       int afterDodgeTicks) {
+
+        public Pick {
+            phases = Set.copyOf(phases);
+        }
+
+        boolean fits(int phase, double distance) {
+            return weight > 0 && phases.contains(phase) && distance >= minRange && distance <= maxRange;
+        }
     }
+
+    /**
+     * The rig's clips. {@code windup} starts {@code lead} ticks before the strike so its key moment meets the hit, and
+     * plays faster when the wind-up is shorter than that; {@code hold} loops from the wind-up's start until then, easing
+     * in over {@code holdLerp} ticks, and {@code active} loops through the active part. A plain mob plays none.
+     */
+    public record Clips(Optional<String> windup, int lead, Optional<String> hold, int holdLerp, Optional<String> active) {
+
+        public static final Clips NONE = new Clips(Optional.empty(), 0, Optional.empty(), 0, Optional.empty());
+    }
+
+    /** {@code atTicks} into its wind-up it becomes {@code into}, which winds up from there with its own zone and clip. */
+    public record Feint(String into, int atTicks) { }
 
     /** Burning ground where the move lands, from phase {@code fromPhase} on: {@code damage} of the boss's each second. */
     public record Hazard(int fromPhase, int ticks, double radius, double damage) { }
-
-    /** Enemies the game sends in through its windows when a roar strikes. */
-    public record Adds(EnemyKind kind, int count) { }
 
     /** Where a move strikes, one record per kind. */
     public sealed interface Shape {
@@ -43,37 +74,60 @@ public record Move(String id, Shape shape, Clips clips, int windupTicks, int act
         /** A circle of {@code radius} centred {@code offset} blocks in front of the boss. */
         record Slam(double radius, double offset) implements Shape { }
 
-        /** A cone of {@code angle} degrees either side of the facing locked at the strike, {@code range} long. */
-        record Sweep(double angle, double range) implements Shape { }
+        /**
+         * A blade that crosses {@code angle} degrees either side of its facing, from its left to its right, over the active
+         * ticks and {@code range} long. With a {@code clearance}, a fighter whose feet are that high off the floor as it
+         * passes jumps it.
+         */
+        record Sweep(double angle, double range, double clearance) implements Shape { }
 
         /** A run along the locked facing at {@code speed} blocks a tick, {@code width} either side; a wall stuns it for {@code stunTicks}. */
         record Charge(double speed, double width, int stunTicks) implements Shape { }
 
-        /** A jump of {@code height} onto where the target stood at the strike, hurting within {@code radius} where it lands. */
+        /** A jump of {@code height} onto where the target will stand, hurting within {@code radius} where it lands. */
         record Leap(double radius, double height) implements Shape { }
 
         /** A ring that runs along the floor out to {@code radius} over the active ticks; jumping lets it pass beneath. */
         record Shockwave(double radius) implements Shape { }
 
         /**
-         * Seizes the nearest fighter within {@code angle} degrees and {@code range} blocks of its front and holds them for
-         * the active ticks ({@code soloHoldTicks} in solo play), until teammates deal {@code freeShare} of its health.
+         * A lunge of {@code lunge} blocks over the active ticks that seizes the nearest fighter within {@code angle}
+         * degrees and {@code range} of its front, then holds them for {@code holdTicks} ({@code soloHoldTicks} in solo
+         * play), hurting {@code holdDamage} each second, until teammates deal {@code freeShare} of its health.
          */
-        record Grab(double angle, double range, int soloHoldTicks, double freeShare) implements Shape { }
+        record Grab(double angle, double range, double lunge, int holdTicks, int soloHoldTicks, double freeShare,
+                    double holdDamage) implements Shape { }
 
-        /** An orb of {@code item} at {@code scale} that flies at {@code speed} to the target and bursts within {@code radius}. */
-        record Projectile(double speed, double radius, Material item, float scale) implements Shape { }
+        /** Hurls the fighter in its grip {@code distance} blocks ahead; the move's damage lands as they do. */
+        record Toss(double distance) implements Shape { }
 
-        /** Throws back everyone within {@code radius}, takes no damage while it lasts and may call {@code adds}. */
-        record Roar(double radius, Optional<Adds> adds) implements Shape { }
+        /**
+         * An orb of {@code item} at {@code scale} that flies at {@code speed} blocks a tick to where its target will stand,
+         * lobbed {@code arc} blocks high, and bursts within {@code radius}. A shot pops it.
+         */
+        record Projectile(double speed, double radius, Material item, float scale, double arc) implements Shape { }
+
+        /** Throws back everyone within {@code radius}, calls {@code adds} and gives every fighter {@code heal} of their health. */
+        record Roar(double radius, Map<EnemyKind, Integer> adds, double heal) implements Shape {
+
+            public Roar {
+                adds = Map.copyOf(adds);
+            }
+        }
+
+        /** A blaze that reaches everyone within {@code radius}, at any height, but those within {@code safe} of it. */
+        record Flare(double radius, double safe) implements Shape { }
+
+        /**
+         * Rubble that falls over the active ticks onto every fighter in its room who stands off its floor or beyond
+         * {@code beyond}, within {@code radius} of where they stood at the strike, sight or not.
+         */
+        record Debris(double radius, double beyond) implements Shape { }
     }
 
-    /** Whether it reaches a fighter off the boss's own floor, as a leap onto them or a thrown orb does. */
+    /** Whether it reaches a fighter off the boss's own floor, such as on a gallery above it. */
     boolean reachesOffFloor() {
-        return shape instanceof Shape.Leap || shape instanceof Shape.Projectile;
-    }
-
-    boolean fits(int phase, double distance) {
-        return weight > 0 && phases.contains(phase) && distance >= minRange && distance <= maxRange;
+        return shape instanceof Shape.Leap || shape instanceof Shape.Projectile || shape instanceof Shape.Debris
+                || shape instanceof Shape.Flare;
     }
 }

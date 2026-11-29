@@ -7,6 +7,8 @@ import me.blockcraft.zombies.game.QuestPart;
 import me.blockcraft.zombies.game.WaveEvent;
 import me.blockcraft.zombies.game.WavePlan;
 import me.blockcraft.zombies.game.Weapon;
+import me.blockcraft.zombies.game.boss.FollowUp;
+import me.blockcraft.zombies.game.boss.Span;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.junit.Test;
 
@@ -14,7 +16,9 @@ import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
+import java.util.function.Consumer;
 
 import static org.junit.Assert.*;
 
@@ -104,11 +108,12 @@ public class ZombiesConfigTest {
     }
 
     @Test
-    public void theInfernoFightsInTwoPhasesAndABrokenMovesetStopsTheStart() {
+    public void theInfernoFightsInTwoPhasesGrowingWithTheWaveAndABrokenMovesetStopsTheStart() {
         var yaml = bundled();
         var inferno = ZombiesConfig.from(yaml).bosses().get(EnemyKind.INFERNO);
         assertEquals(1, inferno.phaseAt(0.6));
         assertEquals(2, inferno.phaseAt(0.5));
+        assertTrue(inferno.teamHealth().isEmpty());
         yaml.set("bosses.inferno.phases.2.roar", "missing");
         assertThrows(IllegalStateException.class, () -> ZombiesConfig.from(yaml));
         yaml.set("bosses.inferno.phases.2.roar", "roar");
@@ -117,17 +122,53 @@ public class ZombiesConfigTest {
     }
 
     @Test
-    public void exemplar7FightsInThreePhasesTimedToItsRigAndNeverJoinsTheMix() {
-        var yaml = bundled();
-        var config = ZombiesConfig.from(yaml);
+    public void exemplar7FightsInThreePhasesByTeamSizeAndNeverJoinsTheMix() {
+        var config = ZombiesConfig.from(bundled());
         var exemplar = config.bosses().get(EnemyKind.EXEMPLAR7);
-        assertEquals(1, exemplar.phaseAt(0.7));
-        assertEquals(2, exemplar.phaseAt(0.65));
-        assertEquals(3, exemplar.phaseAt(0.3));
-        assertEquals(24, exemplar.moves().get("slam").clips().lead());
+        assertEquals(1, exemplar.phaseAt(0.71));
+        assertEquals(2, exemplar.phaseAt(0.7));
+        assertEquals(3, exemplar.phaseAt(0.35));
+        assertEquals(1.6, exemplar.teamFactor(2), 1e-9);
+        assertEquals(2.8, exemplar.teamFactor(6), 1e-9);
+        assertEquals(20, config.enemies().get(EnemyKind.EXEMPLAR7).damage(), 1e-9);
         assertFalse(config.mix(config.waves().total()).containsKey(EnemyKind.EXEMPLAR7));
-        yaml.set("bosses.exemplar7.moves.slam.clip-lead-ticks", 40);
-        assertThrows(IllegalStateException.class, () -> ZombiesConfig.from(yaml));
+        for (var move : exemplar.moves().values()) {
+            assertTrue(move.id() + " hits for more than 55 % at once", move.damage() <= 0.55);
+        }
+    }
+
+    @Test
+    public void exemplar7StringsItsMovesAndPhaseThreeAddsTheThrowAndTheWave() {
+        var exemplar = ZombiesConfig.from(bundled()).bosses().get(EnemyKind.EXEMPLAR7);
+        var moves = exemplar.moves();
+        var doubled = moves.get("double").followUps();
+        assertEquals(List.of("lunge", "pound"), doubled.stream().map(FollowUp::move).toList());
+        assertEquals(new FollowUp.When.Dodged(), doubled.getFirst().when());
+        assertEquals(new Span(4, 12), doubled.get(1).delay());
+        assertEquals(new Span(20, 44), moves.get("overhead").timing().windup());
+        assertEquals("backhand", moves.get("feint").feint().orElseThrow().into());
+        assertTrue(exemplar.followUps(moves.get("lunge"), 2).isEmpty());
+        assertEquals(new FollowUp.When.Holding(), exemplar.followUps(moves.get("lunge"), 3).getFirst().when());
+        assertEquals("wave", exemplar.followUps(moves.get("flare"), 3).getFirst().move());
+        assertEquals(1, exemplar.phase(3).combo(), 0);
+        assertEquals(Optional.of(new Span(4, 16)), exemplar.phase(3).delay());
+    }
+
+    @Test
+    public void aBrokenStringFeintOrClipStopsTheStart() {
+        for (var broken : List.<Consumer<YamlConfiguration>>of(
+                yaml -> yaml.set("bosses.exemplar7.moves.double.follow-ups.missing.delay", "4to8"),
+                yaml -> yaml.set("bosses.exemplar7.moves.double.follow-ups.pound.when", "sometimes"),
+                yaml -> yaml.set("bosses.exemplar7.phases.3.follow-ups.lunge.missing.when", "holding"),
+                yaml -> yaml.set("bosses.exemplar7.moves.overhead.windup-ticks", "44to20"),
+                yaml -> yaml.set("bosses.exemplar7.moves.feint.feint.at-ticks", 20),
+                yaml -> yaml.set("bosses.exemplar7.moves.knuckle.clip-lead-ticks", 61),
+                yaml -> yaml.set("bosses.exemplar7.footwork.gap-closers", List.of("charge", "missing")),
+                yaml -> yaml.set("bosses.exemplar7.team-health", List.of(1, "lots")))) {
+            var yaml = bundled();
+            broken.accept(yaml);
+            assertThrows(IllegalStateException.class, () -> ZombiesConfig.from(yaml));
+        }
     }
 
     @Test

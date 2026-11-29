@@ -42,6 +42,27 @@ public class GeometryTest {
     }
 
     @Test
+    public void aBossTurnsAfterItsTargetTheShortWayRoundNoFasterThanItsRate() {
+        assertEquals(12, Geometry.turn(0, 90, 12), 1e-6);
+        assertEquals(90, Geometry.turn(85, 90, 12), 1e-6);
+        assertEquals(-178, Geometry.turn(170, -170, 12), 1e-6);
+        assertEquals(-12, Geometry.turn(0, -100, 12), 1e-6);
+        assertEquals(0, Geometry.turn(0, 90, 0), 1e-6);
+    }
+
+    @Test
+    public void aSweepingBladeCrossesOnlyItsStretchEachTickFromTheBosssLeft() {
+        var left = new Vector(3, 64, 0);
+        var right = new Vector(-3, 64, 0);
+        assertTrue(Geometry.inSector(BOSS, -90, -60, 6.5, left));
+        assertFalse(Geometry.inSector(BOSS, -90, -60, 6.5, right));
+        assertTrue(Geometry.inSector(BOSS, 60, 90, 6.5, right));
+        assertTrue(Geometry.inSector(BOSS, -15, 15, 6.5, new Vector(0, 64, 4)));
+        assertFalse(Geometry.inSector(BOSS, -15, 15, 6.5, new Vector(0, 64, 7)));
+        assertTrue(Geometry.inSector(BOSS, 170, 190, 6.5, new Vector(0, 64, -4)));
+    }
+
+    @Test
     public void onlyAShooterWellOffItsFacingStandsBehindIt() {
         assertTrue(Geometry.behind(SOUTH, new Vector(0, 0, -5), 110));
         assertTrue(Geometry.behind(SOUTH, new Vector(-4, 0, -2), 110));
