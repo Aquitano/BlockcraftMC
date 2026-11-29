@@ -173,6 +173,23 @@ their class needs one click on the yellow button.
   team lists and the bots' strength are still announced when the battle begins, since they concern the round.
 - The unused `STERNENFRONT_CLASS_WITH_BOTS` overlay is gone from `UiFont` and the pack.
 
+## After the first UX review
+
+An independent review of the [screenshots](screens/README.md) asked for changes on every screen. What changed in the
+design, beyond wording:
+
+- The deploy screen's headings describe (`Deine Einheit`, `Dein Einsatzort`) and no longer number the views, since the
+  numbers made two optional choices read as steps. This replaces decision 4 below.
+- The deploy button names an action and its spawn. The countdown left it for a status line above it, under a line that
+  names unit, spawn and cost together. The card for the other view lost a row of height to make room.
+- One wording and one number for the wait wherever it shows, from `Deployment.status` and `Deployment.countdown`.
+- A refused click says what to do instead. The map's instruction moved beside the map.
+- The lobby hotbar's names are prompts, `Rechtsklick · …`, written by the shared `LobbyHotbar` for every game.
+- The vote screen states each shelf's rule and the viewer's vote in words, and every card counts its votes.
+- The landing's controls stay in chat, in lines short enough to miss the weapon's name and the heat meter.
+
+The diagrams above show the screens as first built. [screens](screens/README.md) has them as they are.
+
 ## Left for later
 
 - **A look in a client** is done: [screens](screens/README.md) has every screen from the verify rig.
@@ -200,4 +217,4 @@ their class needs one click on the yellow button.
 1. 8 seconds until an untouched screen redeploys, 20 once a unit card is clicked, 20 for the first deployment.
 2. The unit viewer marks the role looked at last for the first deploy screen.
 3. One combined vote screen.
-4. The deploy screen has step headings.
+4. The deploy screen has step headings. Replaced after the first UX review: the headings stay, their numbers went.

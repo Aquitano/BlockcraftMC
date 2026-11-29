@@ -23,23 +23,27 @@ debug:
 join:
   introduction: "<prefix><muted>Republik gegen Separatisten: Halte mehr Posten als der Gegner und bring seine Verstärkung auf null. Deine Einheit wählst du beim Einsatz auf dem Schlachtfeld."
 
-# The lobby hotbar: one choice of the player's own, the round's votes, and the units to read up on.
+# The lobby hotbar: one choice of the player's own, the round's votes, and the units to read up on. The shared hotbar
+# puts the click before each.
 item:
-  faction: "<arrow><primary>Fraktion wählen <dark>· <muted>deine Seite"
-  units: "<arrow><primary>Einheiten ansehen"
+  faction: "Fraktion wählen"
+  units: "Einheiten ansehen"
 
 vote:
-  item: "<arrow><primary>Abstimmung <dark>· <muted>Bots und Map"
+  item: "Abstimmung über Bots und Map"
   title: "<arrow><sternenfront>Clone Wars <dark>· <muted>Abstimmung"
+  # The headings stand right of the close button, 26 letters to a line, and say that each shelf takes one vote.
   screen:
-    bots: "Stärke der Bots"
-    maps: "Map"
+    bots: "Botstärke · eine Stimme"
+    maps: "Map · eine Stimme"
     chance: "Zufall"
     votes: "<votes> Stimmen"
     vote: "<votes> Stimme"
-    leading: "Vorn: <votes>"
-    default: "Standard"
-    settled: "Steht fest"
+    own: "Deine Stimme: <option>"
+    none: "Noch keine Stimme von dir"
+    default-line: "Ohne Stimmen gilt <option>"
+    settled-line: "Steht fest: <option>"
+    legend: "liegt vorn · Rahmen: deine Stimme"
     leading-lore: "<accent>★ Liegt vorn. <muted>Bei Gleichstand entscheidet der Zufall."
     default-lore: "<muted>Gilt, solange niemand abstimmt."
     settled-lore: "<muted>Die Abstimmung über die Map ist beendet."
@@ -57,7 +61,9 @@ faction:
   size: "<bullet><muted><players><dark>/<muted><max> Spieler"
   member: "<bullet><primary><player>"
   join: "<click>Beitreten"
-  personal: "<muted>Gilt nur für dich. Ohne Wahl wirst du zugeteilt."
+  screen:
+    choose: "Wähle deine Fraktion"
+    unchosen: "Ohne Wahl teilen wir dich einer Seite zu"
   joined: "<prefix><muted>Du kämpfst nun für <faction><muted>."
   assigned: "<prefix><muted>Du kämpfst für <faction><muted>."
   already: "<prefix><error>Du kämpfst bereits für diese Fraktion!"
@@ -76,9 +82,9 @@ faction:
       - "<muted>unabhängiger Systeme rückt vor."
 
 class:
-  weapon-cycle: "<click>EE-3, A280 oder E-11D wählen"
-  weapon-cycle-deploy: "<muted>Republik-Soldat: Rechtsklick wechselt die Waffe."
-  title: "<arrow><sternenfront>Clone Wars <dark>· <muted>Einheiten"
+  weapon-cycle: "<click>Nächste Waffe ansehen"
+  weapon-cycle-deploy: "<right>Waffe wechseln"
+  title: "<arrow><sternenfront>Einheitenvorschau"
   select: "<click>Auswählen"
   selected: "<success>✔ Ausgewählt"
   show: "<click>Ansehen"
@@ -88,7 +94,6 @@ class:
   blaster: "<bullet><muted>Blaster <white><blaster> <dark>· <accent><damage> <icon:damage> <muted>pro Schuss"
   range: "<bullet><muted>Reichweite <accent><range> m <icon:range>"
   health: "<bullet><muted>Gesundheit <accent><hearts> <icon:health>"
-  ability: "<bullet><muted>Fähigkeit <white><ability>"
   speed: "<bullet><muted>Tempo <accent><percent> % <icon:speed>"
   size: "<bullet><muted>Größe <accent><percent> %"
   stats: "<white>Werte"
@@ -96,15 +101,14 @@ class:
   second-key: "<muted>Fähigkeit auf Taste <accent><key:key.drop>"
   screen:
     weapon: "Waffe"
-    weapon-cycle: "Waffe · Klick wechselt sie"
+    weapon-cycle: "Klick · nächste Waffe ansehen"
+    later: "Deine Einheit wählst du beim Einsatz"
   faction: "<faction>"
   faction-chosen:
     - "<muted>Deine Fraktion. So kämpfen ihre Einheiten."
-    - "<muted>Deine Einheit wählst du beim Einsatz."
   faction-likely:
     - "<muted>Du hast noch keine Fraktion gewählt."
-    - "<muted>Gerade kämst du auf diese Seite. So kämpft sie."
-    - "<muted>Deine Einheit wählst du beim Einsatz."
+    - "<muted>Gerade kämst du auf diese Seite."
   kolonien:
     soldier:
       name: "<white>Klonsoldat"
@@ -168,7 +172,7 @@ blaster:
     lore: ["<muted>Automatisches Gewehr der Klon-Kommandos."]
   stats:
     - "<bullet><muted>Schaden <accent><damage> <icon:damage> <muted>pro Schuss"
-    - "<bullet><muted>Reichweite <accent><range> <muted>Blöcke <icon:range>"
+    - "<bullet><muted>Reichweite <accent><range> m <icon:range>"
   venting: "<error>Der Blaster kühlt ab …"
   overheated: "<error>Überhitzt! <muted>Abzug im markierten Feld kühlt sofort."
   vent-hit: "<success>Notkühlung! <muted>Der Blaster ist bereit."
@@ -395,69 +399,101 @@ headquarters:
 
 deploy:
   location: "<location>"
+  objective:
+    take: "<muted><location> <dark>· <accent>Erobere Posten <letter>"
+    hold: "<muted><location> <dark>· <accent>Halte Posten <letter>"
   dropship-plain: "<white>Landungsschiff"
-  controls: "<prefix><accent><key> <dark>· <white><name><muted>: <ability>"
-  saber-controls: "<prefix><left>Schwingt durch alle Gegner vor dir <dark>· <right>Halten zum Blocken <dark>· <muted>Zweimal springen für den Machtsprung."
-  blaster-controls: "<prefix><left>Jeder Klick ein Schuss <dark>· <right>Halten: über Kimme und Korn zielen, enger streuen."
-  automatic-controls: "<prefix><left>Halten für Dauerfeuer <dark>· <right>Halten: über Kimme und Korn zielen, enger streuen."
-  scope-controls: "<prefix><left>Jeder Klick ein Schuss <dark>· <right>Halten: Zielfernrohr <dark>· <muted>Im Fernrohr kurz ruhig halten trifft genau."
-  target: "<prefix><accent>Gelbe Ecken <muted>um einen Posten auf der Karte und oben zeigen dein Ziel."
+  # The controls a player reads in chat as they land. The chat's lowest lines lie left of the weapon's name and the
+  # heat meter, so each line stays short enough to end before the middle of the screen.
+  controls: "<accent><key> <dark>· <white><ability>"
+  saber-controls:
+    - "<left><white>Schlagen"
+    - "<right><white>Halten blockt"
+    - "<accent>2× Springen <dark>· <white>Machtsprung"
+  blaster-controls:
+    - "<left><white>Schießen"
+    - "<right><white>Halten zielt"
+  automatic-controls:
+    - "<left><white>Dauerfeuer"
+    - "<right><white>Halten zielt"
+  scope-controls:
+    - "<left><white>Schießen"
+    - "<right><white>Zielfernrohr"
+  target: "<accent>Gelbe Ecken <white>zeigen dein Ziel"
   title: "<arrow><sternenfront>Clone Wars <dark>· <muted>Einsatz"
-  item: "<arrow><primary>Einsatz planen"
+  item: "<right><white>Einsatzplaner öffnen"
   lost: "<prefix><error>Dein Einsatzort ist unsicher. Du startest an einem sicheren Ersatzort."
-  status-waiting: "<muted>Einsatz möglich in <accent><seconds> s"
-  status-ready: "<success>Einsatzbereit <dark>· <muted>automatisch in <accent><seconds> s"
-  status-closed: "<status> <dark>· <right>Einsatzmenü öffnen"
-  status-queued: "<success>Einsatz bestätigt <dark>· <muted>in <accent><seconds> s"
-  landing: "<muted>Landeanflug <dark>· <muted>die Türen öffnen sich gleich"
+  # One wording for the wait wherever it shows: the screen's status line, the tooltips and the action bar.
+  status-waiting: "<white>Bereit in <accent><seconds> <white>s"
+  status-ready: "<white>Ohne Klick in <accent><seconds> <white>s als <class>"
+  status-closed: "<status> <dark>· <accent>Rechtsklick mit dem Einsatzplaner <dark>· <white>Menü öffnen"
+  status-queued: "<success>Einsatz vorgemerkt <dark>· <success>noch <accent><seconds> <success>s"
+  landing: "<white>Landeanflug <dark>· <muted>die Türen öffnen sich gleich"
   close: "<white>Schließen"
   close-lore:
-    - "<muted>Du schaust weiter von oben zu, der Countdown läuft."
-    - "<muted>Das Einsatz-Item öffnet dieses Menü wieder."
-  deploy: "<accent>Einsetzen <dark>· <target>"
-  to-map: "<accent>Einsatzort <dark>· <target>"
+    - "<muted>Der Countdown läuft weiter."
+    - "<muted>Der Einsatzplaner öffnet das Menü wieder."
+  to-map: "<accent>Einsatzort ändern"
   to-map-lore:
-    - "<muted>Der gelbe Knopf setzt dich hier ein."
-    - "<click>Karte öffnen und einen anderen Ort wählen"
-  to-units: "<accent>Einheit <dark>· <unit>"
+    - "<muted>Gerade: <target>"
+    - "<click>Karte öffnen"
+  to-units: "<accent>Einheit wechseln"
   to-units-lore:
-    - "<click>Klasse, Elite oder Held wechseln"
-    - "<muted>Der automatische Einsatz wartet dann länger."
-  countdown: "<muted>Einsatz hier in <accent><seconds> s"
-  target-headquarters: "<white>HQ"
+    - "<muted>Gerade: <unit>"
+    - "<click>Einheiten öffnen"
+  target-headquarters: "<white>Hauptquartier"
   target-post: "<white>Posten <accent><letter>"
-  target-dropship: "<white>Landung <accent><letter>"
-  queued: "<success>Bestätigt. Du wirst nach der Wartezeit eingesetzt."
-  cost: "<muted>Kosten beim Einsatz: <accent><cost> <muted>Kampfpunkte"
-  paid-fallback: "<muted>Falls Platz oder Punkte fehlen, startest du kostenlos mit deiner Klasse."
-  paid-unavailable: "<error>Ausgewählte Einheit derzeit nicht verfügbar."
-  quick-lore: "<click>Mit dieser Klasse am gezeigten Ort einsetzen"
-  confirm-paid: "<click>Einsatz und Kosten bestätigen"
-  auto-free: "<muted>Ohne Klick startest du automatisch mit deiner kostenlosen Klasse."
+  target-dropship: "<white>Landung bei <accent><letter>"
+  # The deploy button's and a spawn's tooltips: when, as whom and for what, then what the click does.
+  as: "<muted>Als <white><unit> <dark>· <cost>"
+  cost: "<accent><cost> <muted>Kampfpunkte"
+  free: "<muted>kostenlos"
+  paid-unavailable: "<error>Diese Einheit ist gerade nicht verfügbar."
+  click-queue: "<click>Einsatz vormerken"
+  click-deploy: "<click>Jetzt einsetzen"
+  click-paid: "<click>Einsatz und Kosten bestätigen"
+  queued: "<success>✔ Vorgemerkt"
   recommended: "<success>Empfohlen: <reason>"
+  # Why the star stands where it does. Each fits the screen's notice line after the longest spawn's name.
   reason:
-    attacked: "Posten <letter> wird angegriffen"
+    attacked: "wird angegriffen"
     taken: "gerade eingenommen"
     remembered: "zuletzt gewählt"
-    priority: "Schwerpunkt des Angriffs"
+    priority: "Schwerpunkt"
     forward: "vorderster Posten"
-    nearest: "kürzester Weg zu Posten <letter>"
-    no-safe-post: "kein eigener Posten ist offen"
+    nearest: "nah an Posten <letter>"
+    no-safe-post: "kein Posten offen"
   post-own: "<success>Deine Fraktion hält diesen Posten."
   headquarters: "<white>Hauptquartier"
   post: "<white>Posten <accent><letter> <white><post>"
-  choose: "<click>Hier einsetzen, sobald möglich"
-  spawn-cost: "<muted>Kostet als <white><unit> <accent><cost> <muted>Kampfpunkte"
+  choose-queue: "<click>Einsatz hier vormerken"
+  choose-deploy: "<click>Hier einsetzen"
+  # A refused click in two lines of the screen's notice: why, then what to do instead.
   refused:
-    enemy-post: "Posten <letter> gehört dem Gegner"
-    neutral-post: "Posten <letter> hält noch niemand"
-    threatened-post: "Gegner zu nah an Posten <letter>"
-    no-assault: "Landung nur für die zurückliegende Fraktion"
-    points: "<unit>: dir fehlen <missing> KP"
-    taken: "<unit>: gerade kein Platz frei"
+    enemy-post:
+      - "Posten <letter> gehört dem Gegner."
+      - "Wähle <alternative>."
+    neutral-post:
+      - "Posten <letter> ist neutral."
+      - "Wähle <alternative>."
+    threatened-post:
+      - "Gegner zu nah an Posten <letter>."
+      - "Wähle <alternative>."
+    no-assault:
+      - "Landung nur für die zurückliegende Fraktion."
+      - "Wähle <alternative>."
+    points:
+      - "<unit>: dir fehlen <missing> KP."
+      - "Du startest als <class>."
+    taken:
+      - "<unit>: gerade kein Platz frei."
+      - "Du startest als <class>."
+  alternative:
+    headquarters: "das Hauptquartier"
+    post: "Posten <letter>"
+    dropship: "die Landung bei <letter>"
   locked: "<error>✖ Gesperrt"
-  chosen: "<success>✔ Dein Einsatzort. Einsatz, sobald möglich."
-  pending: "<click>Erneut anklicken, um hier einzusetzen"
+  pending: "<click>Erneut anklicken, um zu bestätigen"
   post-neutral: "<muted>Noch niemand hält diesen Posten."
   post-enemy: "<error>Der Gegner hält diesen Posten."
   post-contested: "<error>Hier wird gerade gekämpft."
@@ -472,36 +508,59 @@ deploy:
     points-value: "<points> KP"
     cost: "Kosten"
     balance: "Deine Kampfpunkte"
-    units: "Einheit wählen"
-    spawns: "Einsatzort wählen"
-    unit: "Einheit"
-    map: "Einsatzort"
+    units: "Deine Einheit"
+    spawns: "Dein Einsatzort"
+    unit: "Einheit wechseln"
+    map: "Einsatzort ändern"
+    killed: "Ausgeschaltet von"
     summary:
-      recommended: "Empfohlen"
-      chosen: "Gewählt"
-      open: "<count> Orte offen"
-      open-one: "1 Ort offen"
-      to-map: "Karte"
+      recommended: "Empfohlen · <count> offen"
+      chosen: "Gewählt · <count> offen"
+      unit: "<kind> · <cost>"
+      to-map: "Ändern"
       to-units: "Wechseln"
     points-title: "Kampfpunkte"
     points-for: "Elite und Helden"
     points-earned:
       - "Abschüsse, Posten und"
       - "Hilfe bringen Punkte."
+    # What a click on the deploy button does and where. At most 34 letters fit beside the button's icon.
     button:
-      waiting: "Einsetzen in"
-      ready: "Jetzt einsetzen · auto in"
-      queued: "Einsatz in"
-      seconds: "s"
+      waiting:
+        headquarters: "Einsatz vormerken: Hauptquartier"
+        post: "Einsatz vormerken: Posten <letter>"
+        dropship: "Einsatz vormerken: Landung bei <letter>"
+      ready:
+        headquarters: "Zum Hauptquartier einsetzen"
+        post: "Zu Posten <letter> einsetzen"
+        dropship: "Zur Landung bei <letter> einsetzen"
+      queued:
+        headquarters: "Vorgemerkt: Hauptquartier"
+        post: "Vorgemerkt: Posten <letter>"
+        dropship: "Vorgemerkt: Landung bei <letter>"
+    # Whom, where and for how much, above the status line. The units' short names keep it to 43 letters.
+    order: "<unit> · <target> · <cost>"
+    target:
+      headquarters: "Hauptquartier"
+      post: "Posten <letter>"
+      dropship: "Landung bei <letter>"
     free: "Kostenlos"
     places: "Einsatzorte"
     post: "<post>"
     dropship: "Landung bei <letter>"
-    hint: "Einheit anklicken · dann einsetzen"
-    recommendation: "Empfohlen: <reason>"
-    hint-paid:
-      unit: "Einsetzen als <unit> kostet <cost> KP"
-      spawn: "Ort anklicken: als <unit> für <cost> KP"
+    # The notice line, at most 43 letters each.
+    hint: "Klick auf eine Karte wechselt die Einheit"
+    recommendation: "<target> empfohlen · <reason>"
+    fallback: "Ohne Klick: Start als <class>"
+    # Beside the map, 27 letters to a line.
+    help:
+      ready:
+        - "Ein Klick auf einen offenen"
+        - "Ort setzt dich dort ein."
+      waiting:
+        - "Ein Klick auf einen offenen"
+        - "Ort merkt den Einsatz dort"
+        - "vor."
     orientation: "Norden oben · Osten rechts"
     kind:
       class: "Klasse"
@@ -556,7 +615,7 @@ top:
   entry: "<reset>#<rank> <primary><name> <muted>( <white><value><muted> )"
 menu:
   stats:
-    title: "<arrow><sternenfront>Clone Wars <dark>· <muted>Stats"
+    title: "<arrow><sternenfront>Clone Wars <dark>· <muted>Statistiken"
     player: "<accent><player>"
     player-lore:
       - "<arrow><primary>Siege<dark>: <muted><wins>"
@@ -564,9 +623,9 @@ menu:
       - "<arrow><primary>Tode<dark>: <muted><deaths>"
       - "<arrow><primary>Kills<dark>: <muted><kills>"
       - "<arrow><primary>Punkte<dark>: <muted><points>"
-    global: "<arrow><primary>Globale Stats"
+    global: "<arrow><primary>Globale Statistiken"
   global-stats:
-    title: "<arrow><sternenfront>Clone Wars <dark>· <muted>Globale Stats"
+    title: "<arrow><sternenfront>Globale Statistiken"
     wins: "<arrow><primary>Siege"
     deaths: "<arrow><primary>Tode"
     kills: "<arrow><primary>Kills"
@@ -582,28 +641,28 @@ scoreboard:
   bots-tie: "<dark> / "
 
 reinforcement:
-  cycle: "<right>ARC-Truppler oder Klon-Kommando anzeigen"
+  cycle: "<right>ARC-Truppler oder Klon-Kommando"
   clone-commando:
     name: "<aqua>Klon-Kommando"
     short: "KOMMANDO"
-    lore: ["<muted>Schwere Katarn-Rüstung und DC-17m.", "<muted>Schild und Thermaldetonator sichern den Vormarsch."]
+    lore: ["<muted>Schwere Katarn-Rüstung und DC-17m.", "<muted>Schild und Thermaldetonator."]
   arc-trooper:
     name: "<aqua>ARC-Truppler"
     short: "ARC"
     lore:
-      - "<muted>Republikanische Elite-Einheit für die Feuerlinie."
-      - "<muted>Kühle Dreiersalven, Energieschild und Adrenalin."
+      - "<muted>Elite für die Feuerlinie."
+      - "<muted>Dreiersalven, Schild, Adrenalin."
   commando-droid:
     name: "<red>BX-Kommandodroide"
     short: "BX"
     lore:
-      - "<muted>Mobile Elite-Einheit der Separatisten."
-      - "<muted>Nahkampfkarabiner, Schubdüsen und Ionengranate."
-      - "<muted>Umgeht Deckung und greift über die Flanke an."
-  cost: "<muted>Kosten: <accent><cost> <muted>Kampfpunkte · Guthaben: <accent><points>"
-  slots: "<muted>Aktiv: <accent><active>/<limit> <muted>· eigene Elite-Plätze"
-  pick: "<click>Wählen, dann einen Einsatzort anklicken"
-  picked: "<success>Gewählt. Punkte kostet erst der Einsatz."
+      - "<muted>Mobile Elite der Separatisten."
+      - "<muted>Karabiner, Schubdüsen, Ionengranate."
+      - "<muted>Greift über die Flanke an."
+  cost: "<bullet><muted>Kosten <accent><cost> <muted>Kampfpunkte <dark>· <muted>du hast <accent><points>"
+  slots: "<bullet><muted>Im Einsatz <accent><active>/<limit>"
+  pick: "<click>Elite wählen"
+  picked: "<success>✔ Gewählt <dark>· <muted>Einsatz noch bestätigen"
   taken: "<error>Alle Plätze für diese Elite-Einheit sind belegt."
   too-few-points: "<error>Für diese Elite-Einheit fehlen dir Kampfpunkte."
   chosen: "<success><unit> <muted>gewählt. Klicke auf einen Einsatzort oder auf Einsetzen."
@@ -615,6 +674,7 @@ hero:
   head: "<white>Heldenrüstung"
   leap:
     name: "<white>Machtsprung"
+    keys: "2x Springen"
   saber-lore:
     - "<left>Trifft alle Gegner im Schwung vor dir."
     - "<right>Halten zum Blocken <dark>· <muted>Zweimal springen für den Machtsprung"
@@ -624,31 +684,32 @@ hero:
     weapon: "<white>Obi-Wans Lichtschwert"
     lore:
       - "<muted>Lichtschwert und die Macht."
-      - "<muted>Stößt Gegner mit der Macht zurück und springt weit."
-      - "<muted>Mit Q wirfst du das Lichtschwert."
-      - "<right>Halten zum Blocken; gutes Timing lenkt Bolzen zurück."
+      - "<muted>Stößt Gegner zurück, springt weit"
+      - "<muted>und wirft das Lichtschwert."
+      - "<right>Halten blockt Bolzen."
   bounty-hunter:
     name: "<white>Jango Fett"
     short: "Jango"
     lore:
-      - "<muted>Zwei Pistolen, schnelle und genaue Bolzen."
-      - "<muted>F startet den Raketenrucksack, Q feuert eine Handgelenkrakete."
-      - "<error>Die Raketenexplosion verletzt auch dich."
+      - "<muted>Zwei schnelle, genaue Pistolen."
+      - "<muted>Raketenrucksack und Handgelenkrakete."
+      - "<error>Die Explosion verletzt auch dich."
   sith:
     name: "<white>Count Dooku"
     short: "Dooku"
     weapon: "<white>Dookus Lichtschwert"
     lore:
-      - "<muted>Rotes Lichtschwert und die dunkle Seite der Macht."
-      - "<muted>F wirft das Lichtschwert, Q entfesselt Machtblitze."
-      - "<muted>Ziele auf Gegner in der Nähe; Deckung und Lichtschwerter halten die Blitze auf."
-      - "<right>Halten zum Blocken; gutes Timing lenkt Bolzen zurück."
+      - "<muted>Rotes Lichtschwert, dunkle Seite."
+      - "<muted>Wirft das Lichtschwert"
+      - "<muted>und entfesselt Machtblitze."
+      - "<right>Halten blockt Bolzen."
   commander:
     name: "<white>Captain Rex"
     short: "Rex"
     lore:
-      - "<muted>Zwei DC-17-Pistolen und die Rüstung der 501."
-      - "<muted>Ruft einen Orbitalschlag und stärkt Verbündete."
+      - "<muted>Zwei DC-17-Pistolen, Rüstung der 501."
+      - "<muted>Ruft einen Orbitalschlag"
+      - "<muted>und stärkt Verbündete."
   champion:
     name: "<white>Träger des Dunkelschwerts"
   ability:
@@ -672,8 +733,8 @@ hero:
       name: "<white>Sammelruf"
   bar: "<hero> <dark>· <white><player> <dark>· <accent><hearts> ❤"
   cost: "<bullet><muted>Kosten <accent><cost> <muted>Kampfpunkte <dark>· <muted>du hast <accent><points>"
-  pick: "<click>Held wählen, dann einen Einsatzort anklicken"
-  picked: "<success>✔ Gewählt: jetzt einen Einsatzort anklicken"
+  pick: "<click>Held wählen"
+  picked: "<success>✔ Gewählt <dark>· <muted>Einsatz noch bestätigen"
   card-taken: "<error>Deine Fraktion hat diesen Helden schon im Feld."
   card-too-few: "<error>Dir fehlen noch Kampfpunkte."
   chosen: "<muted><hero> <muted>gewählt. Klicke auf einen Einsatzort oder auf Einsetzen."
@@ -742,8 +803,13 @@ minimap:
       scout: "B1-<number>"
       medic: "B1-<number>"
 
+# The key's name is the client's own, so the server can only assume how wide it draws: the default binding's name in
+# German, or in English for any other client.
 killcam:
-  watching: "<muted>Besiegt von <white><killer> <dark>· <accent><key:key.sneak><muted>: Einsatzmenü öffnen"
+  watching: "<muted>Ausgeschaltet von <white><killer> <dark>· <muted>Einsatzmenü öffnen: <accent><key>"
+  sneak-key:
+    german: "Linke Umschalttaste"
+    other: "Left Shift"
 
 streak:
   earned: "<success><kills> Kills in Folge! <muted>Mit <accent>Shift+F <muted>rufst du deinen <accent>Orbitalschlag<muted>."
@@ -789,22 +855,23 @@ bot:
         - "<muted>Sehr genaue Schüsse; Kopftreffer zählen extra."
 
 combat:
+  # What an ability does, after its key in the landing's chat lines: at most 22 letters, see deploy.controls.
   hints:
     grenade: "Granate werfen"
-    adrenaline: "Schneller laufen und heilen"
-    shield-wall: "Schild gegen Bolzen aufstellen"
-    jump-pack: "Nach vorn und oben springen"
-    med-station: "Verbündete in einem Feld regenerieren"
-    siege-mode: "Stillstehen, schneller feuern"
-    mining-charge: "Verzögerte Sprengladung werfen"
-    force-push: "Gegner mit Macht wegstoßen"
+    adrenaline: "Tempo und Heilung"
+    shield-wall: "Schild aufstellen"
+    jump-pack: "Weiter Sprung"
+    med-station: "Heilfeld aufstellen"
+    siege-mode: "Verankern, Schnellfeuer"
+    mining-charge: "Sprengladung werfen"
+    force-push: "Gegner wegstoßen"
     saber-throw: "Lichtschwert werfen"
-    force-grip: "Gegner mit Macht festhalten"
-    force-lightning: "Machtblitze auf Gegner richten"
-    jetpack: "Mit dem Raketenrucksack springen"
+    force-grip: "Gegner festhalten"
+    force-lightning: "Machtblitze"
+    jetpack: "Raketensprung"
     wrist-rocket: "Rakete abfeuern"
-    grapple: "Mit dem Fesselkabel heranziehen"
-    orbital-strike: "Orbitalschlag anfordern"
+    grapple: "Heranziehen"
+    orbital-strike: "Orbitalschlag rufen"
     rally: "Verbündete stärken"
   hud: "<accent><meter_icon> <meter> <state>"
   guard: "<muted>Deckung"

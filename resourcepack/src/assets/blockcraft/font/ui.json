@@ -236,6 +236,13 @@
       "ascent": 9,
       "height": 12,
       "chars": ["\ue260\ue261\ue262\ue263\ue264"]
+    },
+    {
+      "type": "bitmap",
+      "file": "blockcraft:font/backing.png",
+      "ascent": 9,
+      "height": 12,
+      "chars": ["\ue830", "\ue831", "\ue832", "\ue833", "\ue834", "\ue835", "\ue836", "\ue837", "\ue838"]
     }
   ]
 }

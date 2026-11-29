@@ -52,7 +52,8 @@ final class AbilityPanel {
         static final Charges ONE = new Charges(1, 1);
     }
 
-    record Slot(Binding binding, AbilityIcon icon, String name, State state, Charges charges) { }
+    /** {@code hint} says in words what a badge can only picture, such as the two jumps of a leap; empty where the badge's key says it. */
+    record Slot(Binding binding, AbilityIcon icon, String name, String hint, State state, Charges charges) { }
 
     static final int MAX_SLOTS = 4;
     static final int TILE = 24;
@@ -79,8 +80,10 @@ final class AbilityPanel {
     private static final int COUNT_WIDTH = 5;
     private static final int COUNT_HEIGHT = 7;
     private static final int MAX_COUNT = 99;
-    /** The name's capitals level with the tile's middle. */
+    /** The name's capitals level with the tile's middle; a hint under it moves both lines to either side of that. */
     private static final int NAME_TOP = 8;
+    private static final int HINTED_NAME_TOP = 4;
+    private static final int HINT_TOP = 13;
     private static final int NAME_GAP = 4;
     /** The widest name, cut short beyond it; the shader leaves the names out where the GUI has no room for this. */
     static final int NAME_WIDTH = 68;
@@ -171,7 +174,15 @@ final class AbilityPanel {
      */
     private static List<Glyph> label(Slot slot, int top) {
         var name = HudPanel.fitted(HudPanel.capitals(slot.name()), NAME_WIDTH);
-        return name.isEmpty() ? List.of() : List.of(HudPanel.label(name, -TILE - NAME_GAP - HudPanel.width(name), top + NAME_TOP, Tint.LABEL));
+        var hint = HudPanel.fitted(HudPanel.capitals(slot.hint()), NAME_WIDTH);
+        if (name.isEmpty()) {
+            return List.of();
+        }
+        if (hint.isEmpty()) {
+            return List.of(HudPanel.label(name, -TILE - NAME_GAP - HudPanel.width(name), top + NAME_TOP, Tint.LABEL));
+        }
+        return List.of(HudPanel.label(name, -TILE - NAME_GAP - HudPanel.width(name), top + HINTED_NAME_TOP, Tint.LABEL),
+                HudPanel.label(hint, -TILE - NAME_GAP - HudPanel.width(hint), top + HINT_TOP, Tint.LABEL));
     }
 
     private static Glyph glyph(char glyph, int x, int y, Tint tint, int advance) {

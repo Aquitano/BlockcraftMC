@@ -182,6 +182,22 @@ public final class HudArt {
     }
 
     /**
+     * The plate behind a line of text over the world: nine glyphs one above the other, 1 to 256 pixels wide, which
+     * UiFont joins to any width.
+     */
+    private static BufferedImage backing() {
+        var image = new BufferedImage(256, 9 * 12, BufferedImage.TYPE_INT_ARGB);
+        for (int bit = 0; bit < 9; bit++) {
+            for (int x = 0; x < 1 << bit; x++) {
+                for (int y = 0; y < 12; y++) {
+                    image.setRGB(x, bit * 12 + y, 0xB0000000);
+                }
+            }
+        }
+        return image;
+    }
+
+    /**
      * For each cell of the heat meter's lower half, where a vent window lies, a bracket above and below it, in white so a
      * text colour tints it. Adjacent
      * cells' brackets join into one window. A nearly clear texel in the last column gives each glyph the meter's advance,
@@ -267,6 +283,7 @@ public final class HudArt {
         g.dispose();
         ImageIO.write(bars, "PNG", root.resolve("combat_bars.png").toFile());
         ImageIO.write(ventWindow(), "PNG", root.resolve("combat_vent.png").toFile());
+        ImageIO.write(backing(), "PNG", root.resolve("backing.png").toFile());
         var arcs = new BufferedImage(128, 32, BufferedImage.TYPE_INT_ARGB);
         g = arcs.createGraphics();
         int[] centres = {90, 270, 180, 0};

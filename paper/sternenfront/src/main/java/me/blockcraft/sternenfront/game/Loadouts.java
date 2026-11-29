@@ -93,7 +93,7 @@ public final class Loadouts {
         var drawn = blaster.model().item().name(messages.get("blaster." + blaster.key() + ".name")).lore(lore)
                 .hideAttributes().edit(meta -> {
                     meta.setUnbreakable(true);
-                    meta.addItemFlags(ItemFlag.HIDE_DESTROYS);
+                    meta.addItemFlags(ItemFlag.HIDE_DESTROYS, ItemFlag.HIDE_UNBREAKABLE);
                 }).build();
         // The trigger's cells have a shape only for whoever holds this item, which the pack still draws as the blaster's own.
         var item = blaster.tag(drawn.withType(TriggerCells.ITEM));
@@ -136,13 +136,9 @@ public final class Loadouts {
         return SternenfrontItem.DEPLOY.build(MenuIcon.DEPLOY.item().name(messages.get("deploy.item")));
     }
 
-    /** Deployment has no separate equipment row, so its cards include the class's numbers. */
+    /** A class as the deploy screen offers it; the screen's loadout column has the numbers of the chosen one. */
     public ItemStack card(Faction faction, CombatClass combatClass, boolean selected, List<Component> hint) {
         var lore = new ArrayList<>(messages.getLines(combatClass.messageKey(faction) + ".lore"));
-        lore.add(Component.empty());
-        lore.addAll(statLines(faction, combatClass));
-        combatClass.abilities(faction).forEach(ability -> lore.add(messages.get("class.ability",
-                Placeholder.component("ability", messages.get(ability.messageKey(faction) + ".name")))));
         lore.add(Component.empty());
         lore.addAll(hint);
         return classCard(faction, combatClass, selected, lore).build();
@@ -172,10 +168,6 @@ public final class Loadouts {
     /** The class's numbers as the class menu's read-out shows them. */
     public ItemStack statsCard(Faction faction, CombatClass combatClass, Blaster weapon) {
         return MenuIcon.GLOBAL_STATS.item().name(messages.get("class.stats")).lore(statLines(faction, combatClass, weapon)).build();
-    }
-
-    private List<Component> statLines(Faction faction, CombatClass combatClass) {
-        return statLines(faction, combatClass, combatClass.blaster(faction));
     }
 
     private List<Component> statLines(Faction faction, CombatClass combatClass, Blaster weapon) {

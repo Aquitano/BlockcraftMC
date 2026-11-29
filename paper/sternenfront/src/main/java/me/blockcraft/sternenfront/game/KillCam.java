@@ -4,10 +4,12 @@ import com.destroystokyo.paper.event.player.PlayerStopSpectatingEntityEvent;
 import me.blockcraft.api.BlockcraftApi;
 import me.blockcraft.api.game.GamePhase;
 import me.blockcraft.api.menu.Menu;
+import me.blockcraft.api.pack.UiFont;
 import me.blockcraft.api.scenery.FurnitureSolids;
 import me.blockcraft.api.task.Tasks;
 import me.blockcraft.sternenfront.config.FeelConfig;
 import me.blockcraft.sternenfront.menu.DeployMenu;
+import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
@@ -111,9 +113,20 @@ final class KillCam implements Listener {
 
         /** Who the camera shows and how to get the menu back, for as long as the player watches. */
         private void hint() {
-            BlockcraftApi.get().notifications().status(viewer, game.messages().get("killcam.watching",
-                    Placeholder.component("killer", game.nameOf(killer))));
+            BlockcraftApi.get().notifications().status(viewer, KillCam.this.hint(viewer, killer));
         }
+    }
+
+    /**
+     * Who killed {@code viewer} and the key that opens the menu again, on a plate as wide as the line. The client names
+     * the key, so the plate takes the width of the default binding's name in the client's language.
+     */
+    Component hint(Player viewer, LivingEntity killer) {
+        var messages = game.messages();
+        var by = Placeholder.component("killer", game.nameOf(killer));
+        var assumed = messages.get("killcam.sneak-key." + (viewer.locale().getLanguage().equals("de") ? "german" : "other"));
+        return deployment.overWorld(viewer, messages.get("killcam.watching", by, Placeholder.component("key", Component.keybind("key.sneak"))),
+                UiFont.width(messages.get("killcam.watching", by, Placeholder.component("key", assumed))));
     }
 
     KillCam(SternenfrontGame game, BattlePresentation presentation, FeelConfig.KillCam settings, Deployment deployment) {

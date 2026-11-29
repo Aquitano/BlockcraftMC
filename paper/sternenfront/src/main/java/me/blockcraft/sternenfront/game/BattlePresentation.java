@@ -168,7 +168,12 @@ final class BattlePresentation implements AutoCloseable {
             case Spawn.Dropship ignored -> game.messages().get("deploy.dropship-plain");
         };
         int ticks = game.presentationConfig().deployment().bannerTicks();
-        game.announce(player, game.messages().get("deploy.location", Placeholder.component("location", location)), ticks + FADE_TICKS);
+        var place = Placeholder.component("location", location);
+        var target = game.deployment().postToHeadFor(player);
+        var line = target.isEmpty() ? game.messages().get("deploy.location", place)
+                : game.messages().get(game.posts().owner(target.getAsInt()).equals(game.factionOf(player))
+                ? "deploy.objective.hold" : "deploy.objective.take", place, game.posts().name(target.getAsInt()));
+        game.announce(player, line, ticks + FADE_TICKS);
     }
 
     void captured(int index, Faction faction, List<Player> present) {

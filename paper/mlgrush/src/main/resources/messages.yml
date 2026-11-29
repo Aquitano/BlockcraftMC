@@ -20,8 +20,8 @@ item:
   stick: "<primary>Rückstoß-Stick"
   blocks: "<primary>Baublöcke"
   pickaxe: "<primary>Spitzhacke"
-  rematch: "<arrow><mlgrush>Revanche anfragen"
-  layout: "<arrow><mlgrush>Hotbar anpassen"
+  rematch: "Revanche anfragen"
+  layout: "Hotbar anpassen"
 layout:
   title: "<arrow><mlgrush>MLG Rush <dark>· <muted>Hotbar"
   empty: "<muted>Platz <slot>"

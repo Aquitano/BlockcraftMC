@@ -66,6 +66,10 @@ public final class UiFont {
     private static final char SHIFT_RIGHT_BASE = '\uE810';
     private static final int SHIFT_BITS = 8;
     private static final Key TILES = Key.key("blockcraft", "tiles");
+    /** A dark plate behind a line of text, one glyph for each power of two of its width up to 256 pixels. */
+    private static final char BACKING_BASE = '\uE830';
+    private static final int BACKING_BITS = 9;
+    private static final int BACKING_MARGIN = 4;
     /** The frame around a chosen large tile, one glyph for each row a large tile can start in. */
     private static final char SELECTED_LARGE_BASE = '\uE380';
     /** The same frame around a wide tile, one glyph for each row. */
@@ -206,6 +210,23 @@ public final class UiFont {
     public static Component centredOn(Component line, int width, Component marker) {
         int half = width / 2;
         return Component.empty().append(gap(half)).append(marker).append(Component.text(shift(-half)).font(KEY)).append(line);
+    }
+
+    /**
+     * {@code line}, which draws {@code width} pixels wide, on a dark plate with a margin around it: for a line over the
+     * world, such as an action bar, where the scenery behind it may be any colour. The whole stays centred as the
+     * line alone would be.
+     */
+    public static Component backed(Component line, int width) {
+        int plate = Math.min(width + 2 * BACKING_MARGIN, (1 << BACKING_BITS) - 1);
+        var glyphs = new StringBuilder();
+        for (int bit = BACKING_BITS - 1; bit >= 0; bit--) {
+            if ((plate >> bit & 1) != 0) {
+                glyphs.append((char) (BACKING_BASE + bit)).append(shift(-1));
+            }
+        }
+        return Component.empty().append(Component.text(glyphs + shift(BACKING_MARGIN - plate)).font(KEY).color(NamedTextColor.WHITE))
+                .append(line).append(gap(BACKING_MARGIN));
     }
 
     /** {@code glyph} drawn over the {@code advance} pixels just written, which it must share to take no room. */

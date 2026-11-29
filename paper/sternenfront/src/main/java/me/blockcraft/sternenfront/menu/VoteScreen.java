@@ -9,6 +9,7 @@ import me.blockcraft.common.message.Messages;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.TextColor;
 import net.kyori.adventure.text.minimessage.tag.resolver.Formatter;
+import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.bukkit.Material;
 import org.bukkit.configuration.ConfigurationSection;
@@ -26,9 +27,11 @@ import java.util.function.BiConsumer;
 
 /**
  * The lobby's one vote: the bots' strength on the upper shelf and the maps on the lower, each option a large card of
- * the pack with its votes and its name under its picture, or beside it where a shelf holds four. The leading cards' votes are gold and the viewer's own card
- * is framed. The chest's title draws all of that and is fixed once the chest is open, so the game opens the screen
- * anew for everyone looking at it when a vote changes it.
+ * the pack with its votes and its name under its picture, or beside it where a shelf holds four. Every card counts its
+ * votes; the leading ones count in gold beside a star, and the viewer's own card is framed. Each shelf's heading says
+ * that it takes one vote, and under it which option the viewer voted for, or what stands without a vote. The foot of
+ * the chest explains the star and the frame. The chest's title draws all of that and is fixed once the chest is open,
+ * so the game opens the screen anew for everyone looking at it when a vote changes it.
  */
 public final class VoteScreen extends Menu {
 
@@ -38,11 +41,20 @@ public final class VoteScreen extends Menu {
     private static final int MAPS_ROW = 4;
     /** A shelf of this many cards takes the wide tiles, whose two lines start this far into the tile, right of its picture. */
     private static final int WIDE_CARDS = 4;
-    private static final int WIDE_TEXT = 28;
-    private static final int HEADING = 0x9CA6B8;
-    private static final int MUTED = 0x9CA6B8;
-    private static final int WHITE = 0xFFFFFF;
-    private static final int GOLD = 0xFFD447;
+    private static final int WIDE_TEXT = 27;
+    /** Where a large tile's count is written, from its left and its top; the leader's star follows it on that line. */
+    private static final int LARGE_TEXT = 3;
+    private static final int LARGE_NOTE = 19;
+    private static final int STAR_GAP = 2;
+    /** A heading's two lines, from the top of its row, and the foot of the chest under the lower shelf. */
+    private static final int HEADING_TOP = 2;
+    private static final int LINE = 8;
+    private static final int FOOT_TOP = 129;
+    private static final int RIGHT = 168;
+    private static final int CHEST_WIDTH = 176;
+    private static final int MUTED = DeployScreen.MUTED;
+    private static final int WHITE = DeployScreen.WHITE;
+    private static final int GOLD = DeployScreen.GOLD;
 
     /** What the pack draws for a map and what a client without it sees. */
     public record MapArt(MenuTile card, Material icon) {
@@ -68,7 +80,8 @@ public final class VoteScreen extends Menu {
     /**
      * A row of up to three cards under {@code heading}. {@code own} is the viewer's vote, if they cast one. A
      * {@code settled} card stands whatever the votes say, as the configured strength does before the first vote and the
-     * map once its vote closed; {@code settledNote} is the message that says so on the card, and {@code settledNote-lore} in its tooltip. Only an {@code open} shelf takes votes.
+     * map once its vote closed; {@code settledNote-line} is the message that says so under the heading, and
+     * {@code settledNote-lore} in its tooltip. Only an {@code open} shelf takes votes.
      */
     public record Shelf(String heading, List<Card> cards, Optional<Optional<String>> own, Optional<Optional<String>> settled,
                         String settledNote, boolean open, BiConsumer<Player, Optional<String>> choose) {
@@ -157,37 +170,65 @@ public final class VoteScreen extends Menu {
                 .append(UiFont.menuTitle(ROWS, true, true, Component.empty()))
                 .append(UiFont.overlaid(UiFont.Overlay.STERNENFRONT_VOTE, Component.empty()));
         shelves.forEach((row, shelf) -> {
-            boolean beside = row == BOTS_ROW;
-            screen.append(UiFont.rowLabel((row - 1) * COLUMNS + (beside ? 3 : 0), beside ? 2 : 0, capitals(shelf.heading()),
-                    TextColor.color(HEADING)));
+            int left = row == BOTS_ROW ? DeployScreen.x(3) + 2 : DeployScreen.x(0);
+            int top = DeployScreen.y((row - 1) * COLUMNS) + HEADING_TOP;
+            boolean voted = shelf.own().isPresent();
+            screen.append(DeployScreen.labelAt(left, top, shelf.heading(), MUTED, RIGHT - left));
+            screen.append(DeployScreen.labelAt(left, top + LINE, standing(shelf), voted ? WHITE : MUTED, RIGHT - left));
             placed.forEach((tile, card) -> {
                 if (shelfRow(tile.slot()) != row) {
                     return;
                 }
-                int tone = shelf.leading(card) ? GOLD : shelf.stands(card) ? WHITE : MUTED;
+                boolean leading = shelf.leading(card);
+                int tone = leading ? GOLD : shelf.stands(card) ? WHITE : MUTED;
+                String count = count(card);
+                int x = DeployScreen.x(tile.slot());
+                int y = DeployScreen.y(tile.slot());
                 if (tile.shape() == MenuTile.Shape.LARGE) {
                     screen.append(UiFont.tile(tile, Component.text(card.label())));
-                    screen.append(UiFont.note(tile, capitals(note(shelf, card)), TextColor.color(tone)));
+                    screen.append(UiFont.note(tile, capitals(count), TextColor.color(tone)));
+                    int star = x + LARGE_TEXT + DeployScreen.labelWidth(count) + STAR_GAP;
+                    if (leading && star + DeployScreen.ICON_ADVANCE <= x + tile.shape().width() - LARGE_TEXT) {
+                        screen.append(DeployScreen.iconAt(star, y + LARGE_NOTE - 2, DeployScreen.Icon.RECOMMENDED, GOLD));
+                    }
                 } else {
-                    int text = DeployScreen.x(tile.slot()) + WIDE_TEXT;
-                    int top = DeployScreen.y(tile.slot());
-                    int room = tile.shape().width() - WIDE_TEXT - 2;
+                    int text = x + WIDE_TEXT;
+                    int room = tile.shape().width() - WIDE_TEXT + 1;
+                    int star = text + DeployScreen.labelWidth(count) + 1;
                     screen.append(UiFont.tile(tile, Component.empty()));
-                    screen.append(DeployScreen.labelAt(text, top + 1, card.label(), WHITE, room));
-                    screen.append(DeployScreen.labelAt(text, top + 9, note(shelf, card), tone, room));
+                    screen.append(DeployScreen.labelAt(text, y + 1, card.label(), WHITE, room));
+                    screen.append(DeployScreen.labelAt(text, y + 1 + LINE, count, tone, room));
+                    if (leading && star + DeployScreen.ICON_ADVANCE <= x + tile.shape().width()) {
+                        screen.append(DeployScreen.iconAt(star, y - 1 + LINE, DeployScreen.Icon.RECOMMENDED, GOLD));
+                    }
                 }
                 if (shelf.own().equals(Optional.of(card.key()))) {
                     screen.append(UiFont.selected(tile));
                 }
             });
         });
+        String legend = plain(messages.get("vote.screen.legend"));
+        int legendLeft = (CHEST_WIDTH - DeployScreen.ICON_ADVANCE - STAR_GAP - DeployScreen.labelWidth(legend)) / 2;
+        screen.append(DeployScreen.iconAt(legendLeft, FOOT_TOP - 2, DeployScreen.Icon.RECOMMENDED, GOLD));
+        screen.append(DeployScreen.labelAt(legendLeft + DeployScreen.ICON_ADVANCE + STAR_GAP, FOOT_TOP, legend, WHITE, CHEST_WIDTH));
         return Optional.of(screen.append(title).build());
     }
 
-    private String note(Shelf shelf, Card card) {
-        var votes = Formatter.number("votes", card.votes());
-        return plain(shelf.stands(card) ? messages.get(shelf.settledNote()) : shelf.leading(card) ? messages.get("vote.screen.leading", votes)
-                : messages.get(card.votes() == 1 ? "vote.screen.vote" : "vote.screen.votes", votes));
+    /** Under a shelf's heading: the option the viewer voted for, else the one that stands without votes, else that they have not voted. */
+    private String standing(Shelf shelf) {
+        var own = shelf.own().flatMap(key -> card(shelf, key));
+        var standing = shelf.settled().flatMap(key -> card(shelf, key));
+        return plain(own.map(card -> messages.get("vote.screen.own", Placeholder.unparsed("option", card.label())))
+                .or(() -> standing.map(card -> messages.get(shelf.settledNote() + "-line", Placeholder.unparsed("option", card.label()))))
+                .orElseGet(() -> messages.get("vote.screen.none")));
+    }
+
+    private static Optional<Card> card(Shelf shelf, Optional<String> key) {
+        return shelf.cards().stream().filter(card -> card.key().equals(key)).findFirst();
+    }
+
+    private String count(Card card) {
+        return plain(messages.get(card.votes() == 1 ? "vote.screen.vote" : "vote.screen.votes", Formatter.number("votes", card.votes())));
     }
 
     /** The shelf a slot belongs to: each spans two rows of the chest. */

@@ -149,7 +149,6 @@ public final class Heroes {
         boolean affordable = affordable(viewer, faction, hero);
         lore.add(messages.get(!open(faction, hero) ? "hero.card-taken" : !affordable ? "hero.card-too-few"
                 : picked ? confirmed ? "deploy.queued" : "hero.picked" : "hero.pick"));
-        if (picked && !affordable) lore.add(messages.get("deploy.paid-fallback"));
         var model = hero.weapon().model();
         var card = model.item().name(name(hero)).lore(lore).hideAttributes();
         if (!affordable) {

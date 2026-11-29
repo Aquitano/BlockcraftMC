@@ -103,8 +103,8 @@ kit:
       - "<arrow><muted>Goldener Apfel"
 
 item:
-  kits: "<arrow><primary>Kits"
-  vote: "<arrow><primary>Abstimmung"
+  kits: "Kits"
+  vote: "Abstimmung"
 
 stats:
   header: "<muted>Stats von <accent><player>"

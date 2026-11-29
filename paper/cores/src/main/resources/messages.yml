@@ -29,7 +29,7 @@ team:
   full: "<prefix><error>Das Team ist bereits voll!"
 
 item:
-  team: "<arrow><primary>Team wählen"
+  team: "Team wählen"
 
 lobby:
   no-opponent: "<prefix><error>Beide Teams brauchen mindestens einen Spieler."

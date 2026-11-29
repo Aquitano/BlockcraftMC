@@ -88,7 +88,7 @@ public class DeployScreenTest {
         assertEquals(List.of(String.valueOf(DeployScreen.CLOSE)), generator("CLOSE"));
         var sizes = Map.of("CLASS_CARD_COLUMNS", DeployScreen.CLASS_CARD_COLUMNS, "CLASS_CARD_ROWS", DeployScreen.CLASS_CARD_ROWS,
                 "SPECIAL_COLUMNS", DeployScreen.SPECIAL_COLUMNS, "MAP_COLUMNS", TacticalLayout.COLUMNS, "MAP_ROWS", TacticalLayout.ROWS,
-                "STEP_SIZE", DeployScreen.STEP_SIZE, "OTHER_STEP_LEFT", DeployScreen.OTHER_STEP_LEFT);
+                "SUMMARY_HEIGHT", DeployScreen.SUMMARY_HEIGHT);
         var summary = Map.of("MAP", DeployScreen.MAP, "SUMMARY_COLUMNS", DeployScreen.SUMMARY_COLUMNS,
                 "SUMMARY_ROWS", DeployScreen.SUMMARY_ROWS, "CHANGE_WIDTH", DeployScreen.CHANGE_WIDTH);
         sizes.forEach((name, size) -> assertEquals(name, List.of(String.valueOf(size)), generator(name)));
@@ -140,11 +140,9 @@ public class DeployScreenTest {
         var places = new java.util.ArrayList<>(view.places());
         var post = places.get(1);
         places.set(1, new DeployScreen.Place(post.spawn(), post.name(), post.colour(), !post.open(), !post.recommended(), post.selection()));
-        var flipped = new DeployScreen.View(view.faction(), view.step(), view.title(), view.button(), view.role(), view.classes(),
-                view.specials(), List.copyOf(places), view.hint());
+        var flipped = withPlaces(view, List.copyOf(places));
         places.set(1, new DeployScreen.Place(post.spawn(), post.name(), post.colour(), post.open(), post.recommended(), DeployScreen.Selection.PENDING));
-        var chosen = new DeployScreen.View(view.faction(), view.step(), view.title(), view.button(), view.role(), view.classes(),
-                view.specials(), places, view.hint());
+        var chosen = withPlaces(view, places);
 
         assertEquals(view.withoutSpawnMarks(), flipped.withoutSpawnMarks());
         assertNotEquals(view.withoutSpawnMarks(), chosen.withoutSpawnMarks());
@@ -158,20 +156,40 @@ public class DeployScreenTest {
         var chosen = new DeployScreen.Place(new Spawn.Post(1), "Wrack", 0xFFFFFF, true, false, DeployScreen.Selection.PENDING);
         var lost = new DeployScreen.Place(new Spawn.Post(1), "Wrack", 0xFFFFFF, false, false, DeployScreen.Selection.CONFIRMED);
 
-        assertEquals(Optional.of(chosen), withPlaces(headquarters, recommended, chosen).target());
-        assertEquals(Optional.of(recommended), withPlaces(headquarters, recommended, lost).target());
-        assertEquals(Optional.of(headquarters), withPlaces(headquarters, lost).target());
+        var view = view(0, false);
+        assertEquals(Optional.of(chosen), withPlaces(view, List.of(headquarters, recommended, chosen)).target());
+        assertEquals(Optional.of(recommended), withPlaces(view, List.of(headquarters, recommended, lost)).target());
+        assertEquals(Optional.of(headquarters), withPlaces(view, List.of(headquarters, lost)).target());
     }
 
-    private DeployScreen.View withPlaces(DeployScreen.Place... places) {
-        var view = view(0, false);
-        return new DeployScreen.View(view.faction(), view.step(), view.title(), view.button(), view.role(), view.classes(),
-                view.specials(), List.of(places), view.hint());
+    /** The status line's seconds are an item's, which has two places to a slot: the line must leave its field on one of them. */
+    @Test
+    public void theCountdownsFieldLiesOnASlotOfItsRowWhateverTheStatusSays() {
+        for (var view : views()) {
+            int field = DeployScreen.countdownField(view.status());
+            assertTrue(view.status().toString(), field >= 0 && field < DeployScreen.FIELDS);
+        }
+    }
+
+    /** The deploy button names where a click lands the player, which must fit beside its icon for every kind of spawn. */
+    @Test
+    public void everyLabelOfTheDeployButtonFitsBesideItsIcon() {
+        for (var state : List.of("waiting", "ready", "queued")) {
+            for (var kind : List.of("headquarters", "post", "dropship")) {
+                String label = plain("deploy.screen.button." + state + "." + kind).replace("<letter>", "E");
+                assertTrue(label, DeployScreen.labelWidth(label) <= 136);
+            }
+        }
+    }
+
+    private static DeployScreen.View withPlaces(DeployScreen.View view, List<DeployScreen.Place> places) {
+        return new DeployScreen.View(view.faction(), view.step(), view.title(), view.killer(), view.button(), view.order(), view.status(),
+                view.role(), view.classes(), view.specials(), places, view.hint(), view.help());
     }
 
     /**
      * Both views with the headquarters and up to five posts, with and without the dropship, so every line of the list
-     * is drawn on, and each of the deploy button's lines.
+     * is drawn on, each state of the status line, a notice of one line and of two, and a killer in the header.
      */
     private List<DeployScreen.View> views() {
         var views = new java.util.ArrayList<DeployScreen.View>();
@@ -211,10 +229,15 @@ public class DeployScreenTest {
         if (dropship) {
             spawns.add(new DeployScreen.Place(new Spawn.Dropship(), "Landung bei A", 0xFFFFFF, true, true, DeployScreen.Selection.CONFIRMED));
         }
-        var hint = new DeployScreen.Hint("Ort anklicken: als Obi-Wan für 1250 KP", DeployScreen.Hint.Tone.values()[posts % 3]);
-        var button = new DeployScreen.Button(plain("deploy.screen.button." + state), plain("deploy.screen.button.seconds"));
-        return new DeployScreen.View(Faction.HEGEMONIE, step, Component.empty(), button, role,
-                List.of(card, card, card, card), List.of(special, special, special), spawns, hint);
+        var lines = List.of("Posten A ist neutral.", "Wähle das Hauptquartier.");
+        var hint = new DeployScreen.Hint(lines.subList(0, 1 + posts % 2), DeployScreen.Hint.Tone.values()[posts % 4]);
+        var around = plain("deploy.status-" + state).split("<seconds>");
+        var status = new DeployScreen.Status(around[0].strip(), around[1].strip(), DeployScreen.Status.State.valueOf(state.toUpperCase(Locale.ROOT)));
+        var order = new DeployScreen.Order("B1-Droide · Hauptquartier · Kostenlos", DeployScreen.Order.Tone.values()[posts % 4]);
+        return new DeployScreen.View(Faction.HEGEMONIE, step, Component.empty(), Optional.of("B1-Kampfdroide 10").filter(ignored -> dropship),
+                plain("deploy.screen.button." + state + ".headquarters"), order, status, role,
+                List.of(card, card, card, card), List.of(special, special, special), spawns, hint,
+                List.of("Klicke auf einen offenen", "Ort, um den Einsatz dort", "vorzumerken."));
     }
 
     private String plain(String key) {

@@ -4,11 +4,9 @@ import me.blockcraft.api.pack.MenuState;
 import me.blockcraft.common.message.Messages;
 import me.blockcraft.sternenfront.game.Faction;
 import me.blockcraft.sternenfront.game.Loadouts;
-import me.blockcraft.sternenfront.game.StatIcon;
 import me.blockcraft.sternenfront.hero.BattlePoints;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.tag.resolver.Formatter;
-import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 
@@ -62,19 +60,13 @@ public final class ReinforcementUnits {
         var stats = config.stats(unit);
         var lore = new ArrayList<>(messages.getLines("reinforcement." + unit.key() + ".lore"));
         lore.add(Component.empty());
-        lore.addAll(loadouts.blasterStats(unit.blaster()));
         if (faction == Faction.KOLONIEN) lore.add(messages.get("reinforcement.cycle"));
-        lore.add(messages.get("class.health", StatIcon.TAG, Formatter.number("hearts", stats.health() / 2)));
-        lore.add(messages.get("class.speed", StatIcon.TAG, Formatter.number("percent", Math.round(stats.speed() * 100))));
-        unit.abilities().forEach(ability -> lore.add(messages.get("class.ability",
-                Placeholder.component("ability", messages.get(ability.messageKey(faction) + ".name")))));
         lore.add(messages.get("reinforcement.slots", Formatter.number("active", roster.count(unit)), Formatter.number("limit", stats.limit())));
         lore.add(messages.get("reinforcement.cost", Formatter.number("cost", stats.cost()),
                 Formatter.number("points", points.of(viewer.getUniqueId()))));
         boolean affordable = roster.affordable(viewer.getUniqueId(), faction, unit);
         lore.add(messages.get(!roster.open(faction, unit) ? "reinforcement.taken" : !affordable ? "reinforcement.too-few-points"
                 : picked ? confirmed ? "deploy.queued" : "reinforcement.picked" : "reinforcement.pick"));
-        if (picked && !affordable) lore.add(messages.get("deploy.paid-fallback"));
         var card = unit.blaster().model().item().name(name(unit)).lore(lore).hideAttributes();
         if (!affordable) {
             card.state(MenuState.LOCKED);

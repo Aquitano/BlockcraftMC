@@ -6,6 +6,7 @@ import me.blockcraft.api.item.Items;
 import me.blockcraft.api.pack.MenuIcon;
 import me.blockcraft.api.proxy.ProxyMessaging;
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import org.bukkit.entity.Interaction;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -24,7 +25,8 @@ import java.util.function.Consumer;
  * The waiting lobby's hotbar, the same in every game: the game's own choices in the first three slots (kits, perks,
  * the vote), the player's stats in the middle, /start for staff and the way back to the hub at the end. A choice
  * that is unavailable, such as a vote that has closed, is left out until {@link #refreshChoices} finds it available
- * again. A game with something to read up on rather than decide puts its guide right of the stats.
+ * again. A game with something to read up on rather than decide puts its guide right of the stats. Every item is
+ * named by {@link #prompt}, so a game passes only what its choice does.
  */
 public final class LobbyHotbar implements Listener {
 
@@ -34,6 +36,7 @@ public final class LobbyHotbar implements Listener {
     private static final int START_SLOT = 7;
     private static final int HUB_SLOT = 8;
 
+    /** {@code name} says what the choice does, such as "Fraktion wählen"; the hotbar adds how to use it. */
     public record Choice(MenuIcon icon, Component name, BooleanSupplier available, Consumer<Player> open) {
 
         public Choice(MenuIcon icon, Component name, Consumer<Player> open) {
@@ -80,10 +83,10 @@ public final class LobbyHotbar implements Listener {
         refreshChoices(player);
         inventory.setItem(STATS_SLOT, LobbyItem.STATS.build(
                 MenuIcon.TOOL_PROFILE.mark(Items.head(player.getUniqueId(), BlockcraftApi.get().realName(player)))
-                        .name(messages.get("hotbar.stats"))));
-        guide.ifPresent(shown -> inventory.setItem(GUIDE_SLOT, LobbyItem.GUIDE.build(shown.icon().item().name(shown.name()))));
+                        .name(prompt(messages.get("hotbar.stats")))));
+        guide.ifPresent(shown -> inventory.setItem(GUIDE_SLOT, LobbyItem.GUIDE.build(shown.icon().item().name(prompt(shown.name())))));
         if (player.hasPermission(GamePermissions.START)) {
-            inventory.setItem(START_SLOT, LobbyItem.START.build(MenuIcon.START.item().name(messages.get("hotbar.start"))));
+            inventory.setItem(START_SLOT, LobbyItem.START.build(MenuIcon.START.item().name(prompt(messages.get("hotbar.start")))));
         }
         giveHub(player);
     }
@@ -91,7 +94,12 @@ public final class LobbyHotbar implements Listener {
     /** Only the way back to the hub, for a game whose players wait for the restart in its lobby. */
     public void giveHub(Player player) {
         player.getInventory().setItem(HUB_SLOT, LobbyItem.HUB.build(
-                MenuIcon.TOOL_HOME.item().name(BlockcraftApi.get().messages().get("hotbar.hub"))));
+                MenuIcon.TOOL_HOME.item().name(prompt(BlockcraftApi.get().messages().get("hotbar.hub")))));
+    }
+
+    /** A hotbar item's name: the click that uses it, then {@code action}, what that does. */
+    public static Component prompt(Component action) {
+        return BlockcraftApi.get().messages().get("hotbar.prompt", Placeholder.component("action", action));
     }
 
     /** Puts the choices that are available into their slots and takes the others away. */
@@ -99,7 +107,7 @@ public final class LobbyHotbar implements Listener {
         for (int slot = 0; slot < choices.size(); slot++) {
             var choice = choices.get(slot);
             player.getInventory().setItem(slot, choice.available().getAsBoolean()
-                    ? LobbyItem.values()[slot].build(choice.icon().item().name(choice.name()))
+                    ? LobbyItem.values()[slot].build(choice.icon().item().name(prompt(choice.name())))
                     : null);
         }
     }

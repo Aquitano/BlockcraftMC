@@ -109,7 +109,7 @@ menu:
     points: "<arrow><primary>Punkte"
 
 item:
-  kits: "<arrow><primary>Kits"
+  kits: "Kits"
   level-up:
     name: "<accent>+1 Verzauberungslevel"
     lore: "<bullet><right>Benutzen"

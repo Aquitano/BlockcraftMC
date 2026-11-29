@@ -58,16 +58,22 @@ Round end and plugin disable remove secret displays and stop playback and tasks.
 The lobby decides what concerns the round, and the deploy screen decides whom a player fights as. The hotbar keeps the
 two apart: the faction, which is the player's own choice, in the first slot; the one vote, which the majority decides,
 beside it; the stats and the units to read up on in the middle; `/start` for staff and the way back to the hub at the
-end. The vote screen has the bots' strength on its upper shelf and the maps on its lower, each option a card of the pack
-with its votes; `vote.maps` in the config names a map's card and the item a client without the pack sees. A shelf of
+end. Each item's name starts with `Rechtsklick ·`, which the shared `LobbyHotbar` puts before what a game calls its
+choice. The faction menu asks for the choice beside its close button and says under the portraits that a player
+without one is assigned. The vote screen has the bots' strength on its upper shelf and the maps on its lower, each option a card of the pack
+with its votes; `vote.maps` in the config names a map's card and the item a client without the pack sees. Each shelf's
+heading says that it takes one vote, and the line under it names the option the viewer voted for, or the one that stands
+without votes. Every card counts its votes; the leading ones count in gold beside a star, the viewer's own card is
+framed, and the foot of the chest explains both marks. A shelf of
 four options, as chance and three maps, takes the pack's wide cards, two to a row, and more than four fall back to plain
 items. The sidebar
 shows the player's faction, or that one will be assigned, and what the bots' vote stands at. The unit viewer shows the
 four roles of the player's faction as cards, the shown one framed, and under them what it carries, written as the deploy
-screen writes it: the blaster, both abilities with their keys and the stats. It decides nothing; the role looked at last
+screen writes it: the blaster, both abilities with their keys and the stats. It decides nothing, which its title
+`Einheitenvorschau` and the line at its foot say; the role looked at last
 is the one the first deploy screen marks. Otherwise that screen marks the class the player last landed as, which
-`bc_player_settings` keeps as `sternenfront-class`. The `Los!` title and the opening chat lines reach a player when they
-first land. [docs/ui-overhaul.md](docs/ui-overhaul.md) has the reasoning and what is still open, and
+`bc_player_settings` keeps as `sternenfront-class`. The `Los!` title marks every landing, and the opening chat lines
+reach a player when they first land. [docs/ui-overhaul.md](docs/ui-overhaul.md) has the reasoning and what is still open, and
 [docs/ui-overhaul.html](docs/ui-overhaul.html) shows every screen.
 
 ## Field objectives
@@ -298,10 +304,12 @@ cover, teammate safety, and self-damage. Lightning uses the saber guard without 
 A death goes the same way whether a player or a bot made the kill. The deploy screen opens at the respawn over the kill
 cam, a camera only the dead player has: `killcam.distance` blocks behind and `killcam.rise` above the killer's eyes,
 farther from a body taller than a player's, looking at them and short of any wall or furniture between. The title names
-the killer and the health they had left, and the screen stays black under it until the client has the camera and the
+the killer and the health they had left, the deploy screen's header says `Ausgeschaltet von` them until the player
+lands, and the screen stays black under it until the client has the camera and the
 killer. Closing the menu shows the camera, and sneaking opens the menu again; the action bar names the killer and that
-key for as long as the player watches. With the menu closed over the overview, the action bar adds that a right click
-opens it again. A spectator's clicks never reach a menu, so
+key for as long as the player watches. With the menu closed over the overview, the action bar says when the player
+deploys and that a right click with the planner opens the menu again. Both lines stand on a dark plate of the pack,
+`UiFont.backed`, since the scenery behind them may be any colour. A spectator's clicks never reach a menu, so
 while it is open the player waits in adventure mode where the camera was. `killcam.ticks` after the respawn, or when the
 killer falls or leaves, the camera drifts to the overview over `killcam.drift-ticks` and the deploy screen goes on there,
 opened again if it was closed. A camera that has not found the killer by half that time goes to the overview through
@@ -359,12 +367,21 @@ default two and a half seconds, because an enemy walking along a post's clearanc
 again and again, and a click while it reopens is lost. Its marker shows the change at once. The countdowns and the
 posts' blinking are items and change in place.
 
-The line above the deploy button says how the open view chooses. While a paid reinforcement or hero is selected and
-affordable, it names the pick and its cost, and every open spawn's marker says what a click there costs. A click on a locked spawn plays the deny
-sound and puts the reason in that line in red until the next click: an enemy or neutral post, enemies too close to an
+Three lines stand at fixed places between the card and the deploy button. The lowest is the status: `Bereit in 4 s`
+during the wait, `Ohne Klick in 9 s als Klonsoldat` once it is over, with the seconds to the automatic deployment and
+the free class it falls back to, and `Einsatz vorgemerkt · noch 4 s` once confirmed. `Deployment.status` words it for
+the screen, every tooltip and the action bar, and `Deployment.countdown` is the one number they all show. Above it the
+order names the unit, the spawn and the cost, as `Obi-Wan · Hauptquartier · 600 KP`: gold for a paid pick, red for one
+the player can no longer take, green once confirmed. The top line is a notice: how the cards choose, on the map why the
+star stands where it does with the spawn's name, and during the wait with a paid pick whom the player lands as without
+a confirmation. A click on a locked spawn plays the deny
+sound and puts the reason there in red until the next click, with the spawn to take instead on the order's line: an
+enemy or neutral post, enemies too close to an
 own post, or the dropship outside the trailing side's assault. A click on a hero or reinforcement the player cannot take
-does the same: the line names the battle points still missing, or that no slot is free. The window covers the action bar
-and the chat, so the reason goes on the screen itself. From the fade to the deployment on, the menu takes no more choices, so the player
+does the same: the lines name the battle points still missing, or that no slot is free, and the class they land as. The
+window covers the action bar
+and the chat, so the reason goes on the screen itself. Beside the map, under the list of spawns, the map view says that a
+click on an open spawn deploys there, or queues the deployment during the wait. From the fade to the deployment on, the menu takes no more choices, so the player
 lands where and as whom they were when it began. A card plays only the sound of its outcome, and a locked spawn only the deny sound.
 
 The spawns stand on a map of nine by five cells in the chest: north up, east right, the current map's posts and
@@ -380,10 +397,11 @@ a flag or a ship cut out of it. Every marker draws one texture pixel to a GUI pi
 outlines mark locked posts, and blinking badges mark contested or attacked posts. Colours show ownership. The pack frames the chosen spawn on its
 slot's border: gold corners while it waits for a confirmation, a green frame and a glow once confirmed. A star marks the
 recommended spawn and a padlock a locked one; the list beside the map repeats the star, the frame and the padlock. The
-deploy button spans the hotbar and carries the countdown: `Einsetzen in 4 s` during the wait, `Jetzt
-einsetzen · auto in 9 s` once the wait is over, with the seconds to the automatic deployment, and `Einsatz in 4 s` once
-confirmed. Its words change seldom and are part of the title, which reopens when the wait ends; the seconds
-are an item in one of its slots, which picks the slot that centres the line best. Hovering the button names its target.
+deploy button spans the hotbar and names what a click does and where: `Einsatz vormerken: Posten B` during the wait,
+`Zu Posten B einsetzen` once it is over and `Vorgemerkt: Posten B` once confirmed. The status line's words change seldom
+and are part of the title, which reopens when the wait ends; its seconds
+are an item in a slot of the row above the button, which picks the slot that centres the line best. Hovering the button
+shows the status, the unit and its cost, and what the click does.
 Hovering a marker shows the post name, recommendation, selection, and for a locked spawn `Gesperrt` with the reason.
 The dropship names the post it lands beside, and its cell stays empty while there is none.
 
@@ -397,7 +415,9 @@ hovers and drops them, and a drop does not hurt. Their look turns as far as the 
 looking out of the door leaves them facing the way the spot does. The craft tries the door towards the spot's facing
 first, then the sides, then the far side. Under a roof it comes straight down from just below the roof. Where there is no
 room for that, and at the assault's dropship, the plain fade stays. Teammates who deploy at the same spawn within
-`share-ticks` ride along and step out beside each other. Bots keep the plain deployment.
+`share-ticks` ride along and step out beside each other. Bots keep the plain deployment. From the fade on the player
+holds nothing, so no item's name offers a menu they can no longer open, and the action bar says `Landeanflug` for as
+long as they ride. Whatever way they land, the `Los!` title marks the moment control is theirs.
 
 Not every deployment lands that way. A drop brings the craft in hovering five blocks over the spot under open sky: it
 dips a few blocks, opens its doors and drops the riders, who land unhurt in dust and the ground's own fall sound, and
@@ -415,8 +435,12 @@ under a rider as a refused teleport. For the same reason riders leave the vehicl
 
 After spawning, the minimap frames the post to make for in yellow corners: the assault's priority post, or the nearest
 objective outside the assault. When all posts are safe, it frames the post nearest the enemy HQ for defence. The top
-line frames the assault's priority post in the same corners. The first deployment of a round ends its chat lines with
-one that names the yellow corners as the player's target. The star stays the deploy menu's recommended spawn.
+line frames the assault's priority post in the same corners. On landing, the line under the objective names the spawn
+and that post, as `Hauptquartier · Erobere Posten B`, or `Halte` for a post the side holds, for
+`presentation.deployment.banner-ticks`. The chat then lists the controls of the weapon and both abilities, and at the
+first deployment of a round that the yellow corners are the target. Each of those lines is short enough to end left of
+the weapon's name and the heat meter in the middle of the screen, which the chat's lowest lines lie beside. The star
+stays the deploy menu's recommended spawn.
 
 ## Minimap
 

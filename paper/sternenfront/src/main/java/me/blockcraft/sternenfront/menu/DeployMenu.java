@@ -50,8 +50,8 @@ import static me.blockcraft.sternenfront.menu.DeployScreen.SPECIALS;
 /**
  * Where a dead player chooses whom to deploy as and where, one decision to a view: the class cards, the reinforcement
  * and the heroes in the chest, or the spawns on a map there. Under either, in the player's own inventory, which the
- * menu borrows while it is open, a card names the other view's choice and leads to it, and the deploy button spans the
- * hotbar, one of whose slots draws the seconds left. The pack draws {@link DeployScreen} around it. That picture is fixed while the chest is open, so a choice or a change
+ * menu borrows while it is open, a card names the other view's choice and leads to it, a slot of the row under it draws
+ * the seconds of the status line, and the deploy button spans the hotbar. The pack draws {@link DeployScreen} around it. That picture is fixed while the chest is open, so a choice or a change
  * it shows, such as the player's battle points, opens the menu again with a new one. A spawn locking, opening or
  * becoming the recommendation must hold for a while first, since an enemy at a post's edge flips it back and forth and
  * every reopening swallows a click; its marker shows the change at once.
@@ -64,6 +64,8 @@ public final class DeployMenu extends Menu {
     /** The card for the other view's choice, from the first slot the menu borrows from the player. */
     private static final int SUMMARY = ROWS * COLUMNS;
     private static final int SUMMARY_SLOTS = DeployScreen.SUMMARY_COLUMNS * DeployScreen.SUMMARY_ROWS;
+    /** The row above the hotbar, where the status line stands and one slot draws its seconds. */
+    private static final int STATUS = SUMMARY + 2 * COLUMNS;
     /** The hotbar, all of it the deploy button. */
     private static final int BUTTON = SUMMARY + 3 * COLUMNS;
     private static final int BUTTON_SLOTS = COLUMNS;
@@ -71,9 +73,10 @@ public final class DeployMenu extends Menu {
     /** The countdown item's places for a digit in each field: the field's left and right, and its middle for one alone. */
     private static final int DIGIT_PLACES = 3;
     private static final long TICKS_PER_SECOND = 20;
-    private static final int MAX_COUNTDOWN = 99;
     private static final double TO_HEARTS = 2;
     private static final int WHITE = 0xFFFFFF;
+    /** Stands for the seconds in a status the screen writes around the countdown's item. */
+    private static final String SECONDS = "\u0001";
 
     private final SternenfrontGame game;
     private final Player viewer;
@@ -125,50 +128,44 @@ public final class DeployMenu extends Menu {
         var faction = view.faction();
         var messages = game.messages();
         var deployment = game.deployment();
-        boolean confirmed = game.fighter(viewer).choosing().filter(Fighter.Choosing::confirmed).isPresent();
+        var state = view.status().state();
+        boolean queued = state == DeployScreen.Status.State.QUEUED;
         var suggested = deployment.suggested(viewer);
         var pick = view.specials().stream().filter(DeployScreen.Special::selected).findFirst();
         var paid = pick.filter(DeployScreen.Special::open);
-        boolean unavailable = pick.isPresent() && paid.isEmpty();
         var role = Component.text(view.role().name(), NamedTextColor.WHITE);
-        var summary = new ArrayList<>(List.of(deployment.status(viewer), role));
-        paid.ifPresent(special -> summary.add(messages.get("deploy.cost", Formatter.number("cost", special.cost()))));
-        if (unavailable) summary.add(messages.get("deploy.paid-unavailable"));
-        if (confirmed || !unavailable) summary.add(messages.get(confirmed ? "deploy.queued" : paid.isPresent() ? "deploy.confirm-paid" : "deploy.quick-lore"));
-        if (!confirmed) summary.add(messages.get("deploy.auto-free"));
-        if (unavailable || confirmed && paid.isPresent()) summary.add(messages.get("deploy.paid-fallback"));
+        var as = messages.get("deploy.as", Placeholder.component("unit", role), Placeholder.component("cost", paid
+                .map(special -> messages.get("deploy.cost", Formatter.number("cost", special.cost()))).orElseGet(() -> messages.get("deploy.free"))));
+        var status = deployment.status(viewer);
+        var summary = new ArrayList<>(List.of(status, as));
+        if (pick.isPresent() && paid.isEmpty()) summary.add(messages.get("deploy.paid-unavailable"));
+        summary.add(messages.get(queued ? "deploy.queued" : paid.isPresent() ? "deploy.click-paid"
+                : state == DeployScreen.Status.State.WAITING ? "deploy.click-queue" : "deploy.click-deploy"));
         set(CLOSE, Items.of(MenuIcon.TOOL_CLOSE.fallback()).model(MenuIcon.EMPTY_MODEL).name(messages.get("deploy.close"))
                 .lore(messages.getLines("deploy.close-lore")).build());
-        var button = Items.of(MenuIcon.DEPLOY.fallback()).name(messages.get("deploy.deploy", Placeholder.component("target", targetName(suggested))))
+        var button = Items.of(MenuIcon.DEPLOY.fallback()).model(MenuIcon.EMPTY_MODEL).name(Component.text(view.button(), NamedTextColor.YELLOW))
                 .lore(summary).build();
-        int field = DeployScreen.countdownField(view.button());
-        long seconds = Math.min(MAX_COUNTDOWN, confirmed || deployment.waitSeconds(viewer) > 0
-                ? deployment.waitSeconds(viewer) : deployment.autoSeconds(viewer));
         for (int column = 0; column < BUTTON_SLOTS; column++) {
-            var slot = button.clone();
-            if (column == field / 2) {
-                Items.of(slot).model(COUNTDOWN);
-                slot.setData(DataComponentTypes.CUSTOM_MODEL_DATA, countdown(seconds, field % 2));
-            } else {
-                Items.of(slot).model(MenuIcon.EMPTY_MODEL);
-            }
-            set(BUTTON + column, slot);
+            set(BUTTON + column, button);
         }
+        int field = DeployScreen.countdownField(view.status());
+        var countdown = Items.of(MenuIcon.DEPLOY.fallback()).model(COUNTDOWN).name(status).build();
+        countdown.setData(DataComponentTypes.CUSTOM_MODEL_DATA, countdown(deployment.countdown(viewer), field % 2,
+                DeployScreen.digits(state)));
+        set(STATUS + field / 2, countdown);
         switch (view.step()) {
             case UNIT -> {
-                otherView(Material.COMPASS, messages.get("deploy.to-map", Placeholder.component("target", targetName(suggested))),
-                        messages.getLines("deploy.to-map-lore"));
-                cards(view, confirmed);
+                otherView(Material.COMPASS, messages.get("deploy.to-map"),
+                        messages.getLines("deploy.to-map-lore", Placeholder.component("target", targetName(suggested))));
+                cards(view, queued);
             }
             case SPAWN -> {
-                otherView(Material.IRON_HELMET, messages.get("deploy.to-units", Placeholder.component("unit", role)),
-                        messages.getLines("deploy.to-units-lore"));
-                var cost = paid.map(special -> messages.get("deploy.spawn-cost", Placeholder.unparsed("unit", special.name()),
-                        Formatter.number("cost", special.cost())));
+                otherView(Material.IRON_HELMET, messages.get("deploy.to-units"),
+                        messages.getLines("deploy.to-units-lore", Placeholder.component("unit", role)));
                 var places = view.places().stream().collect(Collectors.toMap(DeployScreen.Place::spawn, place -> place));
                 var reason = reason(deployment.recommendation(viewer));
                 mapSlots.forEach((spawn, slot) -> set(slot, Optional.ofNullable(places.get(spawn))
-                        .map(place -> marker(faction, place, suggested, cost, reason)).orElse(null)));
+                        .map(place -> marker(faction, place, suggested, state, paid.map(ignored -> as), reason)).orElse(null)));
             }
         }
     }
@@ -187,8 +184,9 @@ public final class DeployMenu extends Menu {
         var classes = CombatClass.values();
         for (int index = 0; index < classes.length && index < CLASS_CARDS.size(); index++) {
             boolean selected = view.classes().get(index).selected();
-            set(CLASS_CARDS.get(index), game.loadouts().card(faction, classes[index], selected,
-                    List.of(messages.get(selected ? "class.selected" : "class.select"), messages.get("class.weapon-cycle-deploy"))));
+            var hint = new ArrayList<>(List.of(messages.get(selected ? "class.selected" : "class.select")));
+            if (classes[index].weapons(faction).size() > 1) hint.add(messages.get("class.weapon-cycle-deploy"));
+            set(CLASS_CARDS.get(index), game.loadouts().card(faction, classes[index], selected, hint));
         }
         set(SPECIALS.getFirst(), game.reinforcementUnits().card(viewer, faction, game.fighter(viewer).reinforcementChoice(faction),
                 view.specials().getFirst().selected(), confirmed));
@@ -201,9 +199,9 @@ public final class DeployMenu extends Menu {
 
     /**
      * The seconds as the countdown item draws them: in the field that starts at its left edge or {@code half} a slot
-     * further, two digits at the field's sides or one in its middle.
+     * further, two digits at the field's sides or one in its middle, in {@code colour}.
      */
-    private static CustomModelData countdown(long seconds, int half) {
+    private static CustomModelData countdown(long seconds, int half, int colour) {
         var digits = new ArrayList<>(Collections.nCopies(DIGIT_PLACES * 2, ""));
         int first = half * DIGIT_PLACES;
         if (seconds >= 10) {
@@ -212,7 +210,7 @@ public final class DeployMenu extends Menu {
         } else {
             digits.set(first + 2, String.valueOf(seconds));
         }
-        return CustomModelData.customModelData().addStrings(digits).build();
+        return CustomModelData.customModelData().addStrings(digits).addColor(Color.fromRGB(colour)).build();
     }
 
     /**
@@ -265,28 +263,46 @@ public final class DeployMenu extends Menu {
             specials.add(new DeployScreen.Special(plain("hero." + hero.key() + ".short"), DeployScreen.Portrait.of(hero),
                     game.heroes().cost(side), game.heroes().affordable(viewer, side, hero), picked.filter(hero::equals).isPresent()));
         }
-        var recommendation = game.deployment().recommendation(viewer);
+        var deployment = game.deployment();
+        var recommendation = deployment.recommendation(viewer);
         var recommended = recommendation.spawn();
         var places = new ArrayList<DeployScreen.Place>();
         places.add(place(side, new Spawn.Headquarters(), plain("deploy.headquarters"), recommended));
         for (int index : game.posts().indices()) {
             places.add(place(side, new Spawn.Post(index), plain("deploy.screen.post", game.posts().name(index)), recommended));
         }
-        game.front().ifPresent(front -> places.add(place(side, new Spawn.Dropship(), plain("deploy.screen.dropship",
-                Placeholder.unparsed("letter", Posts.letter(front.post()))), recommended)));
+        game.front().ifPresent(front -> places.add(place(side, new Spawn.Dropship(), spawnText("deploy.screen.target", new Spawn.Dropship()),
+                recommended)));
         var open = fighter.choosing().map(Fighter.Choosing::step).orElse(Fighter.Choosing.Step.SPAWN);
+        var state = DeployScreen.Status.State.valueOf(deployment.stage(viewer).name());
+        boolean queued = state == DeployScreen.Status.State.QUEUED;
+        var pick = specials.stream().filter(DeployScreen.Special::selected).findFirst();
+        String who = pick.map(DeployScreen.Special::name).orElseGet(() -> plain(fighter.combatClass().messageKey(side) + ".short"));
+        var order = new DeployScreen.Order(plain("deploy.screen.order", Placeholder.unparsed("unit", who),
+                Placeholder.unparsed("target", spawnText("deploy.screen.target", deployment.suggested(viewer))),
+                Placeholder.unparsed("cost", role.price().getFirst().value())),
+                queued ? DeployScreen.Order.Tone.QUEUED : pick.isEmpty() ? DeployScreen.Order.Tone.FREE
+                        : pick.get().open() ? DeployScreen.Order.Tone.PAID : DeployScreen.Order.Tone.UNPAYABLE);
+        var around = PlainTextComponentSerializer.plainText().serialize(deployment.status(viewer, Placeholder.unparsed("seconds", SECONDS)))
+                .split(SECONDS, 2);
+        var status = new DeployScreen.Status(around[0].strip(), around[1].strip(), state);
+        var help = open == Fighter.Choosing.Step.SPAWN && !queued
+                ? game.messages().getLines("deploy.screen.help." + state.name().toLowerCase(Locale.ROOT)).stream()
+                .map(line -> PlainTextComponentSerializer.plainText().serialize(line)).toList() : List.<String>of();
         return Optional.of(new DeployScreen.View(side, open, game.messages().get("deploy.title"),
-                button(fighter), role, cards, specials, places, hint(open, specials, recommendation)));
+                deployment.killer(viewer).map(name -> PlainTextComponentSerializer.plainText().serialize(name)),
+                spawnText("deploy.screen.button." + state.name().toLowerCase(Locale.ROOT), deployment.suggested(viewer)), order, status,
+                role, cards, specials, places, hint(open, state, pick, recommendation), help));
     }
 
-    /**
-     * What a click on the deploy button does, around the seconds it shows: deploy once the wait ends, deploy now with the
-     * automatic deployment's seconds as the fallback, or the confirmed deployment's wait.
-     */
-    private DeployScreen.Button button(Fighter fighter) {
-        String state = fighter.choosing().filter(Fighter.Choosing::confirmed).isPresent() ? "queued"
-                : game.deployment().waitSeconds(viewer) > 0 ? "waiting" : "ready";
-        return new DeployScreen.Button(plain("deploy.screen.button." + state), plain("deploy.screen.button.seconds"));
+    /** {@code key}'s text for a spawn of this kind: the headquarters, a post by its letter or the landing by its post's. */
+    private String spawnText(String key, Spawn spawn) {
+        return switch (spawn) {
+            case Spawn.Headquarters ignored -> plain(key + ".headquarters");
+            case Spawn.Post post -> plain(key + ".post", game.posts().name(post.index()));
+            case Spawn.Dropship ignored -> plain(key + ".dropship", Placeholder.unparsed("letter",
+                    game.front().map(front -> Posts.letter(front.post())).orElse("")));
+        };
     }
 
     private DeployScreen.Place place(Faction side, Spawn spawn, String name, Spawn recommended) {
@@ -298,27 +314,35 @@ public final class DeployMenu extends Menu {
     }
 
     /**
-     * Why the last click on a spawn was refused, else what deploying costs while a paid pick waits, else on the map why
-     * the star stands where it does, else how the open view chooses.
+     * Why the last click was refused and what to do instead; else nothing once the deployment is queued; else, while a
+     * paid pick waits for its confirmation, whom the player lands as without one; else on the map why the star stands
+     * where it does, and over the cards how they choose.
      */
-    private DeployScreen.Hint hint(Fighter.Choosing.Step open, List<DeployScreen.Special> specials, BattlePlan.Recommendation recommendation) {
-        String view = open.name().toLowerCase(Locale.ROOT);
-        var paid = specials.stream().filter(special -> special.selected() && special.open()).findFirst();
-        return game.deployment().refusal(viewer)
-                .map(reason -> new DeployScreen.Hint(PlainTextComponentSerializer.plainText().serialize(reason), DeployScreen.Hint.Tone.REFUSED))
-                .or(() -> paid.map(special -> new DeployScreen.Hint(plain("deploy.screen.hint-paid." + view, Placeholder.unparsed("unit", special.name()),
-                        Formatter.number("cost", special.cost())), DeployScreen.Hint.Tone.COST)))
-                .orElseGet(() -> open == Fighter.Choosing.Step.SPAWN
-                        ? new DeployScreen.Hint(plain("deploy.screen.recommendation", Placeholder.component("reason", reason(recommendation))),
-                        DeployScreen.Hint.Tone.ADVICE)
-                        : new DeployScreen.Hint(plain("deploy.screen.hint"), DeployScreen.Hint.Tone.HELP));
+    private DeployScreen.Hint hint(Fighter.Choosing.Step open, DeployScreen.Status.State state, Optional<DeployScreen.Special> pick,
+                                   BattlePlan.Recommendation recommendation) {
+        var refusal = game.deployment().refusal(viewer);
+        if (!refusal.isEmpty()) {
+            return new DeployScreen.Hint(refusal.stream().map(line -> PlainTextComponentSerializer.plainText().serialize(line)).toList(),
+                    DeployScreen.Hint.Tone.REFUSED);
+        }
+        if (state == DeployScreen.Status.State.QUEUED) {
+            return new DeployScreen.Hint(List.of(), DeployScreen.Hint.Tone.HELP);
+        }
+        if (state == DeployScreen.Status.State.WAITING && pick.filter(DeployScreen.Special::open).isPresent()) {
+            return new DeployScreen.Hint(List.of(plain("deploy.screen.fallback", game.deployment().fallback(viewer))), DeployScreen.Hint.Tone.COST);
+        }
+        return open == Fighter.Choosing.Step.SPAWN
+                ? new DeployScreen.Hint(List.of(plain("deploy.screen.recommendation",
+                Placeholder.unparsed("target", spawnText("deploy.screen.target", recommendation.spawn())),
+                Placeholder.component("reason", reason(recommendation)))), DeployScreen.Hint.Tone.ADVICE)
+                : new DeployScreen.Hint(List.of(plain("deploy.screen.hint")), DeployScreen.Hint.Tone.HELP);
     }
 
     /** Why a spawn is the recommended one, in a few words. */
     private Component reason(BattlePlan.Recommendation recommendation) {
         var messages = game.messages();
         return switch (recommendation.reason()) {
-            case BattlePlan.Reason.Attacked attacked -> messages.get("deploy.reason.attacked", game.posts().name(attacked.post()));
+            case BattlePlan.Reason.Attacked ignored -> messages.get("deploy.reason.attacked");
             case BattlePlan.Reason.Taken ignored -> messages.get("deploy.reason.taken");
             case BattlePlan.Reason.Remembered ignored -> messages.get("deploy.reason.remembered");
             case BattlePlan.Reason.Priority ignored -> messages.get("deploy.reason.priority");
@@ -467,10 +491,11 @@ public final class DeployMenu extends Menu {
     /**
      * A spawn's marker. The pack frames the chosen spawn, gold while it waits for a confirmation and green once
      * confirmed, marks the recommended spawn with a star and a locked one with a padlock. The spawn the player will
-     * land at names the seconds to it. Without the pack its block says what the badge says: a banner for a spawn,
-     * glass for a locked one, concrete for a contested one.
+     * land at says when, in the status line's words. Without the pack its block says what the badge says: a banner for a
+     * spawn, glass for a locked one, concrete for a contested one.
      */
-    private ItemStack marker(Faction faction, DeployScreen.Place place, Spawn suggested, Optional<Component> cost, Component reason) {
+    private ItemStack marker(Faction faction, DeployScreen.Place place, Spawn suggested, DeployScreen.Status.State state,
+                             Optional<Component> cost, Component reason) {
         var messages = game.messages();
         var deployment = game.deployment();
         var spawn = place.spawn();
@@ -481,14 +506,13 @@ public final class DeployMenu extends Menu {
         boolean selected = place.selection() != DeployScreen.Selection.NONE;
         boolean confirmed = place.selection() == DeployScreen.Selection.CONFIRMED;
         boolean recommended = place.recommended();
-        long countdown = confirmed ? deployment.waitSeconds(viewer) : deployment.autoSeconds(viewer);
-        boolean landing = available && spawn.equals(suggested) && countdown > 0;
         var lore = new ArrayList<Component>();
         if (!available) lore.add(messages.get("deploy.locked"));
         lore.addAll(state(faction, spawn, owner, available, embattled));
         if (recommended) lore.add(messages.get("deploy.recommended", Placeholder.component("reason", reason)));
-        if (landing) lore.add(messages.get("deploy.countdown", Formatter.number("seconds", countdown)));
-        if (available) lore.add(messages.get(!selected ? "deploy.choose" : confirmed ? "deploy.chosen" : "deploy.pending"));
+        if (available && spawn.equals(suggested)) lore.add(deployment.status(viewer));
+        if (available) lore.add(messages.get(confirmed ? "deploy.queued" : selected ? "deploy.pending"
+                : state == DeployScreen.Status.State.WAITING ? "deploy.choose-queue" : "deploy.choose-deploy"));
         if (available) cost.ifPresent(lore::add);
         var block = spawn instanceof Spawn.Dropship ? Material.FIREWORK_ROCKET : Material.valueOf(owner.map(Faction::blocks)
                 .orElse(Faction.NEUTRAL).name() + (embattled ? "_CONCRETE" : available ? "_BANNER" : "_STAINED_GLASS_PANE"));
