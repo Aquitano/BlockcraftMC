@@ -5,7 +5,9 @@ resource packs applied. None is rendered outside the game. This is the fifth set
 picture shows fixed: `F1` to `F14` from the first UX review, `N1` to `N5` for the new findings of the second, `T1`
 to `T10` for the ten of the third, and `U1` to `U6` for the fourth round: `U1` a paid order that moved, `U2` the fixed
 key letters, `U3` the unconfirmed paid pick, `U4` the fixed map's count, `U5` the control line over the kill cam, `U6`
-Jango's weapon label.
+Jango's weapon label. `V3` and `V4` are the fifth review's control lines and strike tile; its other two findings,
+the deploy button's order and the chat line for a lost confirmation, need a spawn to close at one moment, which this
+rig could not provoke.
 
 What the rig changes, so read the pictures with it in mind:
 
@@ -115,10 +117,11 @@ What the rig changes, so read the pictures with it in mind:
 - [80-landing-craft-fade.png](80-landing-craft-fade.png): The first frame after the deploy click at round start: menu and planner gone, the fade beginning.
 - [81-landing-craft-ride.png](81-landing-craft-ride.png): F8. The ride: `Landeanflug · die Türen öffnen sich gleich`, no planner in the hand or on the hotbar.
 - [82-landing-craft-set-down.png](82-landing-craft-set-down.png): F7, T10, U2. Set down at post B: the objective `Posten B Wrack · Erobere Posten C` and no chat line beside the heat meter. The ability tiles in the corner show the icons and names and no key. `Los!` had left the screen before this frame.
-- [83-landing-controls-line.png](83-landing-controls-line.png): T6. A few seconds on: the controls stand where the objective stood, one line at a time, here for the B2's blaster `Left Button halten · Dauerfeuer   Right Button halten · Zielen`. The client wrote both button names from its own bindings.
-- [83a-landing-ability-keys.png](83a-landing-ability-keys.png): T6, U2. The next line: `F · Schild aufstellen   Q · Verankern, Schnellfeuer`, both keys the client's own bindings for swapping hands and dropping. The tiles under it name no key that could contradict the line. On a first landing `Gelbe Ecken zeigen dein Ziel` follows.
+- [83-landing-controls-line.png](83-landing-controls-line.png): T6. From the set before. A few seconds on: the controls stand where the objective stood, one line at a time, here for the B2's blaster `Left Button halten · Dauerfeuer   Right Button halten · Zielen`. The client wrote both button names from its own bindings.
+- [83a-landing-ability-keys.png](83a-landing-ability-keys.png): T6, U2, V3. The next line, for the Republic's soldier: `F · Thermaldetonator   Q · Adrenalin`, both keys the client's own bindings for swapping hands and dropping, and both names the ones on the tiles in the corner. On a first landing `Gelbe Ecken zeigen dein Ziel` follows. This is the player's second landing: they fell a second after the first, before any control line, and read all three lines now.
 - [84-landing-drop-hover.png](84-landing-drop-hover.png): T8. Drop: the hull fills the view and the line says `Absetzen läuft`, from boarding until the set-down.
 - [85-landing-drop-landed.png](85-landing-drop-landed.png): F7, F8, U2. Dropped as Jango: the objective line `Landungsschiff · Erobere Posten B`, and tiles without keys.
 - [86-landing-arrival-fade.png](86-landing-arrival-fade.png): F8. Arrival on Tessar, mid-fade: no planner label, no hint to open a menu.
 - [87-landing-arrival-landed.png](87-landing-arrival-landed.png): F7, F8, U2. Arrived at the Separatists' headquarters as Dooku: `Los!`, the objective under the scoreline and nothing over the guard meter. The leap's tile says `2x Springen` under its name and has no space bar badge.
 - [88-field-as-hero.png](88-field-as-hero.png): U2. On the field as Jango, a second after picture 85: the tiles for `Handgelenkrakete` and `Raketenrucksack` without `Q` and `F`. He fell before his control lines came up.
+- [89-field-strike-tile.png](89-field-strike-tile.png): V4. A kill streak's strike, framed in gold above the two abilities: `Orbitalschlag` over `Geduckt` and `Hände tauschen`.
