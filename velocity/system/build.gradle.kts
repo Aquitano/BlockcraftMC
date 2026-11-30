@@ -12,3 +12,7 @@ dependencies {
 tasks.shadowJar {
     relocate("com.zaxxer.hikari", "me.blockcraft.libs.hikari")
 }
+
+tasks.test {
+    inputs.file(rootProject.file("dev/verify/proxy-starwars-overrides.yml")).withPathSensitivity(PathSensitivity.RELATIVE)
+}

@@ -408,6 +408,10 @@ def tour(client, run):
 def bodies(client, run):
     """Follows the nearest enemy from close by, so the rig's walking and firing poses can be looked at."""
     target = stand_near_enemy(client, reach=3)
+    run.report["torso_model"] = target["model"]
+    if not target["model_loaded"]:
+        run.report["selected_packs"] = client("packs")["selected"]
+        raise RuntimeError(f"The client's resource packs did not load the enemy body model {target['model']}")
     client("look_at", x=target["x"], y=target["y"] + 1.1, z=target["z"])
     run.report["frames"] = client("capture", name=f"{run.name}/body", frames=8, every=4)["files"]
 

@@ -19,6 +19,7 @@ import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.multiplayer.ServerData;
 import net.minecraft.client.multiplayer.chat.GuiMessage;
 import net.minecraft.client.multiplayer.resolver.ServerAddress;
+import net.minecraft.client.renderer.item.MissingItemModel;
 import net.minecraft.client.tutorial.TutorialSteps;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -614,6 +615,9 @@ final class Commands {
                     if (entity instanceof Display.ItemDisplay display) {
                         var model = display.getSlot(0).get().get(DataComponents.ITEM_MODEL);
                         entry.addProperty("model", model == null ? "" : model.toString());
+                        if (model != null) {
+                            entry.addProperty("model_loaded", !(minecraft.getModelManager().getItemModel(model) instanceof MissingItemModel));
+                        }
                     }
                     list.add(entry);
                 });

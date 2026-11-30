@@ -52,7 +52,7 @@ first and open a full frame only where it shows something.
 - `fire` clicks the trigger and photographs the shooter's own view.
 - `scales` covers common windows and GUI scales and reports what overflows; `--full` covers every combination.
 - `menus` photographs the deploy menu at each common scale.
-- `bodies` watches an enemy's rig from close by.
+- `bodies` watches an enemy's rig from close by and fails if the client could not load its torso model.
 - `tour` flies a spectator over the spots the map's author set.
 - `hero --hero jedi` deploys as a hero and uses both abilities beside an enemy. Separatist heroes need
   `--faction Separatisten` from the waiting lobby, so `restart` and `join` first.

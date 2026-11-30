@@ -9,6 +9,7 @@ import org.junit.rules.TemporaryFolder;
 import java.io.IOException;
 import java.net.URI;
 import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
@@ -34,6 +35,13 @@ public class SystemConfigTest {
         var production = SystemConfig.load(file, () -> getClass().getResourceAsStream("/config.yml"),
                 Map.of("BLOCKCRAFT_RESOURCE_PACK_BASE_URL", "https://mc.example.net/packs")).resourcePack();
         assertEquals(URI.create("https://mc.example.net/packs/"), production.baseUrl());
+    }
+
+    @Test
+    public void sternenfrontVerificationReceivesTheStarWarsPackOnItsLobbyRoute() {
+        var overrides = Path.of("../../dev/verify/proxy-starwars-overrides.yml");
+        var config = SystemConfig.load(overrides, () -> getClass().getResourceAsStream("/config.yml"));
+        assertEquals(List.of("starwars"), config.resourcePack().groups().get("lobby"));
     }
 
     @Test
