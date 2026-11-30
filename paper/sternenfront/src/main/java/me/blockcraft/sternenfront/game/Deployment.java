@@ -509,6 +509,7 @@ public final class Deployment {
             if (lostConfirmedSpawn(player, choosing)) {
                 var replacement = recommended(player);
                 fighter.choosing(Optional.of(choosing.reroute(replacement)));
+                refusals.remove(player.getUniqueId());
                 retargeted.add(player.getUniqueId());
                 Sounds.MENU_DENY.play(player);
                 if (!menuOpen(player)) {

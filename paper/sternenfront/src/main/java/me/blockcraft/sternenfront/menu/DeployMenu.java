@@ -321,7 +321,8 @@ public final class DeployMenu extends Menu {
     }
 
     /**
-     * Why the last click was refused; else that a paid unit lost its confirmation to another spawn; else nothing once
+     * Why the last click was refused, unless the game rerouted a paid unit since; else that a paid unit lost its
+     * confirmation to another spawn; else nothing once
      * the deployment is queued; else, while a paid pick waits for its confirmation, whom the player lands as without
      * one; else over the cards how they choose.
      */
