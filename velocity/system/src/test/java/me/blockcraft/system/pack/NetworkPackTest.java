@@ -292,6 +292,49 @@ public class NetworkPackTest {
     }
 
     @Test
+    public void anAbortedAddonDownloadDoesNotBlockTheNextVisit() throws Exception {
+        var pack = pack(60);
+        var lobby = configure(pack, "lobby");
+        success(pack, PACK);
+        assertTrue(lobby.get());
+        arrive(pack, "lobby");
+
+        var addon = addon("starwars");
+        var firstVisit = configure(pack, "sternenfront");
+        assertFalse(firstVisit.get());
+        pack.onKick(new KickedFromServerEvent(player, registered("sternenfront"), Component.empty(), true,
+                KickedFromServerEvent.Notify.create(Component.empty())));
+        assertTrue(firstVisit.get());
+        pack.onStatus(new PlayerResourcePackStatusEvent(player, addon, Status.FAILED_DOWNLOAD, null));
+
+        var nextVisit = configure(pack, "sternenfront");
+        assertFalse(disconnected.isDone());
+        assertEquals(List.of(PACK, addon, addon), offered);
+        assertFalse(nextVisit.get());
+        success(pack, addon);
+        assertTrue(nextVisit.get());
+    }
+
+    @Test
+    public void aRejectedVisitDropsItsAddonEvenIfItLoadedBeforeTheKick() throws Exception {
+        var pack = pack(60);
+        var lobby = configure(pack, "lobby");
+        success(pack, PACK);
+        assertTrue(lobby.get());
+        arrive(pack, "lobby");
+
+        var addon = addon("starwars");
+        var visit = configure(pack, "sternenfront");
+        success(pack, addon);
+        assertTrue(visit.get());
+        pack.onKick(new KickedFromServerEvent(player, registered("sternenfront"), Component.empty(), true,
+                KickedFromServerEvent.Notify.create(Component.empty())));
+
+        assertEquals(List.of(addon), removed);
+        assertFalse(disconnected.isDone());
+    }
+
+    @Test
     public void aReplayWithoutAKnownOriginLoadsTheBasePack() throws Exception {
         var pack = pack(60);
         var joined = configure(pack, "replay");

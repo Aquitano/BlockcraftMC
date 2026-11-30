@@ -60,7 +60,7 @@ public final class NetworkPack {
         private String replayGame = "";
     }
 
-    private record Pending(String destination, Set<UUID> packs, CompletableFuture<Void> answer) {
+    private record Pending(Set<UUID> packs, CompletableFuture<Void> answer) {
     }
 
     private final Map<UUID, ResourcePackInfo> packs;
@@ -147,7 +147,7 @@ public final class NetworkPack {
         var answer = new CompletableFuture<Void>();
         if (needed.stream().allMatch(id -> client.statuses.get(id) == PackStatus.APPLIED)) answer.complete(null);
         else {
-            var pending = new Pending(client.destination, needed, answer);
+            var pending = new Pending(needed, answer);
             client.pending = pending;
             CompletableFuture.runAsync(() -> timedOut(player, client, pending),
                     CompletableFuture.delayedExecutor(wait.toMillis(), TimeUnit.MILLISECONDS));
@@ -200,7 +200,7 @@ public final class NetworkPack {
         var mustWait = client.needed.stream().anyMatch(id -> client.statuses.get(id) != PackStatus.APPLIED);
         var answer = new CompletableFuture<Void>();
         if (mustWait) {
-            var pending = new Pending(destination, client.needed, answer);
+            var pending = new Pending(client.needed, answer);
             client.pending = pending;
             CompletableFuture.runAsync(() -> timedOut(player, client, pending),
                     CompletableFuture.delayedExecutor(wait.toMillis(), TimeUnit.MILLISECONDS));
@@ -315,10 +315,10 @@ public final class NetworkPack {
         if (!event.kickedDuringServerConnect()) return;
         var player = event.getPlayer();
         var client = clients.get(player.getUniqueId());
-        if (client == null || client.pending == null
-                || !client.pending.destination().equals(event.getServer().getServerInfo().getName())) return;
+        if (client == null || !client.destination.equals(event.getServer().getServerInfo().getName())) return;
         client.destination = player.getCurrentServer().map(connection -> connection.getServerInfo().getName()).orElse("");
         client.needed = selection(client.destination, client).orElse(Set.of(ID));
+        removeUnused(player, client);
         answered(client);
     }
 
