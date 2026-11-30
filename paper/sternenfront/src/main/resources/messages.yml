@@ -142,6 +142,7 @@ class:
       lore:
         - "<muted>Viel Gesundheit, viele Bolzen."
         - "<muted>Energieschild und Sprengladung."
+        - "<muted>Beim Feuern verwundbarer."
     scout:
       name: "<white>Klonaufklärer"
       short: "Aufklärer"
@@ -167,6 +168,7 @@ class:
       lore:
         - "<muted>Schwer gepanzert und langsam im Gang."
         - "<muted>Belagerungsmodus und Schildwand."
+        - "<muted>Beim Feuern verwundbarer."
     scout:
       name: "<white>B1-Scharfschütze"
       short: "Schütze"

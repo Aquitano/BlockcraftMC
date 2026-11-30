@@ -1729,7 +1729,7 @@ public final class SternenfrontGame implements RoundHost.Game {
         dealing = true;
         dealingHeadshot = headshot;
         try {
-            victim.damage(damage, source.build());
+            victim.damage(damage * firingFactor(victim), source.build());
         } finally {
             dealing = false;
             dealingHeadshot = false;
@@ -1737,6 +1737,15 @@ public final class SternenfrontGame implements RoundHost.Game {
         if (by instanceof Player player && player.isOnline() && !player.equals(victim) && !victim.isDead()) {
             feedback.hit(player, headshot ? HitMarker.HEADSHOT : HitMarker.HIT);
         }
+    }
+
+    /** A heavy, player or bot, takes more damage from its first shot until a moment after its last and all through siege mode. */
+    private double firingFactor(LivingEntity victim) {
+        var lastShot = victim instanceof Player player
+                ? fighterIfAny(player).filter(fighter -> fighter.hero().isEmpty() && fighter.reinforcement().isEmpty()
+                        && fighter.combatClass() == CombatClass.HEAVY).map(fighter -> fighter.heat().lastShot())
+                : bots.role(victim).filter(CombatClass.HEAVY::equals).flatMap(role -> bots.lastShot(victim));
+        return lastShot.map(shot -> config.heavy().damageFactor(tick - shot, gadgets.sieging(victim))).orElse(1.0);
     }
 
     /** A melee hit that landed, such as a lightsaber's swing, marks like a bolt. */

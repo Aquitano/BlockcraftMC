@@ -423,14 +423,20 @@ heat:
 classes:
   kolonien:
     soldier: {health: 20, speed: 1, scale: 1}
-    heavy: {health: 30, speed: 1, scale: 1}
+    heavy: {health: 30, speed: 0.92, scale: 1}
     scout: {health: 16, speed: 1, scale: 1}
     medic: {health: 20, speed: 1, scale: 1}
   hegemonie:
     soldier: {health: 18, speed: 1, scale: 1}
-    heavy: {health: 36, speed: 0.88, scale: 1.1}
+    heavy: {health: 36, speed: 0.85, scale: 1.1}
     scout: {health: 16, speed: 1, scale: 1}
     medic: {health: 18, speed: 1, scale: 1}
+
+# A heavy, player or bot, pays for its firepower: it takes firing-vulnerability times the damage from its first shot
+# until firing-window-ticks after its last, and all through siege mode. 1 turns it off.
+heavy:
+  firing-window-ticks: 20
+  firing-vulnerability: 1.25
 
 # A pull of the trigger fires bolts, burst-ticks apart, and the next pull waits cooldown-ticks; heat is per pull. An
 # automatic blaster pulls again by itself for as long as left click is held, and a single one fires once for each click.

@@ -342,6 +342,11 @@ public final class Bots implements Listener {
         return soldier == null ? 0 : soldier.life.heat.level();
     }
 
+    /** The tick a living bot last pulled its trigger, long ago for one that has not fired. */
+    public Optional<Long> lastShot(Entity entity) {
+        return Optional.ofNullable(bodies.get(entity.getUniqueId())).map(soldier -> soldier.life.heat.lastShot());
+    }
+
     public boolean venting(Entity entity, long tick) {
         var soldier = bodies.get(entity.getUniqueId());
         return soldier != null && soldier.life.heat.venting(tick);

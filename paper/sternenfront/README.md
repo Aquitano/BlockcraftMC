@@ -114,6 +114,12 @@ The A280 fires three bolts per click; the E-11D fires automatically. Their damag
 
 `SternenfrontArt.java` authors the reference rifles, Katarn commando armor, updated 181st clone markings, B2 plates, and Dooku cape. `SternenfrontGallery.py` generates 69 exhibition entries, including 15 complete characters rendered with one item display each. Run `:resourcepack:generateSternenfrontGallery` to regenerate them.
 
+## Heavies
+
+A heavy, player or bot, takes `heavy.firing-vulnerability` times the damage from its first shot until
+`heavy.firing-window-ticks` after its last, and all through siege mode. Its class card says so as
+`Beim Feuern verwundbarer`. The Republic's heavy walks at 92% and the B2 at 85% of the normal pace.
+
 ## Reinforcement units
 
 The deploy menu offers reinforcements bought with battle points for one life. Right-click the Republic reinforcement card to switch between ARC trooper and clone commando, then left-click to select it.
