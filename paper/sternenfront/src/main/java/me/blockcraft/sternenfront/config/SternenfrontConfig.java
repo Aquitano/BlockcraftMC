@@ -24,7 +24,7 @@ public record SternenfrontConfig(int playersPerTeam, int fullSeconds, int roundS
                                  Map<Blaster, Blaster.Stats> blasters, Map<Ability, Integer> cooldownSeconds,
                                  Grenade grenade, Grenade miningCharge, SiegeMode siegeMode, int adrenalineSeconds,
                                  Shield shield, JumpPack jumpPack, MedStation medStation, CombatStyle combat,
-                                 RoundActs.Rules acts) {
+                                 RoundActs.Rules acts, Heavy heavy) {
 
     private static final double MIN_SCALE = 0.5;
     private static final double MAX_SCALE = 2;
@@ -60,6 +60,15 @@ public record SternenfrontConfig(int playersPerTeam, int fullSeconds, int roundS
     }
 
     public record Shield(int seconds, int width, int height, int distance) { }
+
+    /** What a heavy pays for its firepower: {@code firingVulnerability} times the damage while it fires. */
+    public record Heavy(int firingWindowTicks, double firingVulnerability) {
+
+        /** The factor on damage to a heavy that last fired {@code sinceShot} ticks ago, or stands in siege mode. */
+        public double damageFactor(long sinceShot, boolean sieging) {
+            return sieging || sinceShot <= firingWindowTicks ? firingVulnerability : 1;
+        }
+    }
 
     public record JumpPack(double forward, double up) { }
 
@@ -121,7 +130,9 @@ public record SternenfrontConfig(int playersPerTeam, int fullSeconds, int roundS
                         Math.clamp(acts.decimal("last-stand-share"), 0, 1), Math.max(0, acts.integer("last-stand-seconds")),
                         Math.max(1, acts.integer("priority-bleed")), Math.max(1, acts.integer("last-stand-bleed")),
                         Math.clamp(acts.decimal("comeback-hero-share"), 0, 1), Math.clamp(acts.decimal("storm-sight-share"), 0, 1),
-                        Math.max(0, acts.decimal("priority-pull")), Math.max(1, acts.integer("dropship-distance"))));
+                        Math.max(0, acts.decimal("priority-pull")), Math.max(1, acts.integer("dropship-distance"))),
+                new Heavy(Math.max(0, config.integer("heavy.firing-window-ticks")),
+                        Math.max(1, config.decimal("heavy.firing-vulnerability"))));
     }
 
     private static ClassStats classStats(StrictConfig section) {

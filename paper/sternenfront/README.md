@@ -114,6 +114,12 @@ The A280 fires three bolts per click; the E-11D fires automatically. Their damag
 
 `SternenfrontArt.java` authors the reference rifles, Katarn commando armor, updated 181st clone markings, B2 plates, and Dooku cape. `SternenfrontGallery.py` generates 69 exhibition entries, including 15 complete characters rendered with one item display each. Run `:resourcepack:generateSternenfrontGallery` to regenerate them.
 
+## Heavies
+
+A heavy, player or bot, takes `heavy.firing-vulnerability` times the damage from its first shot until
+`heavy.firing-window-ticks` after its last, and all through siege mode. Its class card says so as
+`Beim Feuern verwundbarer`. The Republic's heavy walks at 92% and the B2 at 85% of the normal pace.
+
 ## Reinforcement units
 
 The deploy menu offers reinforcements bought with battle points for one life. Right-click the Republic reinforcement card to switch between ARC trooper and clone commando, then left-click to select it.
@@ -127,6 +133,7 @@ Selection reserves nothing. The deploy button alone confirms the purchase; a spa
 Automatic deployment without confirmation uses the free class. Deployment checks the balance and capacity again, and a failed deployment restores the points and slot.
 If the unit is unavailable, the player deploys as their free class. Death, disconnect, and round end release the unit.
 Taking the relic also releases the unit and replaces its loadout with the champion's. Reinforcements receive normal healing and normal kill rewards.
+Heroes and the champion heal as every unit does: by `regen` out of combat, at a med station and from a bot medic. `heroes.health` sets a hero's health.
 They have no permanent unlock or database record. Their body rigs and helmets come from `resourcepack/SternenfrontArt.java`.
 
 ## Bots
@@ -216,6 +223,32 @@ reaction time. Once a bot has forgotten an enemy it lost sight of, it keeps watc
 itself within `smart.repeek-reach` blocks of that spot meanwhile, so peeking one corner twice is punished. A bot whose
 profile is `smart` also counts the enemy its fireteam last engaged as half as far away, so a
 veteran team focuses its fire. A bot forgets a target at once when that target dies or leaves the field.
+
+## Combat analytics
+
+With `analytics.enabled`, a round that ends appends one JSON line to `analytics/rounds.jsonl` in the plugin's data
+folder and logs a summary. Nothing reads the file back; it is there to judge balance and bot changes by numbers.
+Times are seconds, damage is health actually lost, and only fights between players and bots count.
+
+- `endedAt`, `map`, `durationSeconds`, `botDifficulty`, `winner` (a faction's key or `draw`), and per faction under
+  `factions` its `players`, `bots` and `reinforcementsLeft`.
+- `bots` by class (`soldier`, `heavy`, `scout`, `medic`):
+  - `killsOnPlayers`, `deathsToPlayers`, `damageToPlayers`, `damageFromPlayers`.
+  - `shots`, `hits` and `accuracy` count every bolt; `shotsAtPlayers`, `hitsOnPlayers` and `accuracyOnPlayers` the bolts
+    fired with a player as the target. A bolt a saber guard or a fresh deployment stops still counts as a hit.
+  - `reactionSeconds`: from picking a player as its target to its first bolt at them, as `count`, `median` and `p90`
+    (nearest rank). A bot thinks every four ticks, so it moves in steps of 0.2.
+  - `timeToKillSeconds`: for each player a bot of this class killed, from the first bot hit of that fight to the death.
+    Hits further apart than `regen.delay-seconds` belong to separate fights.
+  - `circlingSeconds`: the bot saw an enemy, was past its reaction time, not venting, moving, and had not fired for more
+    than 1.5 seconds. Runs with the gun down, such as a bound or falling back, count too.
+  - `exposedUnderFireSeconds`: hit or near-missed within the last two seconds while an enemy stood in its sight.
+  - `fieldSeconds`: the time its bots were alive, to set the two above against.
+- `players` by unit (`soldier`, `heavy`, `scout`, `medic`, `elite`, `hero`): `killsOnBots`, `deathsToBots`,
+  `damageToBots`, `damageFromBots`, `shots`, `hits`, `accuracy`.
+- `heroes`, one entry per hero life: `hero`, `faction`, `secondsAlive`, `damageTaken`, `damagePerSecond`, `endedBy` and
+  `damageBy`. A source is `bot:<class>`, `player:<unit>` or `other` (a fall, the enemy headquarters, their own
+  explosive); `endedBy` can also be `left` or `round-end`.
 
 ## Arena template
 

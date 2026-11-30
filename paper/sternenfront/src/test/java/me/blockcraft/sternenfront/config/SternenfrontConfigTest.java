@@ -41,8 +41,8 @@ public class SternenfrontConfigTest {
     @Test
     public void readsEachFactionsClassBodies() {
         var config = SternenfrontConfig.from(YamlConfiguration.loadConfiguration(Path.of("src/main/resources/config.yml").toFile()));
-        assertEquals(new SternenfrontConfig.ClassStats(36, 0.88, 1.1), config.stats(Faction.HEGEMONIE, CombatClass.HEAVY));
-        assertEquals(new SternenfrontConfig.ClassStats(30, 1, 1), config.stats(Faction.KOLONIEN, CombatClass.HEAVY));
+        assertEquals(new SternenfrontConfig.ClassStats(36, 0.85, 1.1), config.stats(Faction.HEGEMONIE, CombatClass.HEAVY));
+        assertEquals(new SternenfrontConfig.ClassStats(30, 0.92, 1), config.stats(Faction.KOLONIEN, CombatClass.HEAVY));
         assertEquals(18, config.stats(Faction.HEGEMONIE, CombatClass.MEDIC).health(), 0.001);
         assertEquals(20, config.stats(Faction.KOLONIEN, CombatClass.MEDIC).health(), 0.001);
     }
@@ -55,5 +55,14 @@ public class SternenfrontConfigTest {
         assertEquals(normal.heat() / 2, sieged.heat(), 0.001);
         assertEquals(normal.damage(), sieged.damage(), 0.001);
         assertTrue(sieged.bolts() * 1.0 / sieged.cooldownTicks() > normal.bolts() * 1.0 / normal.cooldownTicks());
+    }
+
+    @Test
+    public void aHeavyTakesMoreDamageWhileItFiresAndThroughSiegeMode() {
+        var heavy = SternenfrontConfig.from(YamlConfiguration.loadConfiguration(Path.of("src/main/resources/config.yml").toFile())).heavy();
+        assertEquals(1.25, heavy.damageFactor(0, false), 0.001);
+        assertEquals(1.25, heavy.damageFactor(heavy.firingWindowTicks(), false), 0.001);
+        assertEquals(1, heavy.damageFactor(heavy.firingWindowTicks() + 1, false), 0.001);
+        assertEquals(1.25, heavy.damageFactor(10_000, true), 0.001);
     }
 }

@@ -109,6 +109,8 @@ public final class Bots implements Listener {
     private static final double HELD_NEAREST = 6;
     private static final int HELD_TRIES = 4;
     private static final double HELD_SPOT = 1.5;
+    /** How long after a hit or a near miss the analytics count a bot as under fire. */
+    private static final int UNDER_FIRE_TICKS = 40;
     private static final Set<String> KEEP_RUNNING = Set.of("fall-back", "to-medic", "retreat-wounded", "bound");
     private static final Set<String> ON_ROUTE = Set.of("bound", "flank", "regroup", "approach", "catch-up");
     private static final Set<String> TAKING_COVER = Set.of("hold-cover", "peek-from-cover", "retreat-wounded");
@@ -233,6 +235,9 @@ public final class Bots implements Listener {
         private long standUntil;
         private int standShots;
         private long standAgainAt;
+        /** When this bot picked a player as its target, until its first shot at them; -1 otherwise. */
+        private long firstSightAt = -1;
+        private long underFireUntil;
 
         private Life(Heat heat, Location at, long tick, long protectedUntil) {
             this.heat = heat;
@@ -312,6 +317,7 @@ public final class Bots implements Listener {
         var soldier = bodies.get(entity.getUniqueId());
         if (soldier != null && soldier.life != null) {
             soldier.life.suppression.passed(closeness, tick, config.shaken());
+            soldier.life.underFireUntil = tick + UNDER_FIRE_TICKS;
         }
     }
 
@@ -334,6 +340,11 @@ public final class Bots implements Listener {
     public double heat(Entity entity) {
         var soldier = bodies.get(entity.getUniqueId());
         return soldier == null ? 0 : soldier.life.heat.level();
+    }
+
+    /** The tick a living bot last pulled its trigger, long ago for one that has not fired. */
+    public Optional<Long> lastShot(Entity entity) {
+        return Optional.ofNullable(bodies.get(entity.getUniqueId())).map(soldier -> soldier.life.heat.lastShot());
     }
 
     public boolean venting(Entity entity, long tick) {
@@ -377,6 +388,10 @@ public final class Bots implements Listener {
 
     public boolean enabled() {
         return config.enabled();
+    }
+
+    public int fielded(Faction faction) {
+        return (int) soldiers.stream().filter(soldier -> soldier.faction == faction).count();
     }
 
     public List<Mob> entities() {
@@ -563,6 +578,7 @@ public final class Bots implements Listener {
         soldier.guarding = -1;
         bodies.put(mob.getUniqueId(), soldier);
         identities.put(mob.getUniqueId(), soldier.faction);
+        game.analytics().botDeployed(mob, soldier.role);
     }
 
     private static ItemStack armour(Material material, Faction faction) {
@@ -593,6 +609,9 @@ public final class Bots implements Listener {
                 here.distanceSquared(other.getLocation()), attackedBy(soldier, other, tick)
                 || other.getUniqueId().equals(focus))).toList(), soldier.life.target);
         var target = visible.stream().filter(other -> chosen.filter(other.getUniqueId()::equals).isPresent()).findFirst();
+        game.analytics().botLived(soldier.role, THINK_TICKS, target.isPresent(),
+                tick >= soldier.life.reactAt && !soldier.life.heat.venting(tick), BotAim.moving(false, mob.getVelocity()),
+                tick - soldier.life.heat.lastShot(), tick < soldier.life.underFireUntil);
         soldier.life.idleAim = null;
         soldier.life.sight = null;
         dropSprint(soldier, target.isPresent(), tick);
@@ -600,6 +619,7 @@ public final class Bots implements Listener {
             var enemy = target.get();
             if (!enemy.getUniqueId().equals(soldier.life.target)) {
                 pick(soldier, enemy.getUniqueId(), tick, reaction(soldier, enemy, tick));
+                soldier.life.firstSightAt = enemy instanceof Player ? tick : -1;
                 call(soldier, "contact", tick);
             }
             soldier.life.lastSeen = enemy.getLocation();
@@ -1827,6 +1847,12 @@ public final class Bots implements Listener {
             }
             aim.normalize();
             game.fireBot(soldier.body, soldier.faction, blaster, aim, tuning.damageScale(), tuning.headshots());
+            boolean atPlayer = sighted && target instanceof Player;
+            game.analytics().botShot(soldier.role, atPlayer);
+            if (atPlayer && soldier.life.firstSightAt >= 0) {
+                game.analytics().botReacted(soldier.role, (int) (tick - soldier.life.firstSightAt));
+                soldier.life.firstSightAt = -1;
+            }
             soldier.body.swingMainHand();
         }
     }
@@ -1843,6 +1869,7 @@ public final class Bots implements Listener {
                 && game.hittable(soldier.faction, attacker)) {
             soldier.life.attacker = attacker.getUniqueId();
             soldier.life.attackedUntil = game.tick() + config.memoryTicks();
+            soldier.life.underFireUntil = game.tick() + UNDER_FIRE_TICKS;
             soldier.life.heard = attacker.getLocation();
             soldier.life.heardUntil = game.tick() + config.alarmTicks();
         }
@@ -1876,7 +1903,6 @@ public final class Bots implements Listener {
         var here = soldier.body.getLocation();
         var candidates = game.combatants().stream().filter(ally -> !ally.equals(soldier.body)
                         && game.factionOf(ally).filter(soldier.faction::equals).isPresent())
-                .filter(ally -> !(ally instanceof Player player) || game.heroOf(player).isEmpty())
                 .filter(ally -> here.getWorld().equals(ally.getWorld()))
                 .filter(ally -> ally.getHealth() < ally.getAttribute(Attribute.MAX_HEALTH).getValue())
                 .filter(ally -> here.distanceSquared(ally.getLocation()) <= 18 * 18).toList();

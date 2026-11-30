@@ -394,6 +394,11 @@ regen:
   delay-seconds: 6
   per-second: 1
 
+# At each round's end one JSON line about the fight between players and bots goes to analytics/rounds.jsonl in the
+# plugin's data folder, and a summary to the log. The README's "Combat analytics" lists its fields.
+analytics:
+  enabled: true
+
 # Modern combat, so that the relic blade swings with its cooldown.
 pvp:
   legacy-combat: false
@@ -418,14 +423,20 @@ heat:
 classes:
   kolonien:
     soldier: {health: 20, speed: 1, scale: 1}
-    heavy: {health: 30, speed: 1, scale: 1}
+    heavy: {health: 30, speed: 0.92, scale: 1}
     scout: {health: 16, speed: 1, scale: 1}
     medic: {health: 20, speed: 1, scale: 1}
   hegemonie:
     soldier: {health: 18, speed: 1, scale: 1}
-    heavy: {health: 36, speed: 0.88, scale: 1.1}
+    heavy: {health: 36, speed: 0.85, scale: 1.1}
     scout: {health: 16, speed: 1, scale: 1}
     medic: {health: 18, speed: 1, scale: 1}
+
+# A heavy, player or bot, pays for its firepower: it takes firing-vulnerability times the damage from its first shot
+# until firing-window-ticks after its last, and all through siege mode. 1 turns it off.
+heavy:
+  firing-window-ticks: 20
+  firing-vulnerability: 1.25
 
 # A pull of the trigger fires bolts, burst-ticks apart, and the next pull waits cooldown-ticks; heat is per pull. An
 # automatic blaster pulls again by itself for as long as left click is held, and a single one fires once for each click.
@@ -486,7 +497,7 @@ relic:
 
 # Battle points buy a hero in the deploy menu: points for a kill, for each player on a post their faction captures, and
 # for each on a post that turns neutral. A hero costs cost points; each faction fields at most per-faction heroes at
-# once, and each hero only once. Heroes do not heal, neither out of combat nor at a med station.
+# once, and each hero only once. Heroes heal as everyone does: by regen, at a med station and from a medic.
 heroes:
   cost: 600
   per-faction: 1
@@ -504,10 +515,10 @@ heroes:
     assist-window-seconds: 10
     healing-window-seconds: 20
   health:
-    jedi: 60
-    bounty-hunter: 50
-    sith: 60
-    commander: 50
+    jedi: 120
+    bounty-hunter: 100
+    sith: 120
+    commander: 100
   # A saber hits for damage with the sword's cooldown. Its blade grows by one of its ignition lengths per tick and is
   # whole ignite-ticks after it is drawn. A saber hero whose guard is up (hand raised by holding right click) takes
   # blocked-share of a blade's hit. Colours are RGB hex; white is for whoever found every kyber crystal, relic is the
