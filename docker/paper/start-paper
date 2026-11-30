@@ -62,6 +62,7 @@ declare -A property_env=(
   [network-compression-threshold]=NETWORK_COMPRESSION_THRESHOLD
   [online-mode]=ONLINE_MODE
   [spawn-protection]=SPAWN_PROTECTION
+  [white-list]=WHITE_LIST
 )
 rcon_password=${RCON_PASSWORD:-$(od -An -N12 -tx1 /dev/urandom | tr -d ' \n')}
 managed=(enable-rcon=true rcon.port=25575 "rcon.password=$rcon_password")

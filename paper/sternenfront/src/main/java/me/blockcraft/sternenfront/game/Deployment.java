@@ -455,8 +455,8 @@ public final class Deployment {
 
     /**
      * A click on the deploy button of a screen that showed {@code displayed}. An order that changed since, as when its
-     * spawn closed in the moment of the click, is not confirmed and costs nothing: the screen shows the new one and
-     * waits for another click.
+     * spawn closed in the moment of the click, is not confirmed and costs nothing: the screen shows the new one, says
+     * so for a paid one, and waits for another click.
      */
     public void confirm(Player player, Fighter.Choosing.Order displayed) {
         var choosing = game.fighterIfAny(player).flatMap(Fighter::choosing);
@@ -466,6 +466,7 @@ public final class Deployment {
         if (choosing.get().confirm(displayed, choosing.get().order(suggested(player))).isPresent()) {
             choose(player, displayed.spawn(), false, true);
         } else {
+            if (choosing.get().paid()) retargeted.add(player.getUniqueId());
             Sounds.MENU_DENY.play(player);
             refreshMenu(player);
         }
@@ -508,6 +509,7 @@ public final class Deployment {
             if (lostConfirmedSpawn(player, choosing)) {
                 var replacement = recommended(player);
                 fighter.choosing(Optional.of(choosing.reroute(replacement)));
+                refusals.remove(player.getUniqueId());
                 retargeted.add(player.getUniqueId());
                 Sounds.MENU_DENY.play(player);
                 if (!menuOpen(player)) {

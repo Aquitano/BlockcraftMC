@@ -208,8 +208,15 @@ public final class Bots implements Listener {
         /** Cover this bot got stuck on the way to, which it passes over for the rest of its life. */
         private Location unreachedCover;
         private Location peek;
-        private long coverPhaseUntil;
-        private boolean peeking;
+        private final CoverCycle coverCycle = new CoverCycle();
+        /** Whether this bot, fit and in contact, fights from its cover at its profile's pace rather than hiding behind it. */
+        private boolean fighting;
+        private Location lastPeek;
+        /** The shots this bot fired this peek at where its enemy ducked away. */
+        private int peekSuppressShots;
+        /** Cover this bot found no peek from, which it passes over while it knows of an enemy. */
+        private Location blindCover;
+        private long coverSeekAt;
         private long voiceAt;
         private Location heard;
         private long heardUntil;
@@ -727,7 +734,10 @@ public final class Bots implements Listener {
         if (standOver) {
             soldier.life.standUntil = 0;
         }
-        if (standOver || (tick - soldier.number % THINK_TICKS) % ROUTE_TICKS == 0) {
+        // A peek lasts less than a route check, so a bot fighting from cover takes its next turn as soon as it is due.
+        boolean coverTurn = soldier.life.fighting && (soldier.life.coverCycle.due(tick)
+                || soldier.life.coverCycle.underway() && !mob.getPathfinder().hasPath());
+        if (standOver || coverTurn || (tick - soldier.number % THINK_TICKS) % ROUTE_TICKS == 0) {
             navigate(soldier, target, tick);
         }
     }
@@ -875,12 +885,17 @@ public final class Bots implements Listener {
         soldier.life.glanceAt = tick + 30 + random.nextInt(50);
     }
 
-    /** Where an overwatching bot fires to keep the enemy's heads down while the other element bounds, if it can. */
+    /**
+     * Where a bot fires to keep the enemy's heads down, if it can: an overwatching one while the other element bounds,
+     * and a smart one out at its peek at an enemy that ducked away.
+     */
     private Optional<Location> suppression(Soldier soldier, long tick) {
         var team = soldier.team;
-        if (team == null || team.threat == null || soldier.guarding >= 0 || team.flanker == soldier.number
-                || team.bounding.moving() == Bounding.NONE || team.moves(soldier.number)
-                || tick < soldier.life.reactAt) {
+        boolean overwatching = team != null && team.threat != null && soldier.guarding < 0 && team.flanker != soldier.number
+                && team.bounding.moving() != Bounding.NONE && !team.moves(soldier.number);
+        boolean fromPeek = BotTactics.suppressesFromPeek(tuning.smart(), soldier.life.fighting && soldier.life.coverCycle.peeking(),
+                remembering(soldier, tick), soldier.life.peekSuppressShots, config.peeking().suppressShots());
+        if (!overwatching && !fromPeek || tick < soldier.life.reactAt) {
             return Optional.empty();
         }
         var at = (remembering(soldier, tick) ? soldier.life.lastSeen : team.threat).clone().add(0, 1.2, 0);
@@ -1304,8 +1319,7 @@ public final class Bots implements Listener {
             soldier.life.boundFrom = here.clone();
             soldier.life.cover = null;
             soldier.life.peek = null;
-            soldier.life.peeking = false;
-            soldier.life.coverPhaseUntil = 0;
+            soldier.life.coverCycle.reset();
             call(soldier, "advance", tick);
         }
         if (bounding && !soldier.life.boundDone && (capturing
@@ -1330,13 +1344,19 @@ public final class Bots implements Listener {
         boolean pushing = team != null && team.holding && team.assaulting && withTeam && route != null && tick >= soldier.pushBlockedUntil
                 && (team.threat != null || !game.posts().safe(soldier.life.objective, soldier.faction));
         boolean exposed = advancing || pushing || team != null && team.assaulting;
-        // A fit bot hides only from an enemy it lost sight of. Hiding from one it saw kept a covering pair in cover all turn.
+        boolean venting = soldier.life.heat.venting(tick);
+        boolean fighting = config.peeking().coverRadius() > 0 && BotTactics.fightsFromCover(
+                target.isPresent() || remembering(soldier, tick), !wounded && !venting, advancing || pushing || fallBack.isPresent());
+        // A team taking a post fights from cover inside it, so nobody leaves the capture to hide.
+        Predicate<Location> ground = fighting && team != null && team.assaulting && !team.holding && post != null
+                ? post::contains : at -> true;
         var protectedPosition = threat.filter(enemy -> fallBack.isEmpty()
-                        && (wounded || soldier.life.heat.venting(tick) || !exposed && target.isEmpty()))
-                .flatMap(enemy -> cover(soldier, enemy, tick));
+                        && (wounded || venting || fighting || !exposed && target.isEmpty()))
+                .flatMap(enemy -> cover(soldier, enemy, tick, fighting, ground));
         if (threat.isEmpty()) {
             soldier.life.cover = null;
             soldier.life.peek = null;
+            soldier.life.blindCover = null;
         }
         var medic = !wounded || team == null ? Optional.<Soldier>empty() : members(team).stream().filter(Bots::deployed)
                 .filter(other -> other != soldier && other.role == CombatClass.MEDIC && other.guarding < 0)
@@ -1355,13 +1375,14 @@ public final class Bots implements Listener {
             activity = "push-weakened";
             destination = target.get().getLocation();
         } else if (defending && !game.posts().safe(soldier.life.objective, soldier.faction)
-                && BotTactics.contests(protectedPosition.isPresent(), wounded, soldier.life.heat.venting(tick))) {
+                && BotTactics.contests(protectedPosition.isPresent(), wounded, venting)) {
             activity = "contest-owned-post";
             destination = capturing ? here : route.capture();
-        } else if (protectedPosition.isPresent() && (wounded || soldier.life.heat.venting(tick) || patient.isEmpty())) {
-            activity = soldier.life.peeking ? "peek-from-cover" : wounded ? "retreat-wounded" : "hold-cover";
+        } else if (protectedPosition.isPresent() && (wounded || venting || patient.isEmpty())) {
+            activity = soldier.life.coverCycle.peeking() ? "peek-from-cover" : wounded ? "retreat-wounded" : "hold-cover";
             destination = protectedPosition.get();
-            speed = settings.sprintSpeed();
+            // A bot fighting from cover walks between it and its peek with its gun up; only one hiding runs.
+            speed = fighting ? settings.walkSpeed() : settings.sprintSpeed();
         } else if (wounded && team != null) {
             soldier.life.boundDone = true;
             speed = settings.sprintSpeed();
@@ -1472,7 +1493,10 @@ public final class Bots implements Listener {
             soldier.life.standShots = 0;
         }
         soldier.life.activity = activity;
+        soldier.life.fighting = fighting && (activity.equals("hold-cover") || activity.equals("peek-from-cover"));
         soldier.life.destination = destination == null ? null : destination.clone();
+        // A bot fighting from cover checks its route more often than every ROUTE_TICKS, which must not count as stuck sooner.
+        long sinceNavigated = Math.min(ROUTE_TICKS, tick - soldier.life.navigatedAt);
         soldier.life.navigatedAt = tick;
         if (soldier.life.sprinting) {
             soldier.life.sprintedAt = tick;
@@ -1486,7 +1510,7 @@ public final class Bots implements Listener {
         }
         boolean usingCover = protectedPosition.filter(destination::equals).isPresent();
         boolean arrived = usingCover
-                ? BotCover.arrived(here, mob.getEyeLocation(), destination, threat.orElseThrow(), soldier.life.peeking)
+                ? BotCover.arrived(here, mob.getEyeLocation(), destination, threat.orElseThrow(), soldier.life.coverCycle.peeking())
                 : here.distanceSquared(destination) <= 2.25;
         boolean keepingPace = activity.equals("follow") && BotAim.moving(false, leader.get().body.getVelocity());
         if (arrived && !seekingPatient && !keepingPace) {
@@ -1497,7 +1521,7 @@ public final class Bots implements Listener {
             return;
         }
         if (here.distanceSquared(soldier.life.progress) < 0.5) {
-            soldier.life.stuckTicks += ROUTE_TICKS;
+            soldier.life.stuckTicks += (int) sinceNavigated;
         } else {
             soldier.life.stuckTicks = 0;
             soldier.life.progress = here.clone();
@@ -1516,13 +1540,12 @@ public final class Bots implements Listener {
         if (soldier.life.stuckTicks >= 100 && (TAKING_COVER.contains(activity) || activity.equals("follow-patient"))) {
             if (activity.equals("follow-patient")) {
                 soldier.life.patients.giveUp(tick, config.medic().retryTicks());
-            } else if (!soldier.life.peeking) {
+            } else if (!soldier.life.coverCycle.peeking()) {
                 soldier.life.unreachedCover = soldier.life.cover;
                 soldier.life.cover = null;
             }
             soldier.life.peek = null;
-            soldier.life.peeking = false;
-            soldier.life.coverPhaseUntil = 0;
+            soldier.life.coverCycle.reset();
             soldier.life.stuckTicks = 0;
             soldier.life.progress = here.clone();
             mob.getPathfinder().stopPathfinding();
@@ -1554,8 +1577,7 @@ public final class Bots implements Listener {
             soldier.life.progress = here.clone();
             soldier.life.cover = null;
             soldier.life.peek = null;
-            soldier.life.peeking = false;
-            soldier.life.coverPhaseUntil = 0;
+            soldier.life.coverCycle.reset();
             mob.getPathfinder().stopPathfinding();
             return;
         }
@@ -1667,59 +1689,108 @@ public final class Bots implements Listener {
         return soldier.life.lastSeen != null && tick <= soldier.life.seenUntil + allowance;
     }
 
-    private Optional<Location> cover(Soldier soldier, Location threat, long tick) {
+    /**
+     * Where a bot behind cover from {@code threat} goes next: its cover, or the spot it peeks from. A bot {@code fighting}
+     * takes only cover close by that it can peek from and keeps its profile's pace; any other holds whatever it finds.
+     */
+    private Optional<Location> cover(Soldier soldier, Location threat, long tick, boolean fighting, Predicate<Location> ground) {
         var mob = soldier.body;
-        var here = mob.getLocation();
+        var life = soldier.life;
         var settings = config.cover();
-        if (soldier.life.cover == null || !BotCover.shields(soldier.life.cover, mob.getEyeHeight(), threat)) {
-            var preferred = new ArrayList<Location>();
-            if (soldier.life.objective >= 0) {
-                for (var route : game.map().posts().get(soldier.life.objective).routes().get(soldier.faction)) {
-                    preferred.add(route.cover());
-                    preferred.add(route.retreat());
-                }
+        var peeking = config.peeking();
+        double radius = fighting ? peeking.coverRadius() : settings.searchRadius();
+        Predicate<Location> usable = ground.and(at -> life.blindCover == null || life.blindCover.distanceSquared(at) >= 2.25);
+        if (life.cover == null || !BotCover.shields(life.cover, mob.getEyeHeight(), threat) || !ground.test(life.cover)) {
+            life.cover = null;
+            life.peek = null;
+            life.coverCycle.reset();
+            // An enemy on the move would send a bot from cover to cover, so between searches it fights where it stands.
+            if (fighting && tick < life.coverSeekAt) {
+                return Optional.empty();
             }
-            soldier.life.cover = BotCover.find(mob, here, preferred, settings.searchRadius(), at ->
-                    game.map().playArea().contains(at.toVector()) && BotCover.shields(at, mob.getEyeHeight(), threat)
-                            && (soldier.life.unreachedCover == null || soldier.life.unreachedCover.distanceSquared(at) >= 2.25)
-                            && soldiers.stream().noneMatch(other -> other != soldier && other.body != null
-                            && other.life.cover != null && other.life.cover.distanceSquared(at) < 2.25)).orElse(null);
-            soldier.life.peek = null;
-            soldier.life.peeking = false;
-            soldier.life.coverPhaseUntil = 0;
-            if (soldier.life.cover == null) {
+            life.coverSeekAt = tick + peeking.seekTicks();
+            life.cover = findCover(soldier, threat, radius, usable).orElse(null);
+            if (life.cover == null) {
                 return Optional.empty();
             }
             call(soldier, "cover", tick);
         }
-        if (soldier.life.heat.venting(tick) || wounded(mob)
-                || soldier.life.peeking && !BotCover.clearPeek(soldier.life.peek, mob.getEyeHeight(), threat)) {
-            soldier.life.peeking = false;
-            soldier.life.coverPhaseUntil = 0;
+        if (life.heat.venting(tick) || wounded(mob)
+                || life.coverCycle.peeking() && !BotCover.clearPeek(life.peek, mob.getEyeHeight(), threat)) {
+            life.coverCycle.reset();
         }
-        var destination = soldier.life.peeking ? soldier.life.peek : soldier.life.cover;
-        boolean arrived = BotCover.arrived(here, mob.getEyeLocation(), destination, threat, soldier.life.peeking);
-        if (arrived) {
-            if (soldier.life.coverPhaseUntil == 0) {
-                double stretch = config.timing().temperament();
-                soldier.life.coverPhaseUntil = tick + vary(soldier.life.peeking ? soldier.temperament.exposed(settings.peekTicks(), stretch)
-                        : soldier.temperament.waiting(settings.holdTicks(), stretch));
-            } else if (tick >= soldier.life.coverPhaseUntil) {
-                if (soldier.life.peeking) {
-                    soldier.life.peeking = false;
-                } else {
-                    var preferred = soldier.life.objective < 0 ? List.<Location>of()
-                            : game.map().posts().get(soldier.life.objective).routes().get(soldier.faction).stream()
-                            .map(FrontMap.Route::peek).toList();
-                    soldier.life.peek = BotCover.find(mob, soldier.life.cover, preferred, Math.min(4, settings.searchRadius()), at ->
-                            game.map().playArea().contains(at.toVector()) && at.distanceSquared(soldier.life.cover) >= 1
-                                    && BotCover.clearPeek(at, mob.getEyeHeight(), threat)).orElse(null);
-                    soldier.life.peeking = soldier.life.peek != null;
+        boolean out = life.coverCycle.peeking();
+        boolean arrived = BotCover.arrived(mob.getLocation(), mob.getEyeLocation(), out ? life.peek : life.cover, threat, out);
+        double stretch = config.timing().temperament();
+        int ticks = out ? soldier.temperament.exposed(fighting ? tuning.peekTicks() : settings.peekTicks(), stretch)
+                : soldier.temperament.waiting(fighting ? tuning.duckTicks() : settings.holdTicks(), stretch);
+        switch (life.coverCycle.update(arrived, tick, vary(ticks))) {
+            case PEEK -> {
+                life.peek = findPeek(soldier, threat, fighting, ground).orElse(null);
+                life.coverCycle.peek(life.peek != null);
+                life.peekSuppressShots = 0;
+                // Cover with no peek hid a bot for its whole turn, so one that came to fight leaves it.
+                if (fighting && life.peek == null) {
+                    life.blindCover = life.cover;
+                    life.cover = null;
+                    return Optional.empty();
                 }
-                soldier.life.coverPhaseUntil = 0;
+                life.lastPeek = life.peek == null ? life.lastPeek : life.peek;
+            }
+            case DUCK -> {
+                if (fighting && ThreadLocalRandom.current().nextDouble() < soldier.temperament.likelier(peeking.repositionChance())) {
+                    var current = life.cover;
+                    findCover(soldier, threat, radius, usable.and(at -> current.distanceSquared(at) >= 2.25))
+                            .ifPresent(other -> {
+                                life.cover = other;
+                                // The walk to other cover is no step back, so the bot fires on its way.
+                                life.coverCycle.reset();
+                            });
+                }
+            }
+            case STAY -> { }
+        }
+        return Optional.of(life.coverCycle.peeking() ? life.peek : life.cover);
+    }
+
+    /** The nearest spot within {@code radius} blocks that hides the bot from {@code threat} and no teammate holds. */
+    private Optional<Location> findCover(Soldier soldier, Location threat, double radius, Predicate<Location> usable) {
+        var mob = soldier.body;
+        var preferred = new ArrayList<Location>();
+        if (soldier.life.objective >= 0) {
+            for (var route : game.map().posts().get(soldier.life.objective).routes().get(soldier.faction)) {
+                preferred.add(route.cover());
+                preferred.add(route.retreat());
             }
         }
-        return Optional.of(soldier.life.peeking ? soldier.life.peek : soldier.life.cover);
+        return BotCover.find(mob, mob.getLocation(), preferred, radius, at ->
+                game.map().playArea().contains(at.toVector()) && BotCover.shields(at, mob.getEyeHeight(), threat)
+                        && usable.test(at)
+                        && (soldier.life.unreachedCover == null || soldier.life.unreachedCover.distanceSquared(at) >= 2.25)
+                        && soldiers.stream().noneMatch(other -> other != soldier && other.body != null
+                        && other.life.cover != null && other.life.cover.distanceSquared(at) < 2.25));
+    }
+
+    /**
+     * The spot nearest a bot's cover with a clear line to {@code threat}. A bot {@code fighting} now and then passes over
+     * the spot it peeked from last, so it does not show itself in one place every time.
+     */
+    private Optional<Location> findPeek(Soldier soldier, Location threat, boolean fighting, Predicate<Location> ground) {
+        var mob = soldier.body;
+        var life = soldier.life;
+        var preferred = life.objective < 0 ? List.<Location>of()
+                : game.map().posts().get(life.objective).routes().get(soldier.faction).stream().map(FrontMap.Route::peek).toList();
+        double reach = fighting ? config.peeking().reach() : Math.min(4, config.cover().searchRadius());
+        Predicate<Location> clear = at -> game.map().playArea().contains(at.toVector()) && at.distanceSquared(life.cover) >= 1
+                && ground.test(at) && BotCover.clearPeek(at, mob.getEyeHeight(), threat);
+        var last = life.lastPeek;
+        if (fighting && last != null && ThreadLocalRandom.current().nextDouble() < config.peeking().shiftChance()) {
+            var shifted = BotCover.find(mob, life.cover, preferred, reach, clear.and(at -> last.distanceSquared(at) >= 1));
+            if (shifted.isPresent()) {
+                return shifted;
+            }
+        }
+        return BotCover.find(mob, life.cover, preferred, reach, clear);
     }
 
     /** {@code ticks} give or take {@code timing.jitter} of them, so no wait runs like clockwork. */
@@ -1764,6 +1835,9 @@ public final class Bots implements Listener {
             return;
         }
         soldier.life.protectedUntil = 0;
+        if (soldier.life.suppress != null) {
+            soldier.life.peekSuppressShots++;
+        }
         // A tick later, so this shot leaves before the bot turns to run on.
         if (soldier.life.standShots > 0 && --soldier.life.standShots == 0) {
             soldier.life.standUntil = tick + 1;
@@ -1796,10 +1870,11 @@ public final class Bots implements Listener {
 
     /**
      * A bot can only fire where its arms reach, so a target behind it means stopping and turning round first; one that
-     * is running for cover, its medic or its next bound keeps running instead.
+     * is running for cover, its medic or its next bound keeps running instead, and one fighting from cover finishes its
+     * short step back from its peek.
      */
     private static void turnToFire(Soldier soldier, long tick) {
-        if (keepsRunning(soldier, tick)) {
+        if (keepsRunning(soldier, tick) || soldier.life.fighting && soldier.life.coverCycle.ducking()) {
             return;
         }
         var body = soldier.body;

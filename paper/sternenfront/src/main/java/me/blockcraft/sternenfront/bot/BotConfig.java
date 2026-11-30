@@ -10,7 +10,7 @@ public record BotConfig(boolean enabled, int perTeam, double range, double visio
                         double hearingRange, double footstepRange, int alarmTicks,
                         double idleTurnDegrees, double stepHeight, int boundaryGraceTicks,
                         int killPoints, int healTicks, double healAmount, Marksman marksman,
-                        Shaken shaken, Medic medic, Cover cover, Burst burst, Timing timing, RetreatFire retreatFire, Smart smart, Voice voice, HurtSound hurtSound, Squad squad, BotDifficulty difficulty,
+                        Shaken shaken, Medic medic, Cover cover, Peeking peeking, Burst burst, Timing timing, RetreatFire retreatFire, Smart smart, Voice voice, HurtSound hurtSound, Squad squad, BotDifficulty difficulty,
                         Map<BotDifficulty, Tuning> profiles) {
 
     /** How far a bot with a long rifle sees, and the share of its profile's aim spread it keeps. */
@@ -26,6 +26,15 @@ public record BotConfig(boolean enabled, int perTeam, double range, double visio
     public record Medic(int pursuitTicks, int retryTicks) { }
 
     public record Cover(double searchRadius, int holdTicks, int peekTicks) { }
+
+    /**
+     * A fit bot in contact fights from cover within {@code coverRadius} blocks, peeking from a spot within {@code reach}
+     * blocks of it. It picks another peek spot with {@code shiftChance} a peek, another cover with
+     * {@code repositionChance} each time it ducks back, and looks for cover at most once in {@code seekTicks}. A smart
+     * one fires {@code suppressShots} shots a peek at where its enemy ducked away.
+     */
+    public record Peeking(double coverRadius, double reach, double shiftChance, double repositionChance, int seekTicks,
+                          int suppressShots) { }
 
     /**
      * A bot's temperament stretches its waits and exposures by up to {@code temperament} of them, and chance adds or takes
@@ -69,7 +78,8 @@ public record BotConfig(boolean enabled, int perTeam, double range, double visio
 
     public record Tuning(int reactionTicks, int shotTicks, double spread, int burstShots, int burstPauseTicks,
                          double trackingDegrees, double damageScale, boolean headshots, int settleTicks, double settleSpread,
-                         double aimLead, double flickOvershoot, double burstFarShare, double ventCatch, boolean smart, double aimWobble) { }
+                         double aimLead, double flickOvershoot, double burstFarShare, double ventCatch, boolean smart, double aimWobble,
+                         int duckTicks, int peekTicks) { }
 
     public static BotConfig from(ConfigurationSection config, int capacity) {
         var profiles = new EnumMap<BotDifficulty, Tuning>(BotDifficulty.class);
@@ -91,7 +101,9 @@ public record BotConfig(boolean enabled, int perTeam, double range, double visio
                     Math.clamp(config.getDouble(key + "burst-far-share"), 0.25, 2),
                     Math.clamp(config.getDouble(key + "vent-catch"), 0, 1),
                     config.getBoolean(key + "smart"),
-                    Math.clamp(config.getDouble(key + "aim-wobble"), 0, 5)));
+                    Math.clamp(config.getDouble(key + "aim-wobble"), 0, 5),
+                    Math.clamp(config.getInt(key + "duck-ticks"), 4, 200),
+                    Math.clamp(config.getInt(key + "peek-ticks"), 4, 200)));
         }
         return new BotConfig(config.getBoolean("bots.enabled"),
                 Math.clamp(config.getInt("bots.fill-per-team"), 1, capacity),
@@ -120,6 +132,12 @@ public record BotConfig(boolean enabled, int perTeam, double range, double visio
                 new Cover(Math.clamp(config.getDouble("bots.cover.search-radius"), 3, 16),
                         Math.clamp(config.getInt("bots.cover.hold-ticks"), 20, 200),
                         Math.clamp(config.getInt("bots.cover.peek-ticks"), 20, 100)),
+                new Peeking(Math.clamp(config.getDouble("bots.peeking.cover-radius"), 0, 16),
+                        Math.clamp(config.getDouble("bots.peeking.reach"), 1, 6),
+                        Math.clamp(config.getDouble("bots.peeking.shift-chance"), 0, 1),
+                        Math.clamp(config.getDouble("bots.peeking.reposition-chance"), 0, 1),
+                        Math.clamp(config.getInt("bots.peeking.seek-ticks"), 20, 400),
+                        Math.clamp(config.getInt("bots.peeking.suppress-shots"), 0, 16)),
                 new Burst(Math.clamp(config.getDouble("bots.burst.close"), 2, 32),
                         Math.clamp(config.getDouble("bots.burst.far"), Math.clamp(config.getDouble("bots.burst.close"), 2, 32) + 1, 96)),
                 new Timing(Math.clamp(config.getDouble("bots.timing.temperament"), 0, 0.8),

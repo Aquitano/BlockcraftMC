@@ -1,6 +1,8 @@
 # An isolated network for dev/verify/verify.py: its own project, volumes and bridge, with nothing published beyond
 # loopback. Each service extends docker-compose.yml so it runs what production runs. The host may also run the live
-# servers, so every service has a hard CPU and memory ceiling, no extra swap, and low priority below that ceiling.
+# servers, so every service has a hard CPU and memory ceiling, no swap, and low priority below that ceiling. Memory a
+# rig holds is memory the kernel takes from the live servers by swapping them out, so the ceilings sit just above what
+# each service held on 2026-11-30: the proxy 420 MB, the database 120 MB, Sternenfront 1.6 GB.
 x-low-priority: &low-priority
   cpu_shares: 128
 
@@ -14,8 +16,8 @@ services:
     restart: "no"
     ports: !reset []
     cpus: 0.5
-    mem_limit: 700m
-    memswap_limit: 700m
+    mem_limit: 400m
+    memswap_limit: 400m
 
   velocity:
     extends: {file: docker-compose.yml, service: velocity}
@@ -23,13 +25,16 @@ services:
     restart: "no"
     ports: !reset []
     cpus: 0.5
-    mem_limit: 900m
-    memswap_limit: 900m
+    mem_limit: 700m
+    memswap_limit: 700m
     environment:
       BLOCKCRAFT_ON_DEMAND_GROUPS: ""
       BLOCKCRAFT_RESOURCE_PACK_BASE_URL: ${VERIFY_PACK_BASE_URL:-http://velocity:8080/}
     volumes:
       - ./dev/verify/velocity.toml:/config/velocity.toml:ro
+      # The image copies /config over /server before every start, so the proxy reads this on its first start and never
+      # needs a restart. A mount inside /server would stop the image's chown of that folder.
+      - ./dev/verify/${VERIFY_PROXY_OVERRIDES:-proxy-starwars-overrides.yml}:/config/plugins/blockcraft-system/config.yml:ro
 
   # Docker makes the folders above the overrides' mount point as root in a fresh volume, where the server, running as
   # uid 1000, then cannot copy its plugins in. This makes them first, owned by the server.
@@ -43,15 +48,16 @@ services:
     extends: {file: docker-compose.yml, service: sternenfront}
     <<: *low-priority
     cpus: ${VERIFY_SERVER_CPUS:-1.5}
-    mem_limit: 2500m
-    memswap_limit: 2500m
+    mem_limit: 2000m
+    memswap_limit: 2000m
     depends_on:
       sternenfront-data:
         condition: service_completed_successfully
     environment:
       # With no lobby running, this server takes the proxy's first-join route.
       BLOCKCRAFT_SERVER_GROUP: lobby
-      BLOCKCRAFT_WORLD_TEMPLATE: /worlds/${VERIFY_MAP:-sternenfront}
+      BLOCKCRAFT_WORLD_TEMPLATE: ${VERIFY_TEMPLATES:-/worlds/sternenfront}
+      WHITE_LIST: "false"
     volumes:
       - ./dev/verify/${VERIFY_OVERRIDES:-sternenfront-overrides.yml}:/data/plugins/Sternenfront/config.yml:ro
       - ./worlds/sturmwerft:/worlds/sturmwerft
@@ -61,10 +67,11 @@ services:
     extends: {file: docker-compose.yml, service: story}
     <<: *low-priority
     cpus: ${VERIFY_SERVER_CPUS:-1.5}
-    mem_limit: 2500m
-    memswap_limit: 2500m
+    mem_limit: 2000m
+    memswap_limit: 2000m
     environment:
       BLOCKCRAFT_SERVER_GROUP: lobby
+      WHITE_LIST: "false"
 
   # Instead of sternenfront with VERIFY_GAME=lobby: the network's lobby, for its first join, NPCs and menus.
   lobby:
@@ -74,6 +81,7 @@ services:
     # The rig keeps the lobby's heap small; the network's 1 GB would not fit under this limit.
     environment:
       MEMORY: 768M
+      WHITE_LIST: "false"
     mem_limit: 1280m
     memswap_limit: 1280m
 
@@ -89,14 +97,15 @@ services:
     extends: {file: docker-compose.yml, service: zombies}
     <<: *low-priority
     cpus: ${VERIFY_SERVER_CPUS:-1.5}
-    mem_limit: 2500m
-    memswap_limit: 2500m
+    mem_limit: 2000m
+    memswap_limit: 2000m
     depends_on:
       zombies-data:
         condition: service_completed_successfully
     environment:
       BLOCKCRAFT_SERVER_GROUP: lobby
-      BLOCKCRAFT_WORLD_TEMPLATE: /worlds/${VERIFY_MAP:-zombies}
+      BLOCKCRAFT_WORLD_TEMPLATE: ${VERIFY_TEMPLATES:-/worlds/zombies}
+      WHITE_LIST: "false"
     volumes:
       - ${VERIFY_ZOMBIES_CONFIG:-./dev/verify/zombies-overrides.yml}:/data/plugins/Zombies/config.yml:ro
 
@@ -109,6 +118,8 @@ services:
     cpus: 1
     mem_limit: 2000m
     memswap_limit: 2000m
+    environment:
+      WHITE_LIST: "false"
 
   # A bare server over an endless flat sea, only for `verify.py map`: it runs a generated map's functions and saves them.
   mapbuilder:
@@ -136,7 +147,8 @@ services:
     image: bcverify-client
     user: "1000:1000"
     <<: *low-priority
-    # The memory ceiling can end a long session; `join` reconnects whichever client comes back.
+    # The memory ceiling can end a long session; `join` reconnects whichever client comes back. Swap is no way to
+    # stretch it: with 3 GB of RAM and 1.5 GB of swap the client timed out loading the resource pack.
     restart: on-failure:3
     cpus: ${VERIFY_CLIENT_CPUS:-2.5}
     mem_limit: 4500m

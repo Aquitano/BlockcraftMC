@@ -27,6 +27,24 @@ public class BotTacticsTest {
     }
 
     @Test
+    public void fightsFromCoverOnlyFitInContactAndNotCommittedToARun() {
+        assertTrue(BotTactics.fightsFromCover(true, true, false));
+        assertFalse(BotTactics.fightsFromCover(false, true, false));
+        assertFalse(BotTactics.fightsFromCover(true, false, false));
+        assertFalse(BotTactics.fightsFromCover(true, true, true));
+    }
+
+    @Test
+    public void onlyASmartBotOutAtItsPeekSuppressesAnEnemyThatDuckedAwayAndOnlyForABurst() {
+        assertTrue(BotTactics.suppressesFromPeek(true, true, true, 0, 3));
+        assertTrue(BotTactics.suppressesFromPeek(true, true, true, 2, 3));
+        assertFalse(BotTactics.suppressesFromPeek(true, true, true, 3, 3));
+        assertFalse(BotTactics.suppressesFromPeek(false, true, true, 0, 3));
+        assertFalse(BotTactics.suppressesFromPeek(true, false, true, 0, 3));
+        assertFalse(BotTactics.suppressesFromPeek(true, true, false, 0, 3));
+    }
+
+    @Test
     public void throwsOnlyAtAnEnemyDugInOutsideItsOwnBlast() {
         assertTrue(BotTactics.throwsAt(true, 12, 6));
         assertFalse(BotTactics.throwsAt(false, 12, 6));

@@ -32,6 +32,22 @@ final class BotTactics {
     }
 
     /**
+     * A bot that sees an enemy, or saw one a moment ago, fights it from cover close by, unless it is too hurt or hot to
+     * peek or committed to a run: its bound, a flank, a push or a fall-back.
+     */
+    static boolean fightsFromCover(boolean contact, boolean fit, boolean committed) {
+        return contact && fit && !committed;
+    }
+
+    /**
+     * A bot out at its peek fires at where its enemy went out of sight when it is {@code smart}, so the enemy's next peek
+     * meets fire: a burst of {@code burst} shots a peek, {@code fired} of them so far, not a stream that overheats its gun.
+     */
+    static boolean suppressesFromPeek(boolean smart, boolean peeking, boolean remembering, int fired, int burst) {
+        return smart && peeking && remembering && fired < burst;
+    }
+
+    /**
      * At an enemy dug in, in a post or out of sight behind cover, far enough off that the blast spares the thrower,
      * since it would hurt them too.
      */
