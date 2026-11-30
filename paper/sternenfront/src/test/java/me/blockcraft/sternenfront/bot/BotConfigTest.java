@@ -51,6 +51,19 @@ public class BotConfigTest {
     }
 
     @Test
+    public void veteransPeekFastestAndStayOutShortest() {
+        var config = BotConfig.from(bundled(), 6);
+        var easy = config.profiles().get(BotDifficulty.EASY);
+        var normal = config.profiles().get(BotDifficulty.NORMAL);
+        var veteran = config.profiles().get(BotDifficulty.VETERAN);
+        assertTrue(easy.duckTicks() > normal.duckTicks());
+        assertTrue(normal.duckTicks() > veteran.duckTicks());
+        assertTrue(easy.peekTicks() > normal.peekTicks());
+        assertTrue(normal.peekTicks() > veteran.peekTicks());
+        assertTrue(config.peeking().coverRadius() < config.cover().searchRadius());
+    }
+
+    @Test
     public void profileOverridesDoNotChangeTheOtherDifficulties() {
         var source = bundled();
         double easyDamage = BotConfig.from(source, 6).profiles().get(BotDifficulty.EASY).damageScale();

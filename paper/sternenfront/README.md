@@ -161,8 +161,17 @@ leader slows for a fit member behind it, and a member ahead waits for the column
 by pairs along its authored route: one pair runs `bound-distance` blocks while the other covers it from cover and fires at
 where the enemy was last seen. The pairs alternate over the members near the leader that neither guard nor flank, and
 the pair without the leader runs first. A team held up for `flank-after-ticks` sends one member round by another route. Near a
-post it is taking the whole team spreads into it. Bots take cover only while covering, venting or wounded, and a fit bot only from an enemy it lost sight of: one it
-sees it fights from where it stands. A bot stuck for five seconds on its way to cover
+post it is taking the whole team spreads into it. A wounded or venting bot runs to cover within `cover.search-radius` blocks, and so does a fit
+one under fire from an enemy it never saw: it holds there `cover.hold-ticks` and peeks `cover.peek-ticks`. A fit bot that
+sees an enemy, or saw one a moment ago, fights from cover instead when some lies within `peeking.cover-radius` blocks. It
+walks, gun up, to the nearest spot there that blocks that enemy's line, steps out to the nearest spot within
+`peeking.reach` blocks of it with a clear line, fires for its profile's `peek-ticks` and steps back for `duck-ticks`, each
+counted from its arrival: a veteran ducks and peeks in well under a second, an easy bot stays behind for two and out
+for three. A veteran out at its peek keeps firing at where its enemy ducked away. With `peeking.shift-chance` a peek it
+picks another spot than last time, and with `peeking.reposition-chance` each time it ducks back it walks to other cover, a
+bold bot more often. Cover that stops blocking the enemy's line, or that it finds no peek from, it leaves to fight where
+it stands, as it does with no cover that near, and it looks again after `peeking.seek-ticks`. A bot on its bound, flanking, pushing
+or falling back takes no cover, and a team taking a post uses only cover inside it. A bot stuck for five seconds on its way to cover
 looks for other cover, and a medic stuck on its way to a patient leaves that patient for `medic.retry-ticks`; neither
 gives up its team's post. Each bot is born somewhere between cautious and bold, so a team does not move as one: a bold
 bot holds cover, pauses between bursts and puts up with a camping enemy for up to `timing.temperament` less time and
@@ -201,7 +210,8 @@ of the target, closing in over the same ticks. It opens up while the bot walks a
 so a team never vents all at once, and one that overheats catches the vent's window, which ends the vent at once, with
 its profile's `vent-catch` chance. Its gun is down while it sprints and comes up `sprint-recovery-ticks` after, as a
 player's does: a bot with an enemy in sight slows to a walk to shoot the moment it sees them, unless it is running a
-bound, falling back outnumbered, or wounded or venting on its way to cover or its medic, which it finishes with its gun down, dropping the sprint as it arrives. Its bursts run twice
+bound, falling back outnumbered, or wounded or venting on its way to cover or its medic, which it finishes with its gun down, dropping the sprint as it arrives. A bot whose target is
+outside its arms' reach stops and turns to fire, except on its step between cover and peek, which it finishes first. Its bursts run twice
 its profile's `burst-shots` against an enemy `burst.close` blocks off and its profile's `burst-far-share` of that
 number from `burst.far`. It aims `aim-lead` of the way ahead of a moving target that its bolt needs, at
 the chest where it can see it and just under the eyes where a wall hides the chest, and fires only once its aim is within

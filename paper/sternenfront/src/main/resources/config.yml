@@ -25,12 +25,13 @@ bots:
   # aims aim-lead of the way ahead of a moving target that its bolt needs to meet it. It turns tracking-degrees every four
   # ticks, and a turn to a fresh target carries on past it by flick-overshoot of the turn, six degrees at most, before
   # it comes back. While it tracks, its aim wavers by up to aim-wobble degrees, a fresh error every four ticks, as a
-  # hand does. A bot that overheats catches the vent's window with chance vent-catch, as a player can. A smart bot
-  # uses the game as a practised player does; the README's Bots section lists how.
+  # hand does. A bot that overheats catches the vent's window with chance vent-catch, as a player can. A bot fighting
+  # from cover (peeking below) stays behind it for duck-ticks and out at its peek for peek-ticks, each counted from its
+  # arrival. A smart bot uses the game as a practised player does; the README's Bots section lists how.
   profiles:
-    easy: {reaction-ticks: 18, shot-ticks: 12, aim-spread: 0.13, burst-shots: 3, burst-pause-ticks: 30, tracking-degrees: 12, damage-scale: 0.6, headshots: false, aim-settle-ticks: 40, aim-settle-spread: 3, aim-lead: 0.3, flick-overshoot: 0.15, burst-far-share: 0.5, vent-catch: 0, smart: false, aim-wobble: 1.5}
-    normal: {reaction-ticks: 8, shot-ticks: 4, aim-spread: 0.045, burst-shots: 4, burst-pause-ticks: 16, tracking-degrees: 90, damage-scale: 0.8, headshots: false, aim-settle-ticks: 20, aim-settle-spread: 2, aim-lead: 0.85, flick-overshoot: 0.06, burst-far-share: 0.75, vent-catch: 0.3, smart: false, aim-wobble: 0.6}
-    veteran: {reaction-ticks: 5, shot-ticks: 4, aim-spread: 0.01, burst-shots: 0, burst-pause-ticks: 0, tracking-degrees: 180, damage-scale: 1, headshots: true, aim-settle-ticks: 8, aim-settle-spread: 1.3, aim-lead: 1, flick-overshoot: 0.02, burst-far-share: 1, vent-catch: 0.8, smart: true, aim-wobble: 0}
+    easy: {reaction-ticks: 18, shot-ticks: 12, aim-spread: 0.13, burst-shots: 3, burst-pause-ticks: 30, tracking-degrees: 12, damage-scale: 0.6, headshots: false, aim-settle-ticks: 40, aim-settle-spread: 3, aim-lead: 0.3, flick-overshoot: 0.15, burst-far-share: 0.5, vent-catch: 0, smart: false, aim-wobble: 1.5, duck-ticks: 40, peek-ticks: 60}
+    normal: {reaction-ticks: 8, shot-ticks: 4, aim-spread: 0.045, burst-shots: 4, burst-pause-ticks: 16, tracking-degrees: 90, damage-scale: 0.8, headshots: false, aim-settle-ticks: 20, aim-settle-spread: 2, aim-lead: 0.85, flick-overshoot: 0.06, burst-far-share: 0.75, vent-catch: 0.3, smart: false, aim-wobble: 0.6, duck-ticks: 24, peek-ticks: 36}
+    veteran: {reaction-ticks: 5, shot-ticks: 4, aim-spread: 0.01, burst-shots: 0, burst-pause-ticks: 0, tracking-degrees: 180, damage-scale: 1, headshots: true, aim-settle-ticks: 8, aim-settle-spread: 1.3, aim-lead: 1, flick-overshoot: 0.02, burst-far-share: 1, vent-catch: 0.8, smart: true, aim-wobble: 0, duck-ticks: 10, peek-ticks: 14}
   medic: {heal-ticks: 60, heal-amount: 3, pursuit-ticks: 80, retry-ticks: 100}
   # A bot sees enemies within sight-range blocks and vision-angle degrees of where it aims, and keeps a target in mind for
   # memory-ticks after losing sight of it. It sees an enemy that hit it within memory-ticks all round, and as far as its
@@ -56,7 +57,15 @@ bots:
   step-height: 1
   boundary-grace-ticks: 40
   kill-points: 25
+  # A bot that is wounded, venting or under fire from an enemy it never saw runs to cover within search-radius blocks,
+  # holds it for hold-ticks and peeks for peek-ticks.
   cover: {search-radius: 10, hold-ticks: 30, peek-ticks: 40}
+  # A fit bot that sees an enemy, or saw one a moment ago, walks to the nearest cover within cover-radius blocks that
+  # blocks that enemy's line and fights from it: it steps out to a spot within reach blocks of the cover with a clear
+  # line, fires for its profile's peek-ticks and steps back for duck-ticks. It picks another peek spot with shift-chance
+  # a peek and another cover with reposition-chance each time it ducks back, a bold bot more often. With no cover that
+  # near, or none it can peek from, it fights in the open and looks again after seek-ticks. cover-radius 0 turns this off.
+  peeking: {cover-radius: 5, reach: 3, shift-chance: 0.4, reposition-chance: 0.15, seek-ticks: 40}
   # A profile's burst-shots doubles against a target burst.close blocks off or nearer, shrinks to the profile's
   # burst-far-share of itself from burst.far blocks, and evenly in between.
   burst: {close: 8, far: 32}
