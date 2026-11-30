@@ -3,6 +3,7 @@ package me.blockcraft.core;
 import io.papermc.paper.plugin.lifecycle.event.types.LifecycleEvents;
 import me.blockcraft.api.BlockcraftApi;
 import me.blockcraft.api.command.CommandRegistry;
+import me.blockcraft.api.player.FreezeState;
 import me.blockcraft.common.chat.ChatFilter;
 import me.blockcraft.common.anticheat.AnticheatEvidenceRepository;
 import me.blockcraft.common.config.StrictConfig;
@@ -71,6 +72,7 @@ import me.blockcraft.common.nick.NickRepository;
 import me.blockcraft.common.report.ReportRepository;
 import me.blockcraft.common.welcome.GreetingRepository;
 import org.bukkit.GameMode;
+import org.bukkit.plugin.ServicePriority;
 import org.bukkit.plugin.java.JavaPlugin;
 
 import java.time.Duration;
@@ -115,6 +117,7 @@ public final class BlockcraftCorePlugin extends JavaPlugin {
         pluginManager.registerEvents(new InvseeGuard(), this);
         var freeze = new FreezeService(this, moderation.frozen(), messages);
         pluginManager.registerEvents(freeze, this);
+        getServer().getServicesManager().register(FreezeState.class, freeze::isFrozen, this, ServicePriority.Normal);
         freeze.start();
         var staffInventories = new StaffInventoryRepository(api.database(), api.server().name());
         staffInventories.createTable();

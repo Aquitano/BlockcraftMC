@@ -11,8 +11,7 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * Who was given flight on purpose ({@code /fly}, staff mode), as opposed to the flag the lobby sets for double jump,
- * which leaves these players' flight alone. It ends with the session.
+ * Who was given flight on purpose ({@code /fly}, staff mode). It ends with the session.
  */
 public final class FlightGrants implements Listener {
 

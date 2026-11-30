@@ -164,6 +164,11 @@ public final class Parkour implements Listener, AutoCloseable {
         return runs.containsKey(player.getUniqueId());
     }
 
+    /** A run in progress, or a place whose plate belongs to the parkour, keeps the lobby's jump helpers out. */
+    public boolean claims(Player player, Location at) {
+        return running(player) || at("parkour-start", at) || at("parkour-finish", at);
+    }
+
     public void retry(Player player) {
         var run = runs.get(player.getUniqueId());
         if (run == null) {
