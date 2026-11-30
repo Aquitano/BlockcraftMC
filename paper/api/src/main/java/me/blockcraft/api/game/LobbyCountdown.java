@@ -93,9 +93,11 @@ public final class LobbyCountdown implements Listener {
             outcome = "start.running";
         } else if (round.playerCount() < minimum) {
             outcome = "start.too-few";
-        } else {
+        } else if (shorten(startSeconds)) {
             startMinimum = Math.max(1, minimum);
-            outcome = shorten(startSeconds) ? "start.shortened" : "start.too-late";
+            outcome = "start.shortened";
+        } else {
+            outcome = "start.too-late";
         }
         round.arena().tell(requester, outcome);
     }
@@ -146,6 +148,13 @@ public final class LobbyCountdown implements Listener {
 
     public int remaining() {
         return countdown.remaining();
+    }
+
+    /** A player taking back their readiness only cancels an automatic start. */
+    public void cancelUnlessForced() {
+        if (!forced) {
+            cancel();
+        }
     }
 
     public void cancel() {

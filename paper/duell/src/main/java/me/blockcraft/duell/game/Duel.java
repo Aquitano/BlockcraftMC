@@ -107,6 +107,7 @@ public final class Duel {
     public void cancelChallenge(UUID ticket) {
         if (challenge != null && challenge.ticket().equals(ticket) && isLobby()) {
             clearChallenge();
+            lobbyCountdown.cancel();
             round.players().forEach(Player::closeInventory);
             updateLobby();
         }
@@ -129,7 +130,7 @@ public final class Duel {
         if (!isLobby() || !isParticipant(player) || challenge != null) return;
         boolean now = !ready.contains(player.getUniqueId());
         if (now) ready.add(player.getUniqueId()); else ready.remove(player.getUniqueId());
-        if (!now) lobbyCountdown.cancel();
+        if (!now) lobbyCountdown.cancelUnlessForced();
         player.sendMessage(messages.get(now ? "ready.you" : "ready.you-not"));
         opponentsOf(player).forEach(opponent -> opponent.sendMessage(messages.get(now ? "ready.opponent" : "ready.opponent-not",
                 Placeholder.unparsed("player", player.getName()))));
@@ -370,7 +371,7 @@ public final class Duel {
             if (vanished) {
                 votes.withdraw(player.getUniqueId());
                 if (isParticipant(player)) {
-                    participants().map(Player::getUniqueId).forEach(votes::withdraw);
+                    lobbyPairChanged();
                 }
             }
             Tasks.sync(plugin, this::updateLobby);
@@ -389,7 +390,7 @@ public final class Duel {
         boolean left = round.leave(player);
         votes.withdraw(player.getUniqueId());
         if (left && isLobby()) {
-            participants().map(Player::getUniqueId).forEach(votes::withdraw);
+            lobbyPairChanged();
         }
         rankedOpponents.remove(player.getUniqueId());
         ready.remove(player.getUniqueId());
@@ -412,6 +413,12 @@ public final class Duel {
             clearChallenge();
         }
         refreshScoreboards();
+    }
+
+    private void lobbyPairChanged() {
+        lobbyCountdown.cancel();
+        ready.clear();
+        participants().map(Player::getUniqueId).forEach(votes::withdraw);
     }
 
     private void updateLobby() {
