@@ -40,11 +40,11 @@ final class BotTactics {
     }
 
     /**
-     * A bot out at its peek keeps firing at where its enemy went out of sight when it is {@code smart}, so the enemy's
-     * next peek meets fire.
+     * A bot out at its peek fires at where its enemy went out of sight when it is {@code smart}, so the enemy's next peek
+     * meets fire: a burst of {@code burst} shots a peek, {@code fired} of them so far, not a stream that overheats its gun.
      */
-    static boolean suppressesFromPeek(boolean smart, boolean peeking, boolean remembering) {
-        return smart && peeking && remembering;
+    static boolean suppressesFromPeek(boolean smart, boolean peeking, boolean remembering, int fired, int burst) {
+        return smart && peeking && remembering && fired < burst;
     }
 
     /**

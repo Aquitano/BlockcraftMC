@@ -35,6 +35,23 @@ public class CoverCycleTest {
     }
 
     @Test
+    public void onlyTheStepBackFromAPeekCountsAsDucking() {
+        var cycle = new CoverCycle();
+        assertFalse(cycle.ducking());
+        cycle.update(true, 0, 10);
+        cycle.update(true, 10, 10);
+        cycle.peek(true);
+        assertFalse(cycle.ducking());
+        cycle.update(true, 20, 14);
+        assertEquals(CoverCycle.Turn.DUCK, cycle.update(true, 34, 14));
+        assertTrue(cycle.ducking());
+        cycle.update(false, 38, 10);
+        assertTrue(cycle.ducking());
+        cycle.update(true, 42, 10);
+        assertFalse(cycle.ducking());
+    }
+
+    @Test
     public void aPeekThatFoundNoSpotLeavesTheBotBehindItsCover() {
         var cycle = new CoverCycle();
         cycle.update(true, 0, 10);

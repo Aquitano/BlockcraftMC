@@ -30,9 +30,11 @@ public record BotConfig(boolean enabled, int perTeam, double range, double visio
     /**
      * A fit bot in contact fights from cover within {@code coverRadius} blocks, peeking from a spot within {@code reach}
      * blocks of it. It picks another peek spot with {@code shiftChance} a peek, another cover with
-     * {@code repositionChance} each time it ducks back, and looks for cover at most once in {@code seekTicks}.
+     * {@code repositionChance} each time it ducks back, and looks for cover at most once in {@code seekTicks}. A smart
+     * one fires {@code suppressShots} shots a peek at where its enemy ducked away.
      */
-    public record Peeking(double coverRadius, double reach, double shiftChance, double repositionChance, int seekTicks) { }
+    public record Peeking(double coverRadius, double reach, double shiftChance, double repositionChance, int seekTicks,
+                          int suppressShots) { }
 
     /**
      * A bot's temperament stretches its waits and exposures by up to {@code temperament} of them, and chance adds or takes
@@ -134,7 +136,8 @@ public record BotConfig(boolean enabled, int perTeam, double range, double visio
                         Math.clamp(config.getDouble("bots.peeking.reach"), 1, 6),
                         Math.clamp(config.getDouble("bots.peeking.shift-chance"), 0, 1),
                         Math.clamp(config.getDouble("bots.peeking.reposition-chance"), 0, 1),
-                        Math.clamp(config.getInt("bots.peeking.seek-ticks"), 20, 400)),
+                        Math.clamp(config.getInt("bots.peeking.seek-ticks"), 20, 400),
+                        Math.clamp(config.getInt("bots.peeking.suppress-shots"), 0, 16)),
                 new Burst(Math.clamp(config.getDouble("bots.burst.close"), 2, 32),
                         Math.clamp(config.getDouble("bots.burst.far"), Math.clamp(config.getDouble("bots.burst.close"), 2, 32) + 1, 96)),
                 new Timing(Math.clamp(config.getDouble("bots.timing.temperament"), 0, 0.8),

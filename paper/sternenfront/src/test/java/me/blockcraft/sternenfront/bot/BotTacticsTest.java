@@ -35,11 +35,13 @@ public class BotTacticsTest {
     }
 
     @Test
-    public void onlyASmartBotOutAtItsPeekSuppressesAnEnemyThatDuckedAway() {
-        assertTrue(BotTactics.suppressesFromPeek(true, true, true));
-        assertFalse(BotTactics.suppressesFromPeek(false, true, true));
-        assertFalse(BotTactics.suppressesFromPeek(true, false, true));
-        assertFalse(BotTactics.suppressesFromPeek(true, true, false));
+    public void onlyASmartBotOutAtItsPeekSuppressesAnEnemyThatDuckedAwayAndOnlyForABurst() {
+        assertTrue(BotTactics.suppressesFromPeek(true, true, true, 0, 3));
+        assertTrue(BotTactics.suppressesFromPeek(true, true, true, 2, 3));
+        assertFalse(BotTactics.suppressesFromPeek(true, true, true, 3, 3));
+        assertFalse(BotTactics.suppressesFromPeek(false, true, true, 0, 3));
+        assertFalse(BotTactics.suppressesFromPeek(true, false, true, 0, 3));
+        assertFalse(BotTactics.suppressesFromPeek(true, true, false, 0, 3));
     }
 
     @Test

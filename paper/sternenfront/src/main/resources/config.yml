@@ -65,7 +65,8 @@ bots:
   # line, fires for its profile's peek-ticks and steps back for duck-ticks. It picks another peek spot with shift-chance
   # a peek and another cover with reposition-chance each time it ducks back, a bold bot more often. With no cover that
   # near, or none it can peek from, it fights in the open and looks again after seek-ticks. cover-radius 0 turns this off.
-  peeking: {cover-radius: 5, reach: 3, shift-chance: 0.4, reposition-chance: 0.15, seek-ticks: 40}
+  # A smart bot out at its peek fires suppress-shots shots a peek at where its enemy ducked out of sight.
+  peeking: {cover-radius: 5, reach: 3, shift-chance: 0.4, reposition-chance: 0.15, seek-ticks: 40, suppress-shots: 3}
   # A profile's burst-shots doubles against a target burst.close blocks off or nearer, shrinks to the profile's
   # burst-far-share of itself from burst.far blocks, and evenly in between.
   burst: {close: 8, far: 32}

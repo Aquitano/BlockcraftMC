@@ -9,6 +9,7 @@ final class CoverCycle {
     enum Turn { STAY, PEEK, DUCK }
 
     private boolean peeking;
+    private boolean ducking;
     private long until;
 
     boolean peeking() {
@@ -25,8 +26,14 @@ final class CoverCycle {
         return until == 0;
     }
 
+    /** Whether the bot is on its step back from its peek, which ends as it arrives behind its cover. */
+    boolean ducking() {
+        return ducking;
+    }
+
     void reset() {
         peeking = false;
+        ducking = false;
         until = 0;
     }
 
@@ -40,6 +47,7 @@ final class CoverCycle {
         }
         if (until == 0) {
             until = tick + Math.max(1, ticks);
+            ducking = false;
             return Turn.STAY;
         }
         if (tick < until) {
@@ -48,6 +56,7 @@ final class CoverCycle {
         until = 0;
         if (peeking) {
             peeking = false;
+            ducking = true;
             return Turn.DUCK;
         }
         return Turn.PEEK;

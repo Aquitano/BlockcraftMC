@@ -212,6 +212,8 @@ public final class Bots implements Listener {
         /** Whether this bot, fit and in contact, fights from its cover at its profile's pace rather than hiding behind it. */
         private boolean fighting;
         private Location lastPeek;
+        /** The shots this bot fired this peek at where its enemy ducked away. */
+        private int peekSuppressShots;
         /** Cover this bot found no peek from, which it passes over while it knows of an enemy. */
         private Location blindCover;
         private long coverSeekAt;
@@ -892,7 +894,7 @@ public final class Bots implements Listener {
         boolean overwatching = team != null && team.threat != null && soldier.guarding < 0 && team.flanker != soldier.number
                 && team.bounding.moving() != Bounding.NONE && !team.moves(soldier.number);
         boolean fromPeek = BotTactics.suppressesFromPeek(tuning.smart(), soldier.life.fighting && soldier.life.coverCycle.peeking(),
-                remembering(soldier, tick));
+                remembering(soldier, tick), soldier.life.peekSuppressShots, config.peeking().suppressShots());
         if (!overwatching && !fromPeek || tick < soldier.life.reactAt) {
             return Optional.empty();
         }
@@ -1726,6 +1728,7 @@ public final class Bots implements Listener {
             case PEEK -> {
                 life.peek = findPeek(soldier, threat, fighting, ground).orElse(null);
                 life.coverCycle.peek(life.peek != null);
+                life.peekSuppressShots = 0;
                 // Cover with no peek hid a bot for its whole turn, so one that came to fight leaves it.
                 if (fighting && life.peek == null) {
                     life.blindCover = life.cover;
@@ -1738,7 +1741,11 @@ public final class Bots implements Listener {
                 if (fighting && ThreadLocalRandom.current().nextDouble() < soldier.temperament.likelier(peeking.repositionChance())) {
                     var current = life.cover;
                     findCover(soldier, threat, radius, usable.and(at -> current.distanceSquared(at) >= 2.25))
-                            .ifPresent(other -> life.cover = other);
+                            .ifPresent(other -> {
+                                life.cover = other;
+                                // The walk to other cover is no step back, so the bot fires on its way.
+                                life.coverCycle.reset();
+                            });
                 }
             }
             case STAY -> { }
@@ -1828,6 +1835,9 @@ public final class Bots implements Listener {
             return;
         }
         soldier.life.protectedUntil = 0;
+        if (soldier.life.suppress != null) {
+            soldier.life.peekSuppressShots++;
+        }
         // A tick later, so this shot leaves before the bot turns to run on.
         if (soldier.life.standShots > 0 && --soldier.life.standShots == 0) {
             soldier.life.standUntil = tick + 1;
@@ -1861,10 +1871,10 @@ public final class Bots implements Listener {
     /**
      * A bot can only fire where its arms reach, so a target behind it means stopping and turning round first; one that
      * is running for cover, its medic or its next bound keeps running instead, and one fighting from cover finishes its
-     * step to or from its peek.
+     * short step back from its peek.
      */
     private static void turnToFire(Soldier soldier, long tick) {
-        if (keepsRunning(soldier, tick) || soldier.life.fighting && soldier.body.getPathfinder().hasPath()) {
+        if (keepsRunning(soldier, tick) || soldier.life.fighting && soldier.life.coverCycle.ducking()) {
             return;
         }
         var body = soldier.body;
