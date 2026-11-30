@@ -14,12 +14,26 @@ import java.util.stream.Stream;
 
 /**
  * The ability tiles in the screen's bottom-right corner, in the pixels of the pack's {@code blockcraft:abilities} font:
- * a column against the corner, the first slot lowest, each tile with the ability's name left of it. A tile names no
- * key, since the client's bindings are the player's own; the landing's lines and the tooltips name those. The panel's origin is its top-right corner, so every glyph lies left of it and below it.
+ * a column against the corner, the first slot lowest, each tile with its key on a badge and the ability's name left of
+ * it. The badge shows the default key: the tiles ride on the action bar, which the client centres by its width, so a
+ * binding's own name, whose width only the client knows, would move every panel on that line. The landing's lines and
+ * the tooltips name the client's bindings. The panel's origin is its top-right corner, so every glyph lies left of it
+ * and below it.
  */
 final class AbilityPanel {
 
     static final Key FONT = Key.key("blockcraft", "abilities");
+
+    /** What a tile's badge shows; a double jump shows the space bar twice. */
+    enum Binding {
+        F(10), Q(10), SHIFT_F(16), DOUBLE_JUMP(16);
+
+        private final int advance;
+
+        Binding(int advance) {
+            this.advance = advance;
+        }
+    }
 
     sealed interface State {
         /** Bright with the side's frame, ready to use. */
@@ -42,8 +56,8 @@ final class AbilityPanel {
         static final Charges ONE = new Charges(1, 1);
     }
 
-    /** {@code hint} says in up to two lines how to use an ability that is on neither ability key, such as the two jumps of a leap. */
-    record Slot(AbilityIcon icon, String name, List<String> hint, State state, Charges charges) {
+    /** {@code hint} says in up to two lines what a badge can only picture, such as the two jumps of a leap. */
+    record Slot(Binding binding, AbilityIcon icon, String name, List<String> hint, State state, Charges charges) {
         Slot {
             hint = List.copyOf(hint);
         }
@@ -83,6 +97,7 @@ final class AbilityPanel {
     static final char FRAME = '\uE001';
     static final char FIRST_ICON = '\uE010';
     static final char FIRST_COOLING_ICON = '\uE030';
+    static final char FIRST_BADGE = '\uE050';
     static final char FIRST_FILL = '\uE060';
     static final char FIRST_DIGIT = '\uE080';
     static final char FIRST_COUNT = '\uE090';
@@ -130,6 +145,7 @@ final class AbilityPanel {
             }
         }
         glyphs.addAll(count(slot.charges(), top));
+        glyphs.add(glyph((char) (FIRST_BADGE + slot.binding().ordinal()), left, top, Tint.WHITE, slot.binding().advance));
         glyphs.addAll(label(slot, top));
         return glyphs;
     }

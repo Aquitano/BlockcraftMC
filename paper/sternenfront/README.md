@@ -536,7 +536,10 @@ marker even within the same tick. A red arc around the crosshair points at whoev
 `combat.damage-indicator-ticks`, and follows as they turn. While a player with the pack holds a blaster that has spread,
 four ticks around the crosshair show it. They open one step each time the spread, worked out as for the next shot, passes
 a multiple of that blaster's base in `combat-feedback.spread-steps`, so every blaster closes fully at the sights, one
-step wider standing still, and opens fully hot on the move. A scoped long rifle shows none, and the vanilla crosshair stays inside
+step wider standing still, and opens fully hot on the move. A client that holds its trigger tells the server that it
+still aims only when asked, and a missed answer leaves the aim unknown for a while, so a player who fired within
+`combat-feedback.sights-hold-ticks` keeps the crosshair at the sights for as long after the aim was last known. The
+shots themselves still spread by the aim the server knows. A scoped long rifle shows none, and the vanilla crosshair stays inside
 the ticks. All three share the title's subtitle, centred with `UiFont`.
 Kill and assist popups appear briefly beside the heat or guard meter.
 A player with the pack sees their own kills, assists and death in the top-right corner, newest on top, at most four
@@ -552,10 +555,10 @@ Hero and elite availability appear only for `combat-feedback.hero-ready-ticks` a
 idle kill counts and point progress stay hidden.
 Nearby gains combine into one segment.
 A player with the pack sees their abilities as a column of tiles in the screen's bottom-right corner: F against the
-corner, Q above it, then a bladed hero's leap, and a kill streak's strike framed in gold until it is thrown with
-Shift+F. A key with nothing bound shows no tile. Each tile has the ability's full name beside it and names no key,
-since a player may have bound another: the landing's lines and the tooltips name the client's own bindings, and the
-leap and the strike say under their names how they are used. The names stand level with the hotbar and the food bar, so on a GUI narrower than 380
+corner, Q above it, then a bladed hero's leap under a badge with the space bar twice, and a kill streak's strike framed in gold under
+Shift+F until it is thrown. A key with nothing bound shows no tile. Each tile carries its key on a badge and the
+ability's full name beside it, and the leap and the strike say under their names how they are used. The badge shows
+the default key, so a player who bound another reads theirs in the landing's lines and the tooltips. The names stand level with the hotbar and the food bar, so on a GUI narrower than 380
 pixels, such as a 4:3 or 5:4 window at its automatic scale, the pack's shader leaves them out and the tiles stay. A ready tile is bright and framed in the side's colour; a recharging one turns grey
 behind the seconds left and a fill that rises as it recharges. An ability that holds several uses counts those left in
 its tile's bottom-right corner, as the hotbar counts a stack, and shows no count once it is empty. The tiles ride
@@ -565,9 +568,10 @@ cooldown notice, hides them until it ends. `Kühlt` means cooling. A loadout cha
 names each ability's key with the name its tile has, as `F · Schildwand`, after a line on the weapon: a blaster's fire
 and aim, a long rifle's scope, or a blade's swing and guard. The lines stand under the objective one at a time and
 count as read only once the last was on the screen, so a player who falls before that reads them again on the next landing. Chat, the round's opening line and the class cards name the
-keys the player bound to sneaking, swapping hands and dropping, which the client fills in. The tiles name no key, and the deploy
+keys the player bound to sneaking, swapping hands and dropping, which the client fills in. The badges always show F and Q, and the deploy
 screen and the unit viewer write `Hände tauschen` and `Fallen lassen`, the actions those keys are bound to by default:
-their text's width is counted, and a binding's name, such as `Maustaste 4`, has a width only the client knows.
+their text's width is counted, and a binding's name, such as `Maustaste 4`, has a width only the client knows. On the
+action bar that width would also move every panel beside the tiles, since the client centres the line by it.
 `ObjectiveHud` shows a player in the round their own reinforcements after `Wir`, a badge per post, the enemy's
 reinforcements and the time left in a boss bar's text line, and the pack draws that colour and overlay of bar as nothing.
 A spectator has no side to call `Wir` and sees no such line. The screen's

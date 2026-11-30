@@ -3,6 +3,7 @@ package me.blockcraft.sternenfront.combat;
 import me.blockcraft.api.pack.HudPanel;
 import me.blockcraft.api.pack.HudPanel.Tint;
 import me.blockcraft.sternenfront.PackFonts;
+import me.blockcraft.sternenfront.combat.AbilityPanel.Binding;
 import me.blockcraft.sternenfront.combat.AbilityPanel.Charges;
 import me.blockcraft.sternenfront.combat.AbilityPanel.Slot;
 import me.blockcraft.sternenfront.combat.AbilityPanel.State;
@@ -34,9 +35,10 @@ public class AbilityPanelTest {
         var states = List.of(new State.Ready(), new State.Cooling(1, 0), new State.Cooling(99, 0.5), new State.Cooling(7, 1),
                 new State.Armed());
         var charges = List.of(Charges.ONE, new Charges(2, 2), new Charges(0, 3), new Charges(12, 12));
+        var bindings = Binding.values();
         var slots = new ArrayList<Slot>();
         for (var icon : AbilityIcon.values()) {
-            slots.add(new Slot(icon, "Belagerungsmodus Ä", List.of("Geduckt", "Hände tauschen").subList(0, icon.ordinal() % 3), states.get(icon.ordinal() % states.size()),
+            slots.add(new Slot(bindings[icon.ordinal() % bindings.length], icon, "Belagerungsmodus Ä", List.of("Geduckt", "Hände tauschen").subList(0, icon.ordinal() % 3), states.get(icon.ordinal() % states.size()),
                     charges.get(icon.ordinal() % charges.size())));
         }
 
@@ -82,6 +84,7 @@ public class AbilityPanelTest {
         assertEquals(PackFonts.first("abilities", "ability_frame.png"), AbilityPanel.FRAME);
         assertEquals(PackFonts.first("abilities", "ability_icons.png"), AbilityPanel.FIRST_ICON);
         assertEquals(PackFonts.first("abilities", "ability_icons_cooling.png"), AbilityPanel.FIRST_COOLING_ICON);
+        assertEquals(PackFonts.first("abilities", "ability_keys.png"), AbilityPanel.FIRST_BADGE);
         assertEquals(PackFonts.first("abilities", "ability_fill.png"), AbilityPanel.FIRST_FILL);
         assertEquals(PackFonts.first("abilities", "ability_digits.png"), AbilityPanel.FIRST_DIGIT);
         assertEquals(PackFonts.first("abilities", "ability_count.png"), AbilityPanel.FIRST_COUNT);
@@ -91,14 +94,14 @@ public class AbilityPanelTest {
     public void aTileCountsItsStoredUsesOnlyWhileItHoldsSeveralAndHasOneLeft() {
         var counted = List.of(new Charges(2, 2), new Charges(1, 2), new Charges(12, 12));
         for (var charges : counted) {
-            var glyphs = AbilityPanel.layout(List.of(new Slot(AbilityIcon.GRENADE, "Granate", List.of(), new State.Ready(), charges)), Tint.AQUA);
+            var glyphs = AbilityPanel.layout(List.of(new Slot(Binding.F, AbilityIcon.GRENADE, "Granate", List.of(), new State.Ready(), charges)), Tint.AQUA);
             var count = glyphs.stream().map(glyph -> glyph.text().charAt(0)).filter(glyph -> glyph >= AbilityPanel.FIRST_COUNT
                     && glyph < AbilityPanel.FIRST_COUNT + 10).map(glyph -> String.valueOf(glyph - AbilityPanel.FIRST_COUNT)).toList();
             assertEquals(charges.toString(), String.valueOf(charges.stored()), String.join("", count));
         }
         for (var charges : List.of(Charges.ONE, new Charges(0, 2))) {
             var state = charges.stored() > 0 ? new State.Ready() : new State.Cooling(5, 0.5);
-            var glyphs = AbilityPanel.layout(List.of(new Slot(AbilityIcon.GRENADE, "Granate", List.of(), state, charges)), Tint.AQUA);
+            var glyphs = AbilityPanel.layout(List.of(new Slot(Binding.F, AbilityIcon.GRENADE, "Granate", List.of(), state, charges)), Tint.AQUA);
             assertTrue(charges.toString(), glyphs.stream().map(glyph -> glyph.text().charAt(0))
                     .noneMatch(glyph -> glyph >= AbilityPanel.FIRST_COUNT && glyph < AbilityPanel.FIRST_COUNT + 10));
         }
