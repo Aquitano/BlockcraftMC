@@ -491,7 +491,7 @@ relic:
 
 # Battle points buy a hero in the deploy menu: points for a kill, for each player on a post their faction captures, and
 # for each on a post that turns neutral. A hero costs cost points; each faction fields at most per-faction heroes at
-# once, and each hero only once. Heroes do not heal, neither out of combat nor at a med station.
+# once, and each hero only once. Heroes heal as everyone does: by regen, at a med station and from a medic.
 heroes:
   cost: 600
   per-faction: 1
@@ -509,10 +509,10 @@ heroes:
     assist-window-seconds: 10
     healing-window-seconds: 20
   health:
-    jedi: 60
-    bounty-hunter: 50
-    sith: 60
-    commander: 50
+    jedi: 120
+    bounty-hunter: 100
+    sith: 120
+    commander: 100
   # A saber hits for damage with the sword's cooldown. Its blade grows by one of its ignition lengths per tick and is
   # whole ignite-ticks after it is drawn. A saber hero whose guard is up (hand raised by holding right click) takes
   # blocked-share of a blade's hit. Colours are RGB hex; white is for whoever found every kyber crystal, relic is the

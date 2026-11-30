@@ -1898,7 +1898,6 @@ public final class Bots implements Listener {
         var here = soldier.body.getLocation();
         var candidates = game.combatants().stream().filter(ally -> !ally.equals(soldier.body)
                         && game.factionOf(ally).filter(soldier.faction::equals).isPresent())
-                .filter(ally -> !(ally instanceof Player player) || game.heroOf(player).isEmpty())
                 .filter(ally -> here.getWorld().equals(ally.getWorld()))
                 .filter(ally -> ally.getHealth() < ally.getAttribute(Attribute.MAX_HEALTH).getValue())
                 .filter(ally -> here.distanceSquared(ally.getLocation()) <= 18 * 18).toList();

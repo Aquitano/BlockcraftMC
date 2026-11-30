@@ -127,6 +127,7 @@ Selection reserves nothing. The deploy button alone confirms the purchase; a spa
 Automatic deployment without confirmation uses the free class. Deployment checks the balance and capacity again, and a failed deployment restores the points and slot.
 If the unit is unavailable, the player deploys as their free class. Death, disconnect, and round end release the unit.
 Taking the relic also releases the unit and replaces its loadout with the champion's. Reinforcements receive normal healing and normal kill rewards.
+Heroes and the champion heal as every unit does: by `regen` out of combat, at a med station and from a bot medic. `heroes.health` sets a hero's health.
 They have no permanent unlock or database record. Their body rigs and helmets come from `resourcepack/SternenfrontArt.java`.
 
 ## Bots

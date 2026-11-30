@@ -1224,7 +1224,7 @@ public final class SternenfrontGame implements RoundHost.Game {
         }
     }
 
-    /** True if the player had health to gain. Heroes gain none, neither out of combat nor at a med station. */
+    /** True if the player had health to gain. */
     public boolean heal(Player player, double amount) {
         return heal((LivingEntity) player, amount);
     }
@@ -1239,8 +1239,7 @@ public final class SternenfrontGame implements RoundHost.Game {
 
     private boolean heal(LivingEntity entity, double amount, Optional<Player> healer) {
         var max = entity.getAttribute(Attribute.MAX_HEALTH);
-        if (!onField(entity) || max == null || amount <= 0 || entity.getHealth() >= max.getValue()
-                || entity instanceof Player player && heroOf(player).isPresent()) {
+        if (!onField(entity) || max == null || amount <= 0 || entity.getHealth() >= max.getValue()) {
             return false;
         }
         double before = entity.getHealth();
