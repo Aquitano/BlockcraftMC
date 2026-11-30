@@ -4,7 +4,7 @@ audio/voices.json names the model and the ElevenLabs voice of each role. Each li
 from its manifest seed, that fits its speech window once its silence is trimmed. A line is recorded when its text
 changed or its manifest has no recording hash, so clearing the hash and raising the seed records another take. The
 text is the caption from Sternenfront's messages.yml; the manifest's direction is an audio tag that shapes the delivery
-and is never shown.
+and is never shown, and its optional spoken text replaces the caption for the voice, to spell out a pronunciation.
 """
 import argparse
 import hashlib
@@ -121,7 +121,7 @@ def record(sources, group, budget, api_key, which):
         path = sources / f"{name}.wav"
         first = source["seed"] or 1
         for seed in range(first, first + TAKES):
-            take(api_key, voices, role, text, source["direction"], seed, path)
+            take(api_key, voices, role, source.get("spoken", text), source["direction"], seed, path)
             duration = seconds(path)
             print(f"{name} seed {seed}: {duration:.2f}s")
             if duration <= budget:

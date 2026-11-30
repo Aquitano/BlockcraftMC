@@ -40,7 +40,8 @@ droid infantry, and a cold tactical droid for droid briefings and objective radi
 voice ID, its delivery settings, and the FFmpeg filter that gives it its character: a helmet band for the clones, pitch
 and a metallic comb for the droids. `audio/intro/sources.json`, `audio/bots/sources.json`, and
 `audio/radio/sources.json` assign the roles and record each line's audio tag, take seed, duration, source hash, and
-message hash.
+message hash. A line's optional `spoken` text replaces its caption for the voice, to spell out a pronunciation the
+model gets wrong, such as `Dro-iden`.
 Infantry calls are dry, as they play in the world. Briefings and objective calls also pass through the radio band and the
 quiet static bed of `audio/radio-filter.json`, which uses a fixed seed and ends with the voice.
 These synthetic lines are original project text. The voices are ElevenLabs' own, not clones of film or game performers.

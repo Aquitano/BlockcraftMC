@@ -10,10 +10,11 @@
       "sound": "bot_kolonien_contact",
       "event": "sternenfront.bot.kolonien.contact",
       "direction": "[shouting]",
-      "seed": 2,
-      "duration_ticks": 39,
-      "sha256": "971adda221dcbdd31f21d42ffde1a4f9ca656747f4499f42cbf2a8849596ec34",
-      "text_sha256": "fcd08dfc67cd3b818883bf4838a182838f9fc699c7f75b14dba8c83348002a36"
+      "seed": 1,
+      "duration_ticks": 43,
+      "sha256": "399570ee98b9352108cb3250baff43b39e1a1cf9ff974a191ebc5dd4e4d08964",
+      "text_sha256": "fcd08dfc67cd3b818883bf4838a182838f9fc699c7f75b14dba8c83348002a36",
+      "spoken": "Kontakt! Dro-iden vorn!"
     },
     "kolonien_contact_2": {
       "message": "bot.voice.kolonien.contact-2",
