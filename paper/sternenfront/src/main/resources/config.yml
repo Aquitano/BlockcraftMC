@@ -596,6 +596,12 @@ combat-feedback:
   # of its own base spread. Aiming is 0.5 and shows the tightest step, standing still and cold is 1 and shows the next;
   # combat.handling sets how far walking, jumping and heat open it.
   spread-steps: [0.8, 1.0, 1.25, 1.55]
+  # A client that holds its trigger can say that it still aims only when the server asks, every 10 ticks, and an
+  # answer that misses its moment leaves the aim unknown until a later one. That opened the crosshair and closed it
+  # again between shots. A player who fired within the last sights-hold-ticks keeps the crosshair at the sights for
+  # as many ticks after the aim was last known: 20 covers one missed answer, 0 shows every gap. Letting go of the
+  # sights without having fired opens it at once.
+  sights-hold-ticks: 20
   # An enemy bolt, a bot's too, that passes within radius blocks of a player's eyes without hitting them whizzes past at
   # up to volume, louder and higher the nearer it came. Each pass also darkens the edges of their screen in coarse grey
   # pixels by up to suppression of the darkest step, by how near it came, to at most max-suppression; it fades from the

@@ -125,3 +125,12 @@ What the rig changes, so read the pictures with it in mind:
 - [87-landing-arrival-landed.png](87-landing-arrival-landed.png): F7, F8, U2. Arrived at the Separatists' headquarters as Dooku: `Los!`, the objective under the scoreline and nothing over the guard meter. The leap's tile says `2x Springen` under its name and has no space bar badge.
 - [88-field-as-hero.png](88-field-as-hero.png): U2. On the field as Jango, a second after picture 85: the tiles for `Handgelenkrakete` and `Raketenrucksack` without `Q` and `F`. He fell before his control lines came up.
 - [89-field-strike-tile.png](89-field-strike-tile.png): V4. A kill streak's strike, framed in gold above the two abilities: `Orbitalschlag` over `Geduckt` and `Hände tauschen`.
+
+## Key badges and the aimed crosshair
+
+Shot after the fifth set, with the default bindings. The owner asked for the key badges back, so pictures 82 to 89
+show the tiles as they were for one round of review, without them.
+
+- [90-field-ability-keys.png](90-field-ability-keys.png): The Republic's soldier on the field: `Q` on the tile for `Adrenalin` and `F` on the one for `Thermaldetonator`, each badge in its tile's top-left corner, and the landing's line `F · Thermaldetonator   Q · Adrenalin` above, which names the client's own bindings.
+- [91-aimed-fire-early.png](91-aimed-fire-early.png): Sights up and the trigger held with the EE-3 carbine, two cells of heat: the crosshair's ticks at their tightest.
+- [92-aimed-fire-late.png](92-aimed-fire-late.png): The same hold twelve ticks on, six cells of heat: the ticks have not moved. The server's aim held through this burst, so the frames show the steady state and not a gap bridged; a hero's tiles and the leap's and the strike's badges were not shot.

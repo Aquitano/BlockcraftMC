@@ -132,6 +132,21 @@ public class CombatFeedbackTest {
     }
 
     @Test
+    public void firingKeepsTheCrosshairAtTheSightsThroughAGapInTheAim() {
+        var state = new CombatFeedback.PlayerFeedback();
+        assertFalse(state.atSights(false, true, 0, 10));
+        assertTrue(state.atSights(true, true, 1, 10));
+        for (long tick = 2; tick <= 8; tick++) {
+            assertTrue("tick " + tick, state.atSights(false, true, tick, 10));
+        }
+        assertTrue("the trigger let go in the gap", state.atSights(false, false, 9, 10));
+        assertTrue(state.atSights(false, false, 11, 10));
+        assertFalse("the sights are down for good", state.atSights(false, false, 12, 10));
+        assertTrue(state.atSights(true, false, 40, 10));
+        assertFalse("without firing the crosshair opens at once", state.atSights(false, false, 41, 10));
+    }
+
+    @Test
     public void aSprintShowsTheGunDownAndThenUpForAMoment() {
         var state = new CombatFeedback.PlayerFeedback();
         assertEquals(Optional.empty(), state.readiness(true, false, 0, 8));
