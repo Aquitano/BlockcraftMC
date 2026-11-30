@@ -4,13 +4,11 @@ Plays the game with a real Minecraft 26.3 client, so a change can be seen and me
 It starts its own network in the Docker project `bcverify`, or `VERIFY_PROJECT` with its own `VERIFY_PORT` beside
 another rig: MariaDB, Velocity and a Sternenfront server from `build/docker`, and the client on a virtual display with
 Mesa's software renderer. Nothing touches a production service and nothing is published beyond the loopback control
-port. Every container has a hard CPU and memory ceiling (`VERIFY_CLIENT_CPUS`, `VERIFY_SERVER_CPUS`). On a host that
-also runs the live servers those ceilings reduce contention but do not remove it, so stop the rig with `down` when it is
-not in use, and run it elsewhere for long sessions.
+port.
 
 ```sh
 ./gradlew stagePlugins
-dev/verify/verify.py up          # first start downloads Minecraft
+dev/verify/verify.py up          # first start downloads Minecraft; back once the proxy and the game server answer
 dev/verify/verify.py join        # into the world, resource pack applied, operator rights given
 dev/verify/verify.py round       # /start, skip the intro, on the field; --watch-intro keeps it
 dev/verify/verify.py scenario fight
@@ -18,7 +16,7 @@ dev/verify/verify.py down        # -v also deletes the database and the download
 ```
 
 After `stagePlugins`, `restart` restarts the game server and `join` reconnects; `restart client` or `restart velocity`
-picks up a changed mod or a new resource pack.
+picks up a changed mod or a new resource pack. `up` and `restart` return once what they started answers pings.
 
 `VERIFY_GAME=story` runs the story core's example game (`paper/storyexample`) instead of Sternenfront for every command,
 `VERIFY_GAME=zombies` runs Zombies and `VERIFY_GAME=lobby` the network's lobby; `down` the other one first, since each
@@ -27,6 +25,22 @@ takes the proxy's first-join route. The scenarios are written for the games; on 
 `VERIFY_PROJECT` names the Docker project (default `bcverify`), so a second rig can run beside the first with its own
 `VERIFY_PORT`. `VERIFY_PACK_BASE_URL` overrides the address the proxy offers the resource pack archives under, for a
 client outside Docker.
+
+## Host load
+
+Every container has a hard ceiling and an eighth of a live container's CPU weight, so the live servers get the CPU first:
+
+| Service | CPUs | Memory |
+|---|---|---|
+| client | 2.5 (`VERIFY_CLIENT_CPUS`) | 4500 MB |
+| game server | 1.5 (`VERIFY_SERVER_CPUS`) | 2000 MB, the lobby 1280 MB |
+| proxy | 0.5 | 700 MB |
+| database | 0.5 | 400 MB |
+
+That is up to 5 cores and 7.6 GB. None of it may swap, so on a host short of memory the kernel swaps the live servers
+out instead: on 2026-11-30 a 10-minute session on the 16 GB live host moved about 4 GB of other processes to swap. The
+ceilings bound that and do not remove it. Stop the rig with `down` when it is not in use, keep a session on the live
+host to a few scenarios, and watch `docker compose logs --since 2m lobby` there for "has not responded".
 
 ## Scenarios
 
@@ -60,8 +74,13 @@ first and open a full frame only where it shows something.
 
 `sternenfront-overrides.yml` makes heroes free and brings the relic early on this network only.
 `VERIFY_OVERRIDES=ui-shots-overrides.yml` instead stretches the deploy screen's waits and the kill cam, so each of their
-states can be photographed, and lets one bot kill pay for a hero. `up` has the proxy offer the Star Wars pack to the
-game server, which joins as group `lobby`.
+states can be photographed, and lets one bot kill pay for a hero.
+
+The game server joins as group `lobby` to take the first join, and the proxy offers that group the base pack alone. So
+for Sternenfront and the story the rig mounts `proxy-starwars-overrides.yml` as the proxy's config, which adds the Star
+Wars pack for `lobby`. The proxy then warns that `resource-pack.groups.lobby` is a key it does not know. It says that
+of every group its bundled config does not list and offers the pack all the same; `c packs` shows two `server/` entries
+when both arrived. A fresh Paper volume starts with `white-list=true`, which the rig's servers turn off with `WHITE_LIST`.
 
 ### Zombies
 
@@ -84,6 +103,8 @@ The client draws too slowly to walk, so these scenarios move the player with `tp
 `arena.yml`, builds them from an endless flat sea on a bare server and saves the result to `worlds/sturmwerft`. The generator
 stops if the arena would place a fighter inside a block. To play a map on this network, start it with `VERIFY_MAP=sturmwerft`,
 then use the scenarios, `tour` above all. Scenarios and `restart` follow the map the server is running, and each report names it.
+`VERIFY_MAP=sternenfront,sturmwerft` starts both, as the network does: the first is the main world and the round plays the
+map its lobby chose, which the scenarios read from the world the client stands in.
 `verify.py map silo7` builds the Zombies map Silo 7 the same way into `worlds/silo7`; `VERIFY_GAME=zombies VERIFY_MAP=silo7`
 plays it. The mapbuilder alone needs up to 3 GB and no client.
 
@@ -115,7 +136,9 @@ recording there and reports how many animated bodies it drew.
 | `entities` | `radius totals_only` | what the client sees around the player |
 | `events` | `since` | every change to the HUD, screen, camera entity, health, chat, field of view and use key and every sound played, by client tick, recorded each tick so nothing short-lived is missed |
 
-`verify.py rcon "<command>"` runs a server command, such as `tp` or `damage`.
+`verify.py rcon "<command>"` runs a server command, such as `damage`. The console stands in the main world and a round
+plays in a world of its own, so a bare `tp Verify x y z` takes the player out of the round: use
+`execute at Verify run tp Verify x y z`.
 
 ## Limits
 
@@ -124,3 +147,8 @@ The default 960x540 at GUI scale 2 has the same layout as 1080p at scale 4 and d
 `events` says which sounds played, not how they sound. A round's state varies, so compare what a report says rather than
 pixels between runs. The software renderer's memory grows until the container's ceiling stops the client, after roughly 15 to
 25 minutes. Docker restarts it and `join` reconnects.
+
+LuckPerms downloads its libraries on the proxy's first start. A proxy stopped during that start can keep a truncated
+jar in `/server/plugins/luckperms/libs` and then fails to load LuckPerms at every start. `up` waits for that first start
+and never restarts the proxy. If `restart velocity` or `down` interrupted one anyway, delete that folder and restart the
+proxy, or `down -v` and start over.
