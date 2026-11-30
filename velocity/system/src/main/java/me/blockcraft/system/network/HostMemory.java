@@ -16,7 +16,8 @@ import java.util.OptionalLong;
 /**
  * Watches the memory of the whole host, which the proxy's container sees in /proc because Docker without lxcfs leaves
  * /proc/meminfo and /proc/vmstat unvirtualised. Memory runs short while MemAvailable is below the minimum or the host
- * swaps pages back in faster than the maximum. A spell is recorded when it starts and once it has stayed calm for
+ * swaps pages back in faster than the maximum for {@code swap-polls} polls in a row; a single burst is an idle process
+ * paging back in, not a host out of memory. A spell is recorded when it starts and once it has stayed calm for
  * {@code alerts.min-interval-seconds}, so a value hovering at a limit is not recorded on every poll.
  */
 public final class HostMemory implements Runnable {
@@ -34,6 +35,7 @@ public final class HostMemory implements Runnable {
     private final InstantSource clock = InstantSource.system();
     private Optional<Instant> lastPoll = Optional.empty();
     private long lastSwapIns;
+    private int swapping;
     private boolean spell;
     private Instant lastLow = Instant.MIN;
     private boolean warned;
@@ -75,8 +77,8 @@ public final class HostMemory implements Runnable {
 
     /** The kind to record when memory starts running short or has been calm long enough, empty otherwise. */
     Optional<Incidents.Kind> poll(long availableMb, long swapInMbPerMinute, Instant now) {
-        boolean low = availableMb < limits.minAvailableMb()
-                || limits.maxSwapInMbPerMinute() > 0 && swapInMbPerMinute > limits.maxSwapInMbPerMinute();
+        swapping = limits.maxSwapInMbPerMinute() > 0 && swapInMbPerMinute > limits.maxSwapInMbPerMinute() ? swapping + 1 : 0;
+        boolean low = availableMb < limits.minAvailableMb() || swapping >= limits.swapPolls();
         if (low) {
             lastLow = now;
             if (!spell) {

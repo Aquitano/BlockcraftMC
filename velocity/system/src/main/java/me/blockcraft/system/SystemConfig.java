@@ -61,7 +61,7 @@ public final class SystemConfig {
                          int pollSeconds, Memory memory, AnticheatBurst anticheatBurst) {
 
         /** 0 for {@code maxSwapInMbPerMinute} watches MemAvailable alone. */
-        public record Memory(int minAvailableMb, int maxSwapInMbPerMinute) {
+        public record Memory(int minAvailableMb, int maxSwapInMbPerMinute, int swapPolls) {
         }
 
         public record AnticheatBurst(int players, Duration window) {
@@ -178,7 +178,8 @@ public final class SystemConfig {
                 alerts.integer("min-interval-seconds"), alerts.integer("lag-mspt"), alerts.integer("lag-polls"),
                 Math.max(1, alerts.integer("incident-days")), Math.max(5, alerts.integer("poll-seconds")),
                 new Alerts.Memory(Math.max(0, alerts.section("memory").integer("min-available-mb")),
-                        Math.max(0, alerts.section("memory").integer("max-swap-in-mb-per-minute"))),
+                        Math.max(0, alerts.section("memory").integer("max-swap-in-mb-per-minute")),
+                        Math.max(1, alerts.section("memory").integer("swap-polls"))),
                 new Alerts.AnticheatBurst(Math.max(2, alerts.section("anticheat-burst").integer("players")),
                         Duration.ofMinutes(Math.max(1, alerts.section("anticheat-burst").integer("minutes")))));
         var serverHealth = root.section("server-health");

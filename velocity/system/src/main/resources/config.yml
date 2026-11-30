@@ -57,8 +57,9 @@ server-health:
 # incidents/incidents-<UTC date>.log in this plugin's directory, kept incident-days days, and to the Discord webhook
 # when webhook-url is set, each kind at most once per min-interval-seconds. BLOCKCRAFT_ALERTS_WEBHOOK_URL overrides
 # webhook-url when set. Memory and Grim are checked every poll-seconds: memory is short while the host's MemAvailable
-# is below min-available-mb or it swaps in more than max-swap-in-mb-per-minute (0 ignores swap), and the spell ends
-# after min-interval-seconds without either. A check counts once it flagged players distinct players within minutes.
+# is below min-available-mb or it swaps in more than max-swap-in-mb-per-minute (0 ignores swap) for swap-polls polls in
+# a row, so one burst of an idle process paging back in is not recorded, and the spell ends after min-interval-seconds
+# without either. A check counts once it flagged players distinct players within minutes.
 alerts:
   webhook-url: ""
   min-interval-seconds: 300
@@ -69,6 +70,7 @@ alerts:
   memory:
     min-available-mb: 1024
     max-swap-in-mb-per-minute: 60
+    swap-polls: 4
   anticheat-burst:
     players: 3
     minutes: 10
