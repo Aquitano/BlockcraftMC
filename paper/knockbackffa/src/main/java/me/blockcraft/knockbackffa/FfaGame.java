@@ -236,7 +236,9 @@ final class FfaGame implements Listener, AutoCloseable {
     }
 
     private void remove(Player player) {
-        playing.remove(player.getUniqueId());
+        if (playing.remove(player.getUniqueId())) {
+            removeProjectiles(player);
+        }
         scores.leave(player.getUniqueId());
         respawning.remove(player.getUniqueId());
     }
