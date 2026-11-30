@@ -4,11 +4,10 @@ import me.blockcraft.api.config.BundledDefaults;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.entity.Player;
+import org.bukkit.plugin.Plugin;
 
 /**
- * How a round swings: the attack cooldown differs and, in {@link #LEGACY}, rods and snowballs knock back
- * ({@link LegacyProjectiles}) and
- * weapons deal 1.8's damage ({@link LegacyDamage}); sweep attacks and shields stay vanilla.
+ * How a round fights. Legacy combat brings back 1.8-style attack timing, weapon damage and projectile rules.
  */
 public enum CombatStyle {
 
@@ -27,6 +26,14 @@ public enum CombatStyle {
     CombatStyle(double attackSpeed, double attackDamage) {
         this.attackSpeed = attackSpeed;
         this.attackDamage = attackDamage;
+    }
+
+    public static void registerListeners(Plugin plugin) {
+        var plugins = plugin.getServer().getPluginManager();
+        plugins.registerEvents(new LegacyBow(), plugin);
+        plugins.registerEvents(new LegacyProjectiles(), plugin);
+        plugins.registerEvents(new LegacyDamage(), plugin);
+        plugins.registerEvents(new LegacyFishing(), plugin);
     }
 
     public void apply(Player player) {

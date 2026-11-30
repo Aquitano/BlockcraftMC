@@ -113,6 +113,13 @@ plays it. The mapbuilder alone needs up to 3 GB and no client.
 `dev/verify/verify.py scenario replay` restarts the server with a 75-second round, plays it, starts the replay server, watches the
 recording there and reports how many animated bodies it drew.
 
+## Paper combat checks
+
+CI runs `python3 dev/verify/combat.py` after `./gradlew stagePlugins`. It starts the staged Paper build on a temporary
+loopback server without Docker. The test drives a Rush match with Paper test players and reads the movement packets
+for a punch and every stick skin. It checks the countdown and damage immunity, fires both bow styles while moving
+sideways, and checks cast, reel and rod-to-sword hits. A connected client, the proxy and anticheat still need gameplay checks.
+
 ## Single commands
 
 `dev/verify/verify.py c <command> key=value ...` sends one command. They live in `client-mod/.../Commands.java`.

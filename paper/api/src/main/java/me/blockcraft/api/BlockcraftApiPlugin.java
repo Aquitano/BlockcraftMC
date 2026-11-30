@@ -17,8 +17,7 @@ import me.blockcraft.api.dialog.ServerMenu;
 import me.blockcraft.api.presentation.VisualEffects;
 import me.blockcraft.api.elo.Elo;
 import me.blockcraft.api.elo.SkillGroup;
-import me.blockcraft.api.game.LegacyDamage;
-import me.blockcraft.api.game.LegacyProjectiles;
+import me.blockcraft.api.game.CombatStyle;
 import me.blockcraft.api.game.RoundConfig;
 import me.blockcraft.api.game.StatsRepository;
 import me.blockcraft.api.game.Streaks;
@@ -212,9 +211,8 @@ public final class BlockcraftApiPlugin extends JavaPlugin {
         getServer().getPluginManager().registerEvents(buildMode, this);
         getServer().getPluginManager().registerEvents(flight, this);
         getServer().getPluginManager().registerEvents(new VanillaProgress(), this);
-        getServer().getPluginManager().registerEvents(new LegacyProjectiles(), this);
+        CombatStyle.registerListeners(this);
         getServer().getPluginManager().registerEvents(new ConfigOverrides(), this);
-        getServer().getPluginManager().registerEvents(new LegacyDamage(), this);
         getServer().getPluginManager().registerEvents(new JoinBorder(this), this);
 
         getLifecycleManager().registerEventHandler(LifecycleEvents.COMMANDS, event -> {

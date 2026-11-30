@@ -10,6 +10,7 @@ import me.blockcraft.api.game.Arena;
 import me.blockcraft.api.game.CombatStyle;
 import me.blockcraft.api.game.GameSidebar;
 import me.blockcraft.api.game.HarmlessHit;
+import me.blockcraft.api.game.LegacyFishing;
 import me.blockcraft.api.game.PlayerReset;
 import me.blockcraft.api.game.SpawnProtection;
 import me.blockcraft.api.game.Spectators;
@@ -477,8 +478,13 @@ final class FfaGame implements Listener, AutoCloseable {
     @EventHandler(ignoreCancelled = true)
     public void onFish(PlayerFishEvent event) {
         var player = event.getPlayer();
-        if (event.getState() != PlayerFishEvent.State.IN_GROUND || !active(player)
+        var state = event.getState();
+        if ((state != PlayerFishEvent.State.FISHING && state != PlayerFishEvent.State.IN_GROUND) || !active(player)
                 || HotbarItem.of(player.getInventory().getItemInMainHand(), FfaItem.class).filter(FfaItem.GRAPPLE::equals).isEmpty()) {
+            return;
+        }
+        if (state == PlayerFishEvent.State.FISHING) {
+            LegacyFishing.useNativeFlight(event.getHook());
             return;
         }
         var pull = event.getHook().getLocation().toVector().subtract(player.getLocation().toVector());

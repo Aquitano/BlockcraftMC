@@ -34,6 +34,7 @@ jobs:
           version: 0.13.7
       - uses: gradle/actions/setup-gradle@v4
       - run: BLOCKCRAFT_BUILD="${GITHUB_SHA::7}" ./gradlew build stagePlugins --no-daemon
+      - run: python3 dev/verify/combat.py
       - uses: actions/upload-artifact@v4
         with:
           name: network
