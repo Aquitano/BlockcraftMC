@@ -26,7 +26,7 @@ GAME = os.environ.get("VERIFY_GAME", "sternenfront")
 STACK = ("mariadb", "velocity", GAME, "client")
 STAR_WARS_GAMES = ("sternenfront", "story")
 PLAYER = "Verify"
-HQ_X = 55
+HQ_MARGIN = 8
 MODEL_ABOVE_FEET = 2
 HERO_NAMES = {"jedi": "Obi-Wan", "commander": "Captain Rex", "sith": "Count Dooku", "bounty-hunter": "Jango"}
 DEFAULT_WINDOW = (960, 540, 2)
@@ -36,6 +36,10 @@ ALL_SCALES = COMMON_SCALES + [(1366, 768, 2), (1920, 1080, 2), (1920, 1080, 3), 
 
 def compose(*args, capture=False, timeout=None):
     env = {key: value for key, value in os.environ.items() if key != "COMPOSE_FILE"}
+    if "VERIFY_MAP" in env:
+        env["VERIFY_TEMPLATES"] = ",".join(f"/worlds/{name.strip()}" for name in env["VERIFY_MAP"].split(","))
+    if GAME not in STAR_WARS_GAMES:
+        env.setdefault("VERIFY_PROXY_OVERRIDES", "proxy-plain-overrides.yml")
     command = ["docker", "compose", "-p", PROJECT, "--project-directory", str(ROOT), "-f", "dev/verify/compose.yml", *args]
     return subprocess.run(command, cwd=ROOT, env=env, check=True, text=True, capture_output=capture, timeout=timeout)
 
@@ -45,6 +49,11 @@ def rcon(command, service=GAME):
         return compose("exec", "-T", service, "rcon-cli", command, capture=True, timeout=30).stdout.strip()
     except subprocess.CalledProcessError as failure:
         raise RuntimeError(f"rcon on {service} failed for {command!r}: {failure.stderr.strip()}") from failure
+
+
+def tp(spot):
+    """Within the player's world: a round may play in a world of its own, and the console's own `tp` is in the main world."""
+    rcon(f"execute at {PLAYER} run tp {PLAYER} {spot}")
 
 
 class Client:
@@ -80,7 +89,7 @@ class Run:
         self.name = f"{time.strftime('%H%M%S')}-{scenario}"
         self.folder = SHOTS / self.name
         self.frames = 0
-        self.report = {"scenario": scenario, "map": Path(running_template()).name, "folder": str(self.folder)}
+        self.report = {"scenario": scenario, "folder": str(self.folder)}
 
     def shot(self, client, label=None):
         label = label or f"{self.frames:03d}"
@@ -191,38 +200,50 @@ def set_window(client, width, height, scale):
 
 
 @functools.cache
-def running_template():
-    """The template the game server started with, so that scenarios use the map it is playing."""
-    return compose("exec", "-T", GAME, "printenv", "BLOCKCRAFT_WORLD_TEMPLATE", capture=True).stdout.strip()
+def running_maps():
+    """The maps the game server started with, the main world's first."""
+    templates = compose("exec", "-T", GAME, "printenv", "BLOCKCRAFT_WORLD_TEMPLATE", capture=True).stdout.strip()
+    return [Path(template.strip()).name for template in templates.split(",")]
+
+
+def playing_map(client):
+    """The map the client stands on. A server with several plays the chosen one as the world <game>:<map>, and its
+    waiting lobby and a server with one map are the main world, which is the first."""
+    world = client("status").get("dimension", "").partition(":")[2]
+    return world if world in running_maps() else running_maps()[0]
 
 
 def keep_running_map():
     """Recreating the game server without this would put it back on the default map."""
     if "VERIFY_MAP" not in os.environ and compose("ps", "-q", "--status", "running", GAME, capture=True).stdout.strip():
-        os.environ["VERIFY_MAP"] = Path(running_template()).name
+        os.environ["VERIFY_MAP"] = ",".join(running_maps())
 
 
 @functools.cache
-def arena():
-    return yaml.safe_load((ROOT / running_template().lstrip("/") / "blockcraft/Sternenfront/arena.yml").read_text())
+def map_file(name, plugin):
+    return yaml.safe_load((ROOT / "worlds" / name / "blockcraft" / plugin / "arena.yml").read_text())
 
 
-def arena_positions():
+def arena(client):
+    return map_file(playing_map(client), "Sternenfront")
+
+
+def arena_positions(client):
     """Open-ground spots the map's author set: the named views, each headquarters and the first spawn of each post."""
-    spots = {key: arena()[key] for key in ("overview", "spectator") if key in arena()}
-    spots.update({f"{faction}_hq": headquarters["spawns"][0] for faction, headquarters in arena()["headquarters"].items()})
-    spots.update({f"post_{post['key']}": post["spawns"][0] for post in arena()["posts"]})
+    spots = {key: arena(client)[key] for key in ("overview", "spectator") if key in arena(client)}
+    spots.update({f"{faction}_hq": headquarters["spawns"][0] for faction, headquarters in arena(client)["headquarters"].items()})
+    spots.update({f"post_{post['key']}": post["spawns"][0] for post in arena(client)["posts"]})
     return spots
 
 
-def post_spots():
-    return [spot for key, spot in arena_positions().items() if key.startswith("post_")]
+def post_spots(client):
+    return [spot for key, spot in arena_positions(client).items() if key.startswith("post_")]
 
 
 def to_enemy(client):
     """Goes from post to post until an enemy is outlined; False if none is near any of them."""
-    for spot in post_spots():
-        rcon(f"tp {PLAYER} {spot}")
+    for spot in post_spots(client):
+        tp(f"{spot}")
         settle(client, 8)
         if enemies(client):
             return True
@@ -241,10 +262,16 @@ def blaster(item):
     return item == "light"
 
 
+def at_headquarters(client, x, z):
+    """Inside or just beside a headquarters of the map being played, whose zone hurts a visitor."""
+    return any(west - HQ_MARGIN <= x <= east + HQ_MARGIN and north - HQ_MARGIN <= z <= south + HQ_MARGIN
+               for west, _, north, east, _, south in (each["zone"] for each in arena(client)["headquarters"].values()))
+
+
 def enemies(client, radius=64):
-    """Feet of outlined bot bodies out on the map, those in sight first: the relic glows too, and anything at a headquarters is inside a zone that hurts a visitor."""
+    """Feet of outlined bot bodies out on the map, those in sight first: the relic glows too, and a headquarters is no place to stand."""
     found = [{**each, "y": each["y"] - MODEL_ABOVE_FEET} for each in client("entities", radius=radius)["entities"]
-             if each["glowing"] and each.get("model", "").endswith("_outlined_torso") and abs(each["x"]) < HQ_X]
+             if each["glowing"] and each.get("model", "").endswith("_outlined_torso") and not at_headquarters(client, each["x"], each["z"])]
     return sorted(found, key=lambda each: not each["in_sight"])
 
 
@@ -256,7 +283,7 @@ def stand_near_enemy(client, reach=4):
     open_ground = None
     for dx, dz in ((reach, 0), (-reach, 0), (0, reach), (0, -reach)):
         spot = f"{target['x'] + dx} {target['y']} {target['z'] + dz}"
-        rcon(f"tp {PLAYER} {spot}")
+        tp(f"{spot}")
         settle(client, 4)
         if client("status")["in_wall"]:
             continue
@@ -266,7 +293,7 @@ def stand_near_enemy(client, reach=4):
             return target
     if open_ground is None:
         raise RuntimeError("Every spot beside the enemy is inside a wall")
-    rcon(f"tp {PLAYER} {open_ground}")
+    tp(f"{open_ground}")
     settle(client, 4)
     return target
 
@@ -369,8 +396,8 @@ def tour(client, run):
     client("option", render_distance=12)
     rcon(f"gamemode spectator {PLAYER}")
     try:
-        for key, spot in arena_positions().items():
-            rcon(f"tp {PLAYER} {spot}")
+        for key, spot in arena_positions(client).items():
+            tp(f"{spot}")
             settle(client, 40)
             run.shot(client, key)
     finally:
@@ -432,9 +459,9 @@ def hero(client, run, hero_name="jedi"):
 
 def relic(client, run):
     """Waits for the relic, which the verify config brings early, walks onto it and uses the champion's abilities."""
-    spot = arena()["relic"]
+    spot = arena(client)["relic"]
     client.until("the relic to appear", lambda: any("Dunkelschwert" in event["value"] for event in client("events", since=0)["events"]), 120, 2)
-    rcon(f"tp {PLAYER} {spot}")
+    tp(f"{spot}")
     client.until("the blade in hand", lambda: "Dunkelschwert" in client("status")["hotbar"][0].get("name", ""), 20, 0.5)
     start = client("status")["tick"]
     run.report["held"] = client("status")["hotbar"][0].get("name")
@@ -498,9 +525,10 @@ def glint(client, run, tries=4, watch_seconds=30):
             continue
         scout = scouts[0]
         spots = [(scout["x"] + dx, scout["z"] + dz) for distance in (24, 32, 20)
-                 for dx, dz in ((distance, 0), (-distance, 0), (0, distance), (0, -distance)) if abs(scout["x"] + dx) < HQ_X]
+                 for dx, dz in ((distance, 0), (-distance, 0), (0, distance), (0, -distance))
+                 if not at_headquarters(client, scout["x"] + dx, scout["z"] + dz)]
         for x, z in spots:
-            rcon(f"tp {PLAYER} {x} {scout['y'] - MODEL_ABOVE_FEET} {z}")
+            tp(f"{x} {scout['y'] - MODEL_ABOVE_FEET} {z}")
             settle(client, 4)
             if client("status")["in_wall"]:
                 continue
@@ -716,14 +744,13 @@ WAVE_EVENTS = ("blood_moon", "power_outage", "bounty", "toxic_fog")
 RICH = {"gold": {"start": 50000}, "countdown": {"intermission": 600}}
 
 
-@functools.cache
-def outpost():
-    return yaml.safe_load((ROOT / running_template().lstrip("/") / "blockcraft/Zombies/arena.yml").read_text())
+def outpost(client):
+    return map_file(playing_map(client), "Zombies")
 
 
-def in_outpost(spot):
+def in_outpost(client, spot):
     """A spot of the Zombies arena, which the file gives from the arena's origin, in the world."""
-    origin = outpost()["origin"]
+    origin = outpost(client)["origin"]
     return origin["x"] + spot["x"], origin["y"] + spot.get("y", 0), origin["z"] + spot["z"]
 
 
@@ -784,11 +811,11 @@ def shoot_horde(client):
 def fall_back(client, threats):
     """Moves to the yard corner furthest from the enemies. A teleport stands in for running, which a client at a few
     frames a second cannot steer in time."""
-    yard = outpost()["rooms"]["yard"]["bounds"]
-    corners = [in_outpost({"x": x, "z": z}) for x in (yard["x1"] + 5, yard["x2"] - 5) for z in (yard["z1"] + 5, yard["z2"] - 5)]
+    yard = outpost(client)["rooms"]["yard"]["bounds"]
+    corners = [in_outpost(client, {"x": x, "z": z}) for x in (yard["x1"] + 5, yard["x2"] - 5) for z in (yard["z1"] + 5, yard["z2"] - 5)]
     corners.sort(key=lambda corner: -min(math.hypot(corner[0] - each["x"], corner[2] - each["z"]) for each in threats))
     for x, y, z in corners:
-        rcon(f"tp {PLAYER} {x + 0.5} {y} {z + 0.5}")
+        tp(f"{x + 0.5} {y} {z + 0.5}")
         settle(client, 3)
         if not client("status")["in_wall"]:
             return
@@ -802,7 +829,7 @@ def feedback(client, since):
 
 def use_block(client, block, stand):
     """Stands at a spot, looks at a block's middle and right-clicks it; returns what the client then looked at."""
-    rcon(f"tp {PLAYER} {stand[0]} {stand[1]} {stand[2]}")
+    tp(f"{stand[0]} {stand[1]} {stand[2]}")
     settle(client, 6)
     status = client("look_at", x=block[0] + 0.5, y=block[1] + 0.5, z=block[2] + 0.5)
     settle(client, 3)
@@ -813,9 +840,9 @@ def use_block(client, block, stand):
 
 def knock(client, room):
     """Right-clicks a room's door from the yard's side and reports the gold before and after and what the game said."""
-    door = outpost()["rooms"][room]["door"]
-    x, y, z = in_outpost({"x": (door["x1"] + door["x2"]) // 2, "y": door["y1"] + 1, "z": (door["z1"] + door["z2"]) // 2})
-    spawn = in_outpost(outpost()["spawn"])
+    door = outpost(client)["rooms"][room]["door"]
+    x, y, z = in_outpost(client, {"x": (door["x1"] + door["x2"]) // 2, "y": door["y1"] + 1, "z": (door["z1"] + door["z2"]) // 2})
+    spawn = in_outpost(client, outpost(client)["spawn"])
     length = math.hypot(spawn[0] - x - 0.5, spawn[2] - z - 0.5)
     stand = (round(x + 0.5 + 2.5 * (spawn[0] - x - 0.5) / length, 1), y - 1, round(z + 0.5 + 2.5 * (spawn[2] - z - 0.5) / length, 1))
     before, since = squad_board(client)["gold"], client("status")["tick"]
@@ -828,7 +855,7 @@ def beside(client, block):
     """Open ground two blocks from a block, on a side from which the client's crosshair reaches it."""
     for dx, dz in ((0, -2), (0, 2), (-2, 0), (2, 0), (-2, -2), (2, 2), (-2, 2), (2, -2)):
         stand = (block[0] + 0.5 + dx, block[1], block[2] + 0.5 + dz)
-        rcon(f"tp {PLAYER} {stand[0]} {stand[1]} {stand[2]}")
+        tp(f"{stand[0]} {stand[1]} {stand[2]}")
         settle(client, 6)
         if client("status")["in_wall"]:
             continue
@@ -881,8 +908,8 @@ def swap(client, menu):
 
 def visit(client, run, name):
     """Opens a station's menu and clicks each of its offers once: what it offered, what each click said and cost."""
-    station = outpost()["stations"][name]
-    block = tuple(int(math.floor(value)) for value in in_outpost(station["location"]))
+    station = outpost(client)["stations"][name]
+    block = tuple(int(math.floor(value)) for value in in_outpost(client, station["location"]))
     beside(client, block)
     client("hotbar", slot=0)
     menu = open_menu(client, block)
@@ -915,8 +942,8 @@ def visit(client, run, name):
 
 def take_from_box(client, run, name):
     """After a purchase at the mystery box: watches the gun rise and roll, then clicks the box for it."""
-    station = outpost()["stations"][name]
-    block = tuple(int(math.floor(value)) for value in in_outpost(station["location"]))
+    station = outpost(client)["stations"][name]
+    block = tuple(int(math.floor(value)) for value in in_outpost(client, station["location"]))
     since = client("status")["tick"]
     client.until("the box to stop", lambda: any("Die Kiste zeigt" in line for line in feedback(client, since - 200)), 40, 1)
     run.shot(client, f"{name}_stopped")
@@ -937,10 +964,10 @@ def stations(client, run):
     first visit was refused for want of power, and takes the gun the mystery box rolls."""
     client = fresh_outpost(RICH)
     start_outpost(client)
-    run.report["doors"] = {room: knock(client, room) for room in outpost()["rooms"] if room != "yard"}
+    run.report["doors"] = {room: knock(client, room) for room in outpost(client)["rooms"] if room != "yard"}
     run.shot(client, "doors")
     visits = run.report["stations"] = {}
-    for name, station in outpost()["stations"].items():
+    for name, station in outpost(client)["stations"].items():
         visits[name] = visit(client, run, name)
         if station["kind"] == "MYSTERY" and any(click["gold"][0] != click["gold"][1] for click in visits[name].get("clicks", [])):
             visits[name]["taken"] = take_from_box(client, run, name)
@@ -979,8 +1006,8 @@ def survive(client, run, seconds=900):
     start_outpost(client)
     start = client("status")["tick"]
     run.report["door_without_gold"] = knock(client, "depot")
-    x, y, z = in_outpost(outpost()["spawn"])
-    rcon(f"tp {PLAYER} {x} {y} {z}")
+    x, y, z = in_outpost(client, outpost(client)["spawn"])
+    tp(f"{x} {y} {z}")
     run.report["enemies_met"] = sorted(hold_out(client, run, seconds))
     settle(client, 40)
     run.shot(client, "end")
@@ -1011,8 +1038,8 @@ def horde_of(client, run, kind=None, event=None, seconds=240):
     rcon(f"attribute {PLAYER} minecraft:max_health base set 100")
     if event in ("power_outage", "toxic_fog"):
         run.report["prepared"] = {"door": knock(client, "power"), "power": visit(client, run, "generator")}
-        x, y, z = in_outpost(outpost()["spawn"])
-        rcon(f"tp {PLAYER} {x} {y} {z}")
+        x, y, z = in_outpost(client, outpost(client)["spawn"])
+        tp(f"{x} {y} {z}")
     client.until("the wave", lambda: squad_board(client)["wave"] == 1, 60)
     met, next_frame, deadline = set(), time.monotonic() + 4, time.monotonic() + seconds
     repaired = event != "power_outage"
@@ -1023,13 +1050,13 @@ def horde_of(client, run, kind=None, event=None, seconds=240):
         if not repaired and any("Stromausfall" in line for line in client("hud")["sidebar"].get("lines", [])):
             repaired = True
             run.shot(client, "outage")
-            generator = tuple(int(math.floor(value)) for value in in_outpost(outpost()["stations"]["generator"]["location"]))
+            generator = tuple(int(math.floor(value)) for value in in_outpost(client, outpost(client)["stations"]["generator"]["location"]))
             beside(client, generator)
             client("hold", key="sneak", ticks=160)
             settle(client, 170)
             run.shot(client, "repaired")
-            x, y, z = in_outpost(outpost()["spawn"])
-            rcon(f"tp {PLAYER} {x} {y} {z}")
+            x, y, z = in_outpost(client, outpost(client)["spawn"])
+            tp(f"{x} {y} {z}")
         target = shoot_horde(client)
         if target:
             met.add(target["name"])
@@ -1066,6 +1093,10 @@ def run_scenario(name, faction=None, **options):
     except Exception as error:
         failure = error
     finally:
+        try:
+            run.report["map"] = playing_map(client)
+        except (OSError, RuntimeError, ValueError, subprocess.CalledProcessError):
+            pass
         for key in ("use", "sneak", "attack", "forward"):
             try:
                 client("release", key=key)
@@ -1156,17 +1187,6 @@ def build_map(name="sturmwerft"):
     shutil.rmtree(previous)
 
 
-def offer_star_wars_pack():
-    """The game server takes the first join as group lobby, which the proxy offers the base pack alone: without the
-    Star Wars archive a Sternenfront or story screen draws shifted and without its art. The override names it for the lobby group."""
-    config = "/server/plugins/blockcraft-system/config.yml"
-    wanted = "resource-pack:\n  groups:\n    lobby: [starwars]\n" if GAME in STAR_WARS_GAMES else ""
-    if compose("exec", "-T", "velocity", "sh", "-c", f"cat {config} 2>/dev/null || true", capture=True).stdout == wanted:
-        return
-    compose("exec", "-T", "velocity", "sh", "-c", f"printf '{wanted}' > {config}" if wanted else f"rm -f {config}")
-    compose("restart", "velocity")
-
-
 def wait_for_server(service=GAME, seconds=240):
     deadline = time.monotonic() + seconds
     while "Done (" not in compose("logs", "--no-log-prefix", "--since", "5m", "--tail", "60", service, capture=True).stdout:
@@ -1234,11 +1254,12 @@ def main():
 
     if args.action == "up":
         keep_running_map()
-        compose("up", "-d", "--build", *STACK)
-        offer_star_wars_pack()
+        # Back only once the proxy and the game server answer pings: a proxy restarted during its first start can keep
+        # a half-downloaded LuckPerms library (README, "Limits").
+        compose("up", "-d", "--build", "--wait", "--wait-timeout", "600", *STACK)
     elif args.action == "restart":
         keep_running_map()
-        compose("up", "-d", "--force-recreate", "--no-deps", *args.services)
+        compose("up", "-d", "--force-recreate", "--no-deps", "--wait", "--wait-timeout", "600", *args.services)
     elif args.action == "down":
         compose("--profile", "replay", "--profile", "mapgen", "--profile", "story", "down", *(["-v"] if args.v else []))
     elif args.action == "logs":
