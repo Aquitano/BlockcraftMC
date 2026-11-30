@@ -134,6 +134,9 @@ public final class Bolts {
      */
     private void launch(LivingEntity shooter, Shot shot, Location from, Vector direction, double range, boolean instant) {
         double seen = game.tick() + 1 - shot.rewind();
+        if (shooter instanceof Player player) {
+            game.analytics().playerShot(player);
+        }
         if (instant) {
             step(new Bolt(shooter, shot, from.clone(), direction.clone(), range, null, seen));
             return;
@@ -239,6 +242,7 @@ public final class Bolts {
 
     private void strike(Bolt bolt, LagCompensation.Hit hit, Location at, double travelled) {
         var victim = hit.victim();
+        game.analytics().hit(bolt.shooter, victim);
         double damage = handling.damage(bolt.shot.damage(), bolt.range - bolt.left + travelled, bolt.range);
         var guard = victim instanceof Player player ? game.combat().block(player, bolt.direction, damage)
                 : Guard.Result.NONE;

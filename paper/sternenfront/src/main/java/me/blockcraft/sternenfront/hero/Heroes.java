@@ -114,6 +114,7 @@ public final class Heroes {
 
     public void equip(Player player, Faction faction, Hero hero, long tick) {
         hero.abilities().forEach(ability -> player.setCooldown(ability.material(), 0));
+        game.analytics().heroBegan(player, faction, hero);
         if (hero == Hero.CHAMPION) {
             loadouts.arm(player);
             player.addPotionEffect(new PotionEffect(PotionEffectType.SPEED, PotionEffect.INFINITE_DURATION, 0, false, false, false));

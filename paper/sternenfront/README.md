@@ -217,6 +217,32 @@ itself within `smart.repeek-reach` blocks of that spot meanwhile, so peeking one
 profile is `smart` also counts the enemy its fireteam last engaged as half as far away, so a
 veteran team focuses its fire. A bot forgets a target at once when that target dies or leaves the field.
 
+## Combat analytics
+
+With `analytics.enabled`, a round that ends appends one JSON line to `analytics/rounds.jsonl` in the plugin's data
+folder and logs a summary. Nothing reads the file back; it is there to judge balance and bot changes by numbers.
+Times are seconds, damage is health actually lost, and only fights between players and bots count.
+
+- `endedAt`, `map`, `durationSeconds`, `botDifficulty`, `winner` (a faction's key or `draw`), and per faction under
+  `factions` its `players`, `bots` and `reinforcementsLeft`.
+- `bots` by class (`soldier`, `heavy`, `scout`, `medic`):
+  - `killsOnPlayers`, `deathsToPlayers`, `damageToPlayers`, `damageFromPlayers`.
+  - `shots`, `hits` and `accuracy` count every bolt; `shotsAtPlayers`, `hitsOnPlayers` and `accuracyOnPlayers` the bolts
+    fired with a player as the target. A bolt a saber guard or a fresh deployment stops still counts as a hit.
+  - `reactionSeconds`: from picking a player as its target to its first bolt at them, as `count`, `median` and `p90`
+    (nearest rank). A bot thinks every four ticks, so it moves in steps of 0.2.
+  - `timeToKillSeconds`: for each player a bot of this class killed, from the first bot hit of that fight to the death.
+    Hits further apart than `regen.delay-seconds` belong to separate fights.
+  - `circlingSeconds`: the bot saw an enemy, was past its reaction time, not venting, moving, and had not fired for more
+    than 1.5 seconds. Runs with the gun down, such as a bound or falling back, count too.
+  - `exposedUnderFireSeconds`: hit or near-missed within the last two seconds while an enemy stood in its sight.
+  - `fieldSeconds`: the time its bots were alive, to set the two above against.
+- `players` by unit (`soldier`, `heavy`, `scout`, `medic`, `elite`, `hero`): `killsOnBots`, `deathsToBots`,
+  `damageToBots`, `damageFromBots`, `shots`, `hits`, `accuracy`.
+- `heroes`, one entry per hero life: `hero`, `faction`, `secondsAlive`, `damageTaken`, `damagePerSecond`, `endedBy` and
+  `damageBy`. A source is `bot:<class>`, `player:<unit>` or `other` (a fall, the enemy headquarters, their own
+  explosive); `endedBy` can also be `left` or `round-end`.
+
 ## Arena template
 
 A map's template is restored before each server start. Positions and bot routes come from

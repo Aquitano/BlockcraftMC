@@ -2,6 +2,7 @@ package me.blockcraft.sternenfront.game;
 
 import io.papermc.paper.math.Angle;
 import me.blockcraft.api.BlockcraftApi;
+import me.blockcraft.api.config.BundledDefaults;
 import me.blockcraft.api.game.Arena;
 import me.blockcraft.api.game.Ballot;
 import me.blockcraft.api.game.Defeat;
@@ -37,6 +38,7 @@ import me.blockcraft.common.settings.PlayerSetting;
 import me.blockcraft.sternenfront.appearance.BodyRigs;
 import me.blockcraft.sternenfront.arena.FrontChoice;
 import me.blockcraft.sternenfront.arena.FrontMap;
+import me.blockcraft.sternenfront.analytics.CombatAnalytics;
 import me.blockcraft.sternenfront.bot.BotConfig;
 import me.blockcraft.sternenfront.bot.BotDifficulty;
 import me.blockcraft.sternenfront.bot.Bots;
@@ -191,6 +193,8 @@ public final class SternenfrontGame implements RoundHost.Game {
     private final KillFeed killFeed;
     private final Battlefield battlefield;
     private final SupportRewards support;
+    private final CombatAnalytics analytics;
+    private BotDifficulty botDifficulty;
     private final Gadgets gadgets;
     private final Heroes heroes;
     private Optional<BodyRigs> rigs = Optional.empty();
@@ -288,6 +292,9 @@ public final class SternenfrontGame implements RoundHost.Game {
         this.deployment = new Deployment(this, spawnSpots, feel, presentation, () -> dirty = true);
         this.battlefield = new Battlefield(this, Battlefield.Rules.from(plugin.getConfig()));
         this.support = new SupportRewards(this);
+        this.analytics = new CombatAnalytics(this, BundledDefaults.strict(plugin.getConfig()).flag("analytics.enabled"),
+                config.regen().delaySeconds() * TICKS_PER_SECOND);
+        this.botDifficulty = botConfig.difficulty();
         this.streaks = new KillStreaks(feel.orbitalStreak(), feel.botsPerStreakKill());
         this.career = career;
         this.reinforcements = new Reinforcements(config.tickets());
@@ -413,6 +420,10 @@ public final class SternenfrontGame implements RoundHost.Game {
 
     public SupportRewards support() {
         return support;
+    }
+
+    public CombatAnalytics analytics() {
+        return analytics;
     }
 
     public CombatFeedback feedback() {
@@ -990,6 +1001,7 @@ public final class SternenfrontGame implements RoundHost.Game {
         var difficulty = voted ? botDifficultyVotes.winner(difficulties, ThreadLocalRandom.current()).orElse(botConfig.difficulty())
                 : botConfig.difficulty();
         bots.difficulty(difficulty);
+        botDifficulty = difficulty;
         if (bots.enabled() && voted) {
             Bukkit.broadcast(messages.get("bot.difficulty.selected", Placeholder.component("difficulty",
                     messages.get("bot.difficulty." + difficulty.key() + ".name"))));
@@ -1251,6 +1263,7 @@ public final class SternenfrontGame implements RoundHost.Game {
         reinforcements.lose(faction, 1);
         killer.filter(this::isPlaying).filter(player -> factionOf(player).filter(own -> own != faction).isPresent()).ifPresent(player -> {
             killFeed.add(player.getUniqueId(), dealingHeadshot ? KillFeed.Kind.HEADSHOT : KillFeed.Kind.KILL, Optional.of(named), tick);
+            analytics.botDied(bot.role(), player);
             summary.awardMobKill(player, config.rewards().botKill());
             awardPoints(player, points, CombatFeedback.Reward.KILL);
             fieldKills.merge(player.getUniqueId(), 1, Integer::sum);
@@ -1816,6 +1829,7 @@ public final class SternenfrontGame implements RoundHost.Game {
             return;
         }
         var hero = fighter.hero().get();
+        analytics.heroLeft(victim);
         fighter.hero(Optional.empty());
         heroes.discharge(victim);
         victim.setGlowing(false);
@@ -1854,6 +1868,7 @@ public final class SternenfrontGame implements RoundHost.Game {
         }
         var resolved = summary.resolveDeath(event);
         var source = event.getDamageSource().getCausingEntity();
+        analytics.playerDied(victim, source);
         var death = victim.getUniqueId().equals(selfExplosion)
                 ? new DeathLines.Death(Optional.empty(), messages.get("death.self-explosion", Placeholder.unparsed("player", victim.getName())))
                 : source != null && bots.faction(source).isPresent()
@@ -1937,6 +1952,11 @@ public final class SternenfrontGame implements RoundHost.Game {
             return;
         }
         winner = won;
+        var sides = new LinkedHashMap<String, CombatAnalytics.Side>();
+        for (var faction : Faction.values()) {
+            sides.put(faction.key(), new CombatAnalytics.Side(humans(faction), bots.fielded(faction), reinforcements.left(faction)));
+        }
+        analytics.roundEnded(map.name(), botDifficulty.key(), won, sides);
         cleanUp();
         music.finish(won);
         won.ifPresent(faction -> {

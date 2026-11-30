@@ -394,6 +394,11 @@ regen:
   delay-seconds: 6
   per-second: 1
 
+# At each round's end one JSON line about the fight between players and bots goes to analytics/rounds.jsonl in the
+# plugin's data folder, and a summary to the log. The README's "Combat analytics" lists its fields.
+analytics:
+  enabled: true
+
 # Modern combat, so that the relic blade swings with its cooldown.
 pvp:
   legacy-combat: false

@@ -98,6 +98,7 @@ public final class ArenaListener implements Listener {
             return;
         }
         game.support().damaged(event);
+        game.analytics().damaged(event);
         if (event.getEntity() instanceof Player victim) {
             game.hurt(victim);
             game.combat().damaged(victim, event.getDamageSource().getSourceLocation());
