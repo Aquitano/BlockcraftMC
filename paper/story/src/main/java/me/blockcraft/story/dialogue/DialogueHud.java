@@ -20,11 +20,10 @@ import org.bukkit.scheduler.BukkitTask;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
-import java.util.LinkedHashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.function.Function;
@@ -86,19 +85,35 @@ public final class DialogueHud implements Listener, AutoCloseable {
     private static final double LEAVE = 6;
 
     private final Settings settings;
+    private final Function<Player, Settings.Hints> hintsFor;
     private final Supplier<? extends Collection<Player>> party;
     private final Map<UUID, Showing> showing = new HashMap<>();
     private final Map<UUID, Showing> watching = new HashMap<>();
     private final BukkitTask task;
 
+    private record Reading(Line line, List<List<String>> pages, List<String> answers) {
+        Reading(Line line, List<String> answers) {
+            this(line, DialoguePanel.pages(line.text()), answers.stream().limit(DialoguePanel.MAX_ANSWERS).toList());
+        }
+
+        List<String> page(int index) {
+            return pages.get(Math.min(index, pages.size() - 1));
+        }
+
+        int typingLength(int index) {
+            return index < pages.size() ? DialoguePanel.length(pages.get(index)) : 0;
+        }
+    }
+
     private final class Showing {
         final Player player;
         final int previousSlot;
         final Location openedAt;
-        final Set<Player> audience = new LinkedHashSet<>();
-        Line line;
-        List<List<String>> pages;
-        List<String> answers;
+        final Map<Player, Reading> audience = new LinkedHashMap<>();
+        Reading speaker;
+        int pageCount;
+        int pageLength;
+        int pageAge;
         Reply reply;
         int page;
         double revealed;
@@ -109,8 +124,6 @@ public final class DialogueHud implements Listener, AutoCloseable {
         boolean sneaking;
         Component drawn;
         final Map<Player, Component> drawnForAudience = new HashMap<>();
-        Function<Player, Line> lineFor;
-        Function<Player, List<String>> answersFor;
 
         Showing(Player player) {
             this.player = player;
@@ -118,25 +131,42 @@ public final class DialogueHud implements Listener, AutoCloseable {
             this.openedAt = player.getLocation();
         }
 
-        List<String> current() {
-            return pages.get(page);
+        void measurePage() {
+            pageCount = speaker.pages().size();
+            pageLength = speaker.typingLength(page);
+            for (var reading : audience.values()) {
+                pageCount = Math.max(pageCount, reading.pages().size());
+                pageLength = Math.max(pageLength, reading.typingLength(page));
+            }
+        }
+
+        int revealedFor(Reading reading) {
+            int length = DialoguePanel.length(reading.page(page));
+            if (pageRevealed() || page >= reading.pages().size()) return length;
+            return (int) (revealed * length / pageLength);
         }
 
         double rate() {
-            return settings.typing().rate(DialoguePanel.length(current()));
+            return settings.typing().rate(pageLength);
         }
 
         boolean pageRevealed() {
-            return revealed >= DialoguePanel.length(current());
+            return revealed >= pageLength;
         }
 
         boolean choosing() {
-            return !answered && !answers.isEmpty() && pageRevealed() && page == pages.size() - 1;
+            return !answered && !speaker.answers().isEmpty() && pageRevealed() && page >= pageCount - 1;
         }
     }
 
     public DialogueHud(Plugin plugin, Settings settings, Supplier<? extends Collection<Player>> party) {
+        this(plugin, settings, party, ignored -> settings.hints());
+    }
+
+    public DialogueHud(Plugin plugin, Settings settings, Supplier<? extends Collection<Player>> party,
+                       Function<Player, Settings.Hints> hintsFor) {
         this.settings = settings;
+        this.hintsFor = hintsFor;
         this.party = party;
         plugin.getServer().getPluginManager().registerEvents(this, plugin);
         task = plugin.getServer().getScheduler().runTaskTimer(plugin, this::tick, 1, 1);
@@ -151,14 +181,14 @@ public final class DialogueHud implements Listener, AutoCloseable {
     public record Panel(String speaker, int page, int pages, boolean choosing, List<String> answers, int selected) { }
 
     public Optional<Panel> panel(Player player) {
-        return Optional.ofNullable(showing.get(player.getUniqueId())).filter(view -> view.line != null).map(view ->
-                new Panel(view.line.speaker(), view.page + 1, view.pages.size(), view.choosing(), view.answers, view.selected));
+        return Optional.ofNullable(showing.get(player.getUniqueId())).filter(view -> view.speaker != null).map(view ->
+                new Panel(view.speaker.line().speaker(), Math.min(view.page + 1, view.pageCount), view.pageCount, view.choosing(), view.speaker.answers(), view.selected));
     }
 
     public boolean speaking(Player player) {
         var view = showing.getOrDefault(player.getUniqueId(), watching.get(player.getUniqueId()));
         return view != null && !view.answered
-                && (!view.pageRevealed() || view.lineAge < view.line.voice().map(Voices.Voice::ticks).orElse(0));
+                && (!view.pageRevealed() || view.lineAge < view.speaker.line().voice().map(Voices.Voice::ticks).orElse(0));
     }
 
     /** Shows {@code line} with {@code answers} to choose from once it is read; no answers means it closes when read. */
@@ -171,24 +201,23 @@ public final class DialogueHud implements Listener, AutoCloseable {
             player.getInventory().setHeldItemSlot(settings.restingSlot());
             StorySound.DIALOGUE_OPEN.play(player);
         } else {
-            var previous = view.line;
+            var previous = view.speaker.line();
             listeners(view).forEach(listener -> silence(listener, previous));
         }
-        gather(view);
-        view.lineFor = lineFor;
-        view.answersFor = answersFor;
-        var line = lineFor.apply(player);
-        view.line = line;
-        view.pages = DialoguePanel.pages(line.text());
-        view.answers = answersFor.apply(player).stream().limit(DialoguePanel.MAX_ANSWERS).toList();
+        Function<Player, Reading> readingFor = member -> new Reading(lineFor.apply(member), answersFor.apply(member));
+        view.speaker = readingFor.apply(player);
+        view.audience.replaceAll((member, previous) -> readingFor.apply(member));
+        gather(view, readingFor);
         view.reply = reply;
         view.page = 0;
+        view.pageAge = 0;
         view.revealed = 0;
+        view.measurePage();
         view.lineAge = 0;
         view.selected = 0;
         view.answered = false;
         var listeners = listeners(view);
-        line.voice().ifPresent(voice -> listeners.forEach(listener ->
+        view.speaker.line().voice().ifPresent(voice -> listeners.forEach(listener ->
                 listener.playSound(Sound.sound(voice.sound(), Sound.Source.VOICE, 1, 1), Sound.Emitter.self())));
         draw(view, true);
     }
@@ -196,8 +225,8 @@ public final class DialogueHud implements Listener, AutoCloseable {
     public void close(Player player) {
         var view = showing.remove(player.getUniqueId());
         if (view == null) return;
-        List.copyOf(view.audience).forEach(member -> leave(view, member));
-        silence(player, view.line);
+        List.copyOf(view.audience.keySet()).forEach(member -> leave(view, member));
+        silence(player, view.speaker.line());
         if (player.isOnline()) {
             player.getInventory().setHeldItemSlot(view.previousSlot);
             player.sendActionBar(Component.empty());
@@ -207,15 +236,15 @@ public final class DialogueHud implements Listener, AutoCloseable {
     }
 
     /** The members near {@code view}'s speaker who are free to watch: not talking, not watching anyone else, not in a scene. */
-    private void gather(Showing view) {
+    private void gather(Showing view, Function<Player, Reading> readingFor) {
         var at = view.player.getLocation();
         for (var member : party.get()) {
-            if (member.equals(view.player) || view.audience.contains(member) || !member.isOnline() || !member.getWorld().equals(at.getWorld())
+            if (member.equals(view.player) || view.audience.containsKey(member) || !member.isOnline() || !member.getWorld().equals(at.getWorld())
                     || member.getLocation().distanceSquared(at) > settings.audienceRadius() * settings.audienceRadius()
                     || showing.containsKey(member.getUniqueId()) || watching.containsKey(member.getUniqueId()) || Scenes.isViewing(member)) {
                 continue;
             }
-            view.audience.add(member);
+            view.audience.put(member, readingFor.apply(member));
             watching.put(member.getUniqueId(), view);
             StorySound.DIALOGUE_OPEN.play(member);
         }
@@ -236,9 +265,10 @@ public final class DialogueHud implements Listener, AutoCloseable {
     private void leave(Showing view, Player member) {
         view.audience.remove(member);
         view.drawnForAudience.remove(member);
+        view.measurePage();
         watching.remove(member.getUniqueId(), view);
         if (!member.isOnline()) return;
-        silence(member, view.line);
+        silence(member, view.speaker.line());
         if (!Scenes.isViewing(member)) member.sendActionBar(Component.empty());
         StorySound.DIALOGUE_CLOSE.play(member);
     }
@@ -250,7 +280,7 @@ public final class DialogueHud implements Listener, AutoCloseable {
     private static List<Player> listeners(Showing view) {
         var listeners = new ArrayList<Player>(view.audience.size() + 1);
         listeners.add(view.player);
-        listeners.addAll(view.audience);
+        listeners.addAll(view.audience.keySet());
         return listeners;
     }
 
@@ -262,13 +292,14 @@ public final class DialogueHud implements Listener, AutoCloseable {
             }
             view.age++;
             view.lineAge++;
-            for (var member : List.copyOf(view.audience)) {
+            view.pageAge++;
+            for (var member : List.copyOf(view.audience.keySet())) {
                 if (strayed(view, member)) leave(view, member);
             }
             int before = (int) view.revealed;
             if (!view.pageRevealed()) {
-                view.revealed = Math.min(DialoguePanel.length(view.current()), view.revealed + view.rate());
-                if (view.line.voice().isEmpty() && (int) view.revealed / TYPE_EVERY > before / TYPE_EVERY) {
+                view.revealed = Math.min(view.pageLength, view.revealed + view.rate());
+                if (view.speaker.line().voice().isEmpty() && (int) view.revealed / TYPE_EVERY > before / TYPE_EVERY) {
                     float pitch = 0.9f + ThreadLocalRandom.current().nextFloat() * 0.25f;
                     listeners(view).forEach(listener -> StorySound.DIALOGUE_TYPE.play(listener, pitch));
                 }
@@ -283,32 +314,28 @@ public final class DialogueHud implements Listener, AutoCloseable {
 
     /** A line without answers also closes once the player has walked away from where the conversation began. */
     private boolean lingeredOut(Showing view) {
-        if (!view.answers.isEmpty()) return false;
+        if (!view.speaker.answers().isEmpty()) return false;
         var at = view.player.getLocation();
         if (!at.getWorld().equals(view.openedAt.getWorld()) || at.distanceSquared(view.openedAt) > LEAVE * LEAVE) return true;
-        if (settings.lingerTicks() <= 0 || !view.pageRevealed() || view.page < view.pages.size() - 1) return false;
-        int spoken = view.line.voice().map(Voices.Voice::ticks).orElse(0);
-        return view.lineAge >= Math.max(spoken, (int) Math.ceil(view.revealed / view.rate())) + settings.lingerTicks();
+        if (settings.lingerTicks() <= 0 || !view.pageRevealed() || view.page < view.pageCount - 1) return false;
+        int spoken = view.speaker.line().voice().map(Voices.Voice::ticks).orElse(0);
+        return view.lineAge >= spoken + settings.lingerTicks()
+                && view.pageAge >= (int) Math.ceil(view.pageLength / view.rate()) + settings.lingerTicks();
     }
 
     private void draw(Showing view, boolean always) {
-        var hints = settings.hints();
-        boolean last = view.page == view.pages.size() - 1;
-        String hint = view.choosing() ? hints.choose() : !view.pageRevealed() || view.answered ? "" : last && view.answers.isEmpty() ? hints.close() : hints.advance();
-        var panel = panel(view, hint, view.pageRevealed() && !view.choosing() && !view.answered);
+        var hints = hintsFor.apply(view.player);
+        boolean last = view.page >= view.pageCount - 1;
+        String hint = view.choosing() ? hints.choose() : !view.pageRevealed() || view.answered ? "" : last && view.speaker.answers().isEmpty() ? hints.close() : hints.advance();
+        var panel = panel(view, view.speaker, hint, view.pageRevealed() && !view.choosing() && !view.answered);
         if (always || !panel.equals(view.drawn)) {
             view.player.sendActionBar(panel);
             view.drawn = panel;
         }
-        for (var member : view.audience) {
-            var line = view.lineFor.apply(member);
-            var pages = line.text().equals(view.line.text()) ? view.pages : DialoguePanel.pages(line.text());
-            var page = pages.get(Math.min(view.page, pages.size() - 1));
-            var answers = view.answersFor.apply(member).stream().limit(DialoguePanel.MAX_ANSWERS).toList();
-            double fraction = view.revealed / Math.max(1, DialoguePanel.length(view.current()));
-            int revealed = (int) Math.round(fraction * DialoguePanel.length(page));
-            var watched = panel(view, line.speaker(), page, revealed, answers,
-                    view.choosing() ? hints.watching().apply(view.player) : "", false);
+        for (var entry : view.audience.entrySet()) {
+            var member = entry.getKey();
+            var watched = panel(view, entry.getValue(),
+                    view.choosing() ? hintsFor.apply(member).watching().apply(view.player) : "", false);
             var previous = view.drawnForAudience.put(member, watched);
             if (always || !watched.equals(previous)) {
                 member.sendActionBar(watched);
@@ -316,30 +343,28 @@ public final class DialogueHud implements Listener, AutoCloseable {
         }
     }
 
-    private Component panel(Showing view, String hint, boolean more) {
-        return panel(view, view.line.speaker(), view.current(), (int) view.revealed, view.answers, hint, more);
-    }
-
-    private Component panel(Showing view, String speaker, List<String> page, int revealed,
-                            List<String> answers, String hint, boolean more) {
-        boolean last = view.page == view.pages.size() - 1;
-        return DialoguePanel.render(new DialoguePanel.View(speaker,
-                DialoguePanel.revealed(page, revealed), more,
-                view.choosing() || view.answered ? answers : List.of(), view.selected, hint,
+    private Component panel(Showing view, Reading reading, String hint, boolean more) {
+        var page = reading.page(view.page);
+        boolean last = view.page >= view.pageCount - 1;
+        return DialoguePanel.render(new DialoguePanel.View(reading.line().speaker(),
+                DialoguePanel.revealed(page, view.revealedFor(reading)), more,
+                view.choosing() || view.answered ? reading.answers() : List.of(), view.selected, hint,
                 Math.max(0, RISE - view.age * 2), view.age / 8 % 2 == 0),
-                new DialoguePanel.Size(page.size(), last ? answers.size() : 0, true));
+                new DialoguePanel.Size(page.size(), last ? reading.answers().size() : 0, true));
     }
 
     private void advance(Showing view) {
         if (view.answered) return;
         if (!view.pageRevealed()) {
-            view.revealed = DialoguePanel.length(view.current());
+            view.revealed = view.pageLength;
             StorySound.DIALOGUE_ADVANCE.play(view.player);
-        } else if (view.page < view.pages.size() - 1) {
+        } else if (view.page < view.pageCount - 1) {
             view.page++;
+            view.pageAge = 0;
             view.revealed = 0;
+            view.measurePage();
             StorySound.DIALOGUE_ADVANCE.play(view.player);
-        } else if (!view.answers.isEmpty()) {
+        } else if (!view.speaker.answers().isEmpty()) {
             choose(view, view.selected);
             return;
         } else {
@@ -380,12 +405,12 @@ public final class DialogueHud implements Listener, AutoCloseable {
         event.setCancelled(true);
         if (!view.choosing()) return;
         int slot = event.getNewSlot();
-        if (slot < view.answers.size()) {
+        if (slot < view.speaker.answers().size()) {
             choose(view, slot);
             return;
         }
         int step = Math.floorMod(slot - event.getPreviousSlot(), 9) <= 4 ? 1 : -1;
-        view.selected = Math.floorMod(view.selected + step, view.answers.size());
+        view.selected = Math.floorMod(view.selected + step, view.speaker.answers().size());
         StorySound.DIALOGUE_SELECT.play(view.player, 1 + view.selected * 0.06f);
         draw(view, false);
     }
@@ -394,7 +419,7 @@ public final class DialogueHud implements Listener, AutoCloseable {
     public void onQuit(PlayerQuitEvent event) {
         stopWatching(event.getPlayer());
         var view = showing.remove(event.getPlayer().getUniqueId());
-        if (view != null) List.copyOf(view.audience).forEach(member -> leave(view, member));
+        if (view != null) List.copyOf(view.audience.keySet()).forEach(member -> leave(view, member));
     }
 
     @Override

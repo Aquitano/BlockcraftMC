@@ -20,7 +20,7 @@ public final class StoryExamplePlugin extends JavaPlugin {
 
     private void equip(Player member) {
         var signal = Spots.parse(member.getWorld(), getConfig().getString("signal"));
-        member.getInventory().setItem(0, Items.of(Material.COMPASS).name(story.messages().get("item.compass"))
+        member.getInventory().setItem(0, Items.of(Material.COMPASS).name(story.messages().clientSelected("item.compass", " / "))
                 .edit(meta -> {
                     var compass = (CompassMeta) meta;
                     compass.setLodestone(signal);
