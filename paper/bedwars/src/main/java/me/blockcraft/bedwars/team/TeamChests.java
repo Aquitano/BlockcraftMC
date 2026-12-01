@@ -106,11 +106,13 @@ public final class TeamChests implements Listener {
             player.sendMessage(PaperLanguage.messages(messages, player).get("team-chest.not-yours"));
             return;
         }
-        if (viewers.computeIfAbsent(block, ignored -> new HashSet<>()).add(player.getUniqueId())) {
-            lid(block, true);
-        }
         var view = player.openInventory(team.chest());
-        if (view != null) title(player, view);
+        if (view != null) {
+            if (viewers.computeIfAbsent(block, ignored -> new HashSet<>()).add(player.getUniqueId())) {
+                lid(block, true);
+            }
+            title(player, view);
+        }
     }
 
     @EventHandler

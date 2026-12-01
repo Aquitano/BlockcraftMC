@@ -3,11 +3,11 @@ package me.blockcraft.ttt.arena;
 import me.blockcraft.api.game.Ballot;
 import me.blockcraft.api.game.VoteMenu;
 import me.blockcraft.api.menu.Menu;
+import me.blockcraft.api.settings.PaperLanguage;
 import me.blockcraft.api.sound.Sounds;
 import me.blockcraft.common.message.Messages;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
-import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
@@ -51,11 +51,12 @@ public final class MapVote {
     }
 
     public void open(Player player) {
+        var localized = PaperLanguage.messages(messages, player);
         var options = choices.stream().map(choice -> new VoteMenu.Option(Optional.of(choice.key()),
-                messages.get("vote.map", Placeholder.unparsed("map", choice.name())),
+                localized.get("vote.map", Placeholder.unparsed("map", choice.name())),
                 ItemStack.of(choice.icon().isItem() ? choice.icon() : Material.PAPER),
-                builders(choice), ballot.votes(Optional.of(choice.key())))).toList();
-        new VoteMenu(player, messages.get("vote.title"), options, Optional.of(ballot.votes(Optional.empty())),
+                builders(localized, choice), ballot.votes(Optional.of(choice.key())))).toList();
+        new VoteMenu(player, localized.get("vote.title"), options, Optional.of(ballot.votes(Optional.empty())),
                 ballot.choiceOf(player.getUniqueId()), Optional.empty(), this::vote).open(player);
     }
 
@@ -99,7 +100,8 @@ public final class MapVote {
                 logger.warn("Could not load TTT map {}", choice.key(), failure);
                 continue;
             }
-            messages.getLines("vote.result", Placeholder.unparsed("map", choice.name())).forEach(Bukkit::broadcast);
+            PaperLanguage.broadcast(language -> messages.forLanguage(language)
+                    .getJoined("vote.result", Placeholder.unparsed("map", choice.name())));
             Sounds.NOTIFY.playToAll();
             return Optional.of(town);
         }
@@ -114,7 +116,8 @@ public final class MapVote {
             VoteMenu.closed(player, messages);
             return;
         }
-        var option = choice.<Component>map(chosen -> Component.text(chosen.name())).orElseGet(() -> messages.get("vote.chance"));
+        var option = choice.<Component>map(chosen -> Component.text(chosen.name()))
+                .orElseGet(() -> PaperLanguage.messages(messages, player).get("vote.chance"));
         boolean changed = ballot.cast(player.getUniqueId(), choice.map(Choice::key)).isPresent();
         VoteMenu.confirm(player, messages, option, changed);
     }
@@ -123,7 +126,7 @@ public final class MapVote {
         return choices.stream().filter(choice -> choice.key().equals(key)).findFirst();
     }
 
-    private List<Component> builders(Choice choice) {
+    private static List<Component> builders(Messages messages, Choice choice) {
         return choice.builders().isEmpty()
                 ? List.of()
                 : List.of(messages.get("vote.builders", Placeholder.unparsed("builders", String.join(", ", choice.builders()))));

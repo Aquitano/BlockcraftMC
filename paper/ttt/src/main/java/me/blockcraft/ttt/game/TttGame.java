@@ -581,7 +581,7 @@ public final class TttGame implements ShopMenu.Till, RoundConnections.Seating {
         if (channels.busy(medic)) {
             return;
         }
-        channels.start(medic, remains.location(), settings.holdSeconds(), messages.get("shop.defibrillator.work"), () -> {
+        channels.start(medic, remains.location(), settings.holdSeconds(), PaperLanguage.messages(messages, medic).get("shop.defibrillator.work"), () -> {
             var patient = Bukkit.getPlayer(remains.player());
             var defibrillator = held(medic, ShopItem.DEFIBRILLATOR);
             if (!corpses.isCorpse(corpse) || patient == null || defibrillator.isEmpty() || !round.revive(patient)) {

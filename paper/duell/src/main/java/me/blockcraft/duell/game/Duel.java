@@ -66,7 +66,7 @@ import java.util.stream.Stream;
 public final class Duel {
     public static final int MAX_PARTICIPANTS = 2;
     private static final int MIRROR_DRAWS = 2;
-    private static final int REMATCH_SLOT = 1;
+    private static final int REMATCH_SLOT = 2;
     private final Plugin plugin;
     private final DuellConfig config;
     private final Messages messages;
@@ -473,13 +473,13 @@ public final class Duel {
      * /forcemap: the mode is settled, and so is its map when one follows it, else the map still comes from the votes;
      * empty for a mode or map that cannot be forced.
      */
-    public Optional<Component> forceMode(String option) {
+    public Optional<Component> forceMode(String option, Messages localized) {
         return forcible().flatMap(this::forcibleChoices).filter(choice -> option.equalsIgnoreCase(forceOption(choice)))
                 .findFirst().map(choice -> {
                     votes.force(choice);
                     refreshScoreboards();
-                    return choice.map().isEmpty() ? modeName(choice.mode()) : messages.get("vote.option",
-                            Placeholder.component("mode", modeName(choice.mode())),
+                    return choice.map().isEmpty() ? modeName(localized, choice.mode()) : localized.get("vote.option",
+                            Placeholder.component("mode", modeName(localized, choice.mode())),
                             Placeholder.component("map", Component.text(mapName(choice.mode(), choice.map().getAsInt()))));
                 });
     }
@@ -592,10 +592,6 @@ public final class Duel {
                 Formatter.number("points", progress), Formatter.number("kills", progress), Formatter.number("checkpoint", progress));
     }
 
-    private Component modeName(DuelMode mode) {
-        return modeName(messages, mode);
-    }
-
     private static Component modeName(Messages messages, DuelMode mode) {
         return messages.get("mode." + mode.configKey());
     }
@@ -620,7 +616,6 @@ public final class Duel {
         var playable = new EnumMap<DuelMode, List<Integer>>(DuelMode.class);
         for (var candidate : DuelMode.values()) { playable.put(candidate, playableMaps(candidate)); }
         var requested = selectedFormat();
-        var schedule = DuelSeries.plan(requested, votes, playable, random);
         activeRating = selectedRating();
         activeCombat = selectedCombat();
         var challenged = Optional.ofNullable(challenge).flatMap(agreed -> DuelMode.byConfigKey(agreed.rules().mode()))
@@ -631,9 +626,9 @@ public final class Duel {
                     challenge.rules().bestOf());
         } else {
             if (challenge != null) PaperLanguage.broadcast(language -> messages.forLanguage(language).get("challenge.unplayable"));
-            series = new DuelSeries(duellists, schedule);
+            series = new DuelSeries(duellists, DuelSeries.plan(requested, votes, playable, random));
         }
-        schedule = series.schedule();
+        var schedule = series.schedule();
         series.current().ifPresent(first -> round.map(mapName(first.mode(), first.map())));
         round.enter(GamePhase.INGAME);
         if (activeRating == DuelRating.RATED) { players.forEach(player -> ratings.load(player, this::refreshScoreboards)); }
@@ -641,9 +636,12 @@ public final class Duel {
         if (requested == DuelSeries.Format.TOUR && schedule.size() == 1) {
             PaperLanguage.broadcast(language -> messages.forLanguage(language).get("tour.fallback"));
         } else if (isTour() && challenged.isEmpty()) {
-            var modes = Component.join(net.kyori.adventure.text.JoinConfiguration.separator(Component.text(", ")),
-                    schedule.stream().map(game -> modeName(game.mode())).toList());
-            PaperLanguage.broadcast(language -> messages.forLanguage(language).get("tour.schedule", Placeholder.component("modes", modes)));
+            PaperLanguage.broadcast(language -> {
+                var localized = messages.forLanguage(language);
+                var modes = Component.join(net.kyori.adventure.text.JoinConfiguration.separator(Component.text(", ")),
+                        schedule.stream().map(game -> modeName(localized, game.mode())).toList());
+                return localized.get("tour.schedule", Placeholder.component("modes", modes));
+            });
         }
         if (activeCombat != config.combat()) {
             PaperLanguage.broadcast(language -> messages.forLanguage(language).get("combat.agreed", Placeholder.component("combat", combatName(messages.forLanguage(language), activeCombat))));
@@ -775,9 +773,12 @@ public final class Duel {
         }
         int nextIndex = series.gameIndex();
         var next = series.current().orElseThrow();
-        PaperLanguage.broadcast(language -> messages.forLanguage(language).get("tour.next", Formatter.number("game", nextIndex + 1),
-                Formatter.number("total", series.schedule().size()), Placeholder.component("mode", modeName(next.mode())),
-                Formatter.number("seconds", config.tourIntermission().toSeconds())));
+        PaperLanguage.broadcast(language -> {
+            var localized = messages.forLanguage(language);
+            return localized.get("tour.next", Formatter.number("game", nextIndex + 1),
+                    Formatter.number("total", series.schedule().size()), Placeholder.component("mode", modeName(localized, next.mode())),
+                    Formatter.number("seconds", config.tourIntermission().toSeconds()));
+        });
         refreshScoreboards();
         Tasks.sync(plugin, () -> {
             if (!stopped && series == completed && isIngame() && !gameActive && series.gameIndex() == nextIndex) {

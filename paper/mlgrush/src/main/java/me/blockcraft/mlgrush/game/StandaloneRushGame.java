@@ -315,7 +315,11 @@ public final class StandaloneRushGame {
             Sounds.MENU_DENY.play(player);
             return;
         }
-        if (!rematches.add(player.getUniqueId()) || rematches.size() != MAX_PARTICIPANTS) {
+        if (!rematches.add(player.getUniqueId())) {
+            player.sendMessage(PaperLanguage.messages(messages, player).get("rematch.waiting"));
+            return;
+        }
+        if (rematches.size() != MAX_PARTICIPANTS) {
             player.sendMessage(PaperLanguage.messages(messages, player).get("rematch.waiting"));
             var name = Placeholder.unparsed("player", player.getName());
             round.players().stream().filter(opponent -> !opponent.equals(player)).forEach(opponent -> {

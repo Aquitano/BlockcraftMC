@@ -191,8 +191,8 @@ public final class SkyWarsGame implements RoundHost.Game {
     }
 
     /** /forcemap: staff choose the map while the lobby waits. */
-    public Optional<Component> forceMap(String key) {
-        return vote.force(key);
+    public Optional<Component> forceMap(String key, Messages localized) {
+        return vote.force(key, localized);
     }
 
     private void start() {

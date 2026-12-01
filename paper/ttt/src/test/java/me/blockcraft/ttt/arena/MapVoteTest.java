@@ -5,6 +5,8 @@ import net.kyori.adventure.text.Component;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.Server;
+import org.bukkit.event.server.BroadcastMessageEvent;
+import org.bukkit.plugin.PluginManager;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
@@ -16,6 +18,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertSame;
@@ -28,13 +31,20 @@ public class MapVoteTest {
     @Test
     public void aFailedSelectedMapUsesAndAnnouncesTheBuiltInFallback() throws Exception {
         var announcements = new ArrayList<Component>();
+        var plugins = (PluginManager) Proxy.newProxyInstance(PluginManager.class.getClassLoader(), new Class<?>[]{PluginManager.class},
+                (proxy, method, args) -> switch (method.getName()) {
+                    case "getPermissionSubscriptions" -> Set.of();
+                    case "callEvent" -> {
+                        announcements.add(((BroadcastMessageEvent) args[0]).message());
+                        yield null;
+                    }
+                    default -> throw new AssertionError(method.getName());
+                });
         var server = (Server) Proxy.newProxyInstance(Server.class.getClassLoader(), new Class<?>[]{Server.class},
                 (proxy, method, args) -> switch (method.getName()) {
                     case "getOnlinePlayers" -> List.of();
-                    case "broadcast" -> {
-                        announcements.add((Component) args[0]);
-                        yield 0;
-                    }
+                    case "getPluginManager" -> plugins;
+                    case "isPrimaryThread" -> true;
                     default -> throw new AssertionError(method.getName());
                 });
         var serverField = Bukkit.class.getDeclaredField("server");

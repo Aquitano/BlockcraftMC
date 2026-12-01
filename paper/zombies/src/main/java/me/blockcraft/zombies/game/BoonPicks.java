@@ -61,9 +61,14 @@ final class BoonPicks {
         var messages = game.messages(player);
         var body = drawn.stream().map(boon -> DialogBody.plainMessage(messages.get("boon.choice",
                 Placeholder.component("boon", name(messages, boon)), Placeholder.component("line", messages.get("boon." + boon.key() + ".line"))))).toList();
-        var buttons = drawn.stream().map(boon -> Dialogs.button(name(messages, boon), viewer -> pick(viewer, boon))).toList();
+        var buttons = drawn.stream().map(boon -> Dialogs.button(name(messages, boon), viewer -> {
+            if (offered.get(viewer.getUniqueId()) == drawn) {
+                pick(viewer, boon);
+            }
+        })).toList();
         Dialogs.show(player, Dialogs.create(messages.get("boon.title"), body, List.of(),
-                Dialogs.actions(buttons, Dialogs.button(messages.get("boon.later")))));
+                Dialogs.actions(buttons, Dialogs.button(messages.get("boon.later")))),
+                () -> offered.get(player.getUniqueId()) == drawn);
     }
 
     /** Whoever has not picked yet gets one of their boons by chance. */
