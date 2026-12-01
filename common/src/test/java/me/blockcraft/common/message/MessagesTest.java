@@ -101,6 +101,20 @@ public class MessagesTest {
     }
 
     @Test
+    public void sharedLoreKeepsLineOrderAndOmitsASlashWhenOneLanguageHasAnExtraLine() throws Exception {
+        var messages = Messages.load(folder.newFolder("shared-lore").toPath(),
+                () -> new ByteArrayInputStream("lore: ['Erste Zeile', 'Zusatz']".getBytes(StandardCharsets.UTF_8)),
+                () -> new ByteArrayInputStream("lore: ['First line']".getBytes(StandardCharsets.UTF_8)));
+        var lore = messages.clientSelectedLines("lore", " / ");
+
+        assertEquals(List.of(
+                Component.translatable("blockcraft.selected_language").fallback("%1$s / %2$s")
+                        .arguments(Component.text("Erste Zeile"), Component.text("First line")),
+                Component.translatable("blockcraft.selected_language").fallback("%1$s")
+                        .arguments(Component.text("Zusatz"), Component.empty())), lore);
+    }
+
+    @Test
     public void explicitLanguageWinsAndUnknownClientLanguagesFallBackToGerman() {
         assertEquals(Language.GERMAN, Language.resolve(Optional.of("de"), Locale.UK));
         assertEquals(Language.ENGLISH, Language.resolve(Optional.of("en"), Locale.GERMANY));

@@ -1,5 +1,8 @@
 package me.blockcraft.ttt.shop;
 
+import me.blockcraft.api.display.LocalizedText;
+import me.blockcraft.common.message.Language;
+import java.util.function.Function;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Location;
 import org.bukkit.block.Block;
@@ -43,9 +46,8 @@ final class Gadgets {
         return hitbox;
     }
 
-    TextDisplay label(Block space, double height, Component text) {
-        var label = space.getWorld().spawn(space.getLocation().add(0.5, height, 0.5), TextDisplay.class, display -> {
-            display.text(text);
+    TextDisplay label(Block space, double height, Function<Language, Component> text) {
+        var label = LocalizedText.spawn(space.getLocation().add(0.5, height, 0.5), text, display -> {
             display.setBillboard(Display.Billboard.CENTER);
             display.setPersistent(false);
         });
@@ -56,13 +58,18 @@ final class Gadgets {
     void remove(Entity... entities) {
         for (var entity : entities) {
             spawned.remove(entity);
-            entity.remove();
+            removeEntity(entity);
         }
     }
 
     void clear() {
-        spawned.forEach(Entity::remove);
+        spawned.forEach(Gadgets::removeEntity);
         spawned.clear();
+    }
+
+    private static void removeEntity(Entity entity) {
+        if (entity instanceof TextDisplay label) LocalizedText.remove(label);
+        else entity.remove();
     }
 
     /** Whether a gadget can be set into {@code space}: free, with something solid to lie on. */

@@ -56,17 +56,21 @@ public final class ChatFilterListener implements Listener {
 
     /** The notice carries its follow-ups: the three are proxy commands, so the staff's click runs them anywhere. */
     private void notifyStaff(Player player, String text) {
-        var name = Placeholder.unparsed("player", player.getName());
-        var notice = messages.get("chat.filtered-notify", name,
-                        Placeholder.unparsed("message", text),
-                        Placeholder.unparsed("server", serverName))
-                .append(action("goto", name, ClickEvent.runCommand("/goto " + player.getName())))
-                .append(action("tempmute", name, ClickEvent.suggestCommand("/tempmute " + player.getName() + " ")))
-                .append(action("strafe", name, ClickEvent.suggestCommand("/strafe " + player.getName() + " ")));
-        ProxyMessaging.notifyStaff(plugin, player, ChatPermissions.FILTER_NOTIFY, notice);
+        ProxyMessaging.notifyStaff(plugin, player, ChatPermissions.FILTER_NOTIFY,
+                language -> notice(messages.forLanguage(language), player.getName(), text));
     }
 
-    private Component action(String key, TagResolver name, ClickEvent click) {
+    private Component notice(Messages messages, String player, String text) {
+        var name = Placeholder.unparsed("player", player);
+        return messages.get("chat.filtered-notify", name,
+                        Placeholder.unparsed("message", text),
+                        Placeholder.unparsed("server", serverName))
+                .append(action(messages, "goto", name, ClickEvent.runCommand("/goto " + player)))
+                .append(action(messages, "tempmute", name, ClickEvent.suggestCommand("/tempmute " + player + " ")))
+                .append(action(messages, "strafe", name, ClickEvent.suggestCommand("/strafe " + player + " ")));
+    }
+
+    private static Component action(Messages messages, String key, TagResolver name, ClickEvent click) {
         return Component.space().append(messages.get("chat.actions." + key)
                 .clickEvent(click)
                 .hoverEvent(HoverEvent.showText(messages.get("chat.actions." + key + "-hover", name))));

@@ -110,8 +110,15 @@ public final class GrimAlerts {
         String name = player != null ? BlockcraftApi.get().realName(player) : notice.name();
         history.record(new AnticheatEvidence(notice.player(), name, serverName, notice.recordedAt(), notice.check(),
                 notice.description(), notice.violations(), notice.verbose(), notice.replay()));
+        Stream.concat(Stream.ofNullable(player), Bukkit.getOnlinePlayers().stream()).findFirst().ifPresentOrElse(
+                carrier -> ProxyMessaging.notifyStaff(plugin, carrier, NOTIFY_PERMISSION,
+                        language -> line(messages.forLanguage(language), notice, name)),
+                () -> history.warn("Nobody was online to carry an anticheat notice; its history was queued", null));
+    }
+
+    private Component line(Messages messages, AnticheatEvidence notice, String name) {
         var playerName = Placeholder.unparsed("player", name);
-        var line = messages.get("anticheat.notice", playerName,
+        return messages.get("anticheat.notice", playerName,
                         Placeholder.unparsed("check", notice.check()),
                         Placeholder.unparsed("vl", notice.violations()),
                         Placeholder.unparsed("server", serverName))
@@ -122,8 +129,5 @@ public final class GrimAlerts {
                 .append(messages.get("chat.actions.goto")
                         .clickEvent(ClickEvent.runCommand("/goto " + name))
                         .hoverEvent(HoverEvent.showText(messages.get("chat.actions.goto-hover", playerName))));
-        Stream.concat(Stream.ofNullable(player), Bukkit.getOnlinePlayers().stream()).findFirst().ifPresentOrElse(
-                carrier -> ProxyMessaging.notifyStaff(plugin, carrier, NOTIFY_PERMISSION, line),
-                () -> history.warn("Nobody was online to carry an anticheat notice; its history was queued", null));
     }
 }

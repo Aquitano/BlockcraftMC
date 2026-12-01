@@ -104,9 +104,10 @@ public final class Equipment {
     }
 
     public ItemStack item(ShopItem item, int amount) {
+        var key = "shop.items." + item.key();
         var builder = Items.of(item.material(), amount)
-                .name(messages.get("shop.items." + item.key() + ".name"))
-                .lore(messages.getLines("shop.items." + item.key() + ".lore"));
+                .name(messages.clientSelected(key + ".name", " / "))
+                .lore(messages.clientSelectedLines(key + ".lore", " / "));
         item.model().ifPresent(model -> model.mark(builder));
         return item.tag(builder.build());
     }

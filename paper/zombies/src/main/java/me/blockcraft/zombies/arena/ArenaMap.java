@@ -46,6 +46,12 @@ public final class ArenaMap {
             return rooms.size() == 1 ? first : messages.get("room.pair", Placeholder.component("room", first),
                     Placeholder.component("other", messages.get("room." + rooms.getLast())));
         }
+
+        public Component openedAnnouncement(Messages messages, Optional<String> reached, String player) {
+            var room = reached.map(id -> messages.get("room." + id)).orElseGet(() -> name(messages));
+            return messages.get(reached.isPresent() ? "room.opened" : "room.linked",
+                    Placeholder.unparsed("player", player), Placeholder.component("room", room));
+        }
     }
     public record Window(String id, String room, BlockBox boards, Location spawn, Location entry, Optional<BlockBox> bay) {
         public Location approach() {

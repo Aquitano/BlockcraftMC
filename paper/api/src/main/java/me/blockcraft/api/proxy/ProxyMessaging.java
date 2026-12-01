@@ -1,5 +1,7 @@
 package me.blockcraft.api.proxy;
 
+import java.util.function.Function;
+import me.blockcraft.common.message.Language;
 import com.google.common.io.ByteStreams;
 import me.blockcraft.common.network.ProxyMessage;
 import me.blockcraft.common.network.ProxyMessageCodec;
@@ -81,8 +83,13 @@ public final class ProxyMessaging {
     }
 
     /** Delivers the notice to every player on the network with the permission; {@code via} only carries the message. */
-    public static void notifyStaff(Plugin plugin, Player via, String permission, Component notice) {
-        send(plugin, via, new ProxyMessage.StaffNotice(permission, GsonComponentSerializer.gson().serialize(notice)));
+    public static void notifyStaff(Plugin plugin, Player via, String permission, Function<Language, Component> notice) {
+        notifyStaff(plugin, via, permission, notice.apply(Language.GERMAN), notice.apply(Language.ENGLISH));
+    }
+
+    public static void notifyStaff(Plugin plugin, Player via, String permission, Component german, Component english) {
+        var serializer = GsonComponentSerializer.gson();
+        send(plugin, via, new ProxyMessage.StaffNotice(permission, serializer.serialize(german), serializer.serialize(english)));
     }
 
     /** Delivers the line to every player on a lobby of the network; {@code via} only carries the message. */

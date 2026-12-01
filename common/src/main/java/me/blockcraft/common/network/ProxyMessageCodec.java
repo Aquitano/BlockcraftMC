@@ -141,6 +141,7 @@ public final class ProxyMessageCodec {
                     out.writeByte(STAFF_NOTICE);
                     out.writeUTF(notice.permission());
                     out.writeUTF(notice.noticeJson());
+                    if (!notice.englishJson().equals(notice.noticeJson())) out.writeUTF(notice.englishJson());
                 }
                 case ProxyMessage.Setting setting -> {
                     out.writeByte(SETTING);
@@ -257,7 +258,11 @@ public final class ProxyMessageCodec {
                     : Optional.empty());
             case VANISH -> new ProxyMessage.Vanish(in.readBoolean());
             case AFK -> new ProxyMessage.Afk(in.readBoolean());
-            case STAFF_NOTICE -> new ProxyMessage.StaffNotice(in.readUTF(), in.readUTF());
+            case STAFF_NOTICE -> {
+                var permission = in.readUTF();
+                var german = in.readUTF();
+                yield new ProxyMessage.StaffNotice(permission, german, in.available() == 0 ? german : in.readUTF());
+            }
             case SETTING -> new ProxyMessage.Setting(
                     PlayerSetting.byKey(in.readUTF()).orElseThrow(() -> new IOException("Unknown setting")), in.readUTF());
             case PACK_REQUEST -> new ProxyMessage.PackRequest();

@@ -118,7 +118,7 @@ public final class CatchGame implements Listener {
 
     private ItemStack head() {
         var random = ThreadLocalRandom.current();
-        return Items.of(wool.get(random.nextInt(wool.size()))).name(messages.get("lobby.catch.head")).build();
+        return Items.of(wool.get(random.nextInt(wool.size()))).name(messages.clientSelected("lobby.catch.head", " / ")).build();
     }
 
     private static FireworkEffect randomEffect() {

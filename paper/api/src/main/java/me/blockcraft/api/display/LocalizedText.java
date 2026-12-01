@@ -139,6 +139,13 @@ public final class LocalizedText {
         }
     }
 
+    public static void remove(TextDisplay display) {
+        var pair = displays.remove(display);
+        anchors.remove(display);
+        display.remove();
+        if (pair != null) pair.english().remove();
+    }
+
     public static void close() {
         displays.forEach((german, pair) -> {
             if (pair.owned()) german.remove();

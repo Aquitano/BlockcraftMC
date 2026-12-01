@@ -1,5 +1,7 @@
 package me.blockcraft.archive.note;
 
+import me.blockcraft.api.display.LocalizedText;
+import org.junit.After;
 import me.blockcraft.api.world.Point;
 import me.blockcraft.common.message.Messages;
 import me.blockcraft.common.player.PlayerReference;
@@ -54,8 +56,10 @@ public class NoteDisplaysTest {
                 valid.add(true);
                 var display = fake(TextDisplay.class, (entity, call, values) -> switch (call.getName()) {
                     case "isValid" -> valid.get(index);
+                    case "hashCode" -> System.identityHashCode(entity);
+                    case "equals" -> entity == values[0];
                     case "remove" -> { valid.set(index, false); yield null; }
-                    case "text", "setBillboard", "setLineWidth", "setPersistent", "setShadowed" -> null;
+                    case "text", "setBillboard", "setLineWidth", "setPersistent", "setShadowed", "setVisibleByDefault" -> null;
                     default -> throw new AssertionError(call.getName());
                 });
                 @SuppressWarnings("unchecked")
@@ -76,6 +80,11 @@ public class NoteDisplaysTest {
         displays = new NoteDisplays(messages);
     }
 
+    @After
+    public void clearDisplays() {
+        LocalizedText.close();
+    }
+
     @Test
     public void notesOnlySpawnInLoadedChunksAndReturnAfterUnloading() {
         displays.load(world).accept(List.of(note(1)));
@@ -84,14 +93,14 @@ public class NoteDisplaysTest {
         loaded = true;
         displays.onLoad(new ChunkLoadEvent(chunk, false));
         displays.onLoad(new ChunkLoadEvent(chunk, false));
-        assertEquals(List.of(true), valid);
+        assertEquals(List.of(true, true), valid);
 
         displays.onUnload(new ChunkUnloadEvent(chunk));
         loaded = false;
-        assertEquals(List.of(false), valid);
+        assertEquals(List.of(false, false), valid);
         loaded = true;
         displays.onLoad(new ChunkLoadEvent(chunk, false));
-        assertEquals(List.of(false, true), valid);
+        assertEquals(List.of(false, false, true, true), valid);
     }
 
     @Test
@@ -103,11 +112,11 @@ public class NoteDisplaysTest {
         var stale = new Note(2, "test", new Point(80, 64, -2, 0, 0),
                 new PlayerReference("Author", Optional.empty()), "Old text", Instant.EPOCH);
         complete.accept(List.of(note(1), stale));
-        assertEquals(List.of(true), valid);
+        assertEquals(List.of(true, true), valid);
 
         displays.onUnload(new ChunkUnloadEvent(chunk));
         displays.onLoad(new ChunkLoadEvent(chunk, false));
-        assertEquals(List.of(false, true), valid);
+        assertEquals(List.of(false, false, true, true), valid);
     }
 
     @Test
@@ -120,9 +129,9 @@ public class NoteDisplaysTest {
 
         var fresh = displays.load(world);
         stale.accept(List.of(note(1)));
-        assertEquals(1, valid.size());
+        assertEquals(2, valid.size());
         fresh.accept(List.of(note(2)));
-        assertEquals(List.of(false, true), valid);
+        assertEquals(List.of(false, false, true, true), valid);
     }
 
     private static Note note(long id) {

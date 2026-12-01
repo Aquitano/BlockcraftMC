@@ -144,9 +144,8 @@ public final class LobbyQuirks implements Listener, AutoCloseable {
             egg.setCanMobPickup(false);
             egg.setPersistent(false);
             egg.setPickupDelay(20);
-            egg.customName(messages.get(golden ? "quirks.golden-egg" : "quirks.egg"));
-            egg.setCustomNameVisible(true);
         });
+        LocalizedText.follow(item, language -> messages.forLanguage(language).get(golden ? "quirks.golden-egg" : "quirks.egg"), viewer -> true);
         eggs.put(item.getUniqueId(), new Egg(item, player.getUniqueId(), golden, now + config.eggLifetime().toNanos()));
         Sounds.EASTER_EGG.play(player);
         if (golden) {

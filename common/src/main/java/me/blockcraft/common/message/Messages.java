@@ -109,8 +109,23 @@ public final class Messages {
     public Component clientSelected(String key, String separator, TagResolver... resolvers) {
         var german = get(key, resolvers);
         var english = forLanguage(Language.ENGLISH).get(key, resolvers);
-        return german.equals(english) ? german : Component.translatable("blockcraft.selected_language")
-                .fallback("%1$s" + separator + "%2$s").arguments(german, english);
+        return clientSelected(german, english, separator);
+    }
+
+    public List<Component> clientSelectedLines(String key, String separator, TagResolver... resolvers) {
+        var german = getLines(key, resolvers);
+        var english = forLanguage(Language.ENGLISH).getLines(key, resolvers);
+        return java.util.stream.IntStream.range(0, Math.max(german.size(), english.size())).mapToObj(index ->
+                clientSelected(index < german.size() ? german.get(index) : Component.empty(),
+                        index < english.size() ? english.get(index) : Component.empty(), separator)).toList();
+    }
+
+    private static Component clientSelected(Component german, Component english, String separator) {
+        if (german.equals(english)) return german;
+        String fallback = german.equals(Component.empty()) ? "%2$s"
+                : english.equals(Component.empty()) ? "%1$s" : "%1$s" + separator + "%2$s";
+        return Component.translatable("blockcraft.selected_language")
+                .fallback(fallback).arguments(german, english);
     }
 
     public Component bilingual(String key, Component separator, TagResolver... resolvers) {

@@ -55,7 +55,7 @@ public enum Resource {
     }
 
     public ItemStack item(Messages messages) {
-        return Items.of(material).name(displayName(messages)).build();
+        return Items.of(material).name(messages.clientSelected("resources." + key() + ".name", " / ").colorIfAbsent(text)).build();
     }
 
     public static Optional<Resource> byKey(String key) {

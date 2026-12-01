@@ -1,5 +1,6 @@
 package me.blockcraft.starwars;
 
+import me.blockcraft.api.display.LocalizedText;
 import me.blockcraft.api.settings.PaperLanguage;
 import kr.toxicity.model.api.BetterModel;
 import kr.toxicity.model.api.animation.AnimationModifier;
@@ -92,8 +93,8 @@ final class Creatures implements Listener, AutoCloseable {
             mob.getAttribute(Attribute.ATTACK_DAMAGE).setBaseValue(Math.clamp(settings.getDouble("damage"), 0, 100));
             mob.getAttribute(Attribute.MOVEMENT_SPEED).setBaseValue(Math.clamp(settings.getDouble("speed"), .05, .5));
             mob.setHealth(health);
-            mob.customName(messages.get("creatures." + kind));
         });
+        LocalizedText.followOnHover(entity, language -> messages.forLanguage(language).get("creatures." + kind));
         var tracker = model.orElseThrow().getOrCreate(BukkitAdapter.adapt(entity));
         RecordedModel.mark(entity, "sw_" + kind);
         var actor = new Actor(kind, entity, tracker, practice, health);

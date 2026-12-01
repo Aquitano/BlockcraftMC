@@ -1,5 +1,6 @@
 package me.blockcraft.ttt.game;
 
+import me.blockcraft.api.display.LocalizedText;
 import me.blockcraft.api.BlockcraftApi;
 import me.blockcraft.api.game.BlockChanges;
 import me.blockcraft.api.sound.Sounds;
@@ -74,7 +75,7 @@ public final class Tester {
 
     /** Puts the label over the doorway for the round. */
     public void showLabel() {
-        label.ifPresent(TextDisplay::remove);
+        label.ifPresent(LocalizedText::remove);
         label = Optional.of(label(room, messages));
     }
 
@@ -84,9 +85,8 @@ public final class Tester {
         doorway.forEach(block -> at.add(block.getX() + 0.5, 0, block.getZ() + 0.5));
         at.multiply(1.0 / doorway.size());
         at.setY(doorway.stream().mapToInt(Block::getY).max().orElseThrow() + LABEL_LIFT);
-        return at.getWorld().spawn(at, TextDisplay.class, entity -> {
+        return LocalizedText.spawn(at, language -> messages.forLanguage(language).get("tester.label"), entity -> {
             entity.setPersistent(false);
-            entity.text(messages.get("tester.label"));
             entity.setBillboard(Display.Billboard.CENTER);
             entity.setSeeThrough(true);
             entity.setShadowed(true);
@@ -134,7 +134,7 @@ public final class Tester {
         reset();
         closeTrap();
         trapper = Optional.empty();
-        label.ifPresent(TextDisplay::remove);
+        label.ifPresent(LocalizedText::remove);
         label = Optional.empty();
     }
 

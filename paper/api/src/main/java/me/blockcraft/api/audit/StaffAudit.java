@@ -90,7 +90,7 @@ public final class StaffAudit {
             var about = targetReference.or(() -> Optional.of(issuerReference).filter(reference -> reference.uuid().isPresent()));
             var german = notice(messages, issuerReference, action, targetReference, detail, about);
             var english = notice(messages.forLanguage(Language.ENGLISH), issuerReference, action, targetReference, detail, about);
-            notifyStaff(issuer, target, german.equals(english) ? german : german.append(Component.newline()).append(english));
+            notifyStaff(issuer, target, german, english);
         }
     }
 
@@ -134,10 +134,10 @@ public final class StaffAudit {
     }
 
     /** A plugin message needs a connection to travel on, so the console's notices ride on whoever is online. */
-    private void notifyStaff(CommandSender issuer, Optional<Player> target, Component notice) {
+    private void notifyStaff(CommandSender issuer, Optional<Player> target, Component german, Component english) {
         Stream.concat(Stream.of(issuer).filter(Player.class::isInstance).map(Player.class::cast),
                         Stream.concat(target.stream().filter(Player::isOnline), Bukkit.getOnlinePlayers().stream()))
                 .findFirst()
-                .ifPresent(carrier -> ProxyMessaging.notifyStaff(plugin, carrier, notices.permission(), notice));
+                .ifPresent(carrier -> ProxyMessaging.notifyStaff(plugin, carrier, notices.permission(), german, english));
     }
 }

@@ -118,10 +118,12 @@ public final class ProxyMessageListener {
             case ProxyMessage.Rematch rematch -> proxy.getPlayer(rematch.opponent())
                     .ifPresent(opponent -> lobby.rematch(player, opponent));
             case ProxyMessage.StaffNotice staffNotice -> {
-                var notice = GsonComponentSerializer.gson().deserialize(staffNotice.noticeJson());
+                var serializer = GsonComponentSerializer.gson();
+                var german = serializer.deserialize(staffNotice.noticeJson());
+                var english = serializer.deserialize(staffNotice.englishJson());
                 for (Player online : proxy.getAllPlayers()) {
                     if (online.hasPermission(staffNotice.permission())) {
-                        online.sendMessage(notice);
+                        online.sendMessage(choices.language(online) == me.blockcraft.common.message.Language.ENGLISH ? english : german);
                     }
                 }
             }

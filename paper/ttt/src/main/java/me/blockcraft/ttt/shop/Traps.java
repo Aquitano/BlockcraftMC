@@ -1,5 +1,6 @@
 package me.blockcraft.ttt.shop;
 
+import me.blockcraft.api.display.LocalizedText;
 import me.blockcraft.api.BlockcraftApi;
 import me.blockcraft.api.game.BlockChanges;
 import me.blockcraft.api.sound.Sounds;
@@ -113,7 +114,7 @@ final class Traps {
         var wire = wires.get(ThreadLocalRandom.current().nextInt(wires.size()));
         int seconds = config.timeBomb().seconds();
         var hitbox = gadgets.hitbox(space, 0.8f, 0.6f);
-        var timer = gadgets.label(space, 0.9, messages.get("shop.time-bomb.timer", Formatter.number("seconds", seconds)));
+        var timer = gadgets.label(space, 0.9, language -> messages.forLanguage(language).get("shop.time-bomb.timer", Formatter.number("seconds", seconds)));
         bombs.put(hitbox.getUniqueId(), new Bomb(owner.getUniqueId(), space, display, hitbox, timer, wire, seconds));
         owner.sendMessage(PaperLanguage.messages(messages, owner).get("shop.time-bomb.armed", Formatter.number("seconds", seconds),
                 Placeholder.component("wire", PaperLanguage.messages(messages, owner).get("shop.time-bomb.wires." + wire.key()))));
@@ -196,7 +197,8 @@ final class Traps {
         var due = new ArrayList<Bomb>();
         for (var bomb : bombs.values()) {
             bomb.left--;
-            bomb.timer.text(messages.get("shop.time-bomb.timer", Formatter.number("seconds", Math.max(0, bomb.left))));
+            LocalizedText.update(bomb.timer, language -> messages.forLanguage(language).get(
+                    "shop.time-bomb.timer", Formatter.number("seconds", Math.max(0, bomb.left))));
             float pitch = bomb.left <= 10 ? 2.0f : 1.2f;
             bomb.space.getWorld().playSound(bomb.space.getLocation(), Sound.BLOCK_NOTE_BLOCK_HAT, 1.2f, pitch);
             if (bomb.left <= 0) {

@@ -1,5 +1,6 @@
 package me.blockcraft.archive.note;
 
+import me.blockcraft.api.display.LocalizedText;
 import me.blockcraft.common.message.Messages;
 import net.kyori.adventure.text.minimessage.tag.resolver.Formatter;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
@@ -101,7 +102,7 @@ public final class NoteDisplays implements Listener {
     public void onWorldUnload(WorldUnloadEvent event) {
         var session = sessions.remove(event.getWorld());
         if (session != null) {
-            session.displays.values().forEach(TextDisplay::remove);
+            session.displays.values().forEach(LocalizedText::remove);
         }
     }
 
@@ -113,7 +114,7 @@ public final class NoteDisplays implements Listener {
     private static void remove(Session session, long id) {
         var previous = session.displays.remove(id);
         if (previous != null) {
-            previous.remove();
+            LocalizedText.remove(previous);
         }
     }
 
@@ -126,11 +127,9 @@ public final class NoteDisplays implements Listener {
         if (previous != null && previous.isValid()) {
             return;
         }
-        var text = messages.get("note.display", Placeholder.unparsed("text", note.text()),
-                Placeholder.unparsed("author", note.author().name()),
-                Formatter.date("date", note.createdAt().atZone(ZoneId.systemDefault())));
-        session.displays.put(note.id(), world.spawn(at, TextDisplay.class, entity -> {
-            entity.text(text);
+        session.displays.put(note.id(), LocalizedText.spawn(at, language -> messages.forLanguage(language).get("note.display",
+                Placeholder.unparsed("text", note.text()), Placeholder.unparsed("author", note.author().name()),
+                Formatter.date("date", note.createdAt().atZone(ZoneId.systemDefault()))), entity -> {
             entity.setBillboard(Display.Billboard.CENTER);
             entity.setLineWidth(LINE_WIDTH);
             entity.setPersistent(false);

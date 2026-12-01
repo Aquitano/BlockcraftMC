@@ -79,7 +79,7 @@ public final class ShopMenu extends Menu {
         lore.add(Component.empty());
         lore.add(messages.get("shop.price", Formatter.number("price", price)));
         lore.add(points >= price ? messages.get("shop.buy") : messages.get("shop.missing", Formatter.number("points", price - points)));
-        return Items.of(equipment.item(item, 1)).lore(lore).build();
+        return Items.of(equipment.item(item, 1)).name(messages.get("shop.items." + item.key() + ".name")).lore(lore).build();
     }
 
     private ItemStack sabotageIcon(Sabotage.Kind kind, int resting) {

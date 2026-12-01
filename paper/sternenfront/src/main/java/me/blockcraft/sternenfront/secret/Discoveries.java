@@ -65,18 +65,19 @@ final class Discoveries implements Listener {
     }
 
     private void tell(Player player, Secret secret, Found found) {
-        var secretName = Placeholder.component("secret", messages.get(secret.messageKey()));
+        var localized = PaperLanguage.messages(messages, player);
+        var secretName = Placeholder.component("secret", localized.get(secret.messageKey()));
         if (!found.first()) {
-            player.sendMessage(PaperLanguage.messages(messages, player).get("secret.known", secretName));
+            player.sendMessage(localized.get("secret.known", secretName));
             return;
         }
         var coinsTag = Formatter.number("coins", coins);
-        game.announce(player, messages.get("secret.found-banner", coinsTag), BANNER_TICKS);
+        game.announce(player, localized.get("secret.found-banner", coinsTag), BANNER_TICKS);
         BlockcraftApi.get().notifications().rewardSound(player, Sounds.SECRET);
-        player.sendMessage(PaperLanguage.messages(messages, player).get("secret.found", secretName, coinsTag));
+        player.sendMessage(localized.get("secret.found", secretName, coinsTag));
         if (secret.crystal()) {
             SoundCue.KYBER_FOUND.playTo(player, 1f);
-            player.sendMessage(PaperLanguage.messages(messages, player).get("secret.kyber-count", Formatter.number("found", found.crystals()),
+            player.sendMessage(localized.get("secret.kyber-count", Formatter.number("found", found.crystals()),
                     Formatter.number("total", Secret.CRYSTALS.size())));
         }
         if (found.saber()) {

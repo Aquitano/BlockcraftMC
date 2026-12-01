@@ -39,8 +39,17 @@ public record Offer(String key, Material material, int amount, Resource currency
     }
 
     public ItemStack create(Messages messages, Optional<TeamColor> team, StickSkin skin) {
+        return build(messages, team, skin, true);
+    }
+
+    Component name(Messages messages, boolean shared) {
+        var path = "shop.items." + key;
+        return shared ? messages.clientSelected(path, " / ") : messages.get(path);
+    }
+
+    private ItemStack build(Messages messages, Optional<TeamColor> team, StickSkin skin, boolean shared) {
         var type = coloring == Coloring.GLASS ? team.map(TeamColor::glass).orElse(material) : material;
-        var item = Items.of(type, amount).name(messages.get("shop.items." + key)).edit(meta -> {
+        var item = Items.of(type, amount).name(name(messages, shared)).edit(meta -> {
             enchantments.forEach((enchantment, level) -> meta.addEnchant(enchantment, level, true));
             if (coloring == Coloring.DYE && meta instanceof LeatherArmorMeta leather) {
                 team.ifPresent(color -> leather.setColor(color.dye().getColor()));
@@ -52,7 +61,10 @@ public record Offer(String key, Material material, int amount, Resource currency
                 damageable.setDamage(damage);
             }
         });
-        special.ifPresent(tag -> item.lore(messages.getLines("shop.descriptions." + tag.key())));
+        special.ifPresent(tag -> {
+            var description = "shop.descriptions." + tag.key();
+            item.lore(shared ? messages.clientSelectedLines(description, " / ") : messages.getLines(description));
+        });
         var stack = item.build();
         special.ifPresent(tag -> tag.tag(stack));
         return stick ? skin.skin(StickSkin.tag(stack)) : stack;
@@ -60,7 +72,7 @@ public record Offer(String key, Material material, int amount, Resource currency
 
     /** The item as the shop shows it: what the buyer would get, with the price below. */
     ItemStack display(Messages messages, Optional<TeamColor> team, StickSkin skin) {
-        var item = create(messages, team, skin);
+        var item = build(messages, team, skin, false);
         var lore = new ArrayList<Component>();
         Optional.ofNullable(item.lore()).ifPresent(lore::addAll);
         lore.add(Component.empty());

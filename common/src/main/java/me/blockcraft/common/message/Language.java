@@ -11,13 +11,19 @@ public enum Language {
     ENGLISH("en");
 
     private final String key;
+    private final Locale locale;
 
     Language(String key) {
         this.key = key;
+        this.locale = Locale.forLanguageTag(key);
     }
 
     public String key() {
         return key;
+    }
+
+    public Locale locale() {
+        return locale;
     }
 
     public TagResolver paletteCondition() {

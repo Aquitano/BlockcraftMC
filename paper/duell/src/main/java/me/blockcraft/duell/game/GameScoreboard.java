@@ -27,7 +27,7 @@ public final class GameScoreboard {
     public GameScoreboard(Messages messages, Round round) {
         this.messages = messages;
         this.round = round;
-        this.sidebar = new GameSidebar(messages.get("scoreboard.title"), round);
+        this.sidebar = new GameSidebar(viewer -> PaperLanguage.messages(messages, viewer).get("scoreboard.title"), round);
     }
 
     public void showDuellist(Player viewer, Board board, Component rating, List<String> opponents, OptionalInt kills,

@@ -27,6 +27,7 @@ public class ProxyMessageCodecTest {
                 new ProxyMessage.Vanish(true),
                 new ProxyMessage.Afk(true),
                 new ProxyMessage.StaffNotice("blockcraft.team", "{\"text\":\"Hallo\"}"),
+                new ProxyMessage.StaffNotice("blockcraft.team", "{\"text\":\"Hallo\"}", "{\"text\":\"Hello\"}"),
                 new ProxyMessage.Setting(PlayerSetting.PRIVATE_MESSAGES, PlayerSetting.OFF),
                 new ProxyMessage.PackRequest(),
                 new ProxyMessage.FriendsRequest(UUID.randomUUID(), ProxyMessage.FriendsRequest.Action.ADD, "Thomas"),

@@ -890,7 +890,10 @@ public final class StoryGame implements RoundConnections.Seating, Party, Listene
     private void travel(Chapters.Chapter next) {
         var carried = carried(next, facts.all());
         trace.event("chapter", chapter.name() + " is over, on to " + next.name());
-        loading.cover(round::players, chapterName(messages, next), messages.get("travel.loading", chapterTags(messages, next)), () -> {
+        loading.cover(round::players, viewer -> chapterName(PaperLanguage.messages(messages, viewer), next), viewer -> {
+            var localized = PaperLanguage.messages(messages, viewer);
+            return localized.get("travel.loading", chapterTags(localized, next));
+        }, () -> {
             halt("travel");
             facts.clearAll("travel");
             enterChapter(next, Campaign.fresh(), "travel", () -> loading.reveal(round::players, () -> open(next, carried)));

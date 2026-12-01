@@ -50,6 +50,12 @@ public final class GameSidebar {
         this(title, Headcount.of(round), round::clockOnSidebar);
     }
 
+    public GameSidebar(Function<Player, Component> title, Round round) {
+        this.sidebar = new Sidebar(title);
+        this.headcount = viewer -> round.headcount();
+        this.clockOnSidebar = round::clockOnSidebar;
+    }
+
     /** For a game that counts its players itself, such as one whose deaths are secret or one without a {@link Round}. */
     public GameSidebar(Component title, Supplier<Headcount> headcount, BooleanSupplier clockOnSidebar) {
         this(title, viewer -> headcount.get(), clockOnSidebar);

@@ -1,5 +1,6 @@
 package me.blockcraft.api.scoreboard;
 
+import java.util.function.Function;
 import io.papermc.paper.scoreboard.numbers.NumberFormat;
 import net.kyori.adventure.text.Component;
 import org.bukkit.entity.Player;
@@ -22,11 +23,15 @@ public final class Sidebar {
 
     private static final String OBJECTIVE = "blockcraft";
 
-    private final Component title;
+    private final Function<Player, Component> title;
     /** Only the entries this sidebar wrote are reset again; the board also carries the tab list teams. */
     private final Map<Player, Set<String>> written = new WeakHashMap<>();
 
     public Sidebar(Component title) {
+        this(viewer -> title);
+    }
+
+    public Sidebar(Function<Player, Component> title) {
         this.title = title;
     }
 
@@ -74,10 +79,12 @@ public final class Sidebar {
     private Objective objective(Player player) {
         var board = Boards.of(player);
         var existing = board.getObjective(OBJECTIVE);
+        var label = title.apply(player);
         if (existing != null) {
+            if (!label.equals(existing.displayName())) existing.displayName(label);
             return existing;
         }
-        var objective = board.registerNewObjective(OBJECTIVE, Criteria.DUMMY, title);
+        var objective = board.registerNewObjective(OBJECTIVE, Criteria.DUMMY, label);
         objective.numberFormat(NumberFormat.blank());
         objective.setDisplaySlot(DisplaySlot.SIDEBAR);
         return objective;

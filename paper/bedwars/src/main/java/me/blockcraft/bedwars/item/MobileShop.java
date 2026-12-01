@@ -1,6 +1,8 @@
 package me.blockcraft.bedwars.item;
 
 import me.blockcraft.bedwars.shop.Dealers;
+import me.blockcraft.api.display.LocalizedText;
+import net.kyori.adventure.text.Component;
 import me.blockcraft.api.settings.PaperLanguage;
 import me.blockcraft.common.message.Messages;
 import net.kyori.adventure.text.minimessage.tag.resolver.Formatter;
@@ -49,7 +51,7 @@ final class MobileShop {
         var spot = clicked.getLocation().add(0.5, 1.0, 0.5);
         spot.setDirection(player.getLocation().toVector().subtract(spot.toVector()));
         var dealer = dealers.spawn(spot);
-        var label = spot.getWorld().spawn(spot.clone().add(0, LABEL_HEIGHT, 0), TextDisplay.class, display -> {
+        var label = LocalizedText.spawn(spot.clone().add(0, LABEL_HEIGHT, 0), language -> Component.empty(), display -> {
             display.setBillboard(Display.Billboard.CENTER);
             display.setPersistent(false);
         });
@@ -61,8 +63,8 @@ final class MobileShop {
                 stalls.remove(stall[0]);
                 return;
             }
-            label.text(messages.get(left[0] == 1 ? "items.mobile-shop.left-second" : "items.mobile-shop.left",
-                    Formatter.number("seconds", left[0])));
+            LocalizedText.update(label, language -> messages.forLanguage(language).get(
+                    left[0] == 1 ? "items.mobile-shop.left-second" : "items.mobile-shop.left", Formatter.number("seconds", left[0])));
             left[0]--;
         }, 0L, 20L);
         stall[0] = new Stall(dealer, label, task);
@@ -79,7 +81,7 @@ final class MobileShop {
         stall.task().cancel();
         var location = stall.dealer().getLocation();
         dealers.remove(stall.dealer());
-        stall.label().remove();
+        LocalizedText.remove(stall.label());
         location.getWorld().playEffect(location, Effect.SMOKE_SHOOT, BlockFace.UP);
         location.getWorld().playSound(location, Sound.ENTITY_ENDERMAN_TELEPORT, 1.0f, 1.0f);
     }

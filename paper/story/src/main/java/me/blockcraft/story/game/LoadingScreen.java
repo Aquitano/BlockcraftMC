@@ -1,5 +1,6 @@
 package me.blockcraft.story.game;
 
+import java.util.function.Function;
 import io.papermc.paper.event.player.PlayerClientLoadedWorldEvent;
 import me.blockcraft.api.presentation.ScreenEffects;
 import net.kyori.adventure.text.Component;
@@ -38,10 +39,10 @@ final class LoadingScreen implements Listener, AutoCloseable {
     }
 
     /** Fades the members' screens to black under {@code title} and {@code subtitle}, keeps them black a moment, then runs {@code covered}. */
-    void cover(Supplier<List<Player>> members, Component title, Component subtitle, Runnable covered) {
+    void cover(Supplier<List<Player>> members, Function<Player, Component> title, Function<Player, Component> subtitle, Runnable covered) {
         stop();
-        var shown = Title.title(title, subtitle, Title.Times.times(Duration.ofMillis(250), Duration.ofMinutes(5), Duration.ofMillis(500)));
-        members.get().forEach(member -> member.showTitle(shown));
+        var times = Title.Times.times(Duration.ofMillis(250), Duration.ofMinutes(5), Duration.ofMillis(500));
+        members.get().forEach(member -> member.showTitle(Title.title(title.apply(member), subtitle.apply(member), times)));
         task = Bukkit.getScheduler().runTaskTimer(plugin, new Runnable() {
             private int tick;
 

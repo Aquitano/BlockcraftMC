@@ -1,8 +1,10 @@
 package me.blockcraft.sternenfront.secret;
 
+import me.blockcraft.api.display.LocalizedText;
 import me.blockcraft.api.settings.PaperLanguage;
 import me.blockcraft.api.BlockcraftApi;
 import me.blockcraft.api.task.Tasks;
+import me.blockcraft.common.message.Language;
 import me.blockcraft.common.message.Messages;
 import me.blockcraft.sternenfront.appearance.Displays;
 import me.blockcraft.sternenfront.arena.SecretSpots;
@@ -29,7 +31,6 @@ import org.bukkit.plugin.Plugin;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -68,7 +69,7 @@ final class KesselCourse implements Listener {
         this.limitTicks = limitSeconds * 20L;
         var at = course.board();
         at.getChunk().addPluginChunkTicket(plugin);
-        this.board = at.getWorld().spawn(at, TextDisplay.class, display -> {
+        this.board = LocalizedText.spawn(at, language -> Component.empty(), display -> {
             display.setPersistent(false);
             display.setBillboard(Display.Billboard.VERTICAL);
             display.setBrightness(Displays.LIT);
@@ -115,20 +116,23 @@ final class KesselCourse implements Listener {
     }
 
     Optional<Component> status(Player player, long tick) {
+        var language = PaperLanguage.of(player);
         return Optional.ofNullable(runs.get(player.getUniqueId())).map(CourseAttempt::run).filter(KesselRun::running)
-                .map(run -> messages.get(messagePrefix + "running",
-                        Placeholder.unparsed("time", seconds(run.elapsed(tick))), Formatter.number("gate", run.passed()),
+                .map(run -> messages.forLanguage(language).get(messagePrefix + "running",
+                        Placeholder.unparsed("time", seconds(language, run.elapsed(tick))), Formatter.number("gate", run.passed()),
                         Formatter.number("gates", run.gates())));
     }
 
     private void finish(Player player, long ticks) {
         player.playSound(player.getLocation(), Sound.UI_TOAST_CHALLENGE_COMPLETE, SoundCategory.PLAYERS, 0.6f, 1.2f);
-        player.sendMessage(PaperLanguage.messages(messages, player).get(messagePrefix + "finished", Placeholder.unparsed("time", seconds(ticks))));
+        var language = PaperLanguage.of(player);
+        var localized = messages.forLanguage(language);
+        player.sendMessage(localized.get(messagePrefix + "finished", Placeholder.unparsed("time", seconds(language, ticks))));
         if (secret == Secret.INSPECTION || ticks < parTicks) {
             discoveries.find(player, secret);
         }
         if (ticks >= parTicks) {
-            player.sendMessage(PaperLanguage.messages(messages, player).get(messagePrefix + "par", Placeholder.unparsed("par", seconds(parTicks))));
+            player.sendMessage(localized.get(messagePrefix + "par", Placeholder.unparsed("par", seconds(language, parTicks))));
         }
         var uuid = player.getUniqueId();
         var name = BlockcraftApi.get().realName(player);
@@ -141,22 +145,27 @@ final class KesselCourse implements Listener {
         if (closed) {
             return;
         }
+        LocalizedText.update(board, this::boardText);
+    }
+
+    private Component boardText(Language language) {
+        var messages = this.messages.forLanguage(language);
         var lines = new ArrayList<Component>();
-        lines.add(messages.get(messagePrefix + "board-title", Placeholder.unparsed("par", seconds(parTicks)),
-                Placeholder.unparsed("limit", seconds(limitTicks))));
+        lines.add(messages.get(messagePrefix + "board-title", Placeholder.unparsed("par", seconds(language, parTicks)),
+                Placeholder.unparsed("limit", seconds(language, limitTicks))));
         if (best.entries().isEmpty()) {
             lines.add(messages.get(messagePrefix + "board-empty"));
         }
         for (int i = 0; i < best.entries().size(); i++) {
             var entry = best.entries().get(i);
             lines.add(messages.get(messagePrefix + "board-line", Formatter.number("place", i + 1),
-                    Placeholder.unparsed("name", entry.name()), Placeholder.unparsed("time", seconds(entry.ticks()))));
+                    Placeholder.unparsed("name", entry.name()), Placeholder.unparsed("time", seconds(language, entry.ticks()))));
         }
-        board.text(Component.join(JoinConfiguration.newlines(), lines));
+        return Component.join(JoinConfiguration.newlines(), lines);
     }
 
-    private static String seconds(long ticks) {
-        return String.format(Locale.GERMANY, "%.2f", ticks / 20.0);
+    private static String seconds(Language language, long ticks) {
+        return String.format(language.locale(), "%.2f", ticks / 20.0);
     }
 
     private void interrupt(Player player) {
@@ -196,7 +205,7 @@ final class KesselCourse implements Listener {
     void close() {
         closed = true;
         runs.clear();
-        board.remove();
+        LocalizedText.remove(board);
         course.board().getChunk().removePluginChunkTicket(plugin);
     }
 }

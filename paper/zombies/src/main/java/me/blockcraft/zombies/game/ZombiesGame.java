@@ -833,8 +833,7 @@ public final class ZombiesGame implements RoundHost.Game {
         }
         var reached = door.rooms().stream().filter(room -> !arena.unlocked(room)).findFirst();
         effects.openDoor(door);
-        broadcast(reached.isPresent() ? "room.opened" : "room.linked", Placeholder.unparsed("player", player.getName()),
-                Placeholder.component("room", reached.map(room -> messages.get("room." + room)).orElseGet(() -> door.name(messages))));
+        PaperLanguage.broadcast(language -> door.openedAnnouncement(messages.forLanguage(language), reached, player.getName()));
         Sounds.PURCHASE.playToAll();
     }
 

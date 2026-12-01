@@ -1,5 +1,8 @@
 package me.blockcraft.bedwars.shop;
 
+import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
+import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
+import me.blockcraft.common.message.Language;
 import me.blockcraft.api.sound.Sounds;
 import me.blockcraft.bedwars.resource.Resource;
 import me.blockcraft.common.message.Messages;
@@ -28,6 +31,20 @@ public class ShopTest {
 
     @Rule
     public final TemporaryFolder temporary = new TemporaryFolder();
+
+    @Test
+    public void sandstonePreviewUsesTheViewerWhileThePurchaseCarriesBothNames() {
+        var messages = Messages.load(temporary.getRoot().toPath(),
+                () -> getClass().getResourceAsStream("/messages.yml"),
+                () -> getClass().getResourceAsStream("/messages.en.yml"), Placeholder.styling("muted", NamedTextColor.GRAY));
+        var offer = new Offer("sandstone", Material.SANDSTONE, 8, Resource.BRONZE, 1, 64,
+                Map.of(), Optional.empty(), 0, Offer.Coloring.NONE, Optional.empty(), false);
+        var english = messages.forLanguage(Language.ENGLISH);
+        var serializer = PlainTextComponentSerializer.plainText();
+        assertEquals("Sandstone", serializer.serialize(offer.name(english, false)));
+        assertEquals(Component.translatable("blockcraft.selected_language").fallback("%1$s / %2$s")
+                .arguments(offer.name(messages, false), offer.name(english, false)), offer.name(messages, true));
+    }
 
     @Test
     public void anUnaffordablePurchaseReadsInventoryOnceAndLeavesItUntouched() {

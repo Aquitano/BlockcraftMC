@@ -17,7 +17,6 @@ import org.bukkit.plugin.Plugin;
 import org.bukkit.scheduler.BukkitTask;
 
 import java.util.HashMap;
-import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 import java.util.function.Function;
@@ -98,11 +97,11 @@ public final class JumpAndRun implements Listener {
 
     private void finish(Player player, long millis) {
         Sounds.LEVEL_UP.play(player);
-        player.sendMessage(PaperLanguage.messages(messages, player).get("lobby.jump-and-run.finished", Placeholder.unparsed("time", seconds(millis))));
+        player.sendMessage(PaperLanguage.messages(messages, player).get("lobby.jump-and-run.finished", Placeholder.unparsed("time", seconds(player, millis))));
         var record = records.get(player.getUniqueId());
         if (record == null || millis < record) {
             records.put(player.getUniqueId(), millis);
-            player.sendMessage(PaperLanguage.messages(messages, player).get("lobby.jump-and-run.record", Placeholder.unparsed("time", seconds(millis))));
+            player.sendMessage(PaperLanguage.messages(messages, player).get("lobby.jump-and-run.record", Placeholder.unparsed("time", seconds(player, millis))));
         }
     }
 
@@ -112,7 +111,8 @@ public final class JumpAndRun implements Listener {
             var player = Bukkit.getPlayer(id);
             if (player != null) {
                 BlockcraftApi.get().notifications().status(player,
-                        messages.get("lobby.jump-and-run.clock", Placeholder.unparsed("time", seconds(now - started))));
+                        PaperLanguage.messages(messages, player).get("lobby.jump-and-run.clock",
+                                Placeholder.unparsed("time", seconds(player, now - started))));
             }
         });
         ringStep = (ringStep + 1) % RING_STEPS;
@@ -126,7 +126,7 @@ public final class JumpAndRun implements Listener {
         plate.getWorld().spawnParticle(Particle.HAPPY_VILLAGER, point, 1, 0, 0, 0, 0);
     }
 
-    private static String seconds(long millis) {
-        return String.format(Locale.GERMANY, "%.2f", millis / 1000.0);
+    private static String seconds(Player player, long millis) {
+        return String.format(PaperLanguage.of(player).locale(), "%.2f", millis / 1000.0);
     }
 }

@@ -65,7 +65,10 @@ public sealed interface ProxyMessage {
     }
 
     /** The notice is a JSON component, because {@code common} carries no component serializer. */
-    record StaffNotice(String permission, String noticeJson) implements ToProxy {
+    record StaffNotice(String permission, String noticeJson, String englishJson) implements ToProxy {
+        public StaffNotice(String permission, String noticeJson) {
+            this(permission, noticeJson, noticeJson);
+        }
     }
 
     /** A line for every player on a lobby, such as the first find of a secret; JSON like a staff notice. */

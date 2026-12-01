@@ -1,5 +1,6 @@
 package me.blockcraft.bedwars.lobby;
 
+import me.blockcraft.api.settings.PaperLanguage;
 import io.papermc.paper.datacomponent.item.ResolvableProfile;
 import io.papermc.paper.event.player.PrePlayerAttackEntityEvent;
 import me.blockcraft.api.display.Figures;
@@ -60,10 +61,11 @@ public final class CpsTester implements Listener {
     public void show(Player viewer) {
         spot.ifPresent(location -> {
             hide(viewer);
+            var localized = PaperLanguage.messages(messages, viewer);
             var figure = Figures.spawn(location, ResolvableProfile.resolvableProfile(viewer.getPlayerProfile()),
-                    messages.get("lobby.cps.name"), hidden -> hidden.setVisibleByDefault(false));
+                    localized.get("lobby.cps.name"), hidden -> hidden.setVisibleByDefault(false));
             var counter = location.getWorld().spawn(location.clone().add(0, COUNTER_HEIGHT, 0), TextDisplay.class, display -> {
-                display.text(line(0, 0));
+                display.text(line(localized, 0, 0));
                 display.setBillboard(Display.Billboard.CENTER);
                 display.setPersistent(false);
             });
@@ -124,12 +126,18 @@ public final class CpsTester implements Listener {
     private void count() {
         dummies.forEach((viewer, dummy) -> {
             var counted = clicks.getOrDefault(viewer, new int[2]);
-            dummy.counter().text(line(counted[0], counted[1]));
+            var player = Bukkit.getPlayer(viewer);
+            if (player == null) return;
+            var localized = PaperLanguage.messages(messages, player);
+            dummy.counter().text(line(localized, counted[0], counted[1]));
+            for (var passenger : dummy.figure().getPassengers()) {
+                if (passenger instanceof TextDisplay label) label.text(localized.get("lobby.cps.name"));
+            }
         });
         clicks.clear();
     }
 
-    private Component line(int left, int right) {
+    private static Component line(Messages messages, int left, int right) {
         return messages.get("lobby.cps.counter", Formatter.number("left-clicks", left), Formatter.number("right-clicks", right));
     }
 }
