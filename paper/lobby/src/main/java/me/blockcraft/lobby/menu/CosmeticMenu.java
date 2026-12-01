@@ -39,7 +39,7 @@ final class CosmeticMenu<C> extends Menu {
     }
 
     private void refresh(Player player) {
-        var messages = menus.messages();
+        var messages = menus.messages(player);
         var choices = kind.choices();
         for (int slot = 0; slot < choices.size(); slot++) {
             var choice = choices.get(slot);

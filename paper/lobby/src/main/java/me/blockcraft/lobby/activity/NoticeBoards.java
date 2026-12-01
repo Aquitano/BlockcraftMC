@@ -1,5 +1,7 @@
 package me.blockcraft.lobby.activity;
 
+import me.blockcraft.api.settings.PaperLanguage;
+import net.kyori.adventure.text.Component;
 import me.blockcraft.api.BlockcraftApi;
 import me.blockcraft.api.config.Locations;
 import me.blockcraft.api.display.Cards;
@@ -60,7 +62,7 @@ public final class NoticeBoards implements Listener, AutoCloseable {
         for (var spot : SPOTS) {
             spots.get(spot).ifPresent(at -> {
                 var book = LyingItem.place(at, ItemStack.of(spot.equals("board-rules") ? Material.WRITABLE_BOOK : Material.BOOK));
-                var card = Cards.line(at.toBlockLocation().add(0.5, CARD_HEIGHT, 0.5), messages.get("boards." + spot));
+                var card = Cards.localized(at.toBlockLocation().add(0.5, CARD_HEIGHT, 0.5), language -> messages.forLanguage(language).get("boards." + spot));
                 card.setPersistent(false);
                 boards.add(spot, at, book.display(), book.box(), card);
             });
@@ -97,8 +99,9 @@ public final class NoticeBoards implements Listener, AutoCloseable {
     }
 
     private void showChangelog(Player player) {
-        player.sendMessage(messages.get("changelog.title", Placeholder.unparsed("version", version)));
-        messages.getLines("changelog.entries").forEach(player::sendMessage);
+        var localized = PaperLanguage.messages(messages, player);
+        player.sendMessage(localized.get("changelog.title", Placeholder.unparsed("version", version)));
+        localized.getLines("changelog.entries").forEach(player::sendMessage);
     }
 
     private void seen(Player player) {

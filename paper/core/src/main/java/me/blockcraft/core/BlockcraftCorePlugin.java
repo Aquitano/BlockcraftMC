@@ -92,7 +92,7 @@ public final class BlockcraftCorePlugin extends JavaPlugin {
         Set<String> sudoProtected = config.texts("sudo.protected-players").stream().map(String::toLowerCase)
                 .collect(Collectors.toUnmodifiableSet());
         var api = BlockcraftApi.get();
-        var messages = Messages.load(getDataPath(), () -> getResource("messages.yml"), api.tags());
+        var messages = Messages.load(getDataPath(), () -> getResource("messages.yml"), () -> getResource("messages.en.yml"), api.tags());
         var moderation = ModerationRepositories.create(api.database());
         var chat = ChatConfig.from(config.section("chat"));
         var pluginManager = getServer().getPluginManager();

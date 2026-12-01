@@ -1,5 +1,6 @@
 package me.blockcraft.ttt.shop;
 
+import me.blockcraft.api.settings.PaperLanguage;
 import me.blockcraft.api.BlockcraftApi;
 import com.destroystokyo.paper.profile.PlayerProfile;
 import me.blockcraft.api.item.HotbarItem;
@@ -241,7 +242,7 @@ public final class Equipment {
     /** Puts the mask on: {@code wearer} looks and is named like the dead for a while. */
     public void wearMask(Player wearer, String name, PlayerProfile face) {
         masks.wear(wearer, name, face, config.maskSeconds());
-        BlockcraftApi.get().notifications().feedback(wearer, messages.get("shop.mask.worn"));
+        BlockcraftApi.get().notifications().feedback(wearer, PaperLanguage.messages(messages, wearer).get("shop.mask.worn"));
     }
 
     /** The player who owns the good that dealt {@code source}, even if they are dead now. */

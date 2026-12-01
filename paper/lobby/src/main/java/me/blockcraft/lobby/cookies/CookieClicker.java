@@ -1,5 +1,6 @@
 package me.blockcraft.lobby.cookies;
 
+import me.blockcraft.api.settings.PaperLanguage;
 import me.blockcraft.api.BlockcraftApi;
 import me.blockcraft.api.sound.Sounds;
 import me.blockcraft.api.task.Tasks;
@@ -76,7 +77,7 @@ public final class CookieClicker implements Listener, AutoCloseable {
     void hit(Player player) {
         withSession(player, session -> {
             click(player, false);
-            player.sendActionBar(messages.get("cookies.status", Formatter.number("cookies", session.progress.snapshot().cookies()),
+            player.sendActionBar(PaperLanguage.messages(messages, player).get("cookies.status", Formatter.number("cookies", session.progress.snapshot().cookies()),
                     Formatter.number("amount", session.progress.perClick())));
         });
     }
@@ -102,8 +103,8 @@ public final class CookieClicker implements Listener, AutoCloseable {
         }, failed -> loading.remove(id));
     }
 
-    Messages messages() {
-        return messages;
+    Messages messages(Player player) {
+        return PaperLanguage.messages(messages, player);
     }
 
     CookieProgress progress(Player player) {
@@ -182,7 +183,7 @@ public final class CookieClicker implements Listener, AutoCloseable {
                     session.saving = false;
                     var player = plugin.getServer().getPlayer(id);
                     if (player != null) {
-                        player.sendMessage(messages.get("cookies.save-failed"));
+                        player.sendMessage(PaperLanguage.messages(messages, player).get("cookies.save-failed"));
                     }
                     scheduleCheckpoint();
                 });
@@ -203,7 +204,7 @@ public final class CookieClicker implements Listener, AutoCloseable {
             session.savedEdits = 0;
             var player = plugin.getServer().getPlayer(id);
             if (player != null) {
-                player.sendMessage(messages.get("cookies.conflict"));
+                player.sendMessage(PaperLanguage.messages(messages, player).get("cookies.conflict"));
                 if (player.getOpenInventory().getTopInventory().getHolder(false) instanceof CookieMenu menu) {
                     menu.refresh();
                 }

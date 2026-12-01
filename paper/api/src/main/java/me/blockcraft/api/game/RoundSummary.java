@@ -11,6 +11,7 @@ import me.blockcraft.api.task.Tasks;
 import me.blockcraft.api.task.SerialTasks;
 import me.blockcraft.api.xp.XpReward;
 import me.blockcraft.common.db.DatabaseException;
+import me.blockcraft.api.settings.PaperLanguage;
 import me.blockcraft.common.message.Messages;
 import me.blockcraft.common.round.RoundRecap;
 import me.blockcraft.common.settings.PlayerSetting;
@@ -223,7 +224,7 @@ public final class RoundSummary {
         accusations.killed(victim, killer);
         api.settings().get(killer, PlayerSetting.KILL_EFFECT).flatMap(KillEffect::byKey).ifPresent(effect -> effect.play(victim));
         if (api.streaks().announces(score.streak)) {
-            Bukkit.broadcast(messages.get("summary.streak",
+            PaperLanguage.broadcast(language -> messages.forLanguage(language).get("summary.streak",
                     Placeholder.unparsed("player", killer.getName()), Formatter.number("streak", score.streak)));
             Sounds.STREAK.play(killer);
         }
@@ -239,12 +240,13 @@ public final class RoundSummary {
         if (secretKills || !defeatTitles) {
             return;
         }
-        moment(victim, messages.get(switch (defeat) {
+        var localized = PaperLanguage.messages(messages, victim);
+        moment(victim, localized.get(switch (defeat) {
             case OUT -> "defeat.out";
             case LIFE -> "defeat.life";
             case POINT -> "defeat.point";
             case RESPAWN -> "defeat.respawn";
-        }), messages.get("defeat.subtitle", Placeholder.component("killer", killer),
+        }), localized.get("defeat.subtitle", Placeholder.component("killer", killer),
                 Placeholder.unparsed("hearts", hearts(health))));
     }
 
@@ -280,7 +282,7 @@ public final class RoundSummary {
 
     /** Grants the moment achievement {@code game.name} and adds its {@code moments.<name>} line to the player's recap. */
     public void moment(Player player, String game, String name, TagResolver... resolvers) {
-        note(player, messages.get("moments." + name, resolvers));
+        note(player, PaperLanguage.messages(messages, player).get("moments." + name, resolvers));
         api.achievements().grant(player, game, name);
     }
 
@@ -347,8 +349,7 @@ public final class RoundSummary {
         var curiosity = tracking.curiosity(id -> {
             var player = Bukkit.getPlayer(id);
             return player != null && !api.isVanished(player);
-        }).map(fact -> messages.get("curiosity." + fact.kind().key(),
-                Placeholder.unparsed("player", Bukkit.getPlayer(fact.player()).getName()), Formatter.number("value", fact.value())));
+        });
         var participants = Bukkit.getOnlinePlayers().stream().filter(player -> scores.containsKey(player.getUniqueId())).toList();
         if (api.roundConfig().nightOwl().includes(api.calendar().now().getHour())) {
             participants.forEach(player -> moment(player, Achievement.NETWORK, "nachteule"));
@@ -357,24 +358,26 @@ public final class RoundSummary {
         var names = String.join(", ", winnerNames());
         store(names);
         book(participants);
-        var winnerLine = winnerNames().isEmpty()
-                ? messages.get("summary.draw")
-                : messages.get("summary.winner", Placeholder.unparsed("winner", names));
-        var spectatorResult = winnerNames().isEmpty() ? messages.get("summary.result.draw")
-                : messages.get("summary.result.winner", Placeholder.unparsed("winner", names));
         resultsShown = true;
         returnHotbar = new ReturnHotbar(plugin, messages, () -> !closed, playAgain);
         Bukkit.getPluginManager().registerEvents(returnHotbar, plugin);
         for (var player : Bukkit.getOnlinePlayers()) {
+            var localized = PaperLanguage.messages(messages, player);
+            var winnerLine = winnerNames().isEmpty()
+                    ? localized.get("summary.draw")
+                    : localized.get("summary.winner", Placeholder.unparsed("winner", names));
+            var spectatorResult = winnerNames().isEmpty() ? localized.get("summary.result.draw")
+                    : localized.get("summary.result.winner", Placeholder.unparsed("winner", names));
             var score = scores.get(player.getUniqueId());
-            var result = messages.get(winners.containsKey(player.getUniqueId()) ? "summary.result.win"
+            var result = localized.get(winners.containsKey(player.getUniqueId()) ? "summary.result.win"
                     : winnerNames().isEmpty() ? "summary.result.draw" : "summary.result.lose");
-            var lines = details(score, winnerLine, curiosity);
+            var lines = details(localized, score, winnerLine, curiosity.map(fact -> localized.get("curiosity." + fact.kind().key(),
+                    Placeholder.unparsed("player", Bukkit.getPlayer(fact.player()).getName()), Formatter.number("value", fact.value()))));
             var details = detailsButton(player, lines);
             player.sendMessage(score == null
-                    ? messages.get("summary.spectator", Placeholder.component("game", game),
+                    ? localized.get("summary.spectator", Placeholder.component("game", game),
                     Placeholder.component("result", spectatorResult), Placeholder.component("details", details))
-                    : score.compact(messages, game, result, details));
+                    : score.compact(localized, game, result, details));
             showResult(player);
         }
     }
@@ -387,8 +390,9 @@ public final class RoundSummary {
         var sound = scores.containsKey(player.getUniqueId())
                 ? winners.containsKey(player.getUniqueId()) ? Sounds.WIN : Sounds.LOSE : null;
         var score = scores.get(player.getUniqueId());
-        var rewards = score == null ? Optional.<Component>empty() : score.rewards(messages);
-        api.notifications().important(player, resultTitle(messages, winners, winnerNames(), player.getUniqueId(), rewards), sound);
+        var localized = PaperLanguage.messages(messages, player);
+        var rewards = score == null ? Optional.<Component>empty() : score.rewards(localized);
+        api.notifications().important(player, resultTitle(localized, winners, winnerNames(), player.getUniqueId(), rewards), sound);
     }
 
     /**
@@ -421,15 +425,16 @@ public final class RoundSummary {
             return;
         }
         returning = true;
-        var title = Title.title(messages.get("summary.ending.seconds", Formatter.number("seconds", seconds)),
-                messages.get("summary.ending.lobby"), RETURN_SECOND);
         Bukkit.getOnlinePlayers().forEach(player -> {
+            var localized = PaperLanguage.messages(messages, player);
+            var title = Title.title(localized.get("summary.ending.seconds", Formatter.number("seconds", seconds)),
+                    localized.get("summary.ending.lobby"), RETURN_SECOND);
             api.notifications().important(player, title);
             Sounds.countdownTick(player, seconds);
         });
     }
 
-    private List<Component> details(Score score, Component winner, Optional<Component> curiosity) {
+    private List<Component> details(Messages messages, Score score, Component winner, Optional<Component> curiosity) {
         var lines = new ArrayList<Component>();
         lines.add(messages.get("summary.game", Placeholder.component("game", game)));
         lines.add(winner);
@@ -461,7 +466,8 @@ public final class RoundSummary {
     private void avenge(Player killer, Player nemesis, Standings.Standing standing) {
         var resolvers = TagResolver.resolver(Placeholder.unparsed("nemesis", nemesis.getName()),
                 Formatter.number("won", standing.won()), Formatter.number("lost", standing.lost()));
-        moment(killer, messages.get("nemesis.revenge-title"), messages.get("nemesis.revenge-subtitle", resolvers));
+        var localized = PaperLanguage.messages(messages, killer);
+        moment(killer, localized.get("nemesis.revenge-title"), localized.get("nemesis.revenge-subtitle", resolvers));
         moment(killer, Achievement.NETWORK, "rache", resolvers);
     }
 
@@ -508,8 +514,9 @@ public final class RoundSummary {
     }
 
     private Component detailsButton(Player viewer, List<Component> lines) {
-        return messages.get("summary.details")
-                .hoverEvent(HoverEvent.showText(messages.get("summary.details-hover")))
+        var localized = PaperLanguage.messages(messages, viewer);
+        return localized.get("summary.details")
+                .hoverEvent(HoverEvent.showText(localized.get("summary.details-hover")))
                 .clickEvent(ClickEvent.callback(audience -> {
                     if (audience == viewer) {
                         Tasks.sync(plugin, () -> {

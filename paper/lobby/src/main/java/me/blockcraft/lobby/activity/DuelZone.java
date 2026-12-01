@@ -1,5 +1,6 @@
 package me.blockcraft.lobby.activity;
 
+import me.blockcraft.api.settings.PaperLanguage;
 import io.papermc.paper.event.player.PrePlayerAttackEntityEvent;
 import me.blockcraft.api.BlockcraftApi;
 import me.blockcraft.api.config.Locations;
@@ -63,10 +64,11 @@ public final class DuelZone implements Listener {
         boolean armed = LobbyItem.of(current).filter(LobbyItem.DUEL_SWORD::equals).isPresent();
         boolean inside = inside(event.getTo());
         if (inside && !armed && (current == null || current.isEmpty())) {
-            var sword = Items.of(Material.IRON_SWORD).name(messages.get("duel-zone.sword")).lore(messages.get("duel-zone.sword-lore")).build();
+            var localized = PaperLanguage.messages(messages, player);
+            var sword = Items.of(Material.IRON_SWORD).name(localized.get("duel-zone.sword")).lore(localized.get("duel-zone.sword-lore")).build();
             sword.editMeta(meta -> meta.setUnbreakable(true));
             player.getInventory().setItem(LobbyItem.DUEL_SWORD.slot(), LobbyItem.DUEL_SWORD.tag(sword));
-            BlockcraftApi.get().notifications().feedback(player, messages.get("duel-zone.arrived"));
+            BlockcraftApi.get().notifications().feedback(player, localized.get("duel-zone.arrived"));
         } else if (!inside && armed) {
             player.getInventory().setItem(LobbyItem.DUEL_SWORD.slot(), null);
         }
@@ -90,7 +92,7 @@ public final class DuelZone implements Listener {
 
     @EventHandler
     public void onSetup(DuelSetupEvent event) {
-        new DuelChallengeMenu(plugin, messages, event.setup(), settings.modes()).open(event.getPlayer());
+        new DuelChallengeMenu(plugin, PaperLanguage.messages(messages, event.getPlayer()), event.setup(), settings.modes()).open(event.getPlayer());
     }
 
     private boolean inside(Location location) {

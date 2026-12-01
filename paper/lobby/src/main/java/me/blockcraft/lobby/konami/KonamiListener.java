@@ -1,5 +1,6 @@
 package me.blockcraft.lobby.konami;
 
+import me.blockcraft.api.settings.PaperLanguage;
 import me.blockcraft.api.BlockcraftApi;
 import me.blockcraft.api.cosmetic.ChatTag;
 import me.blockcraft.api.cosmetic.ChatTagChoice;
@@ -98,7 +99,7 @@ public final class KonamiListener implements Listener {
     private void complete(Player player) {
         var notifications = BlockcraftApi.get().notifications();
         notifications.feedback(player, bar(SEQUENCE.size(), "konami.complete"));
-        notifications.important(player, Title.title(messages.get("konami.title"), messages.get("konami.subtitle"), TITLE_TIMES));
+        notifications.important(player, Title.title(PaperLanguage.messages(messages, player).get("konami.title"), PaperLanguage.messages(messages, player).get("konami.subtitle"), TITLE_TIMES));
         Chiptune.powerUp(plugin, player);
         burst(player);
         reward(player);
@@ -140,10 +141,10 @@ public final class KonamiListener implements Listener {
                 return;
             }
             if (reward.tagUnlocked()) {
-                player.sendMessage(messages.get("konami.tag", Placeholder.component("tag", tag.text(BlockcraftApi.get().messages()))));
+                player.sendMessage(PaperLanguage.messages(messages, player).get("konami.tag", Placeholder.component("tag", tag.text(BlockcraftApi.get().messages()))));
             }
             if (reward.secretFound()) {
-                player.sendMessage(messages.get("konami.known"));
+                player.sendMessage(PaperLanguage.messages(messages, player).get("konami.known"));
             } else {
                 secrets.find(player, Secret.RETRO);
             }

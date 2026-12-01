@@ -6,6 +6,7 @@ import io.papermc.paper.command.brigadier.CommandSourceStack;
 import io.papermc.paper.command.brigadier.Commands;
 import io.papermc.paper.command.brigadier.argument.ArgumentTypes;
 import me.blockcraft.api.audit.StaffAudit;
+import me.blockcraft.api.settings.PaperLanguage;
 import me.blockcraft.common.message.Messages;
 import me.blockcraft.core.staff.InvseeGuard;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
@@ -20,7 +21,7 @@ public final class InvseeCommand {
         return Commands.literal("invsee")
                 .requires(CorePermission.player("invsee"))
                 .executes(context -> {
-                    context.getSource().getSender().sendMessage(messages.get("invsee.usage"));
+                    context.getSource().getSender().sendMessage(PaperLanguage.messages(messages, context.getSource().getSender()).get("invsee.usage"));
                     return Command.SINGLE_SUCCESS;
                 })
                 .then(Commands.argument("player", ArgumentTypes.player())
@@ -39,12 +40,12 @@ public final class InvseeCommand {
         var name = Placeholder.unparsed("player", target.getName());
         var view = viewer.openInventory(target.getInventory());
         if (view == null) {
-            viewer.sendMessage(messages.get("invsee.failed", name));
+            viewer.sendMessage(PaperLanguage.messages(messages, viewer).get("invsee.failed", name));
             return;
         }
-        viewer.sendMessage(messages.get("invsee.opened", name));
+        viewer.sendMessage(PaperLanguage.messages(messages, viewer).get("invsee.opened", name));
         boolean readOnly = InvseeGuard.isReadOnly(viewer, view);
-        viewer.sendMessage(messages.get(readOnly ? "invsee.read-only" : "invsee.editable"));
+        viewer.sendMessage(PaperLanguage.messages(messages, viewer).get(readOnly ? "invsee.read-only" : "invsee.editable"));
         audit.record(viewer, readOnly ? "invsee.read" : "invsee.edit", target);
     }
 }

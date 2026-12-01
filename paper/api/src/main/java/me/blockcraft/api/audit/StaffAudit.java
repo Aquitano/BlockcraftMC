@@ -4,6 +4,7 @@ import me.blockcraft.api.player.RealNames;
 import me.blockcraft.api.proxy.ProxyMessaging;
 import me.blockcraft.api.task.Tasks;
 import me.blockcraft.common.config.StrictConfig;
+import me.blockcraft.common.message.Language;
 import me.blockcraft.common.message.Messages;
 import me.blockcraft.common.moderation.StaffActionRepository;
 import me.blockcraft.common.player.PlayerReference;
@@ -87,32 +88,37 @@ public final class StaffAudit {
         Tasks.async(plugin, () -> repository.record(issuerReference, action, targetReference, detail, server));
         if (notices.actions().contains(action)) {
             var about = targetReference.or(() -> Optional.of(issuerReference).filter(reference -> reference.uuid().isPresent()));
-            notifyStaff(issuer, target, messages.get("audit.notice",
-                    Placeholder.unparsed("issuer", issuerReference.name()),
-                    Placeholder.component("action", label(action)),
-                    Placeholder.component("target", targetReference
-                            .map(reference -> messages.get("audit.notice-target", Placeholder.unparsed("target", reference.name())))
-                            .orElseGet(Component::empty)),
-                    Placeholder.component("detail", detail
-                            .map(text -> messages.get("audit.notice-detail", Placeholder.unparsed("detail", text)))
-                            .orElseGet(Component::empty)),
-                    Placeholder.unparsed("server", server))
-                    .append(about.map(reference -> buttons(reference.name())).orElseGet(Component::empty)));
+            var german = notice(messages, issuerReference, action, targetReference, detail, about);
+            var english = notice(messages.forLanguage(Language.ENGLISH), issuerReference, action, targetReference, detail, about);
+            notifyStaff(issuer, target, german.equals(english) ? german : german.append(Component.newline()).append(english));
         }
     }
 
-    /** A key without a label, such as one a newer plugin records, shows as it is. */
-    private Component label(String action) {
+    private Component notice(Messages messages, PlayerReference issuer, String action, Optional<PlayerReference> target,
+                             Optional<String> detail, Optional<PlayerReference> about) {
+        return messages.get("audit.notice",
+                Placeholder.unparsed("issuer", issuer.name()),
+                Placeholder.component("action", label(messages, action)),
+                Placeholder.component("target", target
+                        .map(reference -> messages.get("audit.notice-target", Placeholder.unparsed("target", reference.name())))
+                        .orElseGet(Component::empty)),
+                Placeholder.component("detail", detail
+                        .map(text -> messages.get("audit.notice-detail", Placeholder.unparsed("detail", text)))
+                        .orElseGet(Component::empty)),
+                Placeholder.unparsed("server", server))
+                .append(about.map(reference -> buttons(messages, reference.name())).orElseGet(Component::empty));
+    }
+
+    private static Component label(Messages messages, String action) {
         String key = "audit.labels." + action;
         return messages.has(key) ? messages.get(key) : Component.text(action);
     }
 
-    /** {@code /goto} and {@code /whois} are proxy commands, so the click works on whichever server the notice reaches. */
-    private Component buttons(String player) {
-        return button("goto", player).append(button("whois", player));
+    private static Component buttons(Messages messages, String player) {
+        return button(messages, "goto", player).append(button(messages, "whois", player));
     }
 
-    private Component button(String command, String player) {
+    private static Component button(Messages messages, String command, String player) {
         return Component.space().append(messages.get("audit.buttons." + command)
                 .clickEvent(ClickEvent.runCommand("/" + command + " " + player))
                 .hoverEvent(HoverEvent.showText(

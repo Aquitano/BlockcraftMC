@@ -1,5 +1,6 @@
 package me.blockcraft.api.settings;
 
+import me.blockcraft.common.message.Language;
 import me.blockcraft.api.BlockcraftApi;
 import me.blockcraft.api.player.PlayerCache;
 import me.blockcraft.api.proxy.ProxyMessaging;
@@ -65,10 +66,21 @@ public final class PlayerSettings implements Listener {
     }
 
     public CompletableFuture<Boolean> set(Player player, PlayerSetting setting, String value) {
+        if (setting == PlayerSetting.LANGUAGE) {
+            return Language.parse(value).map(language -> setLanguage(player, language))
+                    .orElseGet(() -> CompletableFuture.completedFuture(false));
+        }
         if (setting != PlayerSetting.WEAPON_STYLE && get(player, setting).filter(value::equals).isPresent()) {
             return writes.submit(player.getUniqueId(), () -> true);
         }
         return change(player, setting, Optional.of(value));
+    }
+
+    public CompletableFuture<Boolean> setLanguage(Player player, Language language) {
+        var completion = new CompletableFuture<Boolean>();
+        BlockcraftApi.get().operations().submit(player, new NetworkRequest.SetLanguage(language),
+                result -> completion.complete(result == OperationResult.APPLIED));
+        return completion;
     }
 
     private CompletableFuture<Boolean> change(Player player, PlayerSetting setting, Optional<String> value) {
@@ -87,7 +99,7 @@ public final class PlayerSettings implements Listener {
         writes.submit(uuid, () -> save(uuid, setting, value, previousValue), saved -> {
             if (player.isOnline() && revisions.getOrDefault(uuid, Map.of()).get(setting) == revision && !saved.success()) {
                 apply(player, setting, saved.stored());
-                player.sendMessage(messages.get("settings.failed"));
+                player.sendMessage(PaperLanguage.messages(messages, player).get("settings.failed"));
             }
             completion.complete(saved.success());
         }, () -> completion.complete(false));
@@ -131,6 +143,9 @@ public final class PlayerSettings implements Listener {
     }
 
     public CompletableFuture<Boolean> clear(Player player, PlayerSetting setting) {
+        if (setting == PlayerSetting.LANGUAGE) {
+            return CompletableFuture.completedFuture(false);
+        }
         return change(player, setting, Optional.empty());
     }
 
@@ -161,7 +176,7 @@ public final class PlayerSettings implements Listener {
         }, () -> {
             if (player.isOnline() && revisions.get(uuid) == session
                     && !JoinRetry.after(plugin, player, failures, () -> load(player, session, failures + 1))) {
-                player.sendMessage(messages.get("operation.failed"));
+                player.sendMessage(PaperLanguage.messages(messages, player).get("operation.failed"));
             }
         });
     }

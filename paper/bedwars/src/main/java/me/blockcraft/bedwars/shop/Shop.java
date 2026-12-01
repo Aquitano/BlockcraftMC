@@ -4,6 +4,7 @@ import me.blockcraft.api.sound.Sounds;
 import me.blockcraft.bedwars.perk.Perks;
 import me.blockcraft.bedwars.resource.Resource;
 import me.blockcraft.bedwars.team.TeamColor;
+import me.blockcraft.api.settings.PaperLanguage;
 import me.blockcraft.common.message.Messages;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import org.bukkit.entity.Player;
@@ -29,7 +30,7 @@ public final class Shop {
     }
 
     public void open(Player player) {
-        new ShopMenu(this, messages, catalog, player).open(player);
+        new ShopMenu(this, PaperLanguage.messages(messages, player), catalog, player).open(player);
     }
 
     public ShopCatalog catalog() {
@@ -80,12 +81,12 @@ public final class Shop {
                 yield Sounds.MENU_CLICK;
             }
             case Purchase.Short shortOf -> {
-                player.sendMessage(messages.get("shop.not-enough",
-                        Placeholder.component("resource", shortOf.currency().displayName(messages))));
+                player.sendMessage(PaperLanguage.messages(messages, player).get("shop.not-enough",
+                        Placeholder.component("resource", shortOf.currency().displayName(PaperLanguage.messages(messages, player)))));
                 yield Sounds.MENU_DENY;
             }
             case Purchase.NoRoom ignored -> {
-                player.sendMessage(messages.get("shop.no-room"));
+                player.sendMessage(PaperLanguage.messages(messages, player).get("shop.no-room"));
                 yield Sounds.MENU_DENY;
             }
         };
@@ -96,6 +97,6 @@ public final class Shop {
     }
 
     ItemStack display(Player buyer, Offer offer) {
-        return offer.display(messages, teamOf.apply(buyer), perks.stick(buyer));
+        return offer.display(PaperLanguage.messages(messages, buyer), teamOf.apply(buyer), perks.stick(buyer));
     }
 }

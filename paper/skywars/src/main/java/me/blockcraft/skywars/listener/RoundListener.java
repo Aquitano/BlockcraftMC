@@ -1,6 +1,7 @@
 package me.blockcraft.skywars.listener;
 
 import me.blockcraft.api.game.GamePhase;
+import me.blockcraft.api.settings.PaperLanguage;
 import me.blockcraft.common.message.Messages;
 import me.blockcraft.skywars.game.SkyWarsGame;
 import org.bukkit.block.Block;
@@ -54,7 +55,7 @@ public final class RoundListener implements Listener {
             event.setCancelled(true);
         } else if (tooHigh(event.getBlockPlaced())) {
             event.setCancelled(true);
-            event.getPlayer().sendMessage(messages.get("build.too-high"));
+            event.getPlayer().sendMessage(PaperLanguage.messages(messages, event.getPlayer()).get("build.too-high"));
         }
     }
 
@@ -62,7 +63,7 @@ public final class RoundListener implements Listener {
     public void onBucket(PlayerBucketEmptyEvent event) {
         if (game.isIngame() && tooHigh(event.getBlock())) {
             event.setCancelled(true);
-            event.getPlayer().sendMessage(messages.get("build.too-high"));
+            event.getPlayer().sendMessage(PaperLanguage.messages(messages, event.getPlayer()).get("build.too-high"));
         }
     }
 

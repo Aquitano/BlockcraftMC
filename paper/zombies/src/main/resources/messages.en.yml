@@ -1,0 +1,589 @@
+prefix: "<zombies>Zombies <dark>» <reset>"
+game-name: "<zombies>Zombies"
+commands:
+  start:
+    description: "Start the Zombies round"
+  stats:
+    description: "Show a player's Zombies stats"
+  top:
+    description: "Show the Zombies leaderboard"
+  setup:
+    description: "Set up the Zombies arena"
+  zombies:
+    description: "Explain Zombies and its controls"
+join:
+  introduction: "<prefix><muted>Survive <max-waves> waves alone or with a team. Use <accent>/zombies <muted>to learn the controls."
+vote:
+  item: "<arrow><primary>Vote"
+  title: "<arrow><zombies>Zombies <dark>· <muted>Vote"
+  map: "<arrow><primary><map>"
+  builders: "<bullet><muted>Built by <accent><builders>"
+  chance: "random choice"
+  preparing: "<prefix><muted>The map is being prepared. The round will start shortly."
+  result:
+    - "<prefix><muted>You'll play on <accent><map><muted>."
+guide:
+  item: "<arrow><zombies>How to Play"
+  notes: "<arrow><zombies>Collected Notes"
+  title: "<arrow><zombies>Zombies <dark>· <muted>How to Play"
+  body:
+    - "<zombies>One to four players defend the outpost. Larger teams face more enemies."
+    - "<muted>Right-click to fire and left-click to reload. Your knife is in slot three. Headshots deal extra damage."
+    - "<muted>Hits, kills, and window repairs earn gold. Buy weapons and armor at stations. With two weapons, you choose which one to replace when buying a weapon or using the mystery box."
+    - "<muted>Open the copper gates and turn on the power to unlock weapon upgrades, team revival, and perks. Each wing sells one perk."
+    - "<muted>Sneak next to a window to repair it. Nearby enemies prevent repairs. Repair gold is capped per wave."
+    - "<muted>Sneak next to a downed teammate to revive them. Players who bleed out return after the wave and lose their perks. If the last player goes down, the team loses."
+    - "<muted>In solo play, Quick Revive saves your life once and is then consumed."
+    - "<muted>You begin to heal slowly after <heal-delay> seconds without taking damage. Gold and gear last for one round. Network coins and stats carry over."
+    - "<muted>The first enemy of each type is announced in chat. Stay in one spot too long and you might wake something underground."
+    - "<muted>Vote on the difficulty before the round. Each round also has a rule-changing situation. Every five waves, choose one of three bonuses that last until the end."
+    - "<muted>The Grenades power-up puts grenades in slot four. Right-click to throw one."
+    - "<muted>Notes on lecterns tell you what happened here. Pick them up during a wave and read them here afterward. Each new note earns network coins."
+game:
+  enemy-name: "The Horde"
+  started: "<prefix><muted>You start with <accent><players> <muted>players. Survive <accent><waves> <muted>waves!"
+  powered: "<prefix><success>Power restored! Perks, upgrades, and the team station are ready."
+  won: "<prefix><success>You survived every wave! The outpost is secure."
+  lost: "<prefix><error>The team fell. You reached wave <accent><wave><error>."
+  quest-won: "<prefix><success>Specimen 7 is dead. Silo 7 is secure."
+difficulty:
+  item: "<arrow><zombies>Choose difficulty"
+  title: "<arrow><zombies>Zombies <dark>· <muted>Difficulty"
+  normal:
+    name: "<success>Normal"
+    short: "<success>Normal"
+    lore:
+      - "<muted>The horde at full strength."
+  hard:
+    name: "<accent>Hard"
+    short: "<accent>Hard"
+    lore:
+      - "<muted>Tougher, stronger, and faster enemies."
+      - "<muted>Special enemies appear two waves earlier. Events are more frequent."
+      - "<accent>1.5× Coins"
+  nightmare:
+    name: "<error>Nightmare"
+    short: "<error>Nightmare"
+    lore:
+      - "<muted>Much tougher, stronger, and faster enemies."
+      - "<muted>Special enemies appear four waves earlier. More events and half as many power-ups."
+      - "<accent>2.5× Coins"
+wave:
+  title: "<zombies>Wave <wave>"
+  boss-title: "<error>Boss wave <wave>"
+  hound-title: "<error>Hellhounds <dark>· <error>Wave <wave>"
+  subtitle: "<muted><enemies> enemies <dark>· <muted>Stay together"
+  bar: "<zombies>Wave <wave>/<total> <dark>· <primary><remaining> enemies left"
+  cleared: "<prefix><success>Survived wave <wave>! <accent>+<gold> gold <muted>for each player."
+  cleared-title: "<success>Survived wave <wave>"
+  cleared-subtitle: "<muted>Next wave in <seconds>s <dark>· <muted>Repair the windows"
+timer:
+  intermission: "<zombies>Gear up <dark>· <primary>Next wave in <seconds>s"
+  wave: "<zombies>Time remaining <dark>· <primary><time>"
+weapon:
+  pistol: "Pistol"
+  rifle: "Assault rifle"
+  shotgun: "Shotgun"
+  sniper: "Sniper rifle"
+  flamethrower: "Flamethrower"
+  grenade: "<error>Grenade"
+  grenade-lore: "<right>Throw <dark>· <muted>Explodes on impact"
+  card:
+    sniper: "Sniper Rifle"
+  knife: "<primary>Knife"
+  knife-lore: "<muted>For close combat when ammo runs low."
+  name: "<zombies><weapon>"
+  upgraded: "<accent><weapon> <dark>· <success>Upgraded"
+  lore:
+    - "<muted>Ammo <primary><clip> <dark>/ <muted><reserve>"
+    - "<right>Fire <dark>· <left>Reload"
+  empty: "<error>Out of ammo. Buy more at the weapon station."
+hud:
+  downed: "<error>You need help <dark>· <accent><seconds>s left"
+  weapon: "<zombies><weapon> <dark>· <primary><clip><dark>/<muted><reserve> <dark>· <accent><gold> Gold"
+  reload: "<accent>Reload <seconds>s <dark>· <muted><weapon> <dark>· <accent><gold> Gold"
+enemy:
+  walker: "<zombies>Zombie"
+  runner: "<error>Runner"
+  tank: "<muted>Armored zombie"
+  exploder: "<error>Exploding zombie"
+  toxic: "<success>Toxic zombie"
+  hellhound: "<error>Hellhound"
+  inferno: "<error><bold>Inferno"
+  crawler: "<zombies>Crawler"
+  shield_bearer: "<muted>Shield bearer"
+  frost: "<primary>Frost zombie"
+  arsonist: "<error>Arsonist"
+  electric: "<accent>Electric zombie"
+  breeder: "<success>Breeder"
+  shadow: "<dark>Shadow"
+  pouncer: "<error>Pouncer"
+  ram: "<muted>Ram"
+  scavenger: "<accent>Scavenger"
+  exemplar7: "<error><bold>Specimen 7"
+revive:
+  solo: "<prefix><success>Self-revived! <muted>Your revive perk was consumed."
+  downed: "<prefix><error><player> is down! <muted>You have <accent><seconds>s <muted>to revive them."
+  marker: "<error><player> <dark>· <accent><seconds>s\n<muted>Sneak to revive <dark>· <success><progress>%"
+  helping: "<success>Reviving <player> <dark>· <primary><progress>%"
+  saved: "<prefix><success><player> is back on their feet!"
+  out: "<prefix><muted><player> will return after this wave."
+window:
+  repaired: "<success>Window repaired <dark>· <accent>+<gold> Gold"
+room:
+  yard: "Yard"
+  depot: "Depot"
+  workshop: "Workshop"
+  power: "Generator room"
+  clinic: "Infirmary"
+  radio_tower: "Radio tower"
+  greenhouse: "Greenhouse"
+  cold_store: "Cold storage"
+  silo: "Silo"
+  # The name of a door between two rooms, in their label and in room.linked.
+  pair: "<room> <dark>· <zombies><other>"
+  label: "<zombies><room>\n<accent><price> Gold <dark>· <muted>Click gate"
+  open-label: "<zombies><room>\n<success>Open"
+  opened: "<prefix><primary><player> <muted>opened <zombies><room> <muted>for the team."
+  linked: "<prefix><primary><player> <muted>opened the <zombies><room> <muted>passage."
+powerup:
+  max_ammo: "<success>Max ammo"
+  double_gold: "<accent>Double gold"
+  instant_kill: "<error>Instant kill"
+  grenades: "<error>Grenades"
+  collected: "<prefix><powerup> <muted>for the whole team!"
+scoreboard:
+  title: "<zombies><bold>Zombies"
+  map-vote: "Voting in progress"
+  squad: "<muted><icon:mode> DEFENSE"
+  event: "<muted><icon:time> EVENT"
+  quest: "<muted><icon:map> CHAMBER 7"
+  wave: "<arrow><muted>Wave <primary><wave>/<total>"
+  enemies: "<arrow><muted>Enemies <primary><enemies>"
+  run: "<arrow><difficulty> <dark>· <muted><situation>"
+  gold: "<arrow><accent><gold> Gold"
+  state:
+    fighting: "<arrow><success>Fighting"
+    downed: "<arrow><error>Awaiting revive"
+    out: "<arrow><muted>Back after the wave"
+summary:
+  wave: "<arrow><zombies>Wave reached <dark>· <primary><wave>/<total>"
+  revives: "<arrow><zombies>Teammates revived <dark>· <primary><revives>"
+setup:
+  help: "<prefix><muted>Use /setup lobby, spawn, spectator, or check. Rooms, windows, and stations are in the map’s arena.yml."
+  saved: "<prefix><success>Saved position <point>. Use /map save to update the map template."
+  lobby-only: "<prefix><error>Do this in the arena world before the round starts."
+  ready: "<prefix><success>Arena and spawn are ready. Use /map save after making changes."
+  invalid: "<prefix><error>Check the rooms, windows, stations, and safe spawn in arena.yml."
+stats:
+  header: "<muted>Zombies stats for <accent><player>"
+  lines:
+    - "<arrow><primary>Wins<dark>: <muted><wins>"
+    - "<arrow><primary>Losses<dark>: <muted><losses>"
+    - "<arrow><primary>Deaths<dark>: <muted><deaths>"
+    - "<arrow><primary>Zombie kills<dark>: <muted><kills>"
+    - "<arrow><primary>Coins<dark>: <muted><points>"
+top:
+  separator: "<muted><strikethrough>---------------------------------"
+  first: "<accent><bold>#1 <reset><primary><name> <dark>· <primary><value>"
+  entry: "<muted>#<rank> <primary><name> <dark>· <muted><value>"
+menu:
+  stats:
+    title: "<arrow><zombies>Zombies <dark>· <muted>Stats"
+    player: "<accent><player>"
+    player-lore:
+      - "<arrow><primary>Wins<dark>: <muted><wins>"
+      - "<arrow><primary>Losses<dark>: <muted><losses>"
+      - "<arrow><primary>Deaths<dark>: <muted><deaths>"
+      - "<arrow><primary>Zombie kills<dark>: <muted><kills>"
+      - "<arrow><primary>Coins<dark>: <muted><points>"
+    global: "<arrow><primary>Global Stats"
+  global-stats:
+    title: "<arrow><zombies>Zombies <dark>· <muted>Global Stats"
+    wins: "<arrow><primary>Wins"
+    deaths: "<arrow><primary>Deaths"
+    kills: "<arrow><primary>Zombie kills"
+    losses: "<arrow><primary>Losses"
+    points: "<arrow><primary>Coins"
+note:
+  title: "<arrow><zombies>Note <dark>· <muted><note>"
+  found-title: "<zombies>Note found"
+  found-subtitle: "<accent>+<coins> coins <dark>· <muted><found>/<total> notes"
+  filed: "<muted>Filed <zombies><note> <dark>· <muted>Read it after the wave with <accent>/zombies"
+  found: "<prefix><muted>You read <zombies><note><muted>. <accent>+<coins> coins <dark>· <muted><found>/<total> notes found"
+  yard:
+    name: "Guard Log"
+    body:
+      - "<muted>Day 1. The convoy never arrived. Radio’s been dead since 04:12."
+      - "<muted>Day 3. Movement at the tree line. We boarded the windows. The commander says it's looters."
+      - "<muted>Day 4. Looters don't moan."
+      - "<dark>North Watch"
+  depot:
+    name: "Delivery Slip"
+    body:
+      - "<muted>Shipment 7. Forty crates, medical supplies. Keep cold. Do not open."
+      - "<muted>Cold storage is full, so crate 23 is in the hall."
+      - "<muted>Something is scratching inside crate 23. We didn't open it. It's open now."
+      - "<dark>Storekeeper M. Brandt"
+  workshop:
+    name: "Workshop Log"
+    body:
+      - "<muted>The jeep is stuck on the lift. Nobody's getting out without spare parts."
+      - "<muted>I rebuilt the old rifles. They fire faster and break easier. Just like us."
+      - "<muted>Once the power is back, the workbench can get more out of any weapon."
+      - "<dark>Mechanic J. Albers"
+  power:
+    name: "Shift Log"
+    body:
+      - "<muted>23:40. Generator shut down. Commander's orders. Lights out so they won't find us."
+      - "<muted>23:55. They found us anyway. With the lights on, at least we'd have seen them coming."
+      - "<muted>If you find this, turn it back on. The infirmary needs power."
+      - "<dark>Technician O. Kranz"
+  clinic:
+    name: "Patient Record"
+    body:
+      - "<muted>Patient 12. Bite to the forearm. Fever of 41.2 °C. No pulse since 06:10."
+      - "<muted>06:25. Patient 12 is sitting upright."
+      - "<muted>The morgue is locked. The drawers are scratched from the inside."
+      - "<muted>If you find this, keep the windows shut and stay together."
+      - "<dark>Dr. E. Vogt"
+  silo_yard:
+    name: "Silo 7 Guard Log"
+    body:
+      - "<muted>02:10. Knocking beneath the lid. Shift supervisor says it's the pressure equalizing."
+      - "<muted>02:40. The lid cracked. There's light down the shaft and something moving in it."
+      - "<muted>03:05. They aren't coming through the crack. They're coming through the wall vents."
+      - "<dark>Yard Watch, Post 2"
+  silo_workshop:
+    name: "Repair Order"
+    body:
+      - "<muted>Shaft B freight elevator. Winch cable snapped, control board burned out. Platform at bottom."
+      - "<muted>Spare parts requested. It won't move without power. Without the lift, nothing heavy goes down."
+      - "<muted>Addendum. Management says to leave it broken. I've stopped asking why."
+      - "<dark>Foreman H. Lenz"
+  silo_tower:
+    name: "Radio Log"
+    body:
+      - "<muted>All stations, containment breach at Silo 7. Specimen 7 is still contained. The brood isn't."
+      - "<muted>No reply from the mainland in two days. The mast will keep transmitting while the generator runs."
+      - "<muted>If anyone's listening, stay off the bay. We've lost the yard."
+      - "<dark>Radio Operator A. Roth"
+  silo_greenhouse:
+    name: "Trial 12"
+    body:
+      - "<muted>The plants from Chamber 7 grow in the dark. Their roots are reaching down toward the shaft."
+      - "<muted>The spores calm the brood. We planted more than we were authorized to."
+      - "<muted>Bed 4 twitched when I walked past yesterday. I'm done watering it."
+      - "<dark>Dr. L. Sander, Botany"
+  silo_cold:
+    name: "Stock List"
+    body:
+      - "<muted>Feed for Chamber 7. Twelve pallets, storage at −18 °C. Do not touch."
+      - "<muted>Specimen 7 is eating twice as much. What's on this list will last four more days."
+      - "<muted>Pallets have been missing since yesterday. The door was locked from the inside."
+      - "<dark>Storekeeper P. Kuhn"
+  silo_power:
+    name: "Switching Instructions"
+    body:
+      - "<muted>Generator A powers the facility. Generator B powers only the field in front of Chamber 7. Never shut both down."
+      - "<muted>If the field fails, only the gate holds. The gate was built for six meters. Specimen 7 is six meters tall now."
+      - "<muted>The silo airlock can only be opened from up here."
+      - "<dark>Shift Engineer M. Haas"
+  silo_lab:
+    name: "Chamber 7 Lab Log"
+    body:
+      - "<muted>Day 212. Specimen 7 tested the chamber glass twice. Then it lay still and watched us."
+      - "<muted>The brood hatches faster when the shaft gets warmer. They're small and quick and they learn the routes."
+      - "<muted>If you're reading this, the gate is still closed. Leave it that way. Only take the lift down if you mean to end this."
+      - "<dark>Dr. K. Winter, Silo 7 Director"
+quest:
+  radio:
+    said: "<prefix><muted>Radio <dark>· <accent>Dr. K. Winter<dark>: <muted>“<line>”"
+    hook: "If this recording is playing, someone got Generator A running again. This is Doctor Winter, director of Silo Seven. The freight lift in the workshop still goes down, but it's missing a winch, a control board, and a gearbox. The parts are somewhere in these buildings."
+    parts: "The controller reports all parts present. Install them at the lever next to the workshop lift. And listen carefully. Only go down if you mean to end this."
+    descent: "The lift is moving. When you reach the bottom, Generator B will fail and the field in front of Chamber Seven will collapse. It knows you're coming."
+    breakout: "The gate won't hold! Aim for the core on its back. It's the only place it can feel anything."
+  part:
+    winch: "the winch"
+    board: "the control board"
+    gearbox: "the gearbox"
+  found: "<prefix><primary><player> <muted>found <accent><part><muted> <dark>· <primary><found>/<total>"
+  parts-complete: "<prefix><muted>All parts found. Sneak at the glowing lever beside the workshop lift to repair it."
+  lift-broken: "<error>The lift is missing a winch, a control board, and a gearbox."
+  lift-repair: "<muted>Sneak here to repair the lift."
+  repairing: "<success>Repairing lift <dark>· <primary><progress>%"
+  no-power: "<error>No power <dark>· <muted>Repair paused"
+  repaired: "<prefix><primary><player> <muted>repaired the lift. Click or sneak at the lever to call it."
+  boarding: "<prefix><primary><player> <muted>called the lift. <error>It waits for everyone to board, <muted>and the ride wakes Specimen 7. Downed players are excluded."
+  aboard: "<primary><aboard>/<needed> <muted>on the platform <dark>· <muted>Waiting for everyone"
+  departing: "<error>Departing in <seconds>s <dark>· <muted>Stay on the platform"
+  boarding-cancelled: "<error>Departure cancelled <dark>· <muted>Everyone back on the platform"
+  riding: "<muted>The lift is descending. Chamber 7 is below."
+  generator: "<prefix><error>Generator B failed. <muted>The field in front of Chamber 7 is collapsing."
+  stairs-down: "<prefix><error>Specimen 7 rams the gallery stairs. <muted>They collapse."
+  tunnel-down: "<prefix><error>The tunnel collapses behind you. <muted>There is no way back. Only Specimen 7."
+  returned: "<prefix><success>Downed players are back in the fight. <muted>They are standing by the collapsed tunnel."
+  gate-open: "<prefix><muted>The silo airlock is open. Take the stairs down."
+  breakout:
+    title: "<error>Chamber 7"
+    subtitle: "<muted>Specimen 7 is loose"
+    announce: "<prefix><error>Specimen 7 broke through the wall! <muted>No more enemies will spawn while it lives."
+  won:
+    title: "<success>Specimen 7 is dead"
+    subtitle: "<muted>Silo 7 is secure"
+  secret-title: "<accent>Chamber 7 complete"
+  secret-subtitle: "<accent>+<coins> coins"
+  secret: "<prefix><muted>You took down Specimen 7. <accent>+<coins> coins"
+  step:
+    search: "<arrow><muted>Spare parts <primary><found>/<total>"
+    repair: "<arrow><muted>Repair lift"
+    ready: "<arrow><muted>Call lift"
+    boarding: "<arrow><muted>Platform <primary><aboard>/<needed>"
+    departing: "<arrow><error>Departing in <seconds>s"
+    descent: "<arrow><error>Descending"
+    awakening: "<arrow><error>Chamber 7 awakens"
+    fight: "<arrow><error>Defeat Specimen 7"
+boon:
+  title: "<arrow><zombies>Choose a bonus"
+  choice: "<zombies><boon> <dark>· <muted><line>"
+  later: "Later"
+  reopen: "<prefix><click>Choose a bonus <dark>· <muted>A random one is picked if you wait until the next wave."
+  picked: "<prefix><accent><player> <muted>chooses <zombies><boon><muted>."
+  marksman:
+    name: "Marksman"
+    line: "Your weapons deal 20% more damage."
+  headhunter:
+    name: "Headhunter"
+    line: "Your headshots deal even more damage."
+  rapid_fire:
+    name: "Quick Hands"
+    line: "You fire faster."
+  scavenger:
+    name: "Scavenger"
+    line: "Each kill adds two rounds to your reserve ammo."
+  tough:
+    name: "Tough"
+    line: "Three extra hearts."
+  second_wind:
+    name: "Second Wind"
+    line: "Your health starts regenerating sooner."
+  greedy:
+    name: "Greed"
+    line: "Kills earn 30% more gold."
+  blade:
+    name: "Blademaster"
+    line: "Your knife deals triple damage."
+situation:
+  announce:
+    - "<prefix><muted>Difficulty <dark>· <difficulty> <dark>| <muted>Situation <dark>· <zombies><situation>"
+  unstable_grid:
+    name: "Unstable Grid"
+    short: "Power Grid"
+    lore:
+      - "<muted>Most events are power outages, and more scavengers go after the generator. <accent>+15% gold from kills"
+  pack_hunt:
+    name: "Pack Hunt"
+    short: "Pack Hunt"
+    lore:
+      - "<muted>Once hellhounds first appear, they join every wave. <accent>+15% gold from kills"
+  early_brood:
+    name: "Early Brood"
+    short: "Early Brood"
+    lore:
+      - "<muted>Each enemy type appears three waves earlier. <accent>+20% gold from kills"
+  short_supply:
+    name: "Ammo Shortage"
+    short: "Low Ammo"
+    lore:
+      - "<muted>Weapons carry half the reserve ammo, but power-ups drop twice as often. <accent>+10% gold from kills"
+  blood_season:
+    name: "Blood Moon Season"
+    short: "Blood Moon Season"
+    lore:
+      - "<muted>Most events are blood moons. <accent>+10% gold from kills"
+  armored:
+    name: "Armored Horde"
+    short: "Armored"
+    lore:
+      - "<muted>More armored zombies, shield bearers, and rams. <accent>+15% gold from kills"
+  bounty_hunt:
+    name: "Bounty Hunt"
+    short: "Bounty Hunt"
+    lore:
+      - "<muted>Almost every event is a bounty."
+  toxic_air:
+    name: "Toxic Air"
+    short: "Toxic Air"
+    lore:
+      - "<muted>Most events are toxic fog, and more toxic enemies appear. <accent>+15% gold from kills"
+event:
+  blood_moon:
+    name: "<arrow><error>Blood Moon"
+    goal: "<arrow><muted>Each kill <dark>· <accent><multiplier>× gold"
+    title: "<error>Blood Moon <dark>· <error>Wave <wave>"
+    subtitle: "<muted>The horde moves faster <dark>· <accent><multiplier>× gold per kill"
+    announce: "<prefix><error>A blood moon rises! <muted>Enemies in this wave move faster, and every kill earns <accent><multiplier>× gold<muted>."
+  power_outage:
+    name: "<arrow><error>Power Outage"
+    goal: "<arrow><muted>Repair the generator <dark>· <accent><progress>%"
+    title: "<error>Power Outage"
+    subtitle: "<muted>Sneak at the generator for <seconds>s to repair it"
+    announce: "<prefix><error>The generator failed! <muted>Perks, upgrades, and team revival are offline. Sneak at the generator to repair it."
+    fixing: "<success>Repairing generator <dark>· <primary><progress>%"
+    fixed: "<prefix><primary><player> <muted>repaired the generator. <accent>+<gold> gold"
+    restored: "<prefix><muted>The generator is back online."
+  bounty:
+    name: "<arrow><accent>Bounty"
+    goal: "<arrow><muted>Glowing target <dark>· <accent><seconds>s"
+    tag: "<accent>Bounty <dark>· <enemy> <dark>· <accent><gold> gold"
+    title: "<accent>Bounty"
+    subtitle: "<muted>Eliminate the glowing enemy <dark>· <accent>+<gold> gold"
+    announce: "<prefix><accent>Bounty! <muted>Eliminate the glowing enemy within <accent><seconds>s <muted>to earn <accent><gold> gold<muted>."
+    claimed: "<prefix><primary><player> <muted>claimed the bounty. <accent>+<gold> gold"
+    expired: "<prefix><muted>The bounty expired."
+    lost: "<prefix><muted>The target blew itself up. The bounty expired."
+  toxic_fog:
+    name: "<arrow><success>Toxic Fog"
+    goal-warning: "<arrow><error>Gas <dark>· <muted><room> in <seconds>s"
+    goal: "<arrow><muted>Avoid <room> <dark>· <accent><seconds>s"
+    title: "<success>Toxic Fog"
+    subtitle: "<muted>Gas in <room> in <seconds>s"
+    announce: "<prefix><success>Toxic fog! <muted>Gas will fill <zombies><room> <muted>in <accent><seconds>s<muted>. Get out!"
+    cleared: "<prefix><muted>The toxic fog in <zombies><room> <muted>has cleared."
+enemy-hint:
+  pouncer: "<prefix><error>A pouncer! <muted>It leaps on isolated players and pins them. Stick together and shoot it off your teammate."
+  ram: "<prefix><error>A ram! <muted>It scrapes its feet before charging straight ahead. Dodge sideways. If it hits a wall, it is briefly stunned and vulnerable. Its front is heavily armored."
+  scavenger: "<prefix><accent>Scavengers! <muted>They chew through the generator cable while the power is on. Take them out before it fails."
+  inferno: "<prefix><error>The Inferno! <muted>Each attack is marked on the ground first. Step out of the marker, jump over the shockwave, and hit its back while it recovers."
+  exemplar7: "<prefix><error>Specimen 7! <muted>Attacks are marked on the ground, often several in a row. Dodge, jump over low swipes and shockwaves, and hit the glowing core on its back."
+pouncer:
+  caught: "<prefix><error><player> is pinned! <muted>Shoot the pouncer off them."
+  pinned: "<error>Pinned <dark>· <muted>A teammate must hit the pouncer"
+  freed: "<success><player> freed you"
+scavenger:
+  gnawing: "<prefix><accent>Scavengers are chewing on the generator! <muted>Take them out before the power fails."
+  cut: "<prefix><error>The scavengers chewed through the generator cable!"
+boss:
+  weak-hint: "<prefix><accent>Weak spot! <muted>A boss is vulnerable from behind after an attack, when stunned against a wall, or when it collapses. Hits from behind then deal much more damage."
+  break-hint: "<prefix><accent>It collapsed! <muted>Every hit wears a boss down, especially knives and grenades. While it is down, stab its core from behind. The first stab is a finishing blow."
+  riposte: "<prefix><accent><player> <muted>drives a knife into the core!"
+  grab:
+    caught: "<prefix><error><player> was grabbed! <muted>Shoot the boss to make it let go."
+    held: "<error>Grabbed <dark>· <muted>Your teammates must hit the boss"
+    freed: "<success><player> freed you"
+  inferno:
+    phase-1:
+      bar: "<error><bold>Inferno"
+    phase-2:
+      bar: "<error><bold>Inferno <dark>· <accent>Unleashed"
+      announce: "<prefix><error>The Inferno is unleashed! <muted>It winds up faster, strikes twice in a row, and leaves burning ground."
+  exemplar7:
+    phase-1:
+      bar: "<error><bold>Specimen 7"
+    phase-2:
+      bar: "<error><bold>Specimen 7 <dark>· <accent>Enraged"
+      title: "<error>Specimen 7"
+      subtitle: "<accent>Enraged"
+      announce: "<prefix><error>Specimen 7 is enraged! <muted>Expect longer combos, two charges, debris aimed at distant players, a burst of embers, and a stomp that sends a shockwave across the floor. Jump when it roars."
+    phase-3:
+      bar: "<error><bold>Specimen 7 <dark>· <error>Berserk"
+      title: "<error>Specimen 7"
+      subtitle: "<error>Berserk"
+      announce: "<prefix><error>Specimen 7 is berserk! <muted>It winds up faster, adds a strike to every combo, stomps twice, and throws players it catches."
+burrower:
+  rumble: "<error>The ground shakes beneath you <dark>· <muted>Keep moving"
+station:
+  armory: "Weapons & Ammo"
+  armor: "Armor"
+  perks: "Perks"
+  power: "Turn on power"
+  upgrade: "Upgrade weapon"
+  mystery: "Mystery box"
+  team_revive: "Team revive"
+  label: "<zombies><station>\n<muted>Click station"
+  powered-label: "<zombies><station>\n<success>Powered"
+  outage-label: "<zombies><station>\n<error>Offline"
+perk:
+  extra_health: "Extra Hearts"
+  quick_reload: "Quick Reload"
+  quick_revive: "Quick Revive"
+  frozen_bullets: "Frozen Bullets"
+  description:
+    extra_health: "<muted>Increase maximum health by <hearts> hearts."
+    quick_reload: "<muted>Halve your reload time."
+    quick_revive: "<muted>Revive teammates twice as fast or save yourself once in solo play."
+    frozen_bullets: "<muted>Your shots slow enemies."
+  card:
+    extra_health: "+<hearts> hearts"
+    quick_reload: "Half reload time"
+    quick_revive: "Faster revives"
+    frozen_bullets: "Shots slow foes"
+shop:
+  title: "<arrow><zombies>Zombies <dark>· <muted><station>"
+  price: "<muted>Price <dark>· <accent><price> gold"
+  balance: "<accent><gold> gold available"
+  buy: "<click>Buy"
+  owned: "<muted>Already owned or currently unavailable"
+  requires-power: "<error>Turn on the power first."
+  power-out: "<error>The power is out. Repair the generator."
+  weapon-hint:
+    - "<muted>You can carry up to two weapons."
+    - "<muted>When buying a third, choose which weapon it replaces."
+  mystery-hint:
+    - "<muted>You can carry up to two weapons."
+    - "<muted>For a third weapon, choose which one to replace."
+  replace-title: "<arrow><zombies>Zombies <dark>· <muted>Replace Weapon"
+  replace-heading: "Replace weapon"
+  replace-body: "<muted>You already carry two weapons. Which should <zombies><weapon> <muted>replace?"
+  replace-choice: "<click>Replace with <zombies><weapon><muted>"
+  weapon-stats: "<muted>Damage per shot <primary><damage> <dark>· <muted>Magazine <primary><clip>"
+  ammo: "<primary>Fully refill your held weapon"
+  armor: "<primary>Armor <dark>· <muted>Tier <tier>"
+  power: "<primary>Turn on power for the team"
+  upgrade: "<primary>Upgrade your held weapon"
+  mystery: "<primary>Draw a random weapon"
+  team-revive: "<primary>Revive all downed teammates"
+  unavailable: "<error>This purchase is currently unavailable."
+  not-enough: "<error>You don't have enough gold."
+  bought: "<success>Purchased <dark>· <accent><gold> gold left"
+  mystery-take: "<muted>Take the weapon from the box within <accent><seconds>s<muted>."
+  card:
+    ammo:
+      name: "Ammo"
+      line: "Refill held gun"
+    armor:
+      name: "Armor tier <tier>"
+      line: "Take less damage"
+    power:
+      name: "Power"
+      line: "Unlock stations"
+    upgrade:
+      name: "Upgrade weapon"
+      line: "Boost held gun"
+    mystery:
+      name: "Mystery box"
+      line: "Draw a random gun"
+    team-revive:
+      name: "Team revive"
+      line: "Revive all downed"
+  state:
+    buy: "Buy"
+    expensive: "Too expensive"
+    power: "Power off"
+    owned: "Owned"
+    active: "Active"
+    full: "Full"
+    no-gun: "No weapon"
+    upgraded: "Upgraded"
+    maxed: "Maximum"
+    busy: "Busy"
+    none-left: "No weapon left"
+    on: "Powered"
+    nobody-down: "Nobody down"
+    new: "New weapon"
+    replace: "Replace"
+mystery:
+  result: "<prefix><muted>The box revealed <zombies><weapon><muted>! Click it within <accent><seconds>s <muted>to take it."
+  gone: "<prefix><muted>The box swallowed <zombies><weapon><muted> again."
+  spinning: "<muted>Wait for the box to stop spinning."
+  busy: "<error>The box is in use."

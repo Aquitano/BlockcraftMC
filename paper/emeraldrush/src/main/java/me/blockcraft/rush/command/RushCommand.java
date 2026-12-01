@@ -7,6 +7,7 @@ import io.papermc.paper.command.brigadier.CommandSourceStack;
 import io.papermc.paper.command.brigadier.Commands;
 import io.papermc.paper.command.brigadier.argument.ArgumentTypes;
 import io.papermc.paper.command.brigadier.argument.resolvers.selector.PlayerSelectorArgumentResolver;
+import me.blockcraft.api.settings.PaperLanguage;
 import me.blockcraft.common.message.Messages;
 import me.blockcraft.rush.game.Game;
 import net.kyori.adventure.text.minimessage.tag.resolver.Formatter;
@@ -45,7 +46,7 @@ public final class RushCommand {
                                             int amount = IntegerArgumentType.getInteger(context, "amount");
                                             game.get().setEmeralds(target, amount);
                                             context.getSource().getSender().sendMessage(
-                                                    messages.get("command.emeralds-set", Formatter.number("amount", amount)));
+                                                    PaperLanguage.messages(messages, context.getSource().getSender()).get("command.emeralds-set", Formatter.number("amount", amount)));
                                             return Command.SINGLE_SUCCESS;
                                         }))))
                 .build();

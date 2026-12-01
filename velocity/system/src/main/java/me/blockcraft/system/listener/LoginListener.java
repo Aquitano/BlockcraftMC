@@ -1,5 +1,6 @@
 package me.blockcraft.system.listener;
 
+import me.blockcraft.system.PlayerChoices;
 import com.velocitypowered.api.event.EventTask;
 import com.velocitypowered.api.event.ResultedEvent.ComponentResult;
 import com.velocitypowered.api.event.Subscribe;
@@ -10,6 +11,7 @@ import com.velocitypowered.api.event.player.ServerPostConnectEvent;
 import com.velocitypowered.api.proxy.Player;
 import com.velocitypowered.api.proxy.ProxyServer;
 import me.blockcraft.common.db.DatabaseException;
+import me.blockcraft.common.message.Language;
 import me.blockcraft.common.message.Messages;
 import me.blockcraft.common.moderation.PlayerRepository;
 import me.blockcraft.common.moderation.PunishmentRepository;
@@ -22,6 +24,8 @@ import me.blockcraft.system.moderation.PunishmentService;
 import me.blockcraft.system.network.ProxyChannel;
 import me.blockcraft.system.welcome.Anniversaries;
 import me.blockcraft.system.welcome.Newcomers;
+import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
+import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.tag.resolver.Formatter;
 import net.kyori.adventure.text.serializer.gson.GsonComponentSerializer;
 import org.slf4j.Logger;
@@ -52,13 +56,14 @@ public final class LoginListener {
     private final Newcomers newcomers;
     private final Anniversaries anniversaries;
     private final Messages messages;
+    private final PlayerChoices choices;
     private final Logger logger;
     private final Map<UUID, Newcomers.Arrival> firstJoins = new ConcurrentHashMap<>();
     private final Set<UUID> awaitingWelcome = ConcurrentHashMap.newKeySet();
 
     public LoginListener(Object plugin, ProxyServer proxy, SystemConfig config, ProxySettings settings, PlayerRepository players,
                          PunishmentRepository punishments, PunishmentService punishmentService, LobbyConnector lobby,
-                         Newcomers newcomers, Anniversaries anniversaries, Messages messages, Logger logger) {
+                         Newcomers newcomers, Anniversaries anniversaries, Messages messages, Logger logger, PlayerChoices choices) {
         this.plugin = plugin;
         this.proxy = proxy;
         this.config = config;
@@ -70,7 +75,14 @@ public final class LoginListener {
         this.newcomers = newcomers;
         this.anniversaries = anniversaries;
         this.messages = messages;
+        this.choices = choices;
         this.logger = logger;
+    }
+
+    private Component loginScreen(String key, TagResolver... tags) {
+        var german = messages.getJoined(key, tags);
+        var english = messages.forLanguage(Language.ENGLISH).getJoined(key, tags);
+        return german.equals(english) ? german : german.append(Component.newline()).append(english);
     }
 
     @Subscribe
@@ -78,11 +90,11 @@ public final class LoginListener {
         return EventTask.async(() -> {
             Player player = event.getPlayer();
             if (settings.maintenance() && !player.hasPermission(SystemPermissions.MAINTENANCE_JOIN)) {
-                event.setResult(ComponentResult.denied(messages.getJoined("login.maintenance")));
+                event.setResult(ComponentResult.denied(loginScreen("login.maintenance")));
                 return;
             }
             if (proxy.getPlayerCount() >= config.maxPlayers() && !player.hasPermission(SystemPermissions.FULL_JOIN)) {
-                event.setResult(ComponentResult.denied(messages.getJoined("login.full", Formatter.number("max", config.maxPlayers()))));
+                event.setResult(ComponentResult.denied(loginScreen("login.full", Formatter.number("max", config.maxPlayers()))));
                 return;
             }
             try {
@@ -93,7 +105,7 @@ public final class LoginListener {
             } catch (DatabaseException e) {
                 // Velocity would log the exception and let the login through, ban check included.
                 logger.error("Could not check {} against the database, refusing the login", player.getUsername(), e);
-                event.setResult(ComponentResult.denied(messages.getJoined("login.error")));
+                event.setResult(ComponentResult.denied(loginScreen("login.error")));
             }
         });
     }
@@ -119,7 +131,7 @@ public final class LoginListener {
                 });
             } catch (DatabaseException e) {
                 logger.error("Could not record the login of {}, refusing it", player.getUsername(), e);
-                event.setResult(ComponentResult.denied(messages.getJoined("login.error")));
+                event.setResult(ComponentResult.denied(loginScreen("login.error")));
             }
         });
     }
@@ -135,9 +147,10 @@ public final class LoginListener {
             if (arrival != null) {
                 newcomers.welcome(player, arrival);
             }
+            var localized = choices.messages(messages, player);
             anniversaries.years(player.getUniqueId()).ifPresent(years -> player.sendMessage(years == 1
-                    ? messages.get("welcome.anniversary-one")
-                    : messages.get("welcome.anniversary", Formatter.number("years", years))));
+                    ? localized.get("welcome.anniversary-one")
+                    : localized.get("welcome.anniversary", Formatter.number("years", years))));
         }).delay(2, TimeUnit.SECONDS).schedule();
     }
 
@@ -147,7 +160,7 @@ public final class LoginListener {
         if (!lobby.isOnLobby(player) || !awaitingWelcome.remove(player.getUniqueId())) {
             return;
         }
-        var rules = GsonComponentSerializer.gson().serialize(messages.getJoined("info.regeln"));
+        var rules = GsonComponentSerializer.gson().serialize(choices.messages(messages, player).getJoined("info.regeln"));
         ProxyChannel.send(player, new ProxyMessage.Welcome(rules));
     }
 

@@ -2,6 +2,7 @@ package me.blockcraft.bedwars.lobby;
 
 import me.blockcraft.api.item.Items;
 import me.blockcraft.api.sound.Sounds;
+import me.blockcraft.api.settings.PaperLanguage;
 import me.blockcraft.common.message.Messages;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import org.bukkit.Bukkit;
@@ -93,10 +94,10 @@ public final class CatchGame implements Listener {
     private void pass(Player next) {
         holder().ifPresent(previous -> {
             previous.getInventory().setHelmet(null);
-            previous.sendMessage(messages.get("lobby.catch.caught", Placeholder.component("player", next.displayName())));
+            previous.sendMessage(PaperLanguage.messages(messages, previous).get("lobby.catch.caught", Placeholder.component("player", next.displayName())));
         });
         holder = next.getUniqueId();
-        next.sendMessage(messages.get("lobby.catch.yours"));
+        next.sendMessage(PaperLanguage.messages(messages, next).get("lobby.catch.yours"));
         Sounds.NOTIFY.play(next);
         next.getInventory().setHelmet(head());
     }

@@ -31,13 +31,13 @@ public final class ChatSlowCommand {
                 .then(BrigadierCommand.literalArgumentBuilder("off")
                         .executes(support.run((source, context) -> {
                             settings.setChatSlowSeconds(0);
-                            proxy.sendMessage(messages.get("chatslow.disabled"));
+                            support.broadcast(proxy, catalog -> catalog.get("chatslow.disabled"));
                         })))
                 .then(BrigadierCommand.requiredArgumentBuilder("seconds", IntegerArgumentType.integer(1))
                         .executes(support.run((source, context) -> {
                             int seconds = IntegerArgumentType.getInteger(context, "seconds");
                             settings.setChatSlowSeconds(seconds);
-                            proxy.sendMessage(messages.get("chatslow.enabled", Formatter.number("seconds", seconds)));
+                            support.broadcast(proxy, catalog -> catalog.get("chatslow.enabled", Formatter.number("seconds", seconds)));
                         }))));
     }
 }

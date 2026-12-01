@@ -6,6 +6,7 @@ import me.blockcraft.bedwars.config.BedWarsConfig;
 import me.blockcraft.bedwars.shop.Dealers;
 import me.blockcraft.bedwars.team.Team;
 import me.blockcraft.bedwars.team.Teams;
+import me.blockcraft.api.settings.PaperLanguage;
 import me.blockcraft.common.message.Messages;
 import org.bukkit.block.Block;
 import org.bukkit.entity.Player;
@@ -77,7 +78,7 @@ public final class SpecialItems implements Listener {
                 case RESCUE_PLATFORM -> {
                     boolean spread = platform.spread(player, team.get().color());
                     if (!spread) {
-                        player.sendMessage(messages.get("items.rescue-platform.unavailable"));
+                        player.sendMessage(PaperLanguage.messages(messages, player).get("items.rescue-platform.unavailable"));
                     }
                     yield spread;
                 }

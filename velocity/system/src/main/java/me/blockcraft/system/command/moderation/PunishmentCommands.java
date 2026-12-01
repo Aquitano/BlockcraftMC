@@ -2,7 +2,6 @@ package me.blockcraft.system.command.moderation;
 
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.velocitypowered.api.command.BrigadierCommand;
-import me.blockcraft.common.message.Messages;
 import me.blockcraft.common.moderation.PunishmentRepository;
 import me.blockcraft.common.moderation.PunishmentType;
 import me.blockcraft.system.PlayerLookup;
@@ -28,15 +27,12 @@ public final class PunishmentCommands {
     private final PlayerLookup lookup;
     private final ModerationActions actions;
     private final PunishmentRepository punishments;
-    private final Messages messages;
 
-    public PunishmentCommands(CommandSupport support, PlayerLookup lookup, ModerationActions actions, PunishmentRepository punishments,
-                              Messages messages) {
+    public PunishmentCommands(CommandSupport support, PlayerLookup lookup, ModerationActions actions, PunishmentRepository punishments) {
         this.support = support;
         this.lookup = lookup;
         this.actions = actions;
         this.punishments = punishments;
-        this.messages = messages;
     }
 
     public List<BrigadierCommand> create(PunishmentType type) {
@@ -93,18 +89,18 @@ public final class PunishmentCommands {
                 .executes(support.run((source, context) -> {
                     int total = punishments.countActive(type);
                     if (total == 0) {
-                        source.sendMessage(messages.get(name + ".empty"));
+                        source.sendMessage(support.messages(source).get(name + ".empty"));
                         return;
                     }
-                    source.sendMessage(messages.get(name + ".header"));
+                    source.sendMessage(support.messages(source).get(name + ".header"));
                     for (var punishment : punishments.listActive(type, MAX_LISTED)) {
                         String player = lookup.nameOf(punishment.player()).orElse(punishment.player().toString());
-                        source.sendMessage(messages.get(name + ".entry", Placeholder.unparsed("player", player)));
+                        source.sendMessage(support.messages(source).get(name + ".entry", Placeholder.unparsed("player", player)));
                     }
                     if (total > MAX_LISTED) {
-                        source.sendMessage(messages.get(name + ".newest", Formatter.number("shown", MAX_LISTED)));
+                        source.sendMessage(support.messages(source).get(name + ".newest", Formatter.number("shown", MAX_LISTED)));
                     }
-                    source.sendMessage(messages.get(name + ".count", Formatter.number("count", total)));
+                    source.sendMessage(support.messages(source).get(name + ".count", Formatter.number("count", total)));
                 })));
     }
 }

@@ -2,6 +2,7 @@ package me.blockcraft.core.nick;
 
 import me.blockcraft.api.BlockcraftApi;
 import me.blockcraft.api.settings.PlayerSettingsLoadedEvent;
+import me.blockcraft.api.settings.PaperLanguage;
 import me.blockcraft.common.message.Messages;
 import me.blockcraft.common.settings.PlayerSetting;
 import org.bukkit.entity.Player;
@@ -32,11 +33,11 @@ public final class NickListener implements Listener {
         var api = BlockcraftApi.get();
         boolean auto = api.settings().enabled(player, PlayerSetting.AUTO_NICK);
         if (auto && api.isLobby() && !api.settings().enabled(player, PlayerSetting.KEEP_NICK)) {
-            nicks.dropStored(player, () -> player.sendMessage(messages.get("nick.auto-off")));
+            nicks.dropStored(player, () -> player.sendMessage(PaperLanguage.messages(messages, player).get("nick.auto-off")));
             return;
         }
         nicks.applyStored(player, stored -> stored.ifPresentOrElse(
-                nick -> player.sendMessage(messages.get("nick.still-active", Nicks.shown(player, nick))),
+                nick -> player.sendMessage(PaperLanguage.messages(messages, player).get("nick.still-active", Nicks.shown(player, nick))),
                 () -> {
                     if (auto && !api.isLobby()) {
                         nickForTheRound(player);
@@ -51,6 +52,6 @@ public final class NickListener implements Listener {
 
     private void nickForTheRound(Player player) {
         nicks.assign(player, Optional.empty(), nick -> nick.ifPresent(worn ->
-                player.sendMessage(messages.get("nick.auto", Nicks.shown(player, worn)))));
+                player.sendMessage(PaperLanguage.messages(messages, player).get("nick.auto", Nicks.shown(player, worn)))));
     }
 }

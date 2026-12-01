@@ -1,6 +1,9 @@
 package me.blockcraft.sternenfront.game;
 
+import me.blockcraft.api.display.LocalizedText;
 import me.blockcraft.api.world.BlocksChangedEvent;
+import me.blockcraft.api.settings.LocalizedBossBar;
+import me.blockcraft.common.message.Language;
 import me.blockcraft.common.message.Messages;
 import me.blockcraft.sternenfront.arena.FrontMap.PostSite;
 import me.blockcraft.sternenfront.appearance.Displays;
@@ -65,7 +68,7 @@ public final class Posts {
     private final class Post {
         private final PostSite site;
         private final CommandPost logic;
-        private final BossBar bar = BossBar.bossBar(Component.empty(), 0, BossBar.Color.WHITE, BossBar.Overlay.NOTCHED_10);
+        private final LocalizedBossBar bar = new LocalizedBossBar(BossBar.Color.WHITE, BossBar.Overlay.NOTCHED_10);
         private final Set<UUID> viewers = new HashSet<>();
         private TextDisplay label;
         private PostHologram hologram;
@@ -98,6 +101,10 @@ public final class Posts {
 
     /** The post's letter and name for a message, as {@code <letter>} and {@code <post>}. */
     public TagResolver name(int index) {
+        return name(index, messages);
+    }
+
+    public TagResolver name(int index, Messages messages) {
         return TagResolver.resolver(Placeholder.unparsed("letter", letter(index)),
                 Placeholder.component("post", messages.get("post." + posts.get(index).site.key())));
     }
@@ -138,7 +145,7 @@ public final class Posts {
     public void show() {
         for (var post : posts) {
             recolour(post, Faction.NEUTRAL);
-            post.label = post.site.label().getWorld().spawn(post.site.label(), TextDisplay.class, display -> {
+            post.label = LocalizedText.spawn(post.site.label(), language -> Component.empty(), display -> {
                 display.setPersistent(false);
                 display.setAlignment(TextDisplay.TextAlignment.CENTER);
                 display.setBillboard(Display.Billboard.CENTER);
@@ -194,10 +201,10 @@ public final class Posts {
             var viewing = new HashSet<UUID>();
             inside.values().forEach(players -> players.stream().filter(Player.class::isInstance).map(Player.class::cast).forEach(player -> {
                 viewing.add(player.getUniqueId());
-                player.showBossBar(post.bar);
+                post.bar.show(player);
             }));
             post.viewers.stream().filter(id -> !viewing.contains(id)).map(Bukkit::getPlayer)
-                    .filter(Objects::nonNull).forEach(player -> player.hideBossBar(post.bar));
+                    .filter(Objects::nonNull).forEach(post.bar::hide);
             post.viewers.clear();
             post.viewers.addAll(viewing);
         }
@@ -207,19 +214,33 @@ public final class Posts {
     private void draw(Post post, int index) {
         var leaning = post.logic.leaning();
         double share = leaning.map(post.logic::share).orElse(0.0);
-        var state = post.logic.owner().map(owner -> messages.get("post.held", faction(owner)))
-                .orElseGet(() -> messages.get("post.neutral"));
-        if (CommandPost.contested(post.presence.kolonien(), post.presence.hegemonie())) {
-            state = messages.get("post.contested");
-        }
         var tint = post.logic.owner().<TextColor>map(Faction::text).orElse(NamedTextColor.WHITE);
-        var resolvers = TagResolver.resolver(name(index), Placeholder.component("state", state),
-                Placeholder.styling("tint", tint), Placeholder.component("progress", bar(leaning, share)));
+        var progress = bar(leaning, share);
         if (post.label != null && post.label.isValid()) {
-            post.label.text(messages.get("post.label", resolvers));
+            LocalizedText.update(post.label, language -> {
+                var localized = messages.forLanguage(language);
+                return localized.get("post.label", Placeholder.unparsed("letter", letter(index)),
+                        Placeholder.component("post", localized.get("post." + post.site.key())),
+                        Placeholder.component("state", state(post, localized)),
+                        Placeholder.styling("tint", tint), Placeholder.component("progress", progress));
+            });
         }
-        post.bar.name(messages.get(priority(index) ? "post.bar-priority" : "post.bar", resolvers)).progress((float) share).color(leaning.map(faction ->
-                faction == Faction.KOLONIEN ? BossBar.Color.BLUE : BossBar.Color.RED).orElse(BossBar.Color.WHITE));
+        post.bar.style(leaning.map(faction -> faction == Faction.KOLONIEN ? BossBar.Color.BLUE : BossBar.Color.RED)
+                .orElse(BossBar.Color.WHITE), BossBar.Overlay.NOTCHED_10);
+        post.bar.update((float) share, language -> {
+            var localized = messages.forLanguage(language);
+            return localized.get(priority(index) ? "post.bar-priority" : "post.bar", name(index, localized),
+                    Placeholder.component("state", state(post, localized)), Placeholder.styling("tint", tint),
+                    Placeholder.component("progress", progress));
+        });
+    }
+
+    private static Component state(Post post, Messages messages) {
+        if (CommandPost.contested(post.presence.kolonien(), post.presence.hegemonie())) {
+            return messages.get("post.contested");
+        }
+        return post.logic.owner().map(owner -> messages.get("post.held", faction(messages, owner)))
+                .orElseGet(() -> messages.get("post.neutral"));
     }
 
     private static Component bar(Optional<Faction> leaning, double share) {
@@ -229,7 +250,7 @@ public final class Posts {
                 .append(Component.text("▌".repeat(BAR_SEGMENTS - filled), NamedTextColor.DARK_GRAY));
     }
 
-    private TagResolver faction(Faction faction) {
+    private static TagResolver faction(Messages messages, Faction faction) {
         return Placeholder.component("faction", messages.get("faction." + faction.key() + ".name").colorIfAbsent(faction.text()));
     }
 
@@ -256,15 +277,15 @@ public final class Posts {
     /** Shows the viewer's capture bar again, below every bar shown before it. */
     void restack(Player viewer) {
         posts.stream().filter(post -> post.viewers.contains(viewer.getUniqueId())).forEach(post -> {
-            viewer.hideBossBar(post.bar);
-            viewer.showBossBar(post.bar);
+            post.bar.hide(viewer);
+            post.bar.show(viewer);
         });
     }
 
     public void clear() {
         priority = OptionalInt.empty();
         for (var post : posts) {
-            post.viewers.stream().map(Bukkit::getPlayer).filter(Objects::nonNull).forEach(player -> player.hideBossBar(post.bar));
+            post.viewers.stream().map(Bukkit::getPlayer).filter(Objects::nonNull).forEach(post.bar::hide);
             post.viewers.clear();
             if (post.label != null) {
                 post.label.remove();

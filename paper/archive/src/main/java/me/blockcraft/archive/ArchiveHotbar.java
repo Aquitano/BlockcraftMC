@@ -8,6 +8,7 @@ import me.blockcraft.api.proxy.ProxyMessaging;
 import me.blockcraft.api.sound.Sounds;
 import me.blockcraft.archive.command.NoteCommand;
 import me.blockcraft.archive.menu.ArchiveMenus;
+import me.blockcraft.api.settings.PaperLanguage;
 import me.blockcraft.common.message.Messages;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -46,12 +47,13 @@ final class ArchiveHotbar implements Listener {
     }
 
     void give(Player player) {
+        var localized = PaperLanguage.messages(messages, player);
         var inventory = player.getInventory();
         inventory.setItem(GUIDE_SLOT, Item.GUIDE.build(MenuIcon.ARCHIVE.item()
-                .name(messages.get("hotbar.guide")).lore(messages.getLines("hotbar.guide-lore"))));
+                .name(localized.get("hotbar.guide")).lore(localized.getLines("hotbar.guide-lore"))));
         if (player.hasPermission(NoteCommand.PERMISSION)) {
             inventory.setItem(NOTE_SLOT, Item.NOTE.build(MenuIcon.ARCHIVE_NOTE.item()
-                    .name(messages.get("hotbar.note")).lore(messages.getLines("hotbar.note-lore"))));
+                    .name(localized.get("hotbar.note")).lore(localized.getLines("hotbar.note-lore"))));
         } else if (HotbarItem.of(inventory.getItem(NOTE_SLOT), Item.class).orElse(null) == Item.NOTE) {
             inventory.setItem(NOTE_SLOT, null);
         }

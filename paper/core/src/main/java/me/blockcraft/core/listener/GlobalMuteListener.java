@@ -1,6 +1,7 @@
 package me.blockcraft.core.listener;
 
 import io.papermc.paper.event.player.AsyncChatEvent;
+import me.blockcraft.api.settings.PaperLanguage;
 import me.blockcraft.common.message.Messages;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
@@ -26,7 +27,7 @@ public final class GlobalMuteListener implements Listener {
             return;
         }
         if (network.globalMute()) {
-            ChatRefusal.refuse(plugin, event, messages.get("globalmute.blocked"));
+            ChatRefusal.refuse(plugin, event, PaperLanguage.messages(messages, event.getPlayer()).get("globalmute.blocked"));
         }
     }
 }

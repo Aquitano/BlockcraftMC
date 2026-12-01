@@ -1,5 +1,6 @@
 package me.blockcraft.system.listener;
 
+import me.blockcraft.common.settings.PlayerSetting;
 import me.blockcraft.system.duel.DuelChallenges;
 
 import com.velocitypowered.api.event.EventTask;
@@ -97,15 +98,22 @@ public final class ProxyMessageListener {
             case ProxyMessage.FriendsRequest request -> {
                 return EventTask.async(() -> sendFriends(connection, player, request));
             }
-            case ProxyMessage.Setting setting -> choices.set(player, setting.setting(), setting.value());
+            case ProxyMessage.Setting setting -> {
+                if (setting.setting() != PlayerSetting.LANGUAGE) {
+                    choices.set(player, setting.setting(), setting.value());
+                }
+            }
             case ProxyMessage.Afk away -> afk.set(player, away.afk());
             case ProxyMessage.Vanish vanish -> {
                 visibility.setVanished(player, vanish.vanished());
                 tabHeader.refreshAll();
             }
             case ProxyMessage.Announcement announcement -> {
-                var line = GsonComponentSerializer.gson().deserialize(announcement.noticeJson());
-                proxy.getAllPlayers().stream().filter(lobby::isOnLobby).forEach(online -> online.sendMessage(line));
+                var serializer = GsonComponentSerializer.gson();
+                var german = serializer.deserialize(announcement.noticeJson());
+                var english = serializer.deserialize(announcement.englishJson());
+                proxy.getAllPlayers().stream().filter(lobby::isOnLobby).forEach(online ->
+                        online.sendMessage(choices.language(online) == me.blockcraft.common.message.Language.ENGLISH ? english : german));
             }
             case ProxyMessage.Rematch rematch -> proxy.getPlayer(rematch.opponent())
                     .ifPresent(opponent -> lobby.rematch(player, opponent));

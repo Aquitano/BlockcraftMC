@@ -19,6 +19,7 @@ import me.blockcraft.api.pack.MenuIcon;
 import me.blockcraft.api.sound.Sounds;
 import me.blockcraft.api.task.Tasks;
 import me.blockcraft.api.task.SerialTasks;
+import me.blockcraft.api.settings.PaperLanguage;
 import me.blockcraft.common.message.Messages;
 import me.blockcraft.api.game.rush.RushArena;
 import me.blockcraft.api.game.rush.RushKit;
@@ -92,9 +93,9 @@ public final class StandaloneRushGame {
         round = new Round(plugin, new Arena(messages, Sounds.DUELL_JOIN), summary, MAX_PARTICIPANTS, gameConfig);
         countdown = new LobbyCountdown(plugin, round, gameConfig, this::start);
         hotbar = new LobbyHotbar(plugin, List.of(
-                new LobbyHotbar.Choice(MenuIcon.MLGRUSH, messages.get("item.layout"),
-                        player -> new RushLayoutMenu(kit, messages, "layout.", player).open(player)),
-                new LobbyHotbar.Choice(MenuIcon.DUELL, messages.get("item.rematch"), () -> round.phase() == GamePhase.ENDING,
+                new LobbyHotbar.Choice(MenuIcon.MLGRUSH, player -> PaperLanguage.messages(messages, player).get("item.layout"),
+                        player -> new RushLayoutMenu(kit, PaperLanguage.messages(messages, player), "layout.", player).open(player)),
+                new LobbyHotbar.Choice(MenuIcon.DUELL, player -> PaperLanguage.messages(messages, player).get("item.rematch"), () -> round.phase() == GamePhase.ENDING,
                         player -> requestRematch(player, identity)),
                 vote.hotbarChoice(this::isLobby)), statsMenus, countdown);
         sidebar = new GameSidebar(messages.get("scoreboard.title"), GameSidebar.Headcount.of(round), () -> false);
@@ -142,7 +143,7 @@ public final class StandaloneRushGame {
         } else {
             player.teleport(spectatorSpawn());
         }
-        player.sendMessage(messages.get("round.map", Placeholder.component("map", mapName())));
+        player.sendMessage(PaperLanguage.messages(messages, player).get("round.map", Placeholder.component("map", mapName(PaperLanguage.messages(messages, player)))));
         refreshPresence();
         refresh();
     }
@@ -161,7 +162,7 @@ public final class StandaloneRushGame {
         if (round.phase() == GamePhase.LOBBY) {
             updateLobby();
         } else if (participant && round.phase() == GamePhase.INGAME) {
-            Bukkit.broadcast(messages.get("round.forfeit", Placeholder.unparsed("player", player.getName())));
+            PaperLanguage.broadcast(language -> messages.forLanguage(language).get("round.forfeit", Placeholder.unparsed("player", player.getName())));
             finish(round.players().stream().map(Player::getUniqueId).findFirst());
         } else if (participant && round.phase() == GamePhase.ENDING) {
             returnToLobbyLater(gameConfig.startSeconds());
@@ -183,7 +184,7 @@ public final class StandaloneRushGame {
             boolean running = countdown.isRunning();
             countdown.cancel();
             if (running) {
-                Bukkit.broadcast(BlockcraftApi.get().messages().prefixedLike(messages).get("arena.cancelled"));
+                PaperLanguage.broadcast(language -> BlockcraftApi.get().messages().prefixedLike(messages).forLanguage(language).get("arena.cancelled"));
             }
             var players = round.players();
             for (int slot = 0; slot < players.size(); slot++) {
@@ -225,7 +226,7 @@ public final class StandaloneRushGame {
                     int scorer = score(0) > previousScores[0] ? 0 : 1;
                     previousScores[0] = score(0);
                     previousScores[1] = score(1);
-                    Bukkit.broadcast(messages.get("round.point", Formatter.number("red_score", score(0)),
+                    PaperLanguage.broadcast(language -> messages.forLanguage(language).get("round.point", Formatter.number("red_score", score(0)),
                             Formatter.number("blue_score", score(1)), Placeholder.unparsed("player", players.get(scorer).getName())));
                     refresh();
                 }
@@ -240,7 +241,7 @@ public final class StandaloneRushGame {
         });
         session.activate();
         round.spectators().forEach(player -> player.teleport(spectatorSpawn()));
-        Bukkit.broadcast(messages.get("round.start", Formatter.number("target", config.scoreTarget()),
+        PaperLanguage.broadcast(language -> messages.forLanguage(language).get("round.start", Formatter.number("target", config.scoreTarget()),
                 Placeholder.unparsed("map", arena.name())));
         refresh();
     }
@@ -291,7 +292,7 @@ public final class StandaloneRushGame {
             session.close();
         }
         round.players().forEach(player -> {
-            summary.note(player, messages.get("round.result", Formatter.number("score", score(slot(player))),
+            summary.note(player, PaperLanguage.messages(messages, player).get("round.result", Formatter.number("score", score(slot(player))),
                     Formatter.number("target", config.scoreTarget())));
         });
         var completed = identity;
@@ -310,16 +311,17 @@ public final class StandaloneRushGame {
         if (completed != identity || round.phase() != GamePhase.ENDING || !round.isPlaying(player)
                 || round.playerCount() != MAX_PARTICIPANTS
                 || round.players().stream().anyMatch(BlockcraftApi.get()::isVanished)) {
-            player.sendMessage(messages.get("rematch.unavailable"));
+            player.sendMessage(PaperLanguage.messages(messages, player).get("rematch.unavailable"));
             Sounds.MENU_DENY.play(player);
             return;
         }
         if (!rematches.add(player.getUniqueId()) || rematches.size() != MAX_PARTICIPANTS) {
-            player.sendMessage(messages.get("rematch.waiting"));
+            player.sendMessage(PaperLanguage.messages(messages, player).get("rematch.waiting"));
             var name = Placeholder.unparsed("player", player.getName());
             round.players().stream().filter(opponent -> !opponent.equals(player)).forEach(opponent -> {
-                opponent.sendMessage(messages.get("rematch.request", name, Placeholder.component("accept",
-                        new ChatPrompt(opponent).button(messages.get("rematch.accept"), messages.get("rematch.accept-hover", name),
+                var localized = PaperLanguage.messages(messages, opponent);
+                opponent.sendMessage(localized.get("rematch.request", name, Placeholder.component("accept",
+                        new ChatPrompt(opponent).button(localized.get("rematch.accept"), localized.get("rematch.accept-hover", name),
                                 accepting -> requestRematch(accepting, completed)))));
                 Sounds.NOTIFY.play(opponent);
             });
@@ -363,7 +365,7 @@ public final class StandaloneRushGame {
         }
         round.spectators().forEach(player -> player.teleport(spectatorSpawn()));
         if (rematch) {
-            Bukkit.broadcast(messages.get("rematch.starting", Formatter.number("seconds", gameConfig.startSeconds())));
+            PaperLanguage.broadcast(language -> messages.forLanguage(language).get("rematch.starting", Formatter.number("seconds", gameConfig.startSeconds())));
             countdown.shorten(gameConfig.startSeconds());
         } else {
             seatWaitingPlayers();
@@ -376,33 +378,34 @@ public final class StandaloneRushGame {
     private void seatWaitingPlayers() {
         round.spectators().stream().filter(player -> !BlockcraftApi.get().isVanished(player))
                 .limit(Math.max(0, MAX_PARTICIPANTS - round.playerCount())).forEach(player -> {
-                    player.sendMessage(messages.get("join.next-match"));
+                    player.sendMessage(PaperLanguage.messages(messages, player).get("join.next-match"));
                     join(player);
                 });
     }
 
     public void refresh() {
-        var map = mapName();
         var winners = winnerName.stream().<Component>map(Component::text).toList();
         for (var viewer : Bukkit.getOnlinePlayers()) {
+            var localized = PaperLanguage.messages(messages, viewer);
+            var map = mapName(localized);
             var icons = GameSidebar.icons(viewer);
-            var target = new GameSidebar.Section(messages.get("scoreboard.target", icons),
-                    GameSidebar.value(messages.get("scoreboard.target-value", Formatter.number("target", config.scoreTarget()))));
+            var target = new GameSidebar.Section(localized.get("scoreboard.target", icons),
+                    GameSidebar.value(localized.get("scoreboard.target-value", Formatter.number("target", config.scoreTarget()))));
             switch (round.phase()) {
                 case LOBBY -> sidebar.lobby(viewer, MAX_PARTICIPANTS, map, List.of(target));
                 case INGAME -> sidebar.round(viewer, MAX_PARTICIPANTS, 0, map,
-                        List.of(new GameSidebar.Section(messages.get("scoreboard.score", icons), scores()), target));
+                        List.of(new GameSidebar.Section(localized.get("scoreboard.score", icons), scores(localized)), target));
                 case ENDING -> sidebar.end(viewer, winners);
             }
         }
     }
 
     /** The map of the match, or that the lobby still votes on it. */
-    private Component mapName() {
+    private Component mapName(Messages messages) {
         return vote.open() && isLobby() ? messages.get("scoreboard.map-vote") : Component.text(arena.name());
     }
 
-    private List<Component> scores() {
+    private List<Component> scores(Messages messages) {
         var lines = new ArrayList<Component>();
         for (int slot = 0; slot < MAX_PARTICIPANTS; slot++) {
             var name = participants.size() > slot

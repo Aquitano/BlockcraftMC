@@ -1,5 +1,6 @@
 package me.blockcraft.starwars;
 
+import me.blockcraft.api.settings.PaperLanguage;
 import kr.toxicity.model.api.BetterModel;
 import kr.toxicity.model.api.animation.AnimationModifier;
 import kr.toxicity.model.api.bukkit.platform.BukkitAdapter;
@@ -108,13 +109,14 @@ final class Creatures implements Listener, AutoCloseable {
         }
         actor.practiceHealth = Math.max(0, actor.practiceHealth - damage);
         actor.tracker.animate("damage", AnimationModifier.DEFAULT_WITH_PLAY_ONCE);
-        player.sendActionBar(messages.get("hit", Placeholder.component("creature", messages.get("creatures." + actor.kind)),
+        var localized = PaperLanguage.messages(messages, player);
+        player.sendActionBar(localized.get("hit", Placeholder.component("creature", localized.get("creatures." + actor.kind)),
                 Placeholder.unparsed("health", Integer.toString((int) Math.ceil(actor.practiceHealth))),
                 Placeholder.unparsed("max", Integer.toString((int) actor.maxHealth))));
         if (actor.practiceHealth == 0) {
             actor.tracker.animate("death", AnimationModifier.DEFAULT_WITH_PLAY_ONCE);
             actor.resetAt = plugin.getServer().getCurrentTick() + 40;
-            player.sendMessage(messages.get("defeated"));
+            player.sendMessage(localized.get("defeated"));
         }
     }
 

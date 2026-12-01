@@ -68,9 +68,9 @@ public class DuelChallengesTest {
         choices.set(target, PlayerSetting.DUEL_INVITES, "on");
         var ignores = new IgnoreList(null, null);
         var parties = new PartyManager(proxy.server, visibility, choices, ignores, directory, messages);
-        var lobby = new LobbyConnector(directory, parties, config, messages, Optional.empty());
+        var lobby = new LobbyConnector(directory, parties, config, messages, Optional.empty(), choices);
         var ranked = new RankedQueue(proxy.server, directory, lobby, parties, Optional.empty(), null,
-                config.ranked().queue(), messages, null, clock);
+                config.ranked().queue(), messages, null, clock, choices);
         challenges = new DuelChallenges(proxy.server, directory, lobby, parties, ranked, visibility, choices,
                 ignores, Optional.empty(), messages, clock, config);
     }

@@ -1,5 +1,6 @@
 package me.blockcraft.lobby.activity;
 
+import me.blockcraft.api.settings.PaperLanguage;
 import io.papermc.paper.datacomponent.item.ResolvableProfile;
 import me.blockcraft.api.BlockcraftApi;
 import me.blockcraft.api.config.Locations;
@@ -73,7 +74,7 @@ public final class QuestGivers implements AutoCloseable {
             spots.get(spot(quest)).ifPresent(at -> {
                 var skin = quest.skin().isBlank() ? Mannequin.defaultProfile()
                         : ResolvableProfile.resolvableProfile().name(quest.skin()).build();
-                givers.add(quest, at, Figures.spawn(at, skin, messages.get("quests." + quest.key() + ".name")));
+                givers.add(quest, at, Figures.localized(at, skin, language -> messages.forLanguage(language).get("quests." + quest.key() + ".name")));
             });
         }
     }
@@ -85,7 +86,7 @@ public final class QuestGivers implements AutoCloseable {
         Sounds.MENU_OPEN.play(player);
         var id = player.getUniqueId();
         BlockcraftApi.get().playerTasks().latest(player, () -> quests.stream().map(quest -> progress(id, quest)).toList(),
-                progress -> board(messages, quests, progress, quest -> claimButton(player, quest)).forEach(player::sendMessage));
+                progress -> board(PaperLanguage.messages(messages, player), quests, progress, quest -> claimButton(player, quest)).forEach(player::sendMessage));
     }
 
     private void talk(Player player, Quest quest) {
@@ -95,7 +96,7 @@ public final class QuestGivers implements AutoCloseable {
         Sounds.SHOP_TALK.play(player);
         var id = player.getUniqueId();
         BlockcraftApi.get().playerTasks().latest(player, () -> progress(id, quest),
-                progress -> lines(messages, quest, progress, done -> claimButton(player, done)).forEach(player::sendMessage));
+                progress -> lines(PaperLanguage.messages(messages, player), quest, progress, done -> claimButton(player, done)).forEach(player::sendMessage));
     }
 
     /** What a giver says: their words, the task and how far the player has come, or once it is paid, only thank you. */
@@ -140,7 +141,8 @@ public final class QuestGivers implements AutoCloseable {
 
     private Component claimButton(Player player, Quest quest) {
         var coins = Formatter.number("coins", quest.reward());
-        return talk.once(player, messages.get("quests.claim", coins), messages.get("quests.claim-hover", coins),
+        var localized = PaperLanguage.messages(messages, player);
+        return talk.once(player, localized.get("quests.claim", coins), localized.get("quests.claim-hover", coins),
                 claimer -> claim(claimer, quest));
     }
 
@@ -170,10 +172,10 @@ public final class QuestGivers implements AutoCloseable {
         }, paid -> {
             if (paid) {
                 Sounds.PURCHASE.play(player);
-                player.sendMessage(messages.get("quests.claimed", Formatter.number("coins", quest.reward())));
+                player.sendMessage(PaperLanguage.messages(messages, player).get("quests.claimed", Formatter.number("coins", quest.reward())));
             } else {
                 Sounds.MENU_DENY.play(player);
-                player.sendMessage(messages.get("quests.claim-failed"));
+                player.sendMessage(PaperLanguage.messages(messages, player).get("quests.claim-failed"));
             }
         });
     }

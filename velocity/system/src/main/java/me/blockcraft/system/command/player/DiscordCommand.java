@@ -4,7 +4,6 @@ import com.velocitypowered.api.command.BrigadierCommand;
 import com.velocitypowered.api.proxy.Player;
 import me.blockcraft.common.discord.DiscordLinkRepository;
 import me.blockcraft.common.discord.DiscordLinkRepository.Link;
-import me.blockcraft.common.message.Messages;
 import me.blockcraft.system.SystemConfig;
 import me.blockcraft.system.SystemPermissions;
 import me.blockcraft.system.command.CommandSupport;
@@ -22,14 +21,12 @@ public final class DiscordCommand {
     private final CommandSupport support;
     private final DiscordLinkRepository links;
     private final SystemConfig config;
-    private final Messages messages;
     private final SecureRandom random = new SecureRandom();
 
-    public DiscordCommand(CommandSupport support, DiscordLinkRepository links, SystemConfig config, Messages messages) {
+    public DiscordCommand(CommandSupport support, DiscordLinkRepository links, SystemConfig config) {
         this.support = support;
         this.links = links;
         this.config = config;
-        this.messages = messages;
     }
 
     public BrigadierCommand create() {
@@ -43,37 +40,37 @@ public final class DiscordCommand {
     }
 
     private void info(Player player) {
-        player.sendMessage(messages.get("discord.invite"));
+        player.sendMessage(support.messages(player).get("discord.invite"));
         var link = links.get(player.getUniqueId());
         var discordId = link.flatMap(Link::discordId);
         var pendingCode = link.flatMap(Link::pendingCode);
         if (discordId.isPresent()) {
-            player.sendMessage(messages.get("discord.status-linked", Placeholder.unparsed("id", discordId.get())));
+            player.sendMessage(support.messages(player).get("discord.status-linked", Placeholder.unparsed("id", discordId.get())));
         } else if (pendingCode.isPresent()) {
-            player.sendMessage(messages.get("discord.status-pending", Placeholder.unparsed("code", pendingCode.get())));
+            player.sendMessage(support.messages(player).get("discord.status-pending", Placeholder.unparsed("code", pendingCode.get())));
         } else {
-            player.sendMessage(messages.get("discord.status-unlinked"));
+            player.sendMessage(support.messages(player).get("discord.status-unlinked"));
         }
     }
 
     private void link(Player player) {
         if (links.get(player.getUniqueId()).map(Link::isLinked).orElse(false)) {
-            player.sendMessage(messages.get("discord.already-linked"));
+            player.sendMessage(support.messages(player).get("discord.already-linked"));
             return;
         }
         int minutes = config.discordCodeMinutes();
         var code = newCode();
         links.storeCode(player.getUniqueId(), code, Duration.ofMinutes(minutes));
-        player.sendMessage(messages.get("discord.code",
+        player.sendMessage(support.messages(player).get("discord.code",
                 Placeholder.unparsed("code", code),
                 Placeholder.unparsed("minutes", String.valueOf(minutes))));
     }
 
     private void unlink(Player player) {
         if (links.unlink(player.getUniqueId())) {
-            player.sendMessage(messages.get("discord.unlinked"));
+            player.sendMessage(support.messages(player).get("discord.unlinked"));
         } else {
-            player.sendMessage(messages.get("discord.not-linked"));
+            player.sendMessage(support.messages(player).get("discord.not-linked"));
         }
     }
 

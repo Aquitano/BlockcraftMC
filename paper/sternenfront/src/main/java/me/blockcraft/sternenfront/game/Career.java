@@ -1,5 +1,6 @@
 package me.blockcraft.sternenfront.game;
 
+import me.blockcraft.api.settings.PaperLanguage;
 import me.blockcraft.api.task.Tasks;
 import me.blockcraft.common.db.Database;
 import me.blockcraft.common.message.Messages;
@@ -66,7 +67,7 @@ public final class Career {
         var id = player.getUniqueId();
         Tasks.async(plugin, () -> read(id), standing -> {
             if (player.isOnline()) {
-                player.sendMessage(standing(standing.points()));
+                player.sendMessage(standing(standing.points(), PaperLanguage.messages(messages, player)));
             }
         }, () -> { });
     }
@@ -86,29 +87,30 @@ public final class Career {
     }
 
     private void report(Player player, RoundTally.Line line, Standing before) {
-        player.sendMessage(messages.get("career.battle", Formatter.number("points", line.points()),
+        var localized = PaperLanguage.messages(messages, player);
+        player.sendMessage(localized.get("career.battle", Formatter.number("points", line.points()),
                 Formatter.number("kills", line.count(Deed.KILL)), Formatter.number("headshots", line.count(Deed.HEADSHOT)),
                 Formatter.number("captures", line.count(Deed.CAPTURE))));
         if (before.bestRound() > 0 && line.points() > before.bestRound()) {
-            player.sendMessage(messages.get("career.record", Formatter.number("best", before.bestRound())));
+            player.sendMessage(localized.get("career.record", Formatter.number("best", before.bestRound())));
         }
         long total = before.points() + line.points();
         if (rankOf(total, ranks) > rankOf(before.points(), ranks)) {
-            player.sendMessage(messages.get("career.promoted", Placeholder.component("rank", rankName(total))));
+            player.sendMessage(localized.get("career.promoted", Placeholder.component("rank", rankName(total, localized))));
             player.playSound(player.getLocation(), Sound.UI_TOAST_CHALLENGE_COMPLETE, SoundCategory.PLAYERS, 0.8f, 1);
         }
-        player.sendMessage(standing(total));
+        player.sendMessage(standing(total, localized));
     }
 
-    private Component rankName(long points) {
+    private Component rankName(long points, Messages messages) {
         return messages.get("career.rank." + rankOf(points, ranks));
     }
 
-    private Component standing(long points) {
+    private Component standing(long points, Messages messages) {
         int rank = rankOf(points, ranks);
         return rank + 1 < ranks.size()
-                ? messages.get("career.standing", Placeholder.component("rank", rankName(points)),
+                ? messages.get("career.standing", Placeholder.component("rank", rankName(points, messages)),
                 Formatter.number("points", points), Formatter.number("next", ranks.get(rank + 1)))
-                : messages.get("career.top", Placeholder.component("rank", rankName(points)), Formatter.number("points", points));
+                : messages.get("career.top", Placeholder.component("rank", rankName(points, messages)), Formatter.number("points", points));
     }
 }

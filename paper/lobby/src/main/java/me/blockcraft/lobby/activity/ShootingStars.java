@@ -1,5 +1,6 @@
 package me.blockcraft.lobby.activity;
 
+import me.blockcraft.api.settings.PaperLanguage;
 import me.blockcraft.api.BlockcraftApi;
 import me.blockcraft.api.task.Tasks;
 import me.blockcraft.common.message.Messages;
@@ -59,7 +60,7 @@ public final class ShootingStars implements AutoCloseable {
         }
         next = now + config.cooldown().toNanos();
         wishes.open(config.wishWindow());
-        viewers.forEach(player -> player.sendMessage(messages.get("shooting-star.announce",
+        viewers.forEach(player -> player.sendMessage(PaperLanguage.messages(messages, player).get("shooting-star.announce",
                 Formatter.number("seconds", config.wishWindow().toSeconds()), Placeholder.unparsed("phrase", config.wishPrefixes().getFirst()))));
         animate(observer.orElseThrow().getLocation(), viewers);
     }

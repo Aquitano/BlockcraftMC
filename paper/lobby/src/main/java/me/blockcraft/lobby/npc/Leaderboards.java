@@ -1,5 +1,6 @@
 package me.blockcraft.lobby.npc;
 
+import me.blockcraft.common.message.Language;
 import me.blockcraft.api.game.Leader;
 import me.blockcraft.api.game.Placing;
 import me.blockcraft.api.game.StatsRepository;
@@ -63,8 +64,8 @@ public final class Leaderboards {
         return boards.containsKey(name) ? OptionalInt.of(PLACES + 1) : OptionalInt.empty();
     }
 
-    public Optional<List<Component>> lines(String name) {
-        return Optional.ofNullable(boards.get(name)).map(board -> render(name, board));
+    public Optional<List<Component>> lines(String name, Language language) {
+        return Optional.ofNullable(boards.get(name)).map(board -> render(name, board, language));
     }
 
     /** Blocking; the caller runs it off the main thread. */
@@ -80,10 +81,11 @@ public final class Leaderboards {
         places = Map.copyOf(loaded);
     }
 
-    private List<Component> render(String name, Leaderboard board) {
+    private List<Component> render(String name, Leaderboard board, Language language) {
+        var messages = this.messages.forLanguage(language);
         var lines = new ArrayList<Component>();
         lines.add(messages.get("holo.leaderboard.title",
-                Placeholder.component("game", gameName(board.game())),
+                Placeholder.component("game", gameName(board.game(), language)),
                 Placeholder.component("stat", messages.get("holo.leaderboard.stat." + board.stat().key()))));
         var top = places.getOrDefault(name, List.of());
         if (top.isEmpty()) {
@@ -117,8 +119,8 @@ public final class Leaderboards {
     }
 
     /** Games are named network-wide, the way the status signs and the profile card name them. */
-    private Component gameName(String game) {
+    private Component gameName(String game, Language language) {
         String key = "games." + game + ".name";
-        return shared.has(key) ? shared.get(key) : Component.text(game);
+        return shared.has(key) ? shared.forLanguage(language).get(key) : Component.text(game);
     }
 }

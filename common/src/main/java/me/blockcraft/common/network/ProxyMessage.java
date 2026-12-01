@@ -69,7 +69,10 @@ public sealed interface ProxyMessage {
     }
 
     /** A line for every player on a lobby, such as the first find of a secret; JSON like a staff notice. */
-    record Announcement(String noticeJson) implements ToProxy {
+    record Announcement(String noticeJson, String englishJson) implements ToProxy {
+        public Announcement(String noticeJson) {
+            this(noticeJson, noticeJson);
+        }
     }
 
     /** The player and the opponent beside them both asked for another round; the proxy seats the two together. */

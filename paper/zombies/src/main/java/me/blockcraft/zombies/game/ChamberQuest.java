@@ -1,5 +1,6 @@
 package me.blockcraft.zombies.game;
 
+import me.blockcraft.api.settings.PaperLanguage;
 import me.blockcraft.api.BlockcraftApi;
 import me.blockcraft.api.game.GameSidebar;
 import me.blockcraft.api.sound.Sounds;
@@ -296,7 +297,7 @@ final class ChamberQuest {
         if (!progress.underway()) {
             return Optional.empty();
         }
-        var messages = game.messages();
+        var messages = PaperLanguage.messages(game.messages(), viewer);
         var value = progress.step() == QuestProgress.Step.BOARDING && boarded.isPresent()
                 ? messages.get(boarded.get().counting() ? "quest.step.departing" : "quest.step.boarding", counts(boarded.get()))
                 : messages.get("quest.step." + progress.step().key(), Formatter.number("found", progress.found()),
@@ -335,9 +336,12 @@ final class ChamberQuest {
         at.getWorld().spawnParticle(Particle.WAX_OFF, at, 12, 0.3, 0.3, 0.3, 0.5);
         at.getWorld().playSound(at, Sound.ENTITY_ITEM_PICKUP, SoundCategory.MASTER, 1, 0.7f);
         Sounds.PURCHASE.playToAll();
-        game.broadcast("quest.found", Placeholder.unparsed("player", player.getName()),
-                Placeholder.component("part", game.messages().get("quest.part." + each.part().key())),
-                Formatter.number("found", progress.found()), Formatter.number("total", QuestPart.values().length));
+        PaperLanguage.broadcast(language -> {
+            var localized = game.messages().forLanguage(language);
+            return localized.get("quest.found", Placeholder.unparsed("player", player.getName()),
+                    Placeholder.component("part", localized.get("quest.part." + each.part().key())),
+                    Formatter.number("found", progress.found()), Formatter.number("total", QuestPart.values().length));
+        });
         if (progress.step() == QuestProgress.Step.REPAIR) {
             game.broadcast("quest.parts-complete");
             radio("parts");
@@ -383,12 +387,12 @@ final class ChamberQuest {
         }
         var player = holder.get();
         if (!game.powered()) {
-            game.status(player, game.messages().get("quest.no-power"));
+            game.status(player, game.messages(player).get("quest.no-power"));
             return;
         }
         repairTicks += CHECK_TICKS;
         if (repairTicks < config.repairTicks()) {
-            game.status(player, game.messages().get("quest.repairing", Formatter.number("progress", 100 * repairTicks / config.repairTicks())));
+            game.status(player, game.messages(player).get("quest.repairing", Formatter.number("progress", 100 * repairTicks / config.repairTicks())));
             if (tick % 10 == 0) {
                 controls.getWorld().playSound(controls, Sound.BLOCK_ANVIL_USE, SoundCategory.MASTER, 0.4f, 1.4f);
             }
@@ -453,8 +457,8 @@ final class ChamberQuest {
             top.getWorld().playSound(top, Sound.BLOCK_BELL_USE, SoundCategory.MASTER, 2, 0.6f);
             aboard.forEach(player -> Sounds.countdownTick(player, seconds(now)));
         }
-        var line = game.messages().get(now.counting() ? "quest.departing" : "quest.aboard", counts(now));
-        aboard.forEach(player -> game.status(player, line));
+        aboard.forEach(player -> game.status(player, game.messages(player).get(
+                now.counting() ? "quest.departing" : "quest.aboard", counts(now))));
         if (before.map(state -> state.aboard() != now.aboard() || state.needed() != now.needed() || seconds(state) != seconds(now)).orElse(true)) {
             game.refreshSidebar();
         }
@@ -535,7 +539,10 @@ final class ChamberQuest {
     /** One of Dr. Winter's recordings, heard by everyone in the arena, its words in chat for whoever lacks the pack or the sound. */
     private void radio(String key) {
         var messages = game.messages();
-        Bukkit.broadcast(messages.get("quest.radio.said", Placeholder.unparsed("line", messages.raw("quest.radio." + key))));
+        PaperLanguage.broadcast(language -> {
+            var localized = messages.forLanguage(language);
+            return localized.get("quest.radio.said", Placeholder.unparsed("line", localized.raw("quest.radio." + key)));
+        });
         game.arena().world().getPlayers().forEach(player -> player.playSound(player, RADIO + key, SoundCategory.VOICE, 1, 1));
     }
 
@@ -727,8 +734,11 @@ final class ChamberQuest {
         if (!progress.defeat()) {
             return;
         }
-        var title = Title.title(game.messages().get("quest.won.title"), game.messages().get("quest.won.subtitle"), TITLE_TIMES);
-        Bukkit.getOnlinePlayers().forEach(player -> BlockcraftApi.get().notifications().important(player, title, Sounds.WIN));
+        for (var player : Bukkit.getOnlinePlayers()) {
+            var localized = game.messages(player);
+            var title = Title.title(localized.get("quest.won.title"), localized.get("quest.won.subtitle"), TITLE_TIMES);
+            BlockcraftApi.get().notifications().important(player, title, Sounds.WIN);
+        }
         if (!game.debug().used()) {
             game.team().forEach(this::reward);
         }
@@ -744,9 +754,9 @@ final class ChamberQuest {
         api.playerTasks().write(player, () -> rewards.grant(uuid, name, SECRET, config.coins()), granted -> {
             if (granted) {
                 var tags = TagResolver.resolver(Formatter.number("coins", config.coins()));
-                api.notifications().reward(player, Title.title(game.messages().get("quest.secret-title", tags),
-                        game.messages().get("quest.secret-subtitle", tags), TITLE_TIMES), Sounds.SECRET);
-                player.sendMessage(game.messages().get("quest.secret", tags));
+                api.notifications().reward(player, Title.title(game.messages(player).get("quest.secret-title", tags),
+                        game.messages(player).get("quest.secret-subtitle", tags), TITLE_TIMES), Sounds.SECRET);
+                player.sendMessage(game.messages(player).get("quest.secret", tags));
             }
         });
     }

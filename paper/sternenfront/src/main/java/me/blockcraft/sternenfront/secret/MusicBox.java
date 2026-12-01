@@ -1,5 +1,6 @@
 package me.blockcraft.sternenfront.secret;
 
+import me.blockcraft.api.settings.PaperLanguage;
 import me.blockcraft.common.message.Messages;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Location;
@@ -52,7 +53,7 @@ final class MusicBox {
         startedAt = tick;
         next = 0;
         if (secret == Secret.RECEIVER) {
-            player.sendMessage(messages.get("secret." + key));
+            player.sendMessage(PaperLanguage.messages(messages, player).get("secret." + key));
         } else {
             feedback.accept(player, messages.get("secret." + key));
         }

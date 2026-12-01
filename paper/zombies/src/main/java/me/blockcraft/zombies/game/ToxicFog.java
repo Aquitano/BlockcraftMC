@@ -1,5 +1,6 @@
 package me.blockcraft.zombies.game;
 
+import me.blockcraft.common.message.Messages;
 import me.blockcraft.api.sound.Sounds;
 import me.blockcraft.zombies.arena.ArenaMap;
 import me.blockcraft.zombies.config.ZombiesConfig;
@@ -50,14 +51,17 @@ final class ToxicFog implements WaveEvent {
         }
         gasAt = game.tickNumber() + config.warningTicks();
         clearsAt = gasAt + config.ticks();
-        game.announce("event.toxic_fog", Sounds.CORE_ALARM, roomName(), Formatter.number("seconds", config.warningTicks() / 20));
+        game.announce("event.toxic_fog", Sounds.CORE_ALARM, messages -> TagResolver.resolver(roomName(messages), Formatter.number("seconds", config.warningTicks() / 20)));
         arena.world().playSound(center(), Sound.BLOCK_FIRE_EXTINGUISH, 3, 0.5f);
     }
 
     @Override
     public boolean tick(int tick) {
         if (tick >= clearsAt) {
-            game.broadcast("event.toxic_fog.cleared", roomName());
+            me.blockcraft.api.settings.PaperLanguage.broadcast(language -> {
+                var messages = game.messages().forLanguage(language);
+                return messages.get("event.toxic_fog.cleared", roomName(messages));
+            });
             return false;
         }
         boolean gas = tick >= gasAt;
@@ -81,11 +85,11 @@ final class ToxicFog implements WaveEvent {
     }
 
     @Override
-    public Component goal() {
+    public Component goal(Messages messages) {
         int tick = game.tickNumber();
         return tick < gasAt
-                ? game.messages().get("event.toxic_fog.goal-warning", roomName(), Formatter.number("seconds", (gasAt - tick) / 20))
-                : game.messages().get("event.toxic_fog.goal", roomName(), Formatter.number("seconds", Math.max(0, clearsAt - tick) / 20));
+                ? messages.get("event.toxic_fog.goal-warning", roomName(messages), Formatter.number("seconds", (gasAt - tick) / 20))
+                : messages.get("event.toxic_fog.goal", roomName(messages), Formatter.number("seconds", Math.max(0, clearsAt - tick) / 20));
     }
 
     private void puff(int thinning) {
@@ -106,7 +110,7 @@ final class ToxicFog implements WaveEvent {
                 (bounds.minZ() + bounds.maxZ() + 1) / 2.0);
     }
 
-    private TagResolver roomName() {
-        return Placeholder.component("room", game.messages().get("room." + room.id()));
+    private TagResolver roomName(Messages messages) {
+        return Placeholder.component("room", messages.get("room." + room.id()));
     }
 }

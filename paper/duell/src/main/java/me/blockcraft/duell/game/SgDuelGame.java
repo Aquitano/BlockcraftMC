@@ -26,7 +26,7 @@ final class SgDuelGame extends MapDuelGame {
     protected void died(PlayerDeathEvent event) {
         var victim = event.getPlayer();
         var death = context.summary().resolveDeath(event);
-        Bukkit.broadcast(death.line());
+        death.broadcast();
         context.summary().death(victim);
         death.killer().filter(this::participant).ifPresent(killer -> context.summary().awardKill(killer, victim, Defeat.OUT));
         complete(context.participants().stream().filter(id -> !id.equals(victim.getUniqueId())).findFirst());

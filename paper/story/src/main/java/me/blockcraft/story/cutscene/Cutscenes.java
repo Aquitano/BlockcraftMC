@@ -1,5 +1,6 @@
 package me.blockcraft.story.cutscene;
 
+import me.blockcraft.api.settings.PaperLanguage;
 import kr.toxicity.model.api.tracker.EntityTracker;
 import me.blockcraft.api.BlockcraftApi;
 import me.blockcraft.api.item.Items;
@@ -154,7 +155,6 @@ public final class Cutscenes implements Listener, AutoCloseable {
             return;
         }
         var loaded = show.keepLoaded(viewers.getFirst().getWorld(), farCuts);
-        var hint = messages.get("cutscene.loading");
         var waited = new int[1];
         Bukkit.getScheduler().runTaskTimer(plugin, task -> {
             if (show.finished) {
@@ -165,7 +165,7 @@ public final class Cutscenes implements Listener, AutoCloseable {
             var here = viewers.stream().filter(Player::isOnline).toList();
             boolean ready = loaded.isDone() && here.stream().allMatch(pack::applied);
             if (!ready && waited[0] < settings.readyTimeoutTicks()) {
-                here.forEach(viewer -> viewer.sendActionBar(hint));
+                here.forEach(viewer -> viewer.sendActionBar(PaperLanguage.messages(messages, viewer).get("cutscene.loading")));
                 waited[0] += READY_CHECK_TICKS;
                 return;
             }
@@ -199,7 +199,7 @@ public final class Cutscenes implements Listener, AutoCloseable {
                         ScreenEffects.frame(scope, player, darkness(cutscene, player, tick, total, dips, shown), true);
                         show.reach(tick);
                         while (heard[0] < tick) hear(cutscene, player, ++heard[0]);
-                        hinted[0] = subtitle(cutscene, player, tick, show.skipHint(tick), hinted[0]);
+                        hinted[0] = subtitle(cutscene, player, tick, show.skipHint(viewer, tick), hinted[0]);
                     });
             boolean started = scenes.play(viewer, timeline, scope, end -> {
                 // A preview may start mid-scene and a forced skip shows nothing, so only the party's own viewing counts.
@@ -334,9 +334,10 @@ public final class Cutscenes implements Listener, AutoCloseable {
         var spoken = cutscene.lineAt(tick);
         if (spoken.isPresent()) {
             var line = spoken.get();
-            var page = DialoguePanel.pages(plain(messages.get(line.text()))).getFirst();
+            var localized = PaperLanguage.messages(messages, viewer);
+            var page = DialoguePanel.pages(plain(localized.get(line.text()))).getFirst();
             int age = tick - line.tick();
-            viewer.sendActionBar(DialoguePanel.render(new DialoguePanel.View(plain(messages.get("cutscene.speaker." + line.speaker())),
+            viewer.sendActionBar(DialoguePanel.render(new DialoguePanel.View(plain(localized.get("cutscene.speaker." + line.speaker())),
                     DialoguePanel.revealed(page, (int) ((age + 1) * typing.rate(DialoguePanel.length(page)))), false, List.of(), 0, hint,
                     Math.max(0, RISE - age * 2), false), new DialoguePanel.Size(page.size(), 0, !hint.isEmpty())));
             return false;
@@ -393,13 +394,14 @@ public final class Cutscenes implements Listener, AutoCloseable {
         }
 
         /** Whether and how far the party is asking to skip, for the corner of the subtitle; empty when it may not. */
-        String skipHint(int tick) {
+        String skipHint(Player viewer, int tick) {
             if (!skippable || skipping) return "";
+            var localized = PaperLanguage.messages(messages, viewer);
             long holders = holdingCount();
             if (holders > 0 && watching.size() > 1) {
-                return plain(messages.get("cutscene.skip.holding", Formatter.number("holding", holders), Formatter.number("viewers", watching.size())));
+                return plain(localized.get("cutscene.skip.holding", Formatter.number("holding", holders), Formatter.number("viewers", watching.size())));
             }
-            return holders > 0 || tick < SKIP_HINT_TICKS ? plain(messages.get("cutscene.skip.hint")) : "";
+            return holders > 0 || tick < SKIP_HINT_TICKS ? plain(localized.get("cutscene.skip.hint")) : "";
         }
 
         /** Once everyone still watching has held sneak long enough, every scene ends; a step later, outside the camera's own tick. */

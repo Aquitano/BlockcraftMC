@@ -1,5 +1,7 @@
 package me.blockcraft.system.pack;
 
+import com.velocitypowered.api.event.player.PlayerSettingsChangedEvent;
+import me.blockcraft.common.message.Language;
 import com.sun.net.httpserver.HttpServer;
 import com.velocitypowered.api.event.EventTask;
 import com.velocitypowered.api.event.Subscribe;
@@ -43,6 +45,8 @@ import java.util.concurrent.TimeUnit;
 public final class NetworkPack {
 
     private static final UUID ID = packId("base");
+    private static final UUID GERMAN = packId("language-de");
+    private static final UUID ENGLISH = packId("language-en");
 
     private static UUID packId(String name) {
         return UUID.nameUUIDFromBytes((name.equals("base") ? "blockcraft:pack" : "blockcraft:pack:" + name)
@@ -55,26 +59,32 @@ public final class NetworkPack {
         private final Map<UUID, Integer> retries = new HashMap<>();
         private Set<UUID> needed = Set.of(ID);
         private Pending pending;
+        private UUID language;
         private String destination = "";
         private String replayGroup = "";
         private String replayGame = "";
     }
 
-    private record Pending(Set<UUID> packs, CompletableFuture<Void> answer) {
+    private record Pending(CompletableFuture<Void> answer) {
     }
 
+    private final Optional<Function<Player, Language>> languages;
+    private final ProxyServer proxy;
     private final Map<UUID, ResourcePackInfo> packs;
     private final Optional<HttpServer> server;
     private final Duration wait;
     private final int downloadRetries;
     private final Map<String, List<String>> groups;
     private final Function<String, Optional<String>> groupOf;
-    private final Messages messages;
+    private final Function<Player, Messages> messages;
     private final Logger logger;
     private final Map<UUID, Client> clients = new HashMap<>();
 
-    private NetworkPack(Map<UUID, ResourcePackInfo> packs, Optional<HttpServer> server, SystemConfig.ResourcePack config,
-                        Messages messages, Logger logger, Function<String, Optional<String>> groupOf) {
+    private NetworkPack(ProxyServer proxy, Map<UUID, ResourcePackInfo> packs, Optional<HttpServer> server, SystemConfig.ResourcePack config,
+                        Function<Player, Messages> messages, Logger logger, Function<String, Optional<String>> groupOf,
+                        Optional<Function<Player, Language>> languages) {
+        this.languages = languages;
+        this.proxy = proxy;
         this.packs = packs;
         this.server = server;
         this.wait = Duration.ofSeconds(config.waitSeconds());
@@ -87,6 +97,24 @@ public final class NetworkPack {
 
     public static NetworkPack start(ProxyServer proxy, SystemConfig.ResourcePack config, Path dataDirectory,
                                     Messages messages, Logger logger, Function<String, Optional<String>> groupOf) {
+        return start(proxy, config, dataDirectory, messages, logger, groupOf, player -> messages);
+    }
+
+    public static NetworkPack start(ProxyServer proxy, SystemConfig.ResourcePack config, Path dataDirectory,
+                                    Messages messages, Logger logger, Function<String, Optional<String>> groupOf,
+                                    Function<Player, Messages> localized) {
+        return start(proxy, config, dataDirectory, logger, groupOf, localized, Optional.empty());
+    }
+
+    public static NetworkPack start(ProxyServer proxy, SystemConfig.ResourcePack config, Path dataDirectory,
+                                    Logger logger, Function<String, Optional<String>> groupOf,
+                                    Function<Player, Messages> localized, Function<Player, Language> languages) {
+        return start(proxy, config, dataDirectory, logger, groupOf, localized, Optional.of(languages));
+    }
+
+    private static NetworkPack start(ProxyServer proxy, SystemConfig.ResourcePack config, Path dataDirectory,
+                                     Logger logger, Function<String, Optional<String>> groupOf,
+                                     Function<Player, Messages> localized, Optional<Function<Player, Language>> languages) {
         Optional<HttpServer> server = Optional.empty();
         try {
             if (config.port() < 0 || config.port() > 65535) {
@@ -94,6 +122,9 @@ public final class NetworkPack {
             }
             var names = new LinkedHashSet<String>();
             names.add("base");
+            if (languages.isPresent()) {
+                for (var language : Language.values()) names.add("language-" + language.key());
+            }
             config.groups().values().forEach(names::addAll);
             if (names.stream().anyMatch(name -> !name.matches("[a-z][a-z0-9-]*"))) {
                 throw new IllegalArgumentException("Resource pack names must be lowercase letters, digits and dashes");
@@ -106,16 +137,15 @@ public final class NetworkPack {
                 var url = config.baseUrl().resolve(fileName).toString();
                 archives.put(fileName, bytes);
                 packs.put(packId(name), proxy.createResourcePackBuilder(url)
-                        .setId(packId(name)).setHash(sha1(bytes)).setShouldForce(true)
-                        .setPrompt(messages.get("resource-pack.prompt")).build());
+                        .setId(packId(name)).setHash(sha1(bytes)).setShouldForce(true).build());
                 logger.info("Offering resource pack {} ({} KiB) as {}", fileName, bytes.length / 1024, url);
             }
             if (config.port() > 0) server = Optional.of(serve(config.port(), archives));
-            return new NetworkPack(Map.copyOf(packs), server, config, messages, logger, groupOf);
+            return new NetworkPack(proxy, Map.copyOf(packs), server, config, localized, logger, groupOf, languages);
         } catch (IOException | RuntimeException failure) {
             server.ifPresent(running -> running.stop(0));
             logger.warn("Could not prepare resource packs on port {}", config.port(), failure);
-            return new NetworkPack(Map.of(), Optional.empty(), config, messages, logger, groupOf);
+            return new NetworkPack(proxy, Map.of(), Optional.empty(), config, localized, logger, groupOf, languages);
         }
     }
 
@@ -147,7 +177,7 @@ public final class NetworkPack {
         var answer = new CompletableFuture<Void>();
         if (needed.stream().allMatch(id -> client.statuses.get(id) == PackStatus.APPLIED)) answer.complete(null);
         else {
-            var pending = new Pending(needed, answer);
+            var pending = new Pending(answer);
             client.pending = pending;
             CompletableFuture.runAsync(() -> timedOut(player, client, pending),
                     CompletableFuture.delayedExecutor(wait.toMillis(), TimeUnit.MILLISECONDS));
@@ -156,8 +186,10 @@ public final class NetworkPack {
         if (old != null) old.answer().complete(null);
         return answer.thenApply(ignored -> {
             synchronized (NetworkPack.this) {
-                boolean applied = clients.get(player.getUniqueId()) == client && needed.equals(client.needed)
-                        && needed.stream().allMatch(id -> client.statuses.get(id) == PackStatus.APPLIED);
+                boolean applied = clients.get(player.getUniqueId()) == client && destination.orElseThrow().equals(client.destination)
+                        && needed.stream().filter(id -> !isLanguagePack(id)).allMatch(client.needed::contains)
+                        && client.needed.stream().filter(id -> !isLanguagePack(id)).allMatch(needed::contains)
+                        && client.needed.stream().allMatch(id -> client.statuses.get(id) == PackStatus.APPLIED);
                 if (applied) removeUnused(player, client);
                 return applied;
             }
@@ -173,6 +205,7 @@ public final class NetworkPack {
             var ids = new LinkedHashSet<UUID>();
             ids.add(ID);
             names.forEach(name -> ids.add(packId(name)));
+            if (client.language != null) ids.add(client.language);
             return java.util.Collections.unmodifiableSet(ids);
         });
     }
@@ -183,24 +216,25 @@ public final class NetworkPack {
         var client = clients.computeIfAbsent(player.getUniqueId(), id -> new Client());
         var old = client.pending;
         client.pending = null;
+        client.language = languagePack(player);
         var destination = event.server().getServerInfo().getName();
         var selected = selection(destination, client);
         if (selected.isEmpty() || packs.isEmpty()) {
-            player.disconnect(messages.get(packs.isEmpty() ? "resource-pack.unavailable" : "resource-pack.unsupported-profile"));
+            player.disconnect(messages.apply(player).get(packs.isEmpty() ? "resource-pack.unavailable" : "resource-pack.unsupported-profile"));
             if (old != null) old.answer().complete(null);
             return EventTask.resumeWhenComplete(CompletableFuture.completedFuture(null));
         }
         client.needed = selected.orElseThrow();
         client.destination = destination;
         if (client.needed.stream().anyMatch(id -> failed(client.statuses.get(id)))) {
-            player.disconnect(messages.get("resource-pack.failed"));
+            player.disconnect(messages.apply(player).get("resource-pack.failed"));
             if (old != null) old.answer().complete(null);
             return EventTask.resumeWhenComplete(CompletableFuture.completedFuture(null));
         }
         var mustWait = client.needed.stream().anyMatch(id -> client.statuses.get(id) != PackStatus.APPLIED);
         var answer = new CompletableFuture<Void>();
         if (mustWait) {
-            var pending = new Pending(client.needed, answer);
+            var pending = new Pending(answer);
             client.pending = pending;
             CompletableFuture.runAsync(() -> timedOut(player, client, pending),
                     CompletableFuture.delayedExecutor(wait.toMillis(), TimeUnit.MILLISECONDS));
@@ -210,18 +244,54 @@ public final class NetworkPack {
         return EventTask.resumeWhenComplete(answer);
     }
 
+    private UUID languagePack(Player player) {
+        return languages.map(resolve -> resolve.apply(player) == Language.ENGLISH ? ENGLISH : GERMAN).orElse(null);
+    }
+
+    private static boolean isLanguagePack(UUID id) {
+        return GERMAN.equals(id) || ENGLISH.equals(id);
+    }
+
+    @Subscribe
+    public void onClientSettingsChanged(PlayerSettingsChangedEvent event) {
+        languageChanged(event.getPlayer());
+    }
+
+    public synchronized void languageChanged(Player player) {
+        var client = clients.get(player.getUniqueId());
+        var next = languagePack(player);
+        if (client == null || next == null || next.equals(client.language) || packs.isEmpty()) return;
+        var needed = new LinkedHashSet<>(client.needed);
+        needed.remove(client.language);
+        needed.add(next);
+        client.language = next;
+        client.needed = java.util.Collections.unmodifiableSet(needed);
+        if (client.statuses.get(next) == PackStatus.APPLIED) {
+            removeUnusedLanguages(player, client);
+            if (client.needed.stream().allMatch(id -> client.statuses.get(id) == PackStatus.APPLIED)) answered(client);
+            return;
+        }
+        if (client.pending == null) {
+            var pending = new Pending(new CompletableFuture<>());
+            client.pending = pending;
+            CompletableFuture.runAsync(() -> timedOut(player, client, pending),
+                    CompletableFuture.delayedExecutor(wait.toMillis(), TimeUnit.MILLISECONDS));
+        }
+        retry(player);
+    }
+
     private synchronized void timedOut(Player player, Client client, Pending pending) {
         if (clients.get(player.getUniqueId()) != client || client.pending != pending) return;
-        pending.packs().stream().filter(id -> client.statuses.get(id) != PackStatus.APPLIED)
+        client.needed.stream().filter(id -> client.statuses.get(id) != PackStatus.APPLIED)
                 .forEach(id -> client.statuses.put(id, PackStatus.FAILED));
-        player.disconnect(messages.get("resource-pack.timeout"));
+        player.disconnect(messages.apply(player).get("resource-pack.timeout"));
         tellBase(player, client);
         answered(client);
     }
 
     public synchronized void retry(Player player) {
         if (packs.isEmpty()) {
-            player.disconnect(messages.get("resource-pack.unavailable"));
+            player.disconnect(messages.apply(player).get("resource-pack.unavailable"));
             return;
         }
         var client = clients.computeIfAbsent(player.getUniqueId(), id -> new Client());
@@ -230,9 +300,16 @@ public final class NetworkPack {
             if (status == PackStatus.APPLIED || status == PackStatus.OFFERED || status == PackStatus.DOWNLOADING
                     || failed(status)) continue;
             client.statuses.put(id, PackStatus.OFFERED);
-            player.sendResourcePackOffer(packs.get(id));
+            offer(player, id);
         }
         tellBase(player, client);
+    }
+
+    private void offer(Player player, UUID id) {
+        var pack = packs.get(id);
+        player.sendResourcePackOffer(proxy.createResourcePackBuilder(pack.getUrl())
+                .setId(id).setHash(pack.getHash()).setShouldForce(true)
+                .setPrompt(messages.apply(player).get("resource-pack.prompt")).build());
     }
 
     @Subscribe
@@ -242,13 +319,14 @@ public final class NetworkPack {
         if (client == null) return;
         if (event.getStatus() == PlayerResourcePackStatusEvent.Status.DISCARDED && client.removals.remove(id)) return;
         if (!client.statuses.containsKey(id)) return;
+        if (isLanguagePack(id)) client.removals.remove(id);
         if (failed(client.statuses.get(id))) return;
         if (event.getStatus() == PlayerResourcePackStatusEvent.Status.FAILED_DOWNLOAD
                 && client.needed.contains(id) && client.retries.getOrDefault(id, 0) < downloadRetries) {
             client.retries.merge(id, 1, Integer::sum);
             client.statuses.put(id, PackStatus.OFFERED);
-            event.getPlayer().sendMessage(messages.get("resource-pack.retrying"));
-            event.getPlayer().sendResourcePackOffer(packs.get(id));
+            event.getPlayer().sendMessage(messages.apply(event.getPlayer()).get("resource-pack.retrying"));
+            offer(event.getPlayer(), id);
             return;
         }
         PackStatus status;
@@ -256,14 +334,19 @@ public final class NetworkPack {
         else if (event.getStatus() == PlayerResourcePackStatusEvent.Status.SUCCESSFUL) status = PackStatus.APPLIED;
         else if (event.getStatus() == PlayerResourcePackStatusEvent.Status.DECLINED) status = PackStatus.DECLINED;
         else status = PackStatus.FAILED;
+        if (failed(status) && isLanguagePack(id) && !client.needed.contains(id)) {
+            remove(event.getPlayer(), client, id);
+            return;
+        }
         client.statuses.put(id, status);
         if (failed(status) && client.needed.contains(id)) {
             logger.warn("{} could not load resource pack {}: {}", event.getPlayer().getUsername(), id, event.getStatus());
-            event.getPlayer().disconnect(messages.get(status == PackStatus.DECLINED
+            event.getPlayer().disconnect(messages.apply(event.getPlayer()).get(status == PackStatus.DECLINED
                     ? "resource-pack.declined" : "resource-pack.failed"));
             answered(client);
-        } else if (client.pending != null && client.pending.packs().stream()
+        } else if (client.pending != null && client.needed.stream()
                 .allMatch(pack -> client.statuses.get(pack) == PackStatus.APPLIED)) answered(client);
+        if (isLanguagePack(id)) removeUnusedLanguages(event.getPlayer(), client);
         if (ID.equals(id)) tellBase(event.getPlayer(), client);
     }
 
@@ -291,7 +374,7 @@ public final class NetworkPack {
         if (selected.isPresent() && destination.orElseThrow().equals(client.destination)) {
             client.needed = selected.orElseThrow();
             removeUnused(player, client);
-            answered(client);
+            if (client.needed.stream().allMatch(id -> client.statuses.get(id) == PackStatus.APPLIED)) answered(client);
             if (destination.flatMap(groupOf).filter(client.replayGroup::equals).isEmpty()) {
                 client.replayGroup = "";
                 client.replayGame = "";
@@ -301,13 +384,23 @@ public final class NetworkPack {
     }
 
     private static void removeUnused(Player player, Client client) {
-        var removed = client.statuses.keySet().stream().filter(id -> !client.needed.contains(id)).toList();
-        removed.forEach(id -> {
-            client.statuses.remove(id);
-            client.retries.remove(id);
-            client.removals.add(id);
-            player.removeResourcePacks(id);
-        });
+        removeUnusedLanguages(player, client);
+        client.statuses.keySet().stream().filter(id -> !isLanguagePack(id) && !client.needed.contains(id))
+                .toList().forEach(id -> remove(player, client, id));
+    }
+
+    private static void removeUnusedLanguages(Player player, Client client) {
+        if (client.statuses.get(client.language) != PackStatus.APPLIED) return;
+        client.statuses.keySet().stream().filter(NetworkPack::isLanguagePack).filter(id -> !id.equals(client.language))
+                .filter(id -> client.statuses.get(id) == PackStatus.APPLIED || failed(client.statuses.get(id)))
+                .toList().forEach(id -> remove(player, client, id));
+    }
+
+    private static void remove(Player player, Client client, UUID id) {
+        client.statuses.remove(id);
+        client.retries.remove(id);
+        client.removals.add(id);
+        player.removeResourcePacks(id);
     }
 
     @Subscribe

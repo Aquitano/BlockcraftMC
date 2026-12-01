@@ -1,10 +1,12 @@
 package me.blockcraft.system;
 
 import com.velocitypowered.api.event.Continuation;
+import com.velocitypowered.api.event.EventTask;
 import com.velocitypowered.api.event.connection.PluginMessageEvent;
 import com.velocitypowered.api.proxy.ServerConnection;
 import com.velocitypowered.api.proxy.messages.MinecraftChannelIdentifier;
 import me.blockcraft.common.message.Messages;
+import me.blockcraft.common.message.Language;
 import me.blockcraft.common.network.operation.NetworkRequest;
 import me.blockcraft.common.network.operation.OperationCodec;
 import me.blockcraft.common.network.operation.OperationResult;
@@ -14,8 +16,12 @@ import org.junit.Test;
 import org.slf4j.LoggerFactory;
 
 import java.nio.file.Files;
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.Executor;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -71,6 +77,60 @@ public class OperationListenerTest {
 
         assertEquals(0, executions.get());
         assertTrue(proxy.sentTo(old).isEmpty());
+    }
+
+    @Test
+    public void languageAcceptedOnOneBackendCanBeAppliedAfterTravel() {
+        var workers = new ArrayDeque<Runnable>();
+        var request = new NetworkRequest.SetLanguage(Language.ENGLISH);
+        var visited = proxy.join("Traveler");
+        var old = proxy.connect(visited, "lobby");
+        var choices = new PlayerChoices(null, LoggerFactory.getLogger(OperationListenerTest.class));
+        var listener = listener((player, received) -> {
+            assertEquals(request, received);
+            choices.set(player, me.blockcraft.common.settings.PlayerSetting.LANGUAGE, "en");
+            executions.incrementAndGet();
+            return OperationResult.APPLIED;
+        }, workers::addLast);
+        var pending = languageRequest(listener, old, Language.ENGLISH);
+        var current = proxy.connect(visited, "quicksg");
+        workers.removeFirst().run();
+        finish(pending);
+
+        choices.onServerConnected(new com.velocitypowered.api.event.player.ServerPostConnectEvent(visited, old.getServer()));
+        assertEquals(1, executions.get());
+        assertTrue(proxy.sentTo(old).isEmpty());
+        assertEquals(1, proxy.sentTo(current).size());
+    }
+
+    @Test
+    public void laterLanguageChoiceOnTheNewBackendWinsEvenWhenItsWorkerRunsFirst() {
+        var workers = new ArrayDeque<Runnable>();
+        var applied = new ArrayList<Language>();
+        var listener = listener((player, request) -> {
+            applied.add(((NetworkRequest.SetLanguage) request).language());
+            return OperationResult.APPLIED;
+        }, workers::addLast);
+        var player = proxy.join("Traveler");
+        var lobby = proxy.connect(player, "lobby");
+        var first = languageRequest(listener, lobby, Language.ENGLISH);
+        var game = proxy.connect(player, "quicksg");
+        var second = languageRequest(listener, game, Language.GERMAN);
+
+        while (!workers.isEmpty()) {
+            workers.removeLast().run();
+        }
+        finish(second);
+        finish(first);
+
+        assertEquals(List.of(Language.ENGLISH, Language.GERMAN), applied);
+        assertTrue(proxy.sentTo(lobby).isEmpty());
+        assertEquals(1, proxy.sentTo(game).size());
+    }
+
+    private static EventTask languageRequest(OperationListener listener, ServerConnection backend, Language language) {
+        var data = OperationCodec.encode(new OperationCodec.Request(UUID.randomUUID(), new NetworkRequest.SetLanguage(language)));
+        return listener.onMessage(new PluginMessageEvent(backend, backend.getPlayer(), CHANNEL, data));
     }
 
     @Test
@@ -155,7 +215,11 @@ public class OperationListenerTest {
     }
 
     private OperationListener listener(OperationListener.Handler handler) {
-        return new OperationListener(proxy.server, handler, messages, LoggerFactory.getLogger(OperationListenerTest.class));
+        return listener(handler, Runnable::run);
+    }
+
+    private OperationListener listener(OperationListener.Handler handler, Executor executor) {
+        return new OperationListener(proxy.server, handler, player -> messages, executor, LoggerFactory.getLogger(OperationListenerTest.class));
     }
 
     private static void deliver(OperationListener listener, ServerConnection backend, UUID id) {
@@ -165,6 +229,10 @@ public class OperationListenerTest {
     private static void deliver(OperationListener listener, ServerConnection backend, UUID id, NetworkRequest request) {
         var data = OperationCodec.encode(new OperationCodec.Request(id, request));
         var task = listener.onMessage(new PluginMessageEvent(backend, backend.getPlayer(), CHANNEL, data));
+        finish(task);
+    }
+
+    private static void finish(EventTask task) {
         task.execute(new Continuation() {
             @Override
             public void resume() {

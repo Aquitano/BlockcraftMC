@@ -5,6 +5,7 @@ import me.blockcraft.api.game.rush.RushArena;
 import me.blockcraft.api.game.rush.RushConfig;
 import me.blockcraft.api.game.rush.RushKit;
 import me.blockcraft.api.game.rush.RushSession;
+import me.blockcraft.api.settings.PaperLanguage;
 import me.blockcraft.common.message.Messages;
 import net.kyori.adventure.text.minimessage.tag.resolver.Formatter;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
@@ -49,7 +50,7 @@ final class MlgRushDuelGame implements DuelGame {
                             if (score > scores[slot]) {
                                 var scorer = Bukkit.getPlayer(id);
                                 if (scorer != null) {
-                                    Bukkit.broadcast(messages.get("mlgrush.point", Placeholder.unparsed("player", scorer.getName()),
+                                    PaperLanguage.broadcast(language -> messages.forLanguage(language).get("mlgrush.point", Placeholder.unparsed("player", scorer.getName()),
                                             Formatter.number("score", score), Formatter.number("target", config.scoreTarget())));
                                 }
                             }
@@ -63,7 +64,7 @@ final class MlgRushDuelGame implements DuelGame {
                         events.completed(Optional.of(player));
                     }
                 });
-        Bukkit.broadcast(messages.get("mlgrush.started", Formatter.number("target", config.scoreTarget())));
+        PaperLanguage.broadcast(language -> messages.forLanguage(language).get("mlgrush.started", Formatter.number("target", config.scoreTarget())));
     }
 
     @Override
@@ -106,7 +107,7 @@ final class MlgRushDuelGame implements DuelGame {
         for (var id : participants) {
             var player = Bukkit.getPlayer(id);
             if (player != null) {
-                summary.note(player, messages.get("mlgrush.result", Formatter.number("score", progress(id)),
+                summary.note(player, PaperLanguage.messages(messages, player).get("mlgrush.result", Formatter.number("score", progress(id)),
                         Formatter.number("target", config.scoreTarget())));
             }
         }

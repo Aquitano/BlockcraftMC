@@ -1,5 +1,6 @@
 package me.blockcraft.core.command;
 
+import me.blockcraft.api.settings.PaperLanguage;
 import com.mojang.brigadier.Command;
 import com.mojang.brigadier.tree.LiteralCommandNode;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
@@ -20,7 +21,7 @@ public final class FreezeCommand {
         return Commands.literal("freeze")
                 .requires(CorePermission.player("freeze"))
                 .executes(context -> {
-                    context.getSource().getSender().sendMessage(messages.get("freeze.usage"));
+                    context.getSource().getSender().sendMessage(PaperLanguage.messages(messages, context.getSource().getSender()).get("freeze.usage"));
                     return Command.SINGLE_SUCCESS;
                 })
                 .then(Commands.argument("player", ArgumentTypes.player())
@@ -37,7 +38,7 @@ public final class FreezeCommand {
         }
         boolean frozen = freeze.toggle(target, staff);
         audit.record(staff, frozen ? "freeze.on" : "freeze.off", target);
-        staff.sendMessage(messages.get(frozen ? "freeze.frozen" : "freeze.unfrozen",
+        staff.sendMessage(PaperLanguage.messages(messages, staff).get(frozen ? "freeze.frozen" : "freeze.unfrozen",
                 Placeholder.unparsed("player", target.getName())));
     }
 }

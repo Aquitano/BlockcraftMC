@@ -1,5 +1,6 @@
 package me.blockcraft.lobby.command;
 
+import me.blockcraft.api.settings.PaperLanguage;
 import com.mojang.brigadier.Command;
 import com.mojang.brigadier.tree.LiteralCommandNode;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
@@ -20,13 +21,13 @@ public final class SetPropCommand {
         var root = Commands.literal("setprop")
                 .requires(source -> source.getSender() instanceof Player player && player.hasPermission(LobbyPermissions.SET_HOLO))
                 .executes(context -> {
-                    context.getSource().getSender().sendMessage(messages.get("setprop.usage"));
+                    context.getSource().getSender().sendMessage(PaperLanguage.messages(messages, context.getSource().getSender()).get("setprop.usage"));
                     return Command.SINGLE_SUCCESS;
                 });
         props.names().stream().sorted().forEach(name -> root.then(Commands.literal(name).executes(context -> {
             var player = context.getSource().getPlayerOrThrow();
             props.place(name, player.getLocation());
-            player.sendMessage(messages.get("setprop.set", Placeholder.unparsed("prop", name)));
+            player.sendMessage(PaperLanguage.messages(messages, player).get("setprop.set", Placeholder.unparsed("prop", name)));
             return Command.SINGLE_SUCCESS;
         })));
         return root.build();

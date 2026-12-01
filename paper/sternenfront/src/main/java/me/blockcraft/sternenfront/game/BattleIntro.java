@@ -86,13 +86,13 @@ public final class BattleIntro implements AutoCloseable {
 
     private void play(Player player, int duration, SceneTimeline.SkipMode skipMode) {
         if (!BlockcraftApi.get().resourcePack().applied(player)) {
-            player.sendMessage(game.messages().get("intro.pack-required"));
+            player.sendMessage(game.messages(player).get("intro.pack-required"));
             return;
         }
         var faction = game.factionOrSmallest(player);
         var path = path(faction, duration);
         if (path.isEmpty()) {
-            player.sendMessage(game.messages().get("intro.invalid"));
+            player.sendMessage(game.messages(player).get("intro.invalid"));
             return;
         }
         var route = path.get();
@@ -100,12 +100,12 @@ public final class BattleIntro implements AutoCloseable {
         var focus = config.focus();
         var participant = new Participant(new PresentationScope(game.plugin()));
         var audio = new IntroAudio(player, participant.resources).cues(faction, route, config,
-                () -> player.sendMessage(game.messages().get("intro.audio.transcript",
-                        Placeholder.component("briefing", game.messages().get("intro.briefing." + faction.key())))));
+                () -> player.sendMessage(game.messages(player).get("intro.audio.transcript",
+                        Placeholder.component("briefing", game.messages(player).get("intro.briefing." + faction.key())))));
         var timeline = new SceneTimeline(game.map().world(), route.camera(), audio, skipMode,
                 (viewer, tick, total, skipped) -> {
                     if (skipped) {
-                        if (tick % 10 == 0) viewer.sendActionBar(game.messages().get("intro.waiting",
+                        if (tick % 10 == 0) viewer.sendActionBar(game.messages(viewer).get("intro.waiting",
                                 Formatter.number("seconds", Math.max(0, (total - tick + 19) / 20))));
                         return;
                     }
@@ -126,12 +126,12 @@ public final class BattleIntro implements AutoCloseable {
                         participant.focused = false;
                     }
                     if (tick % 10 == 0) {
-                        viewer.sendActionBar(game.messages().get("intro.controls",
+                        viewer.sendActionBar(game.messages(viewer).get("intro.controls",
                                 Formatter.number("seconds", Math.max(0, (total - tick + 19) / 20))));
                     }
                     if (tick == fadeTicks) {
-                        viewer.showTitle(Title.title(game.messages().get("intro.title", Placeholder.unparsed("map", game.map().name())),
-                                game.messages().get("intro.subtitle", game.factionName(faction)),
+                        viewer.showTitle(Title.title(game.messages(viewer).get("intro.title", Placeholder.unparsed("map", game.map().name())),
+                                game.messages(viewer).get("intro.subtitle", game.factionName(faction)),
                                 Title.Times.times(Duration.ofMillis(250), Duration.ofMillis(1800), Duration.ofMillis(500))));
                     }
                 });
@@ -240,7 +240,7 @@ public final class BattleIntro implements AutoCloseable {
                     var player = context.getSource().getPlayerOrThrow();
                     var intro = current.get();
                     if (intro.game.phase() != GamePhase.LOBBY || Scenes.isViewing(player)) {
-                        player.sendMessage(intro.game.messages().get("intro.lobby-only"));
+                        player.sendMessage(intro.game.messages(player).get("intro.lobby-only"));
                     } else {
                         intro.play(player, intro.duration(), SceneTimeline.SkipMode.COMPLETE);
                     }

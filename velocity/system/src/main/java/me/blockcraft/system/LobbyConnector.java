@@ -25,28 +25,34 @@ public final class LobbyConnector {
     private final PartyManager parties;
     private final SystemConfig config;
     private final Messages messages;
+    private final PlayerChoices choices;
     private final Optional<OnDemandServers> onDemand;
 
     /** {@code onDemand} starts a sleeping game's server for whoever wants in; empty while on-demand is off. */
     public LobbyConnector(ServerDirectory directory, PartyManager parties, SystemConfig config, Messages messages,
-                          Optional<OnDemandServers> onDemand) {
+                          Optional<OnDemandServers> onDemand, PlayerChoices choices) {
         this.directory = directory;
         this.parties = parties;
         this.config = config;
         this.messages = messages;
+        this.choices = choices;
         this.onDemand = onDemand;
     }
 
     /** The game's name for messages, its id where the messages lack one. */
     public TagResolver game(String group) {
+        return game(group, messages);
+    }
+
+    public TagResolver game(String group, Messages messages) {
         String key = "play.games." + group;
         return Placeholder.component("game", messages.has(key) ? messages.get(key) : Component.text(group));
     }
 
     /** {@link #game} for the group {@code server} belongs to, or for its own name where it is in none. */
-    public TagResolver gameOn(RegisteredServer server) {
+    public TagResolver gameOn(RegisteredServer server, Messages messages) {
         var name = server.getServerInfo().getName();
-        return game(directory.groupOf(name).orElse(name));
+        return game(directory.groupOf(name).orElse(name), messages);
     }
 
     public Set<String> groups() {
@@ -75,17 +81,18 @@ public final class LobbyConnector {
     }
 
     public void send(Player player) {
+        var localized = choices.messages(messages, player);
         if (isOnLobby(player)) {
             onDemand.ifPresent(servers -> servers.cancel(player));
-            player.sendMessage(messages.get("hub.already"));
+            player.sendMessage(localized.get("hub.already"));
             return;
         }
         var lobby = lobby();
         if (lobby.isEmpty()) {
-            player.sendMessage(messages.get("hub.unavailable"));
+            player.sendMessage(localized.get("hub.unavailable"));
             return;
         }
-        player.sendMessage(messages.get("hub.connecting"));
+        player.sendMessage(localized.get("hub.connecting"));
         directory.send(player, lobby.get());
     }
 
@@ -105,7 +112,8 @@ public final class LobbyConnector {
             send(player);
             return;
         }
-        var game = game(group);
+        var localized = choices.messages(messages, player);
+        var game = game(group, localized);
         var seated = Stream.concat(Stream.of(player.getUniqueId()), parties.followersOf(player.getUniqueId()).stream()).toList();
         var target = directory.fill(group, seated);
         if (target.isEmpty()) {
@@ -117,18 +125,18 @@ public final class LobbyConnector {
                 return;
             }
             player.sendMessage(seated.size() > 1
-                    ? messages.get("play.no-room-for-party", game, Formatter.number("count", seated.size()))
-                    : messages.get("play.unavailable", game));
+                    ? localized.get("play.no-room-for-party", game, Formatter.number("count", seated.size()))
+                    : localized.get("play.unavailable", game));
             return;
         }
         onDemand.ifPresent(servers -> servers.cancel(player));
         String server = target.get().getServerInfo().getName();
         if (player.getCurrentServer().map(connection -> connection.getServer().equals(target.get())).orElse(false)) {
             seated.forEach(id -> directory.release(id, server));
-            player.sendMessage(messages.get("play.already", game));
+            player.sendMessage(localized.get("play.already", game));
             return;
         }
-        player.sendMessage(messages.get("play.connecting", game));
+        player.sendMessage(localized.get("play.connecting", game));
         directory.send(player, target.get()).thenAccept(connected -> {
             if (!connected) {
                 seated.forEach(id -> directory.release(id, server));
@@ -147,21 +155,21 @@ public final class LobbyConnector {
         if (group.isEmpty()) {
             return;
         }
-        var game = game(group.get());
         var pair = List.of(player, opponent);
         var target = directory.fill(group.get(), pair.stream().map(Player::getUniqueId).toList());
         if (target.isEmpty()) {
             // The only instance is restarting after the round they just played: on demand, both wait for it to come back.
-            boolean waiting = onDemand.filter(servers -> pair.stream().allMatch(each -> servers.rejoin(each, group.get(), game))).isPresent();
+            boolean waiting = onDemand.filter(servers -> pair.stream().allMatch(each -> servers.rejoin(each, group.get(), game(group.get(), choices.messages(messages, each))))).isPresent();
             if (!waiting) {
-                pair.forEach(each -> each.sendMessage(messages.get("play.rematch-unavailable", game)));
+                pair.forEach(each -> each.sendMessage(choices.messages(messages, each).get("play.rematch-unavailable", game(group.get(), choices.messages(messages, each)))));
             }
             return;
         }
         String server = target.get().getServerInfo().getName();
         for (var each : pair) {
             onDemand.ifPresent(servers -> servers.cancel(each));
-            each.sendMessage(messages.get("play.rematch", game));
+            var localized = choices.messages(messages, each);
+            each.sendMessage(localized.get("play.rematch", game(group.get(), localized)));
             directory.send(each, target.get()).thenAccept(connected -> {
                 if (!connected) {
                     directory.release(each.getUniqueId(), server);

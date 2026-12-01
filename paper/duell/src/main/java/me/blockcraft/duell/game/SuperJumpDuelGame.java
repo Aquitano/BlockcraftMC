@@ -1,5 +1,6 @@
 package me.blockcraft.duell.game;
 
+import me.blockcraft.api.settings.PaperLanguage;
 import me.blockcraft.api.game.PlayerReset;
 import me.blockcraft.api.sound.Sounds;
 import net.kyori.adventure.text.Component;
@@ -79,7 +80,7 @@ final class SuperJumpDuelGame extends MapDuelGame {
                         context.summary().moment(player, "duell", "trittsicher");
                     }
                     Bukkit.broadcast(Component.empty());
-                    Bukkit.broadcast(context.messages().get("superjump.goal", Placeholder.unparsed("player", player.getName())));
+                    PaperLanguage.broadcast(language -> context.messages().forLanguage(language).get("superjump.goal", Placeholder.unparsed("player", player.getName())));
                     Bukkit.broadcast(Component.empty());
                     player.getWorld().spawnParticle(Particle.EXPLOSION, to, 5);
                     player.setRespawnLocation(to, true);
@@ -95,7 +96,7 @@ final class SuperJumpDuelGame extends MapDuelGame {
         }
         checkpoints.put(player.getUniqueId(), checkpoint);
         player.setRespawnLocation(plate, true);
-        Bukkit.broadcast(context.messages().get("superjump.checkpoint", Placeholder.unparsed("player", player.getName()),
+        PaperLanguage.broadcast(language -> context.messages().forLanguage(language).get("superjump.checkpoint", Placeholder.unparsed("player", player.getName()),
                 Formatter.number("checkpoint", checkpoint)));
         Sounds.NOTIFY.play(player);
         player.getWorld().spawnParticle(Particle.FLAME, plate, 5);

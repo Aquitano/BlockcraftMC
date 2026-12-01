@@ -2,6 +2,7 @@ package me.blockcraft.bedwars.lobby;
 
 import io.papermc.paper.datacomponent.item.ResolvableProfile;
 import me.blockcraft.api.display.Figures;
+import me.blockcraft.api.display.LocalizedText;
 import me.blockcraft.bedwars.team.Team;
 import me.blockcraft.bedwars.team.TeamColor;
 import me.blockcraft.bedwars.team.Teams;
@@ -57,9 +58,6 @@ public final class TeamSelector implements Listener {
             layout.displays(team.color()).forEach(spot -> spot.getChunk().addPluginChunkTicket(plugin));
             layout.joiner(team.color()).ifPresent(spot -> {
                 var stand = spot.getWorld().spawn(spot, ArmorStand.class, created -> {
-                    created.customName(messages.get("lobby.team-stand",
-                            Placeholder.component("team", team.color().displayName(messages))));
-                    created.setCustomNameVisible(true);
                     created.getEquipment().setArmorContents(team.armor());
                     created.setGravity(false);
                     created.setBasePlate(false);
@@ -67,6 +65,10 @@ public final class TeamSelector implements Listener {
                     created.setInvulnerable(true);
                     created.setPersistent(false);
                 });
+                LocalizedText.follow(stand, language -> {
+                    var localized = messages.forLanguage(language);
+                    return localized.get("lobby.team-stand", Placeholder.component("team", team.color().displayName(localized)));
+                }, viewer -> true);
                 stands.put(stand.getUniqueId(), team.color());
                 spawned.add(stand);
             });

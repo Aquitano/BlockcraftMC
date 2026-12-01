@@ -1,5 +1,6 @@
 package me.blockcraft.api.notification;
 
+import me.blockcraft.api.settings.PaperLanguage;
 import me.blockcraft.api.pack.DisplayFont;
 import me.blockcraft.api.pack.ResourcePacks;
 import me.blockcraft.api.pack.UiFont;
@@ -199,9 +200,10 @@ public final class Notifications implements Listener {
             var state = entry.getValue();
             var xp = state.xp.take(now);
             if (xp != null) {
-                reward(player, messages.get("xp.gained", Formatter.number("amount", xp.amount())));
+                var localized = PaperLanguage.messages(messages, player);
+                reward(player, localized.get("xp.gained", Formatter.number("amount", xp.amount())));
                 if (xp.level() > 0) {
-                    player.sendMessage(messages.get("xp.level-up", Formatter.number("level", xp.level())));
+                    player.sendMessage(localized.get("xp.level-up", Formatter.number("level", xp.level())));
                     rewardSound(player, Sounds.LEVEL_UP);
                 }
             }

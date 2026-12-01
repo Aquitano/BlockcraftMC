@@ -1,5 +1,6 @@
 package me.blockcraft.api.game;
 
+import me.blockcraft.api.settings.PaperLanguage;
 import com.mojang.brigadier.Command;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.tree.LiteralCommandNode;
@@ -46,7 +47,7 @@ public final class StatsCommand {
                             String name = StringArgumentType.getString(context, "player");
                             find(viewer, name).ifPresentOrElse(
                                     target -> send(plugin, stats, messages, viewer, target),
-                                    () -> viewer.sendMessage(BlockcraftApi.get().messages().prefixedLike(messages)
+                                    () -> viewer.sendMessage(PaperLanguage.messages(BlockcraftApi.get().messages().prefixedLike(messages), viewer)
                                             .get("stats.not-here", Placeholder.unparsed("player", name))));
                             return Command.SINGLE_SUCCESS;
                         }))
@@ -67,12 +68,13 @@ public final class StatsCommand {
 
     private static void send(Plugin plugin, StatsRepository stats, Messages messages, Player viewer, Player target) {
         Tasks.async(plugin, () -> stats.get(target.getUniqueId()), loaded -> {
+            var localized = PaperLanguage.messages(messages, viewer);
             var result = viewer.equals(target) ? loaded : BlockcraftApi.get().nickStats().stats(target, loaded);
             viewer.sendMessage(Component.empty());
             if (!viewer.equals(target)) {
-                viewer.sendMessage(messages.get("stats.header", Placeholder.unparsed("player", target.getName())));
+                viewer.sendMessage(localized.get("stats.header", Placeholder.unparsed("player", target.getName())));
             }
-            messages.getLines("stats.lines", result.placeholders()).forEach(viewer::sendMessage);
+            localized.getLines("stats.lines", result.placeholders()).forEach(viewer::sendMessage);
             viewer.sendMessage(Component.empty());
         });
     }

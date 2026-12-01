@@ -5,6 +5,7 @@ import me.blockcraft.api.game.CompassTracker;
 import me.blockcraft.api.game.LootChest;
 import me.blockcraft.api.game.LootChests;
 import me.blockcraft.api.sound.Sounds;
+import me.blockcraft.api.settings.PaperLanguage;
 import me.blockcraft.common.message.Messages;
 import me.blockcraft.quicksg.game.Game;
 import org.bukkit.Material;
@@ -60,7 +61,7 @@ public final class ItemListener implements Listener {
                     consumeHeldItem(player);
                     player.setFoodLevel(20);
                     Sounds.HEAL.play(player);
-                    BlockcraftApi.get().notifications().feedback(player, messages.pick("consume.food"));
+                    BlockcraftApi.get().notifications().feedback(player, PaperLanguage.messages(messages, player).pick("consume.food"));
                 }
             }
             case MUSHROOM_STEW -> {
@@ -71,7 +72,7 @@ public final class ItemListener implements Listener {
                     maxHealth.setBaseValue(maxHealth.getBaseValue() + HEART);
                     player.setHealth(player.getHealth() + HEART);
                     Sounds.HEAL.play(player);
-                    BlockcraftApi.get().notifications().feedback(player, messages.get("consume.heart"));
+                    BlockcraftApi.get().notifications().feedback(player, PaperLanguage.messages(messages, player).get("consume.heart"));
                 }
             }
             case ENCHANTED_BOOK -> {
@@ -80,7 +81,7 @@ public final class ItemListener implements Listener {
                     consumeHeldItem(player);
                     player.setLevel(player.getLevel() + 1);
                     BlockcraftApi.get().notifications().rewardSound(player, Sounds.LEVEL_UP);
-                    BlockcraftApi.get().notifications().feedback(player, messages.get("consume.level"));
+                    BlockcraftApi.get().notifications().feedback(player, PaperLanguage.messages(messages, player).get("consume.level"));
                 }
             }
             case COMPASS -> {

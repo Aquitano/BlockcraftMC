@@ -1,5 +1,6 @@
 package me.blockcraft.lobby.recap;
 
+import me.blockcraft.api.settings.PaperLanguage;
 import me.blockcraft.api.BlockcraftApi;
 import me.blockcraft.api.settings.PlayerSettingsLoadedEvent;
 import me.blockcraft.api.sound.Sounds;
@@ -110,8 +111,9 @@ public final class RoundRecapListener implements Listener {
             open(player, () -> BlockcraftApi.get().settings().enabled(player, PlayerSetting.AUTO_RECAP));
             return;
         }
-        var details = messages.get("recap.details")
-                .hoverEvent(HoverEvent.showText(messages.get("recap.details-hover")))
+        var localized = PaperLanguage.messages(messages, player);
+        var details = localized.get("recap.details")
+                .hoverEvent(HoverEvent.showText(localized.get("recap.details-hover")))
                 .clickEvent(ClickEvent.callback(audience -> {
                     if (audience == player) {
                         Tasks.sync(plugin, () -> {
@@ -122,7 +124,7 @@ public final class RoundRecapListener implements Listener {
                         });
                     }
                 }, detailsButton));
-        player.sendMessage(messages.get("recap.available", Placeholder.component("details", details)));
+        player.sendMessage(localized.get("recap.available", Placeholder.component("details", details)));
     }
 
     private boolean current(Session session) {
@@ -138,19 +140,20 @@ public final class RoundRecapListener implements Listener {
         if (session == null || session.player != player || !current(session)) {
             return;
         }
+        var localized = PaperLanguage.messages(messages, player);
         var entry = session.recent;
         if (entry == null || entry.received().plus(config.recapMaxAge()).isBefore(Instant.now())) {
-            player.sendMessage(messages.get("recap.empty"));
+            player.sendMessage(localized.get("recap.empty"));
             return;
         }
         var recap = entry.recap();
-        new RoundRecapDialog(plugin, messages, player, recap, gameName(recap.game()),
+        new RoundRecapDialog(plugin, localized, player, recap, gameName(localized, recap.game()),
                 () -> current(session) && entry.received().plus(config.recapMaxAge()).isAfter(Instant.now())
                         && eligible.getAsBoolean()).open(player);
     }
 
     /** The navigator's name for the group, since the lobby names games by their card. */
-    private Component gameName(String group) {
+    private Component gameName(Messages messages, String group) {
         return config.navigatorGroups().entrySet().stream()
                 .filter(entry -> entry.getValue().equals(group))
                 .findFirst()

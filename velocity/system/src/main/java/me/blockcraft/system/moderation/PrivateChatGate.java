@@ -6,7 +6,6 @@ import com.velocitypowered.api.proxy.Player;
 import com.velocitypowered.api.proxy.ProxyServer;
 import me.blockcraft.common.chat.ChatFilter;
 import me.blockcraft.common.db.DatabaseException;
-import me.blockcraft.common.message.Messages;
 import me.blockcraft.common.moderation.AdLogRepository;
 import me.blockcraft.system.LiveSession;
 import me.blockcraft.system.StaffButtons;
@@ -34,24 +33,25 @@ public final class PrivateChatGate {
     private final AdLogRepository adLog;
     private final StaffButtons buttons;
     private final Duration cooldown;
-    private final Messages messages;
+    private final CommandSupport support;
     private final Logger logger;
     private final Map<UUID, Instant> lastLine = new ConcurrentHashMap<>();
 
     public PrivateChatGate(ProxyServer proxy, MuteGate mutes, ChatFilter filter, AdLogRepository adLog, StaffButtons buttons,
-                           Duration cooldown, Messages messages, Logger logger) {
+                           Duration cooldown, CommandSupport support, Logger logger) {
         this.proxy = proxy;
         this.mutes = mutes;
         this.filter = filter;
         this.adLog = adLog;
         this.buttons = buttons;
         this.cooldown = cooldown;
-        this.messages = messages;
+        this.support = support;
         this.logger = logger;
     }
 
     /** True when the line may go out; otherwise the sender has been told why. */
     public boolean allows(Player sender, String text) {
+        var messages = support.messages(sender);
         if (!sender.hasPermission(SystemPermissions.CHAT_SPAM_BYPASS)) {
             var now = Instant.now();
             var last = lastLine.put(sender.getUniqueId(), now);
@@ -86,11 +86,13 @@ public final class PrivateChatGate {
     }
 
     private void notifyStaff(Player sender, String text) {
-        var notice = messages.get("private-chat.filtered-notify", Placeholder.unparsed("player", sender.getUsername()),
-                        Placeholder.unparsed("message", text), Placeholder.unparsed("server", CommandSupport.currentServer(sender)));
         proxy.getAllPlayers().stream().filter(staff -> staff.hasPermission(SystemPermissions.CHAT_FILTER_NOTIFY))
-                .forEach(staff -> staff.sendMessage(notice.append(
-                        buttons.of(staff, sender.getUsername(), StaffButtons.Button.GOTO, StaffButtons.Button.WHOIS))));
+                .forEach(staff -> {
+                    var notice = support.messages(staff).get("private-chat.filtered-notify",
+                            Placeholder.unparsed("player", sender.getUsername()), Placeholder.unparsed("message", text),
+                            Placeholder.unparsed("server", CommandSupport.currentServer(sender)));
+                    staff.sendMessage(notice.append(buttons.of(staff, sender.getUsername(), StaffButtons.Button.GOTO, StaffButtons.Button.WHOIS)));
+                });
     }
 
     private void logAdvertisement(Player sender, String text) {

@@ -1,5 +1,6 @@
 package me.blockcraft.lobby.activity;
 
+import me.blockcraft.api.settings.PaperLanguage;
 import me.blockcraft.api.BlockcraftApi;
 import me.blockcraft.api.config.Locations;
 import me.blockcraft.api.item.Items;
@@ -53,11 +54,12 @@ public final class PondFishing implements Listener {
         boolean hasRod = LobbyItem.of(current).filter(LobbyItem.POND_ROD::equals).isPresent();
         boolean free = current == null || current.isEmpty() || LobbyItem.of(current).filter(LobbyItem.THROW::equals).isPresent();
         if (nearPond(event.getTo()) && !hasRod && free) {
-            var rod = Items.of(Material.FISHING_ROD).name(messages.get("fishing.rod"))
-                    .lore(messages.get("fishing.rod-lore")).build();
+            var localized = PaperLanguage.messages(messages, player);
+            var rod = Items.of(Material.FISHING_ROD).name(localized.get("fishing.rod"))
+                    .lore(localized.get("fishing.rod-lore")).build();
             rod.editMeta(meta -> meta.setUnbreakable(true));
             player.getInventory().setItem(LobbyItem.POND_ROD.slot(), LobbyItem.POND_ROD.tag(rod));
-            player.sendMessage(messages.get("fishing.arrived"));
+            player.sendMessage(PaperLanguage.messages(messages, player).get("fishing.arrived"));
         } else if (!nearPond(event.getTo()) && hasRod) {
             player.getInventory().setItem(LobbyItem.POND_ROD.slot(), seasonal.get().orElse(null));
         }
@@ -86,7 +88,8 @@ public final class PondFishing implements Listener {
         if (ThreadLocalRandom.current().nextInt(config.goldenCarpOdds()) == 0) {
             secrets.find(player, Secret.GOLDEN_CARP);
         } else {
-            player.sendMessage(messages.get("fishing.caught", Placeholder.component("catch", messages.pick("fishing.catches"))));
+            var localized = PaperLanguage.messages(messages, player);
+            player.sendMessage(localized.get("fishing.caught", Placeholder.component("catch", localized.pick("fishing.catches"))));
         }
     }
 

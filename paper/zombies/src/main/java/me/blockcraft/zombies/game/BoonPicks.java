@@ -1,5 +1,7 @@
 package me.blockcraft.zombies.game;
 
+import me.blockcraft.common.message.Messages;
+import me.blockcraft.api.settings.PaperLanguage;
 import io.papermc.paper.registry.data.dialog.body.DialogBody;
 import me.blockcraft.api.dialog.Dialogs;
 import me.blockcraft.api.sound.Sounds;
@@ -43,7 +45,7 @@ final class BoonPicks {
         var drawn = List.copyOf(choices.subList(0, Math.min(game.config().boons().choices(), choices.size())));
         offered.put(player.getUniqueId(), drawn);
         show(player);
-        player.sendMessage(game.messages().get("boon.reopen").clickEvent(ClickEvent.callback(audience -> {
+        player.sendMessage(game.messages(player).get("boon.reopen").clickEvent(ClickEvent.callback(audience -> {
             if (audience instanceof Player viewer) {
                 show(viewer);
             }
@@ -56,10 +58,10 @@ final class BoonPicks {
         if (drawn == null) {
             return;
         }
-        var messages = game.messages();
+        var messages = game.messages(player);
         var body = drawn.stream().map(boon -> DialogBody.plainMessage(messages.get("boon.choice",
-                Placeholder.component("boon", name(boon)), Placeholder.component("line", messages.get("boon." + boon.key() + ".line"))))).toList();
-        var buttons = drawn.stream().map(boon -> Dialogs.button(name(boon), viewer -> pick(viewer, boon))).toList();
+                Placeholder.component("boon", name(messages, boon)), Placeholder.component("line", messages.get("boon." + boon.key() + ".line"))))).toList();
+        var buttons = drawn.stream().map(boon -> Dialogs.button(name(messages, boon), viewer -> pick(viewer, boon))).toList();
         Dialogs.show(player, Dialogs.create(messages.get("boon.title"), body, List.of(),
                 Dialogs.actions(buttons, Dialogs.button(messages.get("boon.later")))));
     }
@@ -89,12 +91,16 @@ final class BoonPicks {
         }
         survivor.boons().add(boon);
         game.applyHealth(player);
-        game.broadcast("boon.picked", Placeholder.unparsed("player", player.getName()), Placeholder.component("boon", name(boon)));
+        PaperLanguage.broadcast(language -> {
+            var localized = game.messages().forLanguage(language);
+            return localized.get("boon.picked", Placeholder.unparsed("player", player.getName()),
+                    Placeholder.component("boon", name(localized, boon)));
+        });
         Sounds.LEVEL_UP.play(player);
     }
 
-    private Component name(Boon boon) {
-        return game.messages().get("boon." + boon.key() + ".name");
+    private static Component name(Messages messages, Boon boon) {
+        return messages.get("boon." + boon.key() + ".name");
     }
 
     private static Boon chance(List<Boon> drawn) {

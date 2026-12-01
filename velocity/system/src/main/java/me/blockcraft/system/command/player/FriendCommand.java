@@ -6,7 +6,6 @@ import com.mojang.brigadier.builder.RequiredArgumentBuilder;
 import com.velocitypowered.api.command.BrigadierCommand;
 import com.velocitypowered.api.command.CommandSource;
 import com.velocitypowered.api.proxy.Player;
-import me.blockcraft.common.message.Messages;
 import me.blockcraft.system.SystemPermissions;
 import me.blockcraft.system.command.CommandSupport;
 import me.blockcraft.system.friends.FriendManager;
@@ -21,12 +20,10 @@ public final class FriendCommand {
 
     private final CommandSupport support;
     private final FriendManager friends;
-    private final Messages messages;
 
-    public FriendCommand(CommandSupport support, FriendManager friends, Messages messages) {
+    public FriendCommand(CommandSupport support, FriendManager friends) {
         this.support = support;
         this.friends = friends;
-        this.messages = messages;
     }
 
     public BrigadierCommand create() {
@@ -72,6 +69,6 @@ public final class FriendCommand {
     }
 
     private void help(Player player) {
-        messages.getLines("friends.help").forEach(player::sendMessage);
+        support.messages(player).getLines("friends.help").forEach(player::sendMessage);
     }
 }

@@ -1,6 +1,7 @@
 package me.blockcraft.core.listener;
 
 import me.blockcraft.api.BlockcraftApi;
+import me.blockcraft.api.settings.PaperLanguage;
 import me.blockcraft.common.message.Messages;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import org.bukkit.Bukkit;
@@ -48,11 +49,11 @@ public final class UnknownCommandListener implements Listener {
                 .toLowerCase(Locale.ROOT);
         var reason = event.message();
         if (reason != null && visible.getOrDefault(player.getUniqueId(), Set.of()).contains(label)) {
-            event.message(messages.get("unknown-command.invalid", icons, Placeholder.component("reason", reason)));
+            event.message(PaperLanguage.messages(messages, player).get("unknown-command.invalid", icons, Placeholder.component("reason", reason)));
         } else if (player.hasPermission(ChatPermissions.TEAM) && Bukkit.getCommandMap().getCommand(label) != null) {
-            event.message(messages.get("unknown-command.forbidden", icons, Placeholder.unparsed("command", label)));
+            event.message(PaperLanguage.messages(messages, player).get("unknown-command.forbidden", icons, Placeholder.unparsed("command", label)));
         } else {
-            event.message(messages.get("unknown-command.missing", icons, Placeholder.unparsed("command", label)));
+            event.message(PaperLanguage.messages(messages, player).get("unknown-command.missing", icons, Placeholder.unparsed("command", label)));
         }
     }
 

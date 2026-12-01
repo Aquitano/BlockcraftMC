@@ -39,13 +39,13 @@ public final class ServersCommand {
     private void list(CommandSource source) {
         var entries = servers.all();
         if (entries.isEmpty()) {
-            source.sendMessage(messages.get("servers.empty"));
+            source.sendMessage(support.messages(source).get("servers.empty"));
             return;
         }
-        source.sendMessage(messages.get("servers.header", Formatter.number("count", entries.size())));
+        source.sendMessage(support.messages(source).get("servers.header", Formatter.number("count", entries.size())));
         for (var entry : entries) {
             boolean stale = entry.heartbeatAge().toSeconds() >= config.discovery().staleSeconds();
-            source.sendMessage(messages.get(stale ? "servers.entry-stale" : "servers.entry",
+            source.sendMessage(support.messages(source).get(stale ? "servers.entry-stale" : "servers.entry",
                     Placeholder.unparsed("server", entry.server().name()),
                     Placeholder.unparsed("group", entry.server().group()),
                     Placeholder.unparsed("state", entry.server().status().state().name()),

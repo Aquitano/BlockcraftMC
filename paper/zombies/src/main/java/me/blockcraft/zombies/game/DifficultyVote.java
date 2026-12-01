@@ -5,6 +5,7 @@ import me.blockcraft.api.game.LobbyHotbar;
 import me.blockcraft.api.game.VoteMenu;
 import me.blockcraft.api.menu.Menu;
 import me.blockcraft.api.pack.MenuIcon;
+import me.blockcraft.api.settings.PaperLanguage;
 import me.blockcraft.common.message.Messages;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
@@ -28,7 +29,7 @@ final class DifficultyVote {
     }
 
     LobbyHotbar.Choice hotbarChoice(BooleanSupplier lobby) {
-        return new LobbyHotbar.Choice(MenuIcon.VOTE, messages.get("difficulty.item"), () -> lobby.getAsBoolean() && decided.isEmpty(), this::show);
+        return new LobbyHotbar.Choice(MenuIcon.VOTE, viewer -> PaperLanguage.messages(messages, viewer).get("difficulty.item"), () -> lobby.getAsBoolean() && decided.isEmpty(), this::show);
     }
 
     void withdraw(Player player) {
@@ -49,11 +50,12 @@ final class DifficultyVote {
             VoteMenu.closed(player, messages);
             return;
         }
+        var localized = PaperLanguage.messages(messages, player);
         var options = Arrays.stream(Difficulty.values()).map(difficulty -> new VoteMenu.Option(Optional.of(difficulty.key()),
-                messages.get("difficulty." + difficulty.key() + ".name"), ItemStack.of(difficulty.icon()),
-                messages.getLines("difficulty." + difficulty.key() + ".lore"), ballot.votes(Optional.of(difficulty)))).toList();
+                localized.get("difficulty." + difficulty.key() + ".name"), ItemStack.of(difficulty.icon()),
+                localized.getLines("difficulty." + difficulty.key() + ".lore"), ballot.votes(Optional.of(difficulty)))).toList();
         var own = ballot.choiceOf(player.getUniqueId()).map(choice -> choice.map(Difficulty::key));
-        new VoteMenu(messages.get("difficulty.title"), options, Optional.empty(), own, Optional.empty(), this::vote).open(player);
+        new VoteMenu(player, localized.get("difficulty.title"), options, Optional.empty(), own, Optional.empty(), this::vote).open(player);
     }
 
     private void vote(Player player, Optional<String> key) {
@@ -64,6 +66,6 @@ final class DifficultyVote {
             return;
         }
         boolean changed = ballot.cast(player.getUniqueId(), difficulty).isPresent();
-        VoteMenu.confirm(player, messages, messages.get("difficulty." + difficulty.get().key() + ".name"), changed);
+        VoteMenu.confirm(player, messages, PaperLanguage.messages(messages, player).get("difficulty." + difficulty.get().key() + ".name"), changed);
     }
 }

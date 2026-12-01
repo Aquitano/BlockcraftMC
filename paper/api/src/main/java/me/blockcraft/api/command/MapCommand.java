@@ -1,5 +1,6 @@
 package me.blockcraft.api.command;
 
+import me.blockcraft.api.settings.PaperLanguage;
 import com.mojang.brigadier.Command;
 import com.mojang.brigadier.tree.LiteralCommandNode;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
@@ -27,7 +28,7 @@ public final class MapCommand {
                 .requires(source -> source.getSender().hasPermission("blockcraft.map"))
                 .executes(context -> {
                     var sender = context.getSource().getSender();
-                    messages.getLines("map.info", tags(map, current(waiting, sender))).forEach(sender::sendMessage);
+                    PaperLanguage.messages(messages, sender).getLines("map.info", tags(map, current(waiting, sender))).forEach(sender::sendMessage);
                     return Command.SINGLE_SUCCESS;
                 })
                 .then(Commands.literal("save").executes(context -> {
@@ -44,16 +45,16 @@ public final class MapCommand {
     private static void save(Plugin plugin, MapBundle map, Optional<WaitingLobby> waiting, Messages messages, CommandSender sender) {
         var lobby = current(waiting, sender);
         if (map.template().isEmpty() && lobby.isEmpty()) {
-            sender.sendMessage(messages.get("map.no-template"));
+            sender.sendMessage(PaperLanguage.messages(messages, sender).get("map.no-template"));
             return;
         }
         try {
             var unrestored = lobby.isPresent() ? lobby.orElseThrow().save() : map.save();
             unrestored.forEach(failure -> plugin.getSLF4JLogger().error("Published the map, but could not restore what the save took down", failure));
-            sender.sendMessage(messages.get("map.saved", tags(map, lobby)));
+            sender.sendMessage(PaperLanguage.messages(messages, sender).get("map.saved", tags(map, lobby)));
         } catch (RuntimeException e) {
             plugin.getSLF4JLogger().error("Could not publish the map", e);
-            sender.sendMessage(messages.get("map.failed"));
+            sender.sendMessage(PaperLanguage.messages(messages, sender).get("map.failed"));
         }
     }
 

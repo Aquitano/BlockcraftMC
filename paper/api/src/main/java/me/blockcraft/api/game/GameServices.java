@@ -51,7 +51,7 @@ public final class GameServices {
     }
 
     private static Messages bundled(JavaPlugin plugin) {
-        return Messages.load(plugin.getDataPath(), () -> plugin.getResource("messages.yml"), BlockcraftApi.get().tags());
+        return Messages.load(plugin.getDataPath(), () -> plugin.getResource("messages.yml"), () -> plugin.getResource("messages.en.yml"), BlockcraftApi.get().tags());
     }
 
     public Messages messages() {

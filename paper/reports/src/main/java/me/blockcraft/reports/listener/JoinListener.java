@@ -1,6 +1,7 @@
 package me.blockcraft.reports.listener;
 
 import me.blockcraft.api.task.Tasks;
+import me.blockcraft.api.settings.PaperLanguage;
 import me.blockcraft.common.message.Messages;
 import me.blockcraft.common.report.ReportRepository;
 import me.blockcraft.reports.ReportsPlugin;
@@ -31,7 +32,7 @@ public final class JoinListener implements Listener {
         Tasks.async(plugin, () -> {
             int count = reports.count();
             if (count > 0) {
-                player.sendMessage(messages.get(count == 1 ? "join-one" : "join-many", Formatter.number("count", count)));
+                player.sendMessage(PaperLanguage.messages(messages, player).get(count == 1 ? "join-one" : "join-many", Formatter.number("count", count)));
             }
         });
     }

@@ -1,6 +1,8 @@
 package me.blockcraft.signs.sign;
 
 import me.blockcraft.api.BlockcraftApi;
+import me.blockcraft.api.settings.PaperLanguage;
+import me.blockcraft.common.message.Language;
 import me.blockcraft.common.message.Messages;
 import me.blockcraft.common.network.GroupStatus;
 import me.blockcraft.common.network.ServerState;
@@ -13,9 +15,11 @@ import org.bukkit.block.BlockFace;
 import org.bukkit.block.Sign;
 import org.bukkit.block.data.type.WallSign;
 import org.bukkit.block.sign.Side;
+import org.bukkit.entity.Player;
 
 import java.util.Arrays;
 import java.util.Locale;
+import java.util.List;
 import java.util.stream.Collectors;
 
 public final class SignRenderer {
@@ -34,15 +38,7 @@ public final class SignRenderer {
             return false;
         }
         var front = sign.getSide(Side.FRONT);
-        var shared = BlockcraftApi.get().messages();
-        String nameKey = "games." + statusSign.group() + ".name";
-        var name = shared.has(nameKey) ? shared.get(nameKey) : readable(statusSign.group());
-        String joinKey = status.online() == 0 ? "sign.first" : "sign.click";
-        var lines = java.util.List.of(
-                messages.get("sign.name", Placeholder.component("name", name)),
-                shared.get("game-status." + status.availability().name().toLowerCase(Locale.ROOT)),
-                messages.get("sign.players", Formatter.number("online", status.online()), Formatter.number("max", status.maxPlayers())),
-                messages.get(status.clickable() ? joinKey : "sign.retry"));
+        var lines = lines(statusSign, status, Language.GERMAN);
         boolean changed = false;
         for (int index = 0; index < lines.size(); index++) {
             if (!front.line(index).equals(lines.get(index))) {
@@ -60,6 +56,34 @@ public final class SignRenderer {
         }
         if (changed) sign.update();
         return indicated;
+    }
+
+    public void show(Player player, StatusSign statusSign, GroupStatus status) {
+        var location = statusSign.location();
+        if (!player.isOnline() || !location.isChunkLoaded() || !player.getWorld().equals(location.getWorld())
+                || !player.isChunkSent(org.bukkit.Chunk.getChunkKey(location))
+                || !(location.getBlock().getState() instanceof Sign sign)) {
+            return;
+        }
+        var front = sign.getSide(Side.FRONT);
+        var lines = lines(statusSign, status, PaperLanguage.of(player));
+        for (int index = 0; index < lines.size(); index++) {
+            front.line(index, lines.get(index));
+        }
+        player.sendBlockUpdate(location, sign);
+    }
+
+    private List<Component> lines(StatusSign statusSign, GroupStatus status, Language language) {
+        var shared = BlockcraftApi.get().messages().forLanguage(language);
+        String nameKey = "games." + statusSign.group() + ".name";
+        var name = shared.has(nameKey) ? shared.get(nameKey) : readable(statusSign.group());
+        String joinKey = status.online() == 0 ? "sign.first" : "sign.click";
+        var localized = messages.forLanguage(language);
+        return List.of(
+                localized.get("sign.name", Placeholder.component("name", name)),
+                shared.get("game-status." + status.availability().name().toLowerCase(Locale.ROOT)),
+                localized.get("sign.players", Formatter.number("online", status.online()), Formatter.number("max", status.maxPlayers())),
+                localized.get(status.clickable() ? joinKey : "sign.retry"));
     }
 
     /** The name of a group the shared messages lack, from its id: {@code build-battle} becomes "Build Battle". */

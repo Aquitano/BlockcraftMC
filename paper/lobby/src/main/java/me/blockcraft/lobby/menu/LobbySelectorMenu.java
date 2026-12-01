@@ -1,10 +1,12 @@
 package me.blockcraft.lobby.menu;
 
+import me.blockcraft.api.settings.PaperLanguage;
 import me.blockcraft.api.BlockcraftApi;
 import me.blockcraft.api.item.Items;
 import me.blockcraft.api.menu.ListMenu;
 import me.blockcraft.api.proxy.ProxyMessaging;
 import me.blockcraft.api.sound.Sounds;
+import me.blockcraft.common.message.Messages;
 import me.blockcraft.common.network.GroupStatus;
 import me.blockcraft.common.network.ServerRecord;
 import net.kyori.adventure.text.Component;
@@ -23,9 +25,13 @@ final class LobbySelectorMenu extends ListMenu<ServerRecord> {
     private static final int ROWS = 6;
 
     private final Menus menus;
+    private final Messages messages;
+    private final Messages shared;
 
-    LobbySelectorMenu(Menus menus, List<ServerRecord> lobbies) {
-        super(ROWS, menus.messages().get("lobbies.title"));
+    LobbySelectorMenu(Menus menus, Player viewer, List<ServerRecord> lobbies) {
+        super(ROWS, PaperLanguage.messages(menus.messages(), viewer).get("lobbies.title"));
+        this.messages = PaperLanguage.messages(menus.messages(), viewer);
+        this.shared = PaperLanguage.messages(menus.apiMessages(), viewer);
         this.menus = menus;
         refreshButton();
         backButton(menus::openExtras);
@@ -38,7 +44,6 @@ final class LobbySelectorMenu extends ListMenu<ServerRecord> {
 
     @Override
     protected ItemStack icon(ServerRecord lobby) {
-        var messages = menus.messages();
         boolean current = current(lobby);
         boolean joinable = lobby.joinable();
         var status = GroupStatus.of(List.of(lobby)).availability();
@@ -48,7 +53,7 @@ final class LobbySelectorMenu extends ListMenu<ServerRecord> {
                 .lore(messages.getLines(lore,
                         Formatter.number("online", lobby.online()),
                         Formatter.number("max", lobby.status().maxPlayers()),
-                        Placeholder.component("status", menus.apiMessages().get("game-status."
+                        Placeholder.component("status", shared.get("game-status."
                                 + status.name().toLowerCase(Locale.ROOT)))));
         if (current) {
             icon.glow();
@@ -63,7 +68,7 @@ final class LobbySelectorMenu extends ListMenu<ServerRecord> {
 
     @Override
     protected Component empty() {
-        return menus.messages().get("lobbies.empty");
+        return messages.get("lobbies.empty");
     }
 
     @Override
@@ -79,7 +84,7 @@ final class LobbySelectorMenu extends ListMenu<ServerRecord> {
     protected void onSelect(Player player, ServerRecord lobby, InventoryClickEvent event) {
         close(player);
         BlockcraftApi.get().notifications().feedback(player,
-                menus.messages().get("lobbies.connecting", Placeholder.unparsed("server", lobby.name())));
+                messages.get("lobbies.connecting", Placeholder.unparsed("server", lobby.name())));
         ProxyMessaging.runOnProxy(menus.plugin(), player, "serverjoin " + lobby.name());
     }
 }

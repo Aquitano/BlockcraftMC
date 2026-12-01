@@ -1,5 +1,6 @@
 package me.blockcraft.lobby.listener;
 
+import me.blockcraft.api.settings.PaperLanguage;
 import me.blockcraft.api.BlockcraftApi;
 import me.blockcraft.api.config.Locations;
 import me.blockcraft.common.message.Messages;
@@ -83,17 +84,17 @@ public final class MoveListener implements Listener {
     private void enterPremiumArea(Player player) {
         if (player.hasPermission(LobbyPermissions.PREMIUM)) {
             locations.get(LobbyLocation.PREMIUM).ifPresent(player::teleport);
-            player.sendMessage(messages.get("premium.entered"));
+            player.sendMessage(PaperLanguage.messages(messages, player).get("premium.entered"));
         } else {
             locations.get(LobbyLocation.SPAWN).ifPresent(player::teleport);
-            messages.getLines("premium.required").forEach(player::sendMessage);
+            PaperLanguage.messages(messages, player).getLines("premium.required").forEach(player::sendMessage);
         }
     }
 
     private boolean ready(Player player) {
         long now = System.nanoTime();
         if (now - fireworksShown.getOrDefault(player.getUniqueId(), now - fireworkCooldown.toNanos()) < fireworkCooldown.toNanos()) {
-            BlockcraftApi.get().notifications().feedback(player, messages.get("activities.firework-wait"));
+            BlockcraftApi.get().notifications().feedback(player, PaperLanguage.messages(messages, player).get("activities.firework-wait"));
             return false;
         }
         fireworksShown.put(player.getUniqueId(), now);

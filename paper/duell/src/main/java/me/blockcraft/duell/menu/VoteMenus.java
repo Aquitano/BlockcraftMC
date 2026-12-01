@@ -6,6 +6,7 @@ import me.blockcraft.api.game.rush.RushLayoutMenu;
 import me.blockcraft.api.item.Items;
 import me.blockcraft.api.menu.Menu;
 import me.blockcraft.api.pack.MenuIcon;
+import me.blockcraft.api.settings.PaperLanguage;
 import me.blockcraft.common.message.Messages;
 import me.blockcraft.duell.game.Duel;
 import me.blockcraft.duell.game.DuelMode;
@@ -37,7 +38,7 @@ public final class VoteMenus {
 
     public void openModes(Player player) {
         if (duel.challengeLocked()) {
-            player.sendMessage(messages.get("challenge.locked"));
+            player.sendMessage(PaperLanguage.messages(messages, player).get("challenge.locked"));
             return;
         }
         open(player, new ModeMenu(player, duel.offeredModes()));
@@ -45,11 +46,12 @@ public final class VoteMenus {
 
     /** Chance is offered only where a map is playable, so that nobody votes for a mode that cannot start. */
     private void openMaps(Player player, DuelMode mode) {
+        var localized = PaperLanguage.messages(messages, player);
         var votes = duel.votes();
         var playable = duel.playableMaps(mode);
         var options = playable.stream().map(map -> new VoteMenu.Option(
                 Optional.of(String.valueOf(map)),
-                messages.get("menu.maps.map", Placeholder.unparsed("map", duel.mapName(mode, map))),
+                localized.get("menu.maps.map", Placeholder.unparsed("map", duel.mapName(mode, map))),
                 Items.of(Material.FILLED_MAP).build(),
                 List.of(),
                 votes.votes(new DuelVote.Choice(mode, OptionalInt.of(map))))).toList();
@@ -59,8 +61,8 @@ public final class VoteMenus {
         var own = votes.choiceOf(player.getUniqueId())
                 .filter(choice -> choice.mode() == mode)
                 .map(choice -> choice.map().stream().mapToObj(String::valueOf).findFirst());
-        var title = messages.get("menu.maps.title", Placeholder.component("mode", messages.get("mode." + mode.configKey())));
-        open(player, new VoteMenu(title, options, chance, own, Optional.of(this::openModes), (voter, key) -> {
+        var title = localized.get("menu.maps.title", Placeholder.component("mode", localized.get("mode." + mode.configKey())));
+        open(player, new VoteMenu(player, title, options, chance, own, Optional.of(this::openModes), (voter, key) -> {
             Menu.close(voter);
             duel.vote(voter, new DuelVote.Choice(mode, key.stream().mapToInt(Integer::parseInt).findFirst()));
         }));
@@ -74,9 +76,11 @@ public final class VoteMenus {
 
         private final List<DuelMode> modes;
         private final DuelMenuLayout layout;
+        private final Messages messages;
 
         private ModeMenu(Player player, List<DuelMode> modes) {
-            super(new DuelMenuLayout(modes.size()).rows(), messages.get("menu.modes.title"));
+            super(new DuelMenuLayout(modes.size()).rows(), PaperLanguage.messages(VoteMenus.this.messages, player).get("menu.modes.title"));
+            this.messages = PaperLanguage.messages(VoteMenus.this.messages, player);
             this.modes = modes;
             this.layout = new DuelMenuLayout(modes.size());
             closeButton(ToolbarButton.LEFT);
@@ -135,7 +139,7 @@ public final class VoteMenus {
             String key = choice == CombatStyle.LEGACY ? "legacy" : "modern";
             var lore = new ArrayList<>(messages.getLines("menu.combat." + key + "-lore"));
             lore.add(messages.get("menu.combat.rush"));
-            lore.add(messages.get("menu.combat.current", Placeholder.component("combat", duel.combatName(duel.selectedCombat()))));
+            lore.add(messages.get("menu.combat.current", Placeholder.component("combat", Duel.combatName(messages, duel.selectedCombat()))));
             lore.add(messages.get("menu.combat.toggle"));
             set(layout.combatSlot(), Items.of(choice == CombatStyle.LEGACY ? Material.DIAMOND_SWORD : Material.SHIELD)
                     .name(messages.get("menu.combat." + key)).lore(lore).hideAttributes().build());

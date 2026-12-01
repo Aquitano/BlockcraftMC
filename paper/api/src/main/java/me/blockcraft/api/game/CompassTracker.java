@@ -2,6 +2,7 @@ package me.blockcraft.api.game;
 
 import me.blockcraft.api.BlockcraftApi;
 import me.blockcraft.api.sound.Sounds;
+import me.blockcraft.api.settings.PaperLanguage;
 import me.blockcraft.common.message.Messages;
 import net.kyori.adventure.text.minimessage.tag.resolver.Formatter;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
@@ -56,13 +57,13 @@ public final class CompassTracker {
                 .min(Comparator.comparingDouble(other -> origin.distanceSquared(other.getLocation())));
         target.ifPresentOrElse(near -> {
             player.setCompassTarget(near.getLocation());
-            BlockcraftApi.get().notifications().feedback(player, messages.get("tracker.found",
+            BlockcraftApi.get().notifications().feedback(player, PaperLanguage.messages(messages, player).get("tracker.found",
                     Placeholder.unparsed("player", near.getName()),
                     Formatter.number("distance", (int) origin.distance(near.getLocation()))));
             Sounds.NOTIFY.play(player);
         }, () -> {
             player.setCompassTarget(origin);
-            BlockcraftApi.get().notifications().feedback(player, messages.get("tracker.empty"));
+            BlockcraftApi.get().notifications().feedback(player, PaperLanguage.messages(messages, player).get("tracker.empty"));
             Sounds.MENU_DENY.play(player);
         });
     }

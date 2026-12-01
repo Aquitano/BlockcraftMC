@@ -101,7 +101,7 @@ public final class WarnCommands {
     private void warn(CommandSource source, String argument, Optional<String> reason) {
         boolean forced = argument.endsWith(FORCE_SUFFIX);
         String name = forced ? argument.substring(0, argument.length() - FORCE_SUFFIX.length()) : argument;
-        var target = lookup.find(source, name, messages.get("player-unknown", Placeholder.unparsed("player", name)));
+        var target = lookup.find(source, name, support.messages(source).get("player-unknown", Placeholder.unparsed("player", name)));
         if (target.isEmpty()) {
             return;
         }
@@ -110,7 +110,7 @@ public final class WarnCommands {
         }
         if (target.get().online().isPresent()) {
             if (target.get().online().get().hasPermission(SystemPermissions.WARN)) {
-                source.sendMessage(messages.get("warn.protected"));
+                source.sendMessage(support.messages(source).get("warn.protected"));
                 return;
             }
             apply(source, target.get(), reason);
@@ -119,9 +119,9 @@ public final class WarnCommands {
         var issuer = CommandSupport.sender(source);
         if (!forced) {
             lastForcedWarn.remove(issuer);
-            source.sendMessage(messages.get("warn.offline"));
+            source.sendMessage(support.messages(source).get("warn.offline"));
             var placeholders = Placeholder.unparsed("player", target.get().name());
-            source.sendMessage(messages.get("warn.offline-click", placeholders)
+            source.sendMessage(support.messages(source).get("warn.offline-click", placeholders)
                     .clickEvent(ClickEvent.runCommand("/warn " + target.get().name() + FORCE_SUFFIX))
                     .hoverEvent(HoverEvent.showText(messages.get("warn.offline-hover", placeholders))));
             return;
@@ -140,17 +140,17 @@ public final class WarnCommands {
                 Formatter.number("count", count),
                 Formatter.number("max", config.maxWarns()),
                 Placeholder.unparsed("reason", reason.orElse("")));
-        proxy.sendMessage(messages.get(reason.isPresent() ? "warn.broadcast-reason" : "warn.broadcast", placeholders));
+        support.broadcast(proxy, catalog -> catalog.get(reason.isPresent() ? "warn.broadcast-reason" : "warn.broadcast", placeholders));
         boolean limitReached = count >= config.maxWarns();
         target.online().ifPresent(player -> {
-            player.sendMessage(messages.get("warn.you-have", placeholders));
+            player.sendMessage(support.messages(player).get("warn.you-have", placeholders));
             if (limitReached) {
-                player.disconnect(messages.getJoined("warn.kick-screen", placeholders));
+                player.disconnect(support.messages(player).getJoined("warn.kick-screen", placeholders));
             }
         });
         if (limitReached) {
-            messages.getLines("warn.ban-hint", placeholders).forEach(source::sendMessage);
-            source.sendMessage(messages.get("warn.ban-click", placeholders)
+            support.messages(source).getLines("warn.ban-hint", placeholders).forEach(source::sendMessage);
+            source.sendMessage(support.messages(source).get("warn.ban-click", placeholders)
                     .clickEvent(ClickEvent.runCommand("/strafe " + target.name()))
                     .hoverEvent(HoverEvent.showText(messages.get("warn.ban-hover", placeholders))));
         }
@@ -165,14 +165,14 @@ public final class WarnCommands {
 
     private void askClearAll(CommandSource source) {
         pendingClears.put(CommandSupport.sender(source), new PendingClear(EVERY_PLAYER, Instant.now()));
-        source.sendMessage(messages.get("warns.clear-all-confirm")
+        source.sendMessage(support.messages(source).get("warns.clear-all-confirm")
                 .clickEvent(ClickEvent.runCommand("/warns clear*"))
                 .hoverEvent(HoverEvent.showText(messages.get("warns.clear-hover"))));
     }
 
     private void askClear(CommandSource source, String player) {
         pendingClears.put(CommandSupport.sender(source), new PendingClear(player.toLowerCase(), Instant.now()));
-        source.sendMessage(messages.get("warns.clear-confirm", Placeholder.unparsed("player", player))
+        source.sendMessage(support.messages(source).get("warns.clear-confirm", Placeholder.unparsed("player", player))
                 .clickEvent(ClickEvent.runCommand("/warns clear* " + player))
                 .hoverEvent(HoverEvent.showText(messages.get("warns.clear-hover"))));
     }
@@ -190,7 +190,7 @@ public final class WarnCommands {
             return;
         }
         warns.clearAll();
-        source.sendMessage(messages.get("warns.cleared-all"));
+        source.sendMessage(support.messages(source).get("warns.cleared-all"));
     }
 
     private void clear(CommandSource source, String name) {
@@ -198,16 +198,16 @@ public final class WarnCommands {
             askClear(source, name);
             return;
         }
-        lookup.find(source, name, messages.get("player-unknown", Placeholder.unparsed("player", name))).ifPresent(target -> {
+        lookup.find(source, name, support.messages(source).get("player-unknown", Placeholder.unparsed("player", name))).ifPresent(target -> {
             int removed = warns.clear(target.uuid());
-            source.sendMessage(messages.get("warns.cleared", Placeholder.unparsed("player", target.name()), Formatter.number("count", removed)));
+            source.sendMessage(support.messages(source).get("warns.cleared", Placeholder.unparsed("player", target.name()), Formatter.number("count", removed)));
         });
     }
 
     private void get(CommandSource source, String name) {
-        lookup.find(source, name, messages.get("player-unknown", Placeholder.unparsed("player", name))).ifPresent(target -> {
+        lookup.find(source, name, support.messages(source).get("player-unknown", Placeholder.unparsed("player", name))).ifPresent(target -> {
             var list = warns.list(target.uuid());
-            source.sendMessage(messages.get("warns.get", Placeholder.unparsed("player", target.name()), Formatter.number("count", list.size())));
+            source.sendMessage(support.messages(source).get("warns.get", Placeholder.unparsed("player", target.name()), Formatter.number("count", list.size())));
             for (int i = 0; i < list.size(); i++) {
                 source.sendMessage(entry(i + 1, list.get(i)));
             }
@@ -225,12 +225,12 @@ public final class WarnCommands {
     private void list(CommandSource source) {
         var counts = warns.counts();
         if (counts.size() > MAX_LISTED) {
-            source.sendMessage(messages.get("warns.too-many"));
+            source.sendMessage(support.messages(source).get("warns.too-many"));
             return;
         }
-        source.sendMessage(messages.get("warns.list-header", Formatter.number("count", counts.size())));
+        source.sendMessage(support.messages(source).get("warns.list-header", Formatter.number("count", counts.size())));
         for (var entry : counts) {
-            source.sendMessage(messages.get("warns.list-entry",
+            source.sendMessage(support.messages(source).get("warns.list-entry",
                     Placeholder.unparsed("player", entry.name()), Formatter.number("count", entry.count())));
         }
     }

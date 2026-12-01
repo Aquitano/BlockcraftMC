@@ -1,6 +1,7 @@
 package me.blockcraft.duell.game;
 
 import me.blockcraft.api.item.Items;
+import me.blockcraft.api.settings.PaperLanguage;
 import me.blockcraft.common.message.Messages;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
@@ -18,18 +19,19 @@ public final class GameItems {
 
     /** Into an inventory that {@link me.blockcraft.api.game.PlayerReset} has emptied. */
     public void giveVsKit(Player player) {
+        var localized = PaperLanguage.messages(messages, player);
         var inventory = player.getInventory();
-        inventory.setHelmet(named(Material.IRON_HELMET, "item.vs-kit.helmet"));
-        inventory.setChestplate(named(Material.IRON_CHESTPLATE, "item.vs-kit.chestplate"));
-        inventory.setLeggings(named(Material.IRON_LEGGINGS, "item.vs-kit.leggings"));
-        inventory.setBoots(named(Material.IRON_BOOTS, "item.vs-kit.boots"));
-        inventory.setItem(0, named(Material.IRON_SWORD, "item.vs-kit.sword"));
-        inventory.setItem(1, named(Material.FISHING_ROD, "item.vs-kit.rod"));
-        inventory.setItem(7, named(Material.BOW, "item.vs-kit.bow"));
-        inventory.setItem(8, Items.of(Material.ARROW, VS_ARROWS).name(messages.get("item.vs-kit.arrows")).build());
+        inventory.setHelmet(named(localized, Material.IRON_HELMET, "item.vs-kit.helmet"));
+        inventory.setChestplate(named(localized, Material.IRON_CHESTPLATE, "item.vs-kit.chestplate"));
+        inventory.setLeggings(named(localized, Material.IRON_LEGGINGS, "item.vs-kit.leggings"));
+        inventory.setBoots(named(localized, Material.IRON_BOOTS, "item.vs-kit.boots"));
+        inventory.setItem(0, named(localized, Material.IRON_SWORD, "item.vs-kit.sword"));
+        inventory.setItem(1, named(localized, Material.FISHING_ROD, "item.vs-kit.rod"));
+        inventory.setItem(7, named(localized, Material.BOW, "item.vs-kit.bow"));
+        inventory.setItem(8, Items.of(Material.ARROW, VS_ARROWS).name(localized.get("item.vs-kit.arrows")).build());
     }
 
-    private ItemStack named(Material material, String key) {
+    private static ItemStack named(Messages messages, Material material, String key) {
         return Items.of(material).name(messages.get(key)).build();
     }
 }

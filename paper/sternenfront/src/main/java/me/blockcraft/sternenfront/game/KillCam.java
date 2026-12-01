@@ -2,6 +2,7 @@ package me.blockcraft.sternenfront.game;
 
 import com.destroystokyo.paper.event.player.PlayerStopSpectatingEntityEvent;
 import me.blockcraft.api.BlockcraftApi;
+import me.blockcraft.api.settings.PaperLanguage;
 import me.blockcraft.api.game.GamePhase;
 import me.blockcraft.api.menu.Menu;
 import me.blockcraft.api.pack.UiFont;
@@ -123,10 +124,10 @@ final class KillCam implements Listener {
      */
     Component hint(Player viewer, LivingEntity killer) {
         var messages = game.messages();
-        var by = Placeholder.component("killer", game.nameOf(killer));
+        var by = Placeholder.component("killer", game.nameOf(killer).apply(game.messages(viewer)));
         var assumed = messages.get("killcam.sneak-key." + (viewer.locale().getLanguage().equals("de") ? "german" : "other"));
-        return deployment.overWorld(viewer, messages.get("killcam.watching", by, Placeholder.component("key", Component.keybind("key.sneak"))),
-                UiFont.width(messages.get("killcam.watching", by, Placeholder.component("key", assumed))));
+        return deployment.overWorld(viewer, PaperLanguage.messages(messages, viewer).get("killcam.watching", by, Placeholder.component("key", Component.keybind("key.sneak"))),
+                UiFont.width(PaperLanguage.messages(messages, viewer).get("killcam.watching", by, Placeholder.component("key", assumed))));
     }
 
     KillCam(SternenfrontGame game, BattlePresentation presentation, FeelConfig.KillCam settings, Deployment deployment) {

@@ -18,7 +18,7 @@ public final class ReportsPlugin extends JavaPlugin {
 
     @Override
     public void onEnable() {
-        var messages = Messages.load(getDataPath(), () -> getResource("messages.yml"), BlockcraftApi.get().tags());
+        var messages = Messages.load(getDataPath(), () -> getResource("messages.yml"), () -> getResource("messages.en.yml"), BlockcraftApi.get().tags());
         var reports = new ReportRepository(BlockcraftApi.get().database());
         var catalog = new PunishmentCatalogRepository(BlockcraftApi.get().database());
 

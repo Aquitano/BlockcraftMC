@@ -1,5 +1,8 @@
 package me.blockcraft.archive.hall;
 
+import java.util.function.Function;
+import me.blockcraft.common.message.Language;
+import me.blockcraft.api.display.LocalizedText;
 import me.blockcraft.api.world.Worlds;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Location;
@@ -28,7 +31,7 @@ public final class EntranceHall {
         this.spawn = spawn;
     }
 
-    public static EntranceHall build(Component welcome) {
+    public static EntranceHall build(Function<Language, Component> welcome) {
         Worlds.discard(KEY);
         var world = Worlds.createArena(KEY);
         floor(world);
@@ -37,11 +40,9 @@ public final class EntranceHall {
         world.getBlockAt(0, FLOOR + 1, 0).setType(Material.LECTERN, false);
         var spawn = new Location(world, 0.5, FLOOR + 1, -HALF + 3.5, 0.0f, 0.0f);
         world.setSpawnLocation(spawn);
-        world.spawn(new Location(world, 0.5, FLOOR + 3.5, HALF - 1.5), TextDisplay.class, display -> {
-            display.text(welcome);
+        LocalizedText.spawn(new Location(world, 0.5, FLOOR + 3.5, HALF - 1.5), welcome, display -> {
             display.setBillboard(Display.Billboard.CENTER);
             display.setLineWidth(WELCOME_LINE_WIDTH);
-            display.setPersistent(true);
             display.setShadowed(true);
         });
         return new EntranceHall(spawn);

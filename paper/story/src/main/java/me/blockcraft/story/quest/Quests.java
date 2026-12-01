@@ -1,5 +1,6 @@
 package me.blockcraft.story.quest;
 
+import me.blockcraft.common.message.Messages;
 import me.blockcraft.story.debug.Trace;
 import me.blockcraft.story.dialogue.DialogueHud;
 import me.blockcraft.story.dialogue.Voices;
@@ -89,7 +90,7 @@ public final class Quests {
     }
 
     public static Quests register(Plugin plugin, String pack, Party party, Trace trace, Supplier<List<Player>> members,
-                                  StoryNpcs npcs, DialogueHud hud, Voices voices) {
+                                  StoryNpcs npcs, DialogueHud hud, Voices voices, Messages messages) {
         var api = BetonQuestApiService.get().orElseThrow(() -> new IllegalStateException("BetonQuest is not running")).api(plugin);
         var fanout = new Fanout();
         var once = new Once(fanout, trace, party);
@@ -174,7 +175,7 @@ public final class Quests {
         registry.registerIdentifier(npcs.new Identifier());
         api.bukkit().registerEvents(npcs.new Clicks(api.profiles(), registry));
         BetonQuest.getInstance().getComponentLoader().get(ConversationIORegistry.class).register(HudConversationIO.NAME,
-                (conversation, profile) -> new HudConversationIO(plugin, conversation, profile, hud, voices, trace));
+                (conversation, profile) -> new HudConversationIO(plugin, conversation, profile, hud, voices, trace, messages));
         return new Quests(plugin, api, pack, trace, members, fanout);
     }
 

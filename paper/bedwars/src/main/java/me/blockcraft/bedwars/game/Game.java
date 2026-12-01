@@ -40,6 +40,7 @@ import me.blockcraft.bedwars.team.TeamBed;
 import me.blockcraft.bedwars.team.TeamChests;
 import me.blockcraft.bedwars.team.TeamColor;
 import me.blockcraft.bedwars.team.Teams;
+import me.blockcraft.api.settings.PaperLanguage;
 import me.blockcraft.common.message.Messages;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.tag.resolver.Formatter;
@@ -147,15 +148,15 @@ public final class Game implements RoundHost.Game {
         this.lobbyCountdown = new LobbyCountdown(scope, round, gameConfig, this::lobbySecond, this::start);
         this.retrySeconds = Math.min(gameConfig.startSeconds(), config.voteClosesAt());
         this.lobbyHotbar = new LobbyHotbar(scope, List.of(
-                new LobbyHotbar.Choice(MenuIcon.BEDWARS, messages.get("item.perks"), this::openPerks),
-                new LobbyHotbar.Choice(MenuIcon.VOTE, messages.get("item.vote"), () -> maps.chosen().isEmpty(), this::openVote)),
+                new LobbyHotbar.Choice(MenuIcon.BEDWARS, viewer -> PaperLanguage.messages(messages, viewer).get("item.perks"), this::openPerks),
+                new LobbyHotbar.Choice(MenuIcon.VOTE, viewer -> PaperLanguage.messages(messages, viewer).get("item.vote"), () -> maps.chosen().isEmpty(), this::openVote)),
                 statsMenus, lobbyCountdown);
         this.scoreboard = new GameScoreboard(this, messages, round);
         this.selector = new TeamSelector(scope, layout, teams, messages, this::chooseTeam);
         this.cps = new CpsTester(scope, layout.get(LobbyLayout.CPS_TESTER), messages);
         this.jumpAndRun = layout.get(LobbyLayout.JUMP_START).flatMap(start -> layout.get(LobbyLayout.JUMP_FINISH)
                 .map(finish -> new JumpAndRun(scope, start, finish, messages, player -> GameItem.JUMP_RESET.build(
-                        MenuIcon.JUMP.item().name(messages.get("item.jump-reset"))))));
+                        MenuIcon.JUMP.item().name(PaperLanguage.messages(messages, player).get("item.jump-reset"))))));
         this.catchGame = new CatchGame(scope, messages, round::players);
         this.entrance = new LobbyEntrance(round, lobbyCountdown, lobbyHotbar, this::lobbySpawn, this::arrival,
                 OptionalInt.empty(), player -> {
@@ -375,11 +376,11 @@ public final class Game implements RoundHost.Game {
         teams.get(color).ifPresent(team -> {
             var previous = teams.of(player);
             switch (teams.join(player, team)) {
-                case ALREADY -> player.sendMessage(messages.get("team.already"));
-                case FULL -> player.sendMessage(messages.get("team.full"));
+                case ALREADY -> player.sendMessage(PaperLanguage.messages(messages, player).get("team.already"));
+                case FULL -> player.sendMessage(PaperLanguage.messages(messages, player).get("team.full"));
                 case JOINED -> {
                     Sounds.EQUIP.play(player);
-                    player.sendMessage(messages.get("team.joined", teamName(team)));
+                    player.sendMessage(PaperLanguage.messages(messages, player).get("team.joined", teamName(PaperLanguage.messages(messages, player), team)));
                     dress(player, team);
                     previous.ifPresent(selector::show);
                     selector.show(team);
@@ -396,7 +397,7 @@ public final class Game implements RoundHost.Game {
     }
 
     private void openPerks(Player player) {
-        new PerksMenu(messages, perks, player).open(player);
+        new PerksMenu(PaperLanguage.messages(messages, player), perks, player).open(player);
     }
 
     public List<String> playableMaps() {
@@ -466,8 +467,8 @@ public final class Game implements RoundHost.Game {
             return;
         }
         var world = match.world();
-        teams.assignRest(round.players()).forEach((player, team) -> player.sendMessage(messages.get("team.assigned", teamName(team))));
-        teams.splitLoneTeam().forEach((player, team) -> player.sendMessage(messages.get("team.moved", teamName(team))));
+        teams.assignRest(round.players()).forEach((player, team) -> player.sendMessage(PaperLanguage.messages(messages, player).get("team.assigned", teamName(PaperLanguage.messages(messages, player), team))));
+        teams.splitLoneTeam().forEach((player, team) -> player.sendMessage(PaperLanguage.messages(messages, player).get("team.moved", teamName(PaperLanguage.messages(messages, player), team))));
         for (var team : teams.all()) {
             var color = team.color();
             var bedSpot = map.beds().get(color);
@@ -523,7 +524,7 @@ public final class Game implements RoundHost.Game {
         }
         boolean out = lostBed(victim);
         var death = summary.resolveDeath(event);
-        Bukkit.broadcast(death.line());
+        death.broadcast();
         death.killer().ifPresent(killer -> {
             summary.awardKill(killer, victim, out ? Defeat.OUT : Defeat.RESPAWN);
             perks.killSound(killer).ifPresent(sound -> sound.play(killer));
@@ -591,7 +592,7 @@ public final class Game implements RoundHost.Game {
             return;
         }
         if (owner.isMember(breaker)) {
-            breaker.sendMessage(messages.get("bed.own"));
+            breaker.sendMessage(PaperLanguage.messages(messages, breaker).get("bed.own"));
             return;
         }
         var bed = owner.bed().orElseThrow();
@@ -599,10 +600,14 @@ public final class Game implements RoundHost.Game {
         block.getWorld().playEffect(block.getLocation(), Effect.DESTROY_BLOCK, block.getBlockData());
         bed.destroy();
         Spiral.draw(bed.center(), Particle.WITCH, null, BED_SPIRAL_PER_STRAND, 1.0);
-        Bukkit.broadcast(messages.get("bed.destroyed", teamName(owner), Placeholder.component("player", breaker.displayName())));
+        PaperLanguage.broadcast(language -> messages.forLanguage(language).get("bed.destroyed",
+                teamName(messages.forLanguage(language), owner), Placeholder.component("player", breaker.displayName())));
         Bukkit.getOnlinePlayers().forEach(player -> perks.bedSound(player).play(player));
-        var title = Title.title(messages.get("bed.title"), messages.get("bed.subtitle"), BED_TITLE);
-        owner.members().forEach(member -> BlockcraftApi.get().notifications().important(member, title));
+        owner.members().forEach(member -> {
+            var localized = PaperLanguage.messages(messages, member);
+            var title = Title.title(localized.get("bed.title"), localized.get("bed.subtitle"), BED_TITLE);
+            BlockcraftApi.get().notifications().important(member, title);
+        });
         owner.memberIds().stream().filter(round::isAway).forEach(round::forfeit);
         scoreboard.refreshAll();
     }
@@ -660,7 +665,11 @@ public final class Game implements RoundHost.Game {
         specials.clear();
         chests.clear();
         Bukkit.broadcast(Component.empty());
-        Bukkit.broadcast(won.map(team -> messages.get("round.winner", teamName(team))).orElseGet(() -> messages.get("round.draw")));
+        PaperLanguage.broadcast(language -> {
+            var localized = messages.forLanguage(language);
+            return won.map(team -> localized.get("round.winner", teamName(localized, team)))
+                    .orElseGet(() -> localized.get("round.draw"));
+        });
         Bukkit.broadcast(Component.empty());
         for (var player : Bukkit.getOnlinePlayers()) {
             if (!player.isDead()) {
@@ -680,20 +689,21 @@ public final class Game implements RoundHost.Game {
     }
 
     private void announceTeams() {
-        var header = messages.get("teams-list.header");
-        Bukkit.broadcast(header);
+        broadcast("teams-list.header");
         for (var team : teams.standing()) {
             var names = team.members().stream().map(Player::getName).collect(Collectors.joining(", "));
-            Bukkit.broadcast(messages.get("teams-list.team", teamName(team), Placeholder.unparsed("players", names)));
+            PaperLanguage.broadcast(language -> messages.forLanguage(language).get("teams-list.team",
+                    teamName(messages.forLanguage(language), team), Placeholder.unparsed("players", names)));
         }
-        Bukkit.broadcast(header);
+        broadcast("teams-list.header");
         if (config.playersPerTeam() > 1) {
-            Bukkit.broadcast(messages.get("teams-list.chat"));
+            broadcast("teams-list.chat");
         }
     }
 
     private void announceOut(Team team) {
-        broadcast("round.team-out", teamName(team));
+        PaperLanguage.broadcast(language -> messages.forLanguage(language).get("round.team-out",
+                teamName(messages.forLanguage(language), team)));
     }
 
     private void announceRemaining() {
@@ -736,11 +746,11 @@ public final class Game implements RoundHost.Game {
         inventory.setChestplate(armor[2]);
     }
 
-    private TagResolver teamName(Team team) {
+    private static TagResolver teamName(Messages messages, Team team) {
         return Placeholder.component("team", team.color().displayName(messages));
     }
 
     private void broadcast(String key, TagResolver... resolvers) {
-        Bukkit.broadcast(messages.get(key, resolvers));
+        PaperLanguage.broadcast(language -> messages.forLanguage(language).get(key, resolvers));
     }
 }

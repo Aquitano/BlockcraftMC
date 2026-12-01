@@ -1,5 +1,6 @@
 package me.blockcraft.core.command;
 
+import me.blockcraft.api.settings.PaperLanguage;
 import me.blockcraft.api.rank.Ranks;
 import me.blockcraft.common.message.Messages;
 import net.kyori.adventure.text.minimessage.tag.resolver.Formatter;
@@ -19,7 +20,7 @@ final class TargetGuard {
         if (allowed(sender, target)) {
             return true;
         }
-        sender.sendMessage(messages.get("rank.protected"));
+        sender.sendMessage(PaperLanguage.messages(messages, sender).get("rank.protected"));
         return false;
     }
 
@@ -28,9 +29,9 @@ final class TargetGuard {
         var permitted = targets.stream().filter(target -> !(target instanceof Player player) || allowed(sender, player)).toList();
         int skipped = targets.size() - permitted.size();
         if (skipped > 0 && targets.size() == 1) {
-            sender.sendMessage(messages.get("rank.protected"));
+            sender.sendMessage(PaperLanguage.messages(messages, sender).get("rank.protected"));
         } else if (skipped > 0) {
-            sender.sendMessage(messages.get("rank.skipped", Formatter.number("count", skipped)));
+            sender.sendMessage(PaperLanguage.messages(messages, sender).get("rank.skipped", Formatter.number("count", skipped)));
         }
         return permitted;
     }
@@ -39,7 +40,7 @@ final class TargetGuard {
         if (!target.equals(sender)) {
             return true;
         }
-        sender.sendMessage(messages.get("rank.self"));
+        sender.sendMessage(PaperLanguage.messages(messages, sender).get("rank.self"));
         return false;
     }
 

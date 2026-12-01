@@ -7,6 +7,7 @@ import com.velocitypowered.api.proxy.server.ServerPing;
 import com.velocitypowered.api.util.Favicon;
 import me.blockcraft.common.calendar.NetworkCalendar;
 import me.blockcraft.common.calendar.NetworkCalendar.Occasion;
+import me.blockcraft.common.message.Language;
 import me.blockcraft.common.message.Messages;
 import me.blockcraft.system.PlayerVisibility;
 import me.blockcraft.system.ProxySettings;
@@ -84,11 +85,11 @@ public final class MotdListener {
         ping.clearSamplePlayers().samplePlayers(sample(online, max));
         var firstLine = firstLine(config, messages);
         if (settings.maintenance()) {
-            ping.version(new ServerPing.Version(MAINTENANCE_PROTOCOL, legacy(messages.get("motd.maintenance-version",
+            ping.version(new ServerPing.Version(MAINTENANCE_PROTOCOL, legacy(messages.bilingual("motd.maintenance-version", Component.text(" / "),
                     Formatter.number("online", online), Formatter.number("max", max)))));
-            ping.description(firstLine.append(Component.newline()).append(messages.get("motd.maintenance-line")));
+            ping.description(firstLine.append(Component.newline()).append(messages.bilingual("motd.maintenance-line", Component.text(" / "))));
         } else {
-            ping.version(new ServerPing.Version(original.getVersion().getProtocol(), legacy(messages.get("motd.wrong-version"))));
+            ping.version(new ServerPing.Version(original.getVersion().getProtocol(), legacy(messages.bilingual("motd.wrong-version", Component.text(" / ")))));
             ping.description(firstLine.append(Component.newline()).append(secondLine(address)));
         }
         return ping.build();
@@ -104,8 +105,10 @@ public final class MotdListener {
     }
 
     private Component secondLine(InetAddress address) {
-        return seasonalLine(config.calendar(), messages)
-                .or(() -> returning.at(address).map(this::greeting))
+        return seasonalLine(config.calendar(), messages).map(german -> {
+                    var english = seasonalLine(config.calendar(), messages.forLanguage(Language.ENGLISH)).orElse(german);
+                    return german.equals(english) ? german : german.append(Component.text(" / ")).append(english);
+                }).or(() -> returning.at(address).map(this::greeting))
                 .orElseGet(this::randomLine);
     }
 
@@ -125,9 +128,9 @@ public final class MotdListener {
     private Component greeting(ReturningPlayers.Returning player) {
         var name = Placeholder.unparsed("player", player.name());
         return switch (player.friendsOnline()) {
-            case 0 -> messages.get("motd.welcome-back", name);
-            case 1 -> messages.get("motd.welcome-back-friend", name);
-            default -> messages.get("motd.welcome-back-friends", name, Formatter.number("count", player.friendsOnline()));
+            case 0 -> messages.bilingual("motd.welcome-back", Component.text(" / "), name);
+            case 1 -> messages.bilingual("motd.welcome-back-friend", Component.text(" / "), name);
+            default -> messages.bilingual("motd.welcome-back-friends", Component.text(" / "), name, Formatter.number("count", player.friendsOnline()));
         };
     }
 

@@ -33,6 +33,8 @@ import me.blockcraft.api.presentation.HitMarker;
 import me.blockcraft.api.sound.Sounds;
 import me.blockcraft.api.scene.Scenes;
 import me.blockcraft.api.task.Tasks;
+import me.blockcraft.api.settings.PaperLanguage;
+import me.blockcraft.common.message.Language;
 import me.blockcraft.common.message.Messages;
 import me.blockcraft.common.settings.PlayerSetting;
 import me.blockcraft.sternenfront.appearance.BodyRigs;
@@ -113,6 +115,7 @@ import java.util.OptionalInt;
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.function.BiConsumer;
+import java.util.function.Function;
 
 /**
  * One round of Sternenfront: the Kolonien against the Hegemonie for the map's command posts. In the lobby players
@@ -249,11 +252,11 @@ public final class SternenfrontGame implements RoundHost.Game {
         this.mapArt = VoteScreen.MapArt.from(plugin.getConfig().getConfigurationSection("vote.maps"));
         this.countdown = new LobbyCountdown(plugin, round, gameConfig, botConfig.enabled() ? 1 : 2, this::lobbySecond, this::start);
         this.hotbar = new LobbyHotbar(plugin, List.of(
-                new LobbyHotbar.Choice(MenuIcon.TEAM, messages.get("item.faction"),
-                        player -> new TeamMenu(messages, teams, config.playersPerTeam(), this::chooseFaction).open(player)),
-                new LobbyHotbar.Choice(MenuIcon.VOTE, messages.get("vote.item"),
+                new LobbyHotbar.Choice(MenuIcon.TEAM, player -> messages(player).get("item.faction"),
+                        player -> new TeamMenu(messages(player), teams, config.playersPerTeam(), this::chooseFaction).open(player)),
+                new LobbyHotbar.Choice(MenuIcon.VOTE, player -> messages(player).get("vote.item"),
                         () -> phase() == GamePhase.LOBBY && (botConfig.enabled() || maps.vote().offered()), this::openVotes)),
-                Optional.of(new LobbyHotbar.Choice(MenuIcon.LOADOUT, messages.get("item.units"), this::openUnits)),
+                Optional.of(new LobbyHotbar.Choice(MenuIcon.LOADOUT, player -> messages(player).get("item.units"), this::openUnits)),
                 statsMenus, countdown);
         this.sidebar = new GameSidebar(messages.get("scoreboard.title"), round);
         this.entrance = new LobbyEntrance(round, countdown, hotbar, () -> Optional.of(lobby),
@@ -268,9 +271,10 @@ public final class SternenfrontGame implements RoundHost.Game {
         this.spectacle = new Spectacle(this);
         this.music = new BattleMusic(this, BattleMusic.Settings.from(plugin.getConfig()));
         this.radio = new BattleRadio(plugin, plugin.getConfig(), (player, call) -> {
-            var transcript = Placeholder.component("speech", messages.get(call.message()));
-            player.sendMessage(call.post() < 0 ? messages.get("radio.transcript", transcript)
-                    : messages.get("radio.transcript-post", transcript, posts.name(call.post())));
+            var localized = messages(player);
+            var transcript = Placeholder.component("speech", localized.get(call.message()));
+            player.sendMessage(call.post() < 0 ? localized.get("radio.transcript", transcript)
+                    : localized.get("radio.transcript-post", transcript, posts.name(call.post(), localized)));
         });
         this.bots = new Bots(this, botConfig);
         this.gadgets = new Gadgets(this);
@@ -326,6 +330,10 @@ public final class SternenfrontGame implements RoundHost.Game {
 
     public Messages messages() {
         return messages;
+    }
+
+    public Messages messages(Player viewer) {
+        return PaperLanguage.messages(messages, viewer);
     }
 
     public SternenfrontConfig config() {
@@ -633,7 +641,7 @@ public final class SternenfrontGame implements RoundHost.Game {
                 player.setGameMode(GameMode.SPECTATOR);
                 player.setInvulnerable(true);
                 player.teleport(map.overview());
-                player.sendMessage(messages.get("intro.rejoining"));
+                player.sendMessage(messages(player).get("intro.rejoining"));
             } else {
                 entrance.admit(player);
             }
@@ -754,16 +762,16 @@ public final class SternenfrontGame implements RoundHost.Game {
             return;
         }
         switch (teams.join(player.getUniqueId(), faction)) {
-            case ALREADY -> player.sendMessage(messages.get("faction.already"));
+            case ALREADY -> player.sendMessage(messages(player).get("faction.already"));
             case FULL -> {
-                player.sendMessage(messages.get("faction.full"));
+                player.sendMessage(messages(player).get("faction.full"));
                 Sounds.MENU_DENY.play(player);
             }
             case JOINED -> {
                 Sounds.EQUIP.play(player);
                 BlockcraftApi.get().tabTeams().color(player, faction.text());
                 loadouts.dressForLobby(player, faction);
-                player.sendMessage(messages.get("faction.joined", factionName(faction)));
+                player.sendMessage(messages(player).get("faction.joined", factionName(faction, messages(player))));
                 refreshAll();
             }
         }
@@ -777,7 +785,7 @@ public final class SternenfrontGame implements RoundHost.Game {
         var faction = factionOrSmallest(player);
         var fighter = fighter(player);
         var shown = fighter.preview();
-        new ClassMenu(messages, loadouts, config, faction, factionOf(player).isPresent(), shown, fighter.combatClass(),
+        new ClassMenu(messages(player), loadouts.forViewer(player), config, faction, factionOf(player).isPresent(), shown, fighter.combatClass(),
                 fighter.classBlaster(faction, shown), (viewer, role) -> fighter(viewer).preview(role), this::chooseClass,
                 viewer -> cycleWeapon(viewer, shown), this::openUnits).open(player);
     }
@@ -788,19 +796,20 @@ public final class SternenfrontGame implements RoundHost.Game {
             VoteMenu.closed(player, messages);
             return;
         }
-        new VoteScreen(messages, Optional.of(botShelf(player)).filter(ignored -> bots.enabled()), mapShelf(player)).open(player);
+        new VoteScreen(messages(player), Optional.of(botShelf(player)).filter(ignored -> bots.enabled()), mapShelf(player)).open(player);
     }
 
     private VoteScreen.Shelf botShelf(Player player) {
+        var localized = messages(player);
         var cards = Arrays.stream(BotDifficulty.values()).map(difficulty -> {
-            var details = messages.getLines("bot.difficulty." + difficulty.key() + ".lore");
-            var name = messages.get("bot.difficulty." + difficulty.key() + ".name");
+            var details = localized.getLines("bot.difficulty." + difficulty.key() + ".lore");
+            var name = localized.get("bot.difficulty." + difficulty.key() + ".name");
             return new VoteScreen.Card(Optional.of(difficulty.key()), MenuTile.valueOf("STERNENFRONT_BOTS_" + difficulty.name()),
                     difficulty.icon(), name, PlainTextComponentSerializer.plainText().serialize(name), details,
                     botDifficultyVotes.votes(Optional.of(difficulty)));
         }).toList();
         boolean voted = cards.stream().anyMatch(card -> card.votes() > 0);
-        return new VoteScreen.Shelf(plain("vote.screen.bots"), cards,
+        return new VoteScreen.Shelf(plain(localized, "vote.screen.bots"), cards,
                 botDifficultyVotes.choiceOf(player.getUniqueId()).map(choice -> choice.map(BotDifficulty::key)),
                 voted ? Optional.empty() : Optional.of(Optional.of(botConfig.difficulty().key())), "vote.screen.default", true,
                 (voter, key) -> {
@@ -810,31 +819,32 @@ public final class SternenfrontGame implements RoundHost.Game {
                     }
                     key.flatMap(BotDifficulty::named).ifPresent(difficulty -> {
                         var previous = botDifficultyVotes.cast(voter.getUniqueId(), Optional.of(difficulty));
-                        VoteMenu.confirm(voter, messages, messages.get("bot.difficulty." + difficulty.key() + ".name"), previous.isPresent());
+                        VoteMenu.confirm(voter, messages, messages(voter).get("bot.difficulty." + difficulty.key() + ".name"), previous.isPresent());
                         votesChanged();
                     });
                 });
     }
 
     private VoteScreen.Shelf mapShelf(Player player) {
+        var localized = messages(player);
         var vote = maps.vote();
-        var shared = BlockcraftApi.get().messages();
+        var shared = PaperLanguage.messages(BlockcraftApi.get().messages(), player);
         var cards = new ArrayList<VoteScreen.Card>();
         if (vote.offered()) {
             cards.add(new VoteScreen.Card(Optional.empty(), MenuTile.STERNENFRONT_MAP_CHANCE, Material.ENDER_PEARL, shared.get("vote.random"),
-                    plain("vote.screen.chance"), List.of(shared.get("vote.random-lore")), vote.votes(Optional.empty())));
+                    plain(localized, "vote.screen.chance"), List.of(shared.get("vote.random-lore")), vote.votes(Optional.empty())));
         }
         for (var choice : vote.choices()) {
             var art = mapArt.getOrDefault(choice.key(), VoteScreen.MapArt.UNKNOWN);
             String label = "vote.screen.label." + choice.key();
             cards.add(new VoteScreen.Card(Optional.of(choice.key()), art.card(), art.icon(),
-                    messages.get("vote.map", Placeholder.unparsed("map", choice.name())), messages.has(label) ? plain(label) : choice.name(),
-                    choice.builders().isEmpty() ? List.of() : List.of(messages.get("vote.builders",
+                    localized.get("vote.map", Placeholder.unparsed("map", choice.name())), localized.has(label) ? plain(localized, label) : choice.name(),
+                    choice.builders().isEmpty() ? List.of() : List.of(localized.get("vote.builders",
                             Placeholder.unparsed("builders", String.join(", ", choice.builders())))), vote.votes(Optional.of(choice.key()))));
         }
         var settled = vote.open() ? Optional.<Optional<String>>empty()
                 : Optional.of(vote.decided().or(() -> vote.choices().stream().findFirst()).map(MapVote.Choice::key));
-        return new VoteScreen.Shelf(plain(vote.open() && vote.offered() ? "vote.screen.maps" : "vote.screen.map"), cards,
+        return new VoteScreen.Shelf(plain(localized, vote.open() && vote.offered() ? "vote.screen.maps" : "vote.screen.map"), cards,
                 vote.choiceOf(player), settled, "vote.screen.settled", vote.open(),
                 (voter, key) -> {
                     if (phase() == GamePhase.LOBBY && round.isPlaying(voter) && vote.cast(voter, key)) {
@@ -843,8 +853,8 @@ public final class SternenfrontGame implements RoundHost.Game {
                 });
     }
 
-    private String plain(String key) {
-        return PlainTextComponentSerializer.plainText().serialize(messages.get(key));
+    private static String plain(Messages localized, String key) {
+        return PlainTextComponentSerializer.plainText().serialize(localized.get(key));
     }
 
     /** The vote screen's title draws the votes, so everyone looking at it gets it anew, and the sidebar its standing. */
@@ -865,8 +875,8 @@ public final class SternenfrontGame implements RoundHost.Game {
         fighter.combatClass(combatClass);
         fighter.choosing().ifPresent(choosing -> fighter.choosing(Optional.of(choosing.pick(Optional.empty()))));
         Sounds.EQUIP.play(player);
-        BlockcraftApi.get().notifications().feedback(player, messages.get(phase() == GamePhase.LOBBY ? "class.noted" : "class.chosen",
-                className(factionOrSmallest(player), combatClass)));
+        BlockcraftApi.get().notifications().feedback(player, messages(player).get(phase() == GamePhase.LOBBY ? "class.noted" : "class.chosen",
+                className(messages(player), factionOrSmallest(player), combatClass)));
         deployment.planning(player);
         dirty = true;
     }
@@ -907,7 +917,7 @@ public final class SternenfrontGame implements RoundHost.Game {
         }
         fighter.choosing(Optional.of(fighter.choosing().get().pick(Optional.of(hero))));
         Sounds.EQUIP.play(player);
-        BlockcraftApi.get().notifications().feedback(player, messages.get("hero.chosen", Placeholder.component("hero", heroes.name(hero))));
+        BlockcraftApi.get().notifications().feedback(player, messages(player).get("hero.chosen", Placeholder.component("hero", heroes.name(hero))));
         deployment.planning(player);
     }
 
@@ -925,13 +935,14 @@ public final class SternenfrontGame implements RoundHost.Game {
         }
         fighter.choosing(Optional.of(fighter.choosing().get().pick(unit)));
         Sounds.EQUIP.play(player);
-        BlockcraftApi.get().notifications().feedback(player, messages.get("reinforcement.chosen",
-                Placeholder.component("unit", reinforcementUnits.name(unit))));
+        BlockcraftApi.get().notifications().feedback(player, messages(player).get("reinforcement.chosen",
+                Placeholder.component("unit", reinforcementUnits.name(unit, messages(player)))));
         deployment.planning(player);
     }
 
     /** Why a hero or a reinforcement cannot be picked: the battle points still missing, or that its slot is taken. */
     private Component unitRefusal(Player player, boolean open, String name, int cost) {
+        var messages = messages(player);
         var unit = Placeholder.component("unit", messages.get(name));
         return open ? messages.get("deploy.refused.points", unit, Formatter.number("missing", cost - heroes.points(player)))
                 : messages.get("deploy.refused.taken", unit);
@@ -965,7 +976,7 @@ public final class SternenfrontGame implements RoundHost.Game {
 
     private void start() {
         if (maps.copying()) {
-            Bukkit.broadcast(messages.get("vote.preparing"));
+            PaperLanguage.broadcast(language -> messages.forLanguage(language).get("vote.preparing"));
             countdown.retry();
             return;
         }
@@ -973,11 +984,11 @@ public final class SternenfrontGame implements RoundHost.Game {
             var player = Bukkit.getPlayer(id);
             if (player != null) {
                 BlockcraftApi.get().tabTeams().color(player, faction.text());
-                player.sendMessage(messages.get("faction.assigned", factionName(faction)));
+                player.sendMessage(messages(player).get("faction.assigned", factionName(faction, messages(player))));
             }
         });
         if (!bots.enabled() && Arrays.stream(Faction.values()).anyMatch(faction -> teams.size(faction) == 0)) {
-            Bukkit.broadcast(messages.get("lobby.no-opponent"));
+            PaperLanguage.broadcast(language -> messages.forLanguage(language).get("lobby.no-opponent"));
             countdown.start();
             return;
         }
@@ -1003,12 +1014,15 @@ public final class SternenfrontGame implements RoundHost.Game {
         bots.difficulty(difficulty);
         botDifficulty = difficulty;
         if (bots.enabled() && voted) {
-            Bukkit.broadcast(messages.get("bot.difficulty.selected", Placeholder.component("difficulty",
-                    messages.get("bot.difficulty." + difficulty.key() + ".name"))));
+            PaperLanguage.broadcast(language -> {
+                var localized = messages.forLanguage(language);
+                return localized.get("bot.difficulty.selected", Placeholder.component("difficulty",
+                        localized.get("bot.difficulty." + difficulty.key() + ".name")));
+            });
         }
-        messages.getLines("round.start").forEach(Bukkit::broadcast);
+        PaperLanguage.broadcast(language -> messages.forLanguage(language).getJoined("round.start"));
         if (music.enabled()) {
-            Bukkit.broadcast(messages.get("round.music-credit"));
+            PaperLanguage.broadcast(language -> messages.forLanguage(language).get("round.music-credit"));
         }
         startChatFadesAt = Bukkit.getCurrentTick() + CHAT_LINE_TICKS;
         intro.start(round.players(), this::beginBattle);
@@ -1046,7 +1060,11 @@ public final class SternenfrontGame implements RoundHost.Game {
         for (var faction : Faction.values()) {
             var names = teams.members(faction).stream().map(Bukkit::getPlayer).filter(Objects::nonNull).map(Player::getName).toList();
             if (names.size() > 1) {
-                Bukkit.broadcast(messages.get("round.faction", factionName(faction), Placeholder.unparsed("players", String.join(", ", names))));
+                PaperLanguage.broadcast(language -> {
+                    var localized = messages.forLanguage(language);
+                    return localized.get("round.faction", factionName(faction, localized),
+                            Placeholder.unparsed("players", String.join(", ", names)));
+                });
             }
         }
         secondsLeft = config.roundSeconds();
@@ -1155,7 +1173,7 @@ public final class SternenfrontGame implements RoundHost.Game {
         radio.act(BattleRadio.Event.ASSAULT, picked.post());
         bots.reconsider();
         spectacle.assaultBegins(picked.trailing(), spawnSpots.dropshipSpot(picked, 0, 0));
-        announceAct("assault", posts.name(picked.post()), factionName(picked.trailing()),
+        announceAct("assault", picked.trailing(), posts.name(picked.post()),
                 Formatter.number("weight", config.acts().priorityBleed()));
     }
 
@@ -1173,13 +1191,17 @@ public final class SternenfrontGame implements RoundHost.Game {
         bots.sightShare(config.acts().stormSightShare());
         playMusic();
         spectacle.lastStandBegins();
-        announceAct("last-stand", factionName(trailing), Formatter.number("weight", config.acts().lastStandBleed()),
+        announceAct("last-stand", trailing, Formatter.number("weight", config.acts().lastStandBleed()),
                 Formatter.number("cost", heroes.cost(trailing)));
     }
 
-    private void announceAct(String act, TagResolver... details) {
-        banner(messages.get("act." + act + ".banner", details));
-        Bukkit.broadcast(messages.get("act." + act + ".chat", details));
+    private void announceAct(String act, Faction faction, TagResolver... details) {
+        banner(player -> messages(player).get("act." + act + ".banner", details));
+        PaperLanguage.broadcast(language -> {
+            var localized = messages.forLanguage(language);
+            return localized.get("act." + act + ".chat",
+                    TagResolver.resolver(TagResolver.resolver(details), factionName(faction, localized)));
+        });
     }
 
     private void postChanged(Posts.Event event) {
@@ -1211,7 +1233,7 @@ public final class SternenfrontGame implements RoundHost.Game {
         var enemyBase = map.headquarters().get(faction.enemy());
         if (enemyBase != null && enemyBase.zone().contains(player.getLocation().toVector())) {
             if (player instanceof Player human) {
-                BlockcraftApi.get().notifications().feedback(human, messages.get("headquarters.warning"));
+                BlockcraftApi.get().notifications().feedback(human, messages(human).get("headquarters.warning"));
             }
             player.damage(config.headquartersDamage(), DamageSource.builder(DamageType.MAGIC).build());
         }
@@ -1528,7 +1550,7 @@ public final class SternenfrontGame implements RoundHost.Game {
         var eye = player.getEyeLocation();
         player.getWorld().playSound(eye, Sound.BLOCK_FIRE_EXTINGUISH, 0.7f, 1.6f);
         player.getWorld().spawnParticle(Particle.SMOKE, eye.add(eye.getDirection().multiply(0.6)), 8, 0.1, 0.1, 0.1, 0.02);
-        BlockcraftApi.get().notifications().feedbackNow(player, messages.get("blaster.overheated"), 10);
+        BlockcraftApi.get().notifications().feedbackNow(player, messages(player).get("blaster.overheated"), 10);
     }
 
     private void vented(Player player) {
@@ -1539,13 +1561,13 @@ public final class SternenfrontGame implements RoundHost.Game {
         player.getWorld().spawnParticle(Particle.CLOUD, muzzle, 6, 0.08, 0.08, 0.08, 0.03);
         player.getWorld().spawnParticle(Particle.WHITE_SMOKE, muzzle, 8, 0.1, 0.1, 0.1, 0.02);
         player.setExp(0);
-        BlockcraftApi.get().notifications().feedbackNow(player, messages.get("blaster.vent-hit"), 10);
+        BlockcraftApi.get().notifications().feedbackNow(player, messages(player).get("blaster.vent-hit"), 10);
     }
 
     private void ventMissed(Player player) {
         player.playSound(player.getEyeLocation(), Sound.BLOCK_NOTE_BLOCK_BASS, SoundCategory.PLAYERS, 0.9f, 0.5f);
         player.playSound(player.getEyeLocation(), Sound.BLOCK_LAVA_EXTINGUISH, SoundCategory.PLAYERS, 0.4f, 1.4f);
-        BlockcraftApi.get().notifications().feedbackNow(player, messages.get("blaster.vent-miss"), 10);
+        BlockcraftApi.get().notifications().feedbackNow(player, messages(player).get("blaster.vent-miss"), 10);
     }
 
     /** F uses the first ability of a class or a hero, Q the second. */
@@ -1574,11 +1596,11 @@ public final class SternenfrontGame implements RoundHost.Game {
             return;
         }
         if (player.hasCooldown(ability.material())) {
-            cooling(player, messages.get("hero.ability." + ability.key() + ".name"), player.getCooldown(ability.material()));
+            cooling(player, messages(player).get("hero.ability." + ability.key() + ".name"), player.getCooldown(ability.material()));
             return;
         }
         if (!heroes.powers().use(player, faction.get(), hero.get(), ability, tick)) {
-            feedback.notice(player, messages.get("hero.no-target"));
+            feedback.notice(player, messages(player).get("hero.no-target"));
             Sounds.MENU_DENY.play(player);
             return;
         }
@@ -1600,7 +1622,7 @@ public final class SternenfrontGame implements RoundHost.Game {
     }
 
     private void cooling(Player player, Component ability, int ticks) {
-        feedback.notice(player, messages.get("ability.cooldown",
+        feedback.notice(player, messages(player).get("ability.cooldown",
                 Placeholder.component("ability", ability), Formatter.number("seconds", (ticks + TICKS_PER_SECOND - 1) / TICKS_PER_SECOND)));
         Sounds.MENU_DENY.play(player);
     }
@@ -1618,11 +1640,11 @@ public final class SternenfrontGame implements RoundHost.Game {
         }
         var charges = fighter.charges(ability);
         if (charges.stored(tick) == 0) {
-            cooling(player, messages.get(ability.messageKey(faction.get()) + ".name"), charges.ticksToNext(tick));
+            cooling(player, messages(player).get(ability.messageKey(faction.get()) + ".name"), charges.ticksToNext(tick));
             return;
         }
         if (!gadgets.use(player, fighter, faction.get(), ability, tick)) {
-            feedback.notice(player, messages.get("ability.no-room"));
+            feedback.notice(player, messages(player).get("ability.no-room"));
             Sounds.MENU_DENY.play(player);
             return;
         }
@@ -1773,11 +1795,11 @@ public final class SternenfrontGame implements RoundHost.Game {
     }
 
     public void relicAppeared() {
-        banner(messages.get("relic.appeared"));
+        banner(player -> messages(player).get("relic.appeared"));
     }
 
-    private void banner(Component line) {
-        Bukkit.getOnlinePlayers().forEach(player -> announce(player, line, BANNER_TICKS));
+    private void banner(Function<Player, Component> line) {
+        Bukkit.getOnlinePlayers().forEach(player -> announce(player, line.apply(player), BANNER_TICKS));
     }
 
     /**
@@ -1813,7 +1835,10 @@ public final class SternenfrontGame implements RoundHost.Game {
         fighter(player).hero(Optional.of(Hero.CHAMPION));
         heroes.equip(player, faction.get(), Hero.CHAMPION, tick);
         deployment.controlsChanged(player);
-        Bukkit.broadcast(messages.get("relic.taken", Placeholder.unparsed("player", player.getName()), factionName(faction.get())));
+        PaperLanguage.broadcast(language -> {
+            var localized = messages.forLanguage(language);
+            return localized.get("relic.taken", Placeholder.unparsed("player", player.getName()), factionName(faction.get(), localized));
+        });
         dirty = true;
     }
 
@@ -1846,16 +1871,20 @@ public final class SternenfrontGame implements RoundHost.Game {
             relic.lost(tick, config.relic().respawnSeconds() * TICKS_PER_SECOND);
             killer.ifPresentOrElse(by -> {
                 summary.awardCoins(by, config.rewards().champion());
-                Bukkit.broadcast(messages.get("relic.slain", name, Placeholder.unparsed("killer", by.getName())));
-            }, () -> Bukkit.broadcast(messages.get("relic.lost", name)));
+                PaperLanguage.broadcast(language -> messages.forLanguage(language).get("relic.slain", name, Placeholder.unparsed("killer", by.getName())));
+            }, () -> PaperLanguage.broadcast(language -> messages.forLanguage(language).get("relic.lost", name)));
         } else {
-            var heroName = Placeholder.component("hero", heroes.name(hero));
             killer.ifPresentOrElse(by -> {
                 summary.awardCoins(by, heroes.config().reward());
-                Bukkit.broadcast(messages.get("hero.slain", name, heroName, Placeholder.unparsed("killer", by.getName())));
-            }, () -> Bukkit.broadcast(messages.get("hero.fallen", name, heroName)));
+                PaperLanguage.broadcast(language -> heroDefeat(language, "hero.slain", hero, name, Placeholder.unparsed("killer", by.getName())));
+            }, () -> PaperLanguage.broadcast(language -> heroDefeat(language, "hero.fallen", hero, name)));
         }
         dirty = true;
+    }
+
+    private Component heroDefeat(Language language, String key, Hero hero, TagResolver... details) {
+        var localized = messages.forLanguage(language);
+        return localized.get(key, TagResolver.resolver(details), Placeholder.component("hero", heroes.name(hero, localized)));
     }
 
     public void death(PlayerDeathEvent event) {
@@ -1878,18 +1907,24 @@ public final class SternenfrontGame implements RoundHost.Game {
         var source = event.getDamageSource().getCausingEntity();
         analytics.playerDied(victim, source);
         var death = victim.getUniqueId().equals(selfExplosion)
-                ? new DeathLines.Death(Optional.empty(), messages.get("death.self-explosion", Placeholder.unparsed("player", victim.getName())))
+                ? new DeathLines.Death(Optional.empty(), language -> messages.forLanguage(language).get("death.self-explosion", Placeholder.unparsed("player", victim.getName())))
                 : source != null && bots.faction(source).isPresent()
-                ? new DeathLines.Death(Optional.empty(), messages.get("death.bot", Placeholder.unparsed("player", victim.getName()),
-                        Placeholder.component("killer", nameOf(source))))
+                ? new DeathLines.Death(Optional.empty(), language -> messages.forLanguage(language).get("death.bot", Placeholder.unparsed("player", victim.getName()),
+                        Placeholder.component("killer", nameOf(source).apply(messages.forLanguage(language)))))
                 : resolved;
-        var line = death.killer().filter(killer -> blaster.isPresent()
-                        && event.getDamageSource().getDamageType() == DamageType.ARROW)
-                .map(killer -> messages.pick("death.blaster", Placeholder.unparsed("player", victim.getName()),
-                        Placeholder.unparsed("killer", killer.getName()),
-                        Placeholder.component("weapon", messages.get("blaster." + blaster.orElseThrow().key() + ".name"))))
-                .orElse(death.line());
-        Bukkit.broadcast(line);
+        var blasterKill = death.killer().filter(killer -> blaster.isPresent()
+                && event.getDamageSource().getDamageType() == DamageType.ARROW);
+        if (blasterKill.isPresent()) {
+            int variant = java.util.concurrent.ThreadLocalRandom.current().nextInt();
+            PaperLanguage.broadcast(language -> {
+                var localized = messages.forLanguage(language);
+                return localized.pick("death.blaster", variant, Placeholder.unparsed("player", victim.getName()),
+                        Placeholder.unparsed("killer", blasterKill.orElseThrow().getName()),
+                        Placeholder.component("weapon", localized.get("blaster." + blaster.orElseThrow().key() + ".name")));
+            });
+        } else {
+            death.broadcast();
+        }
         var victimNamed = named(victim).orElseGet(() -> new KillFeed.Named(victim.getName(), HudPanel.Tint.WHITE));
         var killedBy = death.killer().filter(killer -> !killer.equals(victim)).<LivingEntity>map(killer -> killer)
                 .or(() -> Optional.ofNullable(source).filter(cause -> bots.faction(cause).isPresent())
@@ -1918,9 +1953,12 @@ public final class SternenfrontGame implements RoundHost.Game {
     }
 
     /** A fighter's name as the round shows it: a player's own, a bot's call sign. */
-    public Component nameOf(Entity fighter) {
-        return fighter instanceof Player player ? Component.text(player.getName())
-                : Optional.ofNullable(fighter.customName()).orElseGet(() -> Component.text(fighter.getName()));
+    public java.util.function.Function<Messages, Component> nameOf(Entity fighter) {
+        return bots.nameRenderer(fighter).orElseGet(() -> {
+            var name = fighter instanceof Player player ? Component.text(player.getName())
+                    : Optional.ofNullable(fighter.customName()).orElseGet(() -> Component.text(fighter.getName()));
+            return messages -> name;
+        });
     }
 
     public void respawn(PlayerRespawnEvent event) {
@@ -1975,9 +2013,12 @@ public final class SternenfrontGame implements RoundHost.Game {
             }
         });
         Bukkit.broadcast(Component.empty());
-        Bukkit.broadcast(won.map(faction -> messages.get("round.winner", factionName(faction),
-                        Formatter.number("tickets", reinforcements.left(faction))))
-                .orElseGet(() -> messages.get("round.draw")));
+        PaperLanguage.broadcast(language -> {
+            var localized = messages.forLanguage(language);
+            return won.map(faction -> localized.get("round.winner", factionName(faction, localized),
+                            Formatter.number("tickets", reinforcements.left(faction))))
+                    .orElseGet(() -> localized.get("round.draw"));
+        });
         Bukkit.broadcast(Component.empty());
         for (var player : Bukkit.getOnlinePlayers()) {
             deployment.reveal(player);
@@ -1997,7 +2038,7 @@ public final class SternenfrontGame implements RoundHost.Game {
         awards.forEach(award -> Optional.ofNullable(Bukkit.getPlayer(award.winner()))
                 .ifPresent(player -> summary.awardCoins(player, config.rewards().award())));
         tally.lines().forEach((id, line) -> Optional.ofNullable(Bukkit.getPlayer(id)).ifPresent(player ->
-                summary.note(player, messages.get("recap.battle", Formatter.number("points", line.points()),
+                summary.note(player, messages(player).get("recap.battle", Formatter.number("points", line.points()),
                         Formatter.number("captures", line.count(RoundTally.Deed.CAPTURE))))));
         round.end();
         announce(awards);
@@ -2007,10 +2048,10 @@ public final class SternenfrontGame implements RoundHost.Game {
 
     private void announce(List<RoundTally.Award> awards) {
         if (!awards.isEmpty()) {
-            Bukkit.broadcast(messages.get("awards.title"));
+            PaperLanguage.broadcast(language -> messages.forLanguage(language).get("awards.title"));
         }
         for (var award : awards) {
-            Optional.ofNullable(Bukkit.getPlayer(award.winner())).ifPresent(player -> Bukkit.broadcast(messages.get("awards." + award.key(),
+            Optional.ofNullable(Bukkit.getPlayer(award.winner())).ifPresent(player -> PaperLanguage.broadcast(language -> messages.forLanguage(language).get("awards." + award.key(),
                     Placeholder.unparsed("player", player.getName()), Formatter.number("value", award.value()))));
         }
     }
@@ -2076,24 +2117,25 @@ public final class SternenfrontGame implements RoundHost.Game {
 
     private void show(Player player) {
         var icons = GameSidebar.icons(player);
+        var messages = messages(player);
         var mapName = maps.chosenName().<Component>map(Component::text)
                 .orElseGet(() -> messages.get("scoreboard.map-vote"));
         switch (phase()) {
             case LOBBY -> {
                 var sections = new ArrayList<>(List.of(new GameSidebar.Section(messages.get("scoreboard.faction", icons),
-                        GameSidebar.value(factionOf(player).map(this::factionDisplay).orElseGet(() -> messages.get("scoreboard.no-faction"))))));
+                        GameSidebar.value(factionOf(player).map(faction -> factionDisplay(faction, messages)).orElseGet(() -> messages.get("scoreboard.no-faction"))))));
                 if (botConfig.enabled()) {
-                    sections.add(new GameSidebar.Section(messages.get("scoreboard.bots", icons), GameSidebar.value(leadingDifficulties())));
+                    sections.add(new GameSidebar.Section(messages.get("scoreboard.bots", icons), GameSidebar.value(leadingDifficulties(messages))));
                 }
                 sidebar.lobby(player, config.capacity(), mapName, sections);
             }
             case INGAME -> sidebar.hide(player);
-            case ENDING -> sidebar.end(player, winner.map(this::factionDisplay).stream().toList());
+            case ENDING -> sidebar.end(player, winner.map(faction -> factionDisplay(faction, messages)).stream().toList());
         }
     }
 
     /** What the bots' vote stands at: every difficulty that shares the most votes, or the configured one before any vote. */
-    private Component leadingDifficulties() {
+    private Component leadingDifficulties(Messages messages) {
         var difficulties = List.of(BotDifficulty.values());
         long most = difficulties.stream().mapToLong(difficulty -> botDifficultyVotes.votes(Optional.of(difficulty))).max().orElse(0);
         var leading = most == 0 ? List.of(botConfig.difficulty())
@@ -2115,7 +2157,7 @@ public final class SternenfrontGame implements RoundHost.Game {
             return;
         }
         strikesReady.add(killer.getUniqueId());
-        BlockcraftApi.get().notifications().reward(killer, messages.get("streak.earned", Formatter.number("kills", feel.orbitalStreak())));
+        BlockcraftApi.get().notifications().reward(killer, messages(killer).get("streak.earned", Formatter.number("kills", feel.orbitalStreak())));
     }
 
     /**
@@ -2185,14 +2227,22 @@ public final class SternenfrontGame implements RoundHost.Game {
     }
 
     private Component factionDisplay(Faction faction) {
+        return factionDisplay(faction, messages);
+    }
+
+    private static Component factionDisplay(Faction faction, Messages messages) {
         return messages.get("faction." + faction.key() + ".name").colorIfAbsent(faction.text());
     }
 
     TagResolver factionName(Faction faction) {
-        return Placeholder.component("faction", factionDisplay(faction));
+        return factionName(faction, messages);
     }
 
-    private TagResolver className(Faction faction, CombatClass combatClass) {
+    static TagResolver factionName(Faction faction, Messages localized) {
+        return Placeholder.component("faction", factionDisplay(faction, localized));
+    }
+
+    private TagResolver className(Messages messages, Faction faction, CombatClass combatClass) {
         return Placeholder.component("class", messages.get(combatClass.messageKey(faction) + ".name"));
     }
 }

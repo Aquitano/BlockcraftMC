@@ -3,6 +3,7 @@ package me.blockcraft.api.dialog;
 import io.papermc.paper.registry.data.dialog.ActionButton;
 import io.papermc.paper.registry.data.dialog.body.DialogBody;
 import me.blockcraft.api.BlockcraftApi;
+import me.blockcraft.api.settings.PaperLanguage;
 import org.bukkit.entity.Player;
 
 import java.util.ArrayList;
@@ -18,7 +19,7 @@ public final class PackDialog {
 
     public static void open(Player player, Consumer<Player> back) {
         var api = BlockcraftApi.get();
-        var messages = api.messages();
+        var messages = PaperLanguage.messages(api.messages(), player);
         var status = api.resourcePack().status(player);
         var actions = new ArrayList<ActionButton>();
         switch (status) {

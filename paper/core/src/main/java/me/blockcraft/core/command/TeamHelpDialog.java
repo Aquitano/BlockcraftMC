@@ -7,6 +7,7 @@ import io.papermc.paper.registry.data.dialog.body.DialogBody;
 import me.blockcraft.api.BlockcraftApi;
 import me.blockcraft.api.command.CommandRegistry;
 import me.blockcraft.api.dialog.Dialogs;
+import me.blockcraft.api.settings.PaperLanguage;
 import me.blockcraft.common.message.Messages;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.event.ClickEvent;
@@ -32,7 +33,8 @@ final class TeamHelpDialog {
         var commands = CommandRegistry.usableBy(source);
         int pages = Math.max(1, (commands.size() + PAGE_SIZE - 1) / PAGE_SIZE);
         int page = Math.clamp(requestedPage, 0, pages - 1);
-        var shared = BlockcraftApi.get().messages();
+        var shared = PaperLanguage.messages(BlockcraftApi.get().messages(), player);
+        var localized = PaperLanguage.messages(messages, player);
         var buttons = new ArrayList<ActionButton>();
         commands.stream().skip((long) page * PAGE_SIZE).limit(PAGE_SIZE).forEach(entry -> buttons.add(
                 ActionButton.builder(Component.text("/" + entry.name())).tooltip(entry.description())
@@ -43,9 +45,9 @@ final class TeamHelpDialog {
         if (page + 1 < pages) {
             buttons.add(Dialogs.button(shared.get("menu.next"), viewer -> open(viewer, page + 1)));
         }
-        var body = List.of(DialogBody.plainMessage(messages.get("team.help-body")),
+        var body = List.of(DialogBody.plainMessage(localized.get("team.help-body")),
                 DialogBody.plainMessage(shared.get("menu.page", Formatter.number("page", page + 1), Formatter.number("pages", pages))));
-        Dialogs.show(player, Dialogs.create(messages.get("team.help-title"), body, List.of(),
+        Dialogs.show(player, Dialogs.create(localized.get("team.help-title"), body, List.of(),
                         Dialogs.actions(buttons, Dialogs.button(shared.get("menu.close")))),
                 () -> player.hasPermission("blockcraft.core.team"));
     }

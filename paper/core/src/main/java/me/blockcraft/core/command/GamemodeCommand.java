@@ -1,5 +1,6 @@
 package me.blockcraft.core.command;
 
+import me.blockcraft.api.settings.PaperLanguage;
 import com.mojang.brigadier.Command;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.tree.LiteralCommandNode;
@@ -27,7 +28,7 @@ public final class GamemodeCommand {
         return Commands.literal("gm")
                 .requires(CorePermission.of("gm"))
                 .executes(context -> {
-                    context.getSource().getSender().sendMessage(messages.get("gm.usage"));
+                    context.getSource().getSender().sendMessage(PaperLanguage.messages(messages, context.getSource().getSender()).get("gm.usage"));
                     return Command.SINGLE_SUCCESS;
                 })
                 .then(new SelfOrOthers("gm", messages).executes(Commands.argument("mode", StringArgumentType.word())
@@ -59,13 +60,13 @@ public final class GamemodeCommand {
     private static SelfOrOthers.Action change(GameMode mode, StaffAudit audit, Messages messages) {
         return (sender, target) -> {
             target.setGameMode(mode);
-            var label = Placeholder.component("mode", label(mode, messages));
-            target.sendMessage(messages.get("gm.changed", label));
+            var targetMessages = PaperLanguage.messages(messages, target);
+            target.sendMessage(targetMessages.get("gm.changed", Placeholder.component("mode", label(mode, targetMessages))));
             String action = "gamemode." + mode.name().toLowerCase(Locale.ROOT);
             if (target.equals(sender)) {
                 audit.record(sender, action);
             }
-            return SelfOrOthers.Outcome.told("gm.changed-other", label).audited(audit, action);
+            return SelfOrOthers.Outcome.told("gm.changed-other", Placeholder.component("mode", label(mode, PaperLanguage.messages(messages, sender)))).audited(audit, action);
         };
     }
 

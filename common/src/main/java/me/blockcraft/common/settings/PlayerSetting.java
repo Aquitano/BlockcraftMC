@@ -13,6 +13,7 @@ import java.util.Optional;
  */
 public enum PlayerSetting {
 
+    LANGUAGE("language"),
     TRAIL("trail"),
     GADGET("gadget"),
     PET("pet"),

@@ -26,6 +26,7 @@ import me.blockcraft.api.sound.Sounds;
 import me.blockcraft.api.task.Countdown;
 import me.blockcraft.api.task.Tasks;
 import me.blockcraft.api.world.MapBundle;
+import me.blockcraft.api.settings.PaperLanguage;
 import me.blockcraft.common.message.Messages;
 import me.blockcraft.rush.config.RushConfig;
 import me.blockcraft.rush.config.SpawnPoint;
@@ -109,7 +110,7 @@ public final class Game implements RoundHost.Game {
         this.scoreboard = new GameScoreboard(this, messages, round, map, config.maxPlayers());
         this.menus = new RushMenus(this, config, messages, spawns, unlocks);
         this.lobbyHotbar = new LobbyHotbar(scope,
-                List.of(new LobbyHotbar.Choice(MenuIcon.EMERALDRUSH, messages.get("item.perks"), menus::openPerks)),
+                List.of(new LobbyHotbar.Choice(MenuIcon.EMERALDRUSH, player -> PaperLanguage.messages(messages, player).get("item.perks"), menus::openPerks)),
                 statsMenus, lobbyCountdown);
         this.entrance = new LobbyEntrance(round, lobbyCountdown, lobbyHotbar, () -> spawns.get(SpawnPoint.LOBBY),
                 () -> spawns.get(phase == GamePhase.LOBBY ? SpawnPoint.LOBBY : SpawnPoint.SPECTATOR),
@@ -276,15 +277,15 @@ public final class Game implements RoundHost.Game {
         setPhase(GamePhase.SEARCH);
         spawns.get(SpawnPoint.SEARCH).ifPresent(search -> OreVeins.seed(search, config.ores()));
         RoundStart.go(alivePlayers());
-        messages.getLines("search.started", Formatter.number("minutes", config.searchSeconds() / SECONDS_PER_MINUTE)).forEach(Bukkit::broadcast);
-        var pickaxe = Items.of(Material.IRON_PICKAXE).name(messages.get("item.pickaxe")).edit(meta -> {
-            meta.addEnchant(Enchantment.UNBREAKING, 10, true);
-            meta.addEnchant(Enchantment.EFFICIENCY, 5, true);
-        }).build();
+        PaperLanguage.broadcast(language -> messages.forLanguage(language).getJoined("search.started", Formatter.number("minutes", config.searchSeconds() / SECONDS_PER_MINUTE)));
         for (var player : alivePlayers()) {
+            var pickaxe = Items.of(Material.IRON_PICKAXE).name(PaperLanguage.messages(messages, player).get("item.pickaxe")).edit(meta -> {
+                meta.addEnchant(Enchantment.UNBREAKING, 10, true);
+                meta.addEnchant(Enchantment.EFFICIENCY, 5, true);
+            }).build();
             PlayerReset.reset(player, GameMode.SURVIVAL);
             player.getWorld().spawnParticle(Particle.LARGE_SMOKE, player.getLocation(), 2);
-            player.getInventory().addItem(pickaxe.clone());
+            player.getInventory().addItem(pickaxe);
             spawns.teleport(player, SpawnPoint.SEARCH);
             player.addPotionEffect(new PotionEffect(PotionEffectType.SPEED, 120, 1));
             config.combat().apply(player);
@@ -292,7 +293,7 @@ public final class Game implements RoundHost.Game {
         round.spectators().forEach(spectator -> spawns.teleport(spectator, SpawnPoint.SEARCH));
         startClock("timer.search", config.searchSeconds(), remaining -> {
             for (var player : alivePlayers()) {
-                BlockcraftApi.get().notifications().status(player, messages.get("search.actionbar", Formatter.number("emeralds", emeralds(player))));
+                BlockcraftApi.get().notifications().status(player, PaperLanguage.messages(messages, player).get("search.actionbar", Formatter.number("emeralds", emeralds(player))));
             }
             switch (remaining) {
                 case 120, 60 -> {
@@ -317,13 +318,13 @@ public final class Game implements RoundHost.Game {
         var titleTimes = Title.Times.times(Duration.ofMillis(1250), Duration.ofMillis(1250), Duration.ofMillis(1250));
         for (var player : alivePlayers()) {
             BlockcraftApi.get().notifications().important(player, Title.title(
-                    messages.get("shopping.title", Formatter.number("emeralds", emeralds(player))),
-                    messages.get("shopping.subtitle"), titleTimes), Sounds.COUNTDOWN_GO);
-            player.sendMessage(messages.get("shopping.info", Formatter.number("seconds", config.shoppingSeconds())));
+                    PaperLanguage.messages(messages, player).get("shopping.title", Formatter.number("emeralds", emeralds(player))),
+                    PaperLanguage.messages(messages, player).get("shopping.subtitle"), titleTimes), Sounds.COUNTDOWN_GO);
+            player.sendMessage(PaperLanguage.messages(messages, player).get("shopping.info", Formatter.number("seconds", config.shoppingSeconds())));
             player.getInventory().clear();
-            player.getInventory().setItem(4, GameItem.SHOP.build(MenuIcon.TOOL_SHOP.item().name(messages.get("item.shop"))));
+            player.getInventory().setItem(4, GameItem.SHOP.build(MenuIcon.TOOL_SHOP.item().name(PaperLanguage.messages(messages, player).get("item.shop"))));
             if (player.getInventory().getItem(4) == null) {
-                player.sendMessage(messages.get("shopping.hint"));
+                player.sendMessage(PaperLanguage.messages(messages, player).get("shopping.hint"));
             }
             spawns.teleport(player, SpawnPoint.SHOPPING);
             lives.put(player.getUniqueId(), config.lives());
@@ -360,7 +361,11 @@ public final class Game implements RoundHost.Game {
         startClock("timer.deathmatch", config.deathmatchSeconds(), remaining -> {
             if (remaining == config.deathmatchSeconds() - trackerAfter) {
                 round.handOutTrackers(trackerAfter / SECONDS_PER_MINUTE,
-                        Items.of(Material.COMPASS).name(messages.get("item.compass")).lore(messages.get("item.compass-lore")).build());
+                        viewer -> {
+                            var localized = PaperLanguage.messages(messages, viewer);
+                            return Items.of(Material.COMPASS).name(localized.get("item.compass"))
+                                    .lore(localized.get("item.compass-lore")).build();
+                        });
             }
             round.announceEnd(remaining);
         }, () -> {
@@ -379,7 +384,7 @@ public final class Game implements RoundHost.Game {
             saveLoadout(victim);
         }
         var death = summary.resolveDeath(event);
-        Bukkit.broadcast(death.line());
+        death.broadcast();
         int remaining = Math.max(0, lives(victim) - 1);
         death.killer().ifPresent(slayer -> {
             summary.awardKill(slayer, victim, remaining == 0 ? Defeat.OUT : Defeat.LIFE);
@@ -487,7 +492,7 @@ public final class Game implements RoundHost.Game {
     }
 
     private void broadcast(String key, TagResolver... resolvers) {
-        Bukkit.broadcast(messages.get(key, resolvers));
+        PaperLanguage.broadcast(language -> messages.forLanguage(language).get(key, resolvers));
     }
 
     private void setPhase(GamePhase phase) {

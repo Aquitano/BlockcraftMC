@@ -10,6 +10,7 @@ import me.blockcraft.common.network.operation.NetworkRequest;
 import me.blockcraft.common.network.operation.OperationResult;
 import me.blockcraft.common.player.PlayerReference;
 import me.blockcraft.common.report.ReportRepository;
+import me.blockcraft.system.PlayerChoices;
 import me.blockcraft.system.PlayerLookup;
 import me.blockcraft.system.PlayerVisibility;
 import me.blockcraft.system.SystemPermissions;
@@ -42,6 +43,7 @@ public final class ReportService {
     private final ReportRepository reports;
     private final NotifyPreferences preferences;
     private final Messages messages;
+    private final PlayerChoices choices;
     private final Duration cooldown;
     private final Map<UUID, Instant> lastReport = new ConcurrentHashMap<>();
 
@@ -50,12 +52,13 @@ public final class ReportService {
 
     public ReportService(ProxyServer proxy, Logger logger, ReportRepository reports,
                          NotifyPreferences preferences, Messages messages, Duration cooldown,
-                         PlayerLookup lookup, PlayerVisibility visibility) {
+                         PlayerLookup lookup, PlayerVisibility visibility, PlayerChoices choices) {
         this.proxy = proxy;
         this.logger = logger;
         this.reports = reports;
         this.preferences = preferences;
         this.messages = messages;
+        this.choices = choices;
         this.cooldown = cooldown;
         this.lookup = lookup;
         this.visibility = visibility;
@@ -63,14 +66,14 @@ public final class ReportService {
 
     public synchronized OperationResult submit(Player reporter, String targetName, String reason) {
         if (!PlayerReference.isName(targetName)) {
-            reporter.sendMessage(messages.get("report.invalid-player"));
+            reporter.sendMessage(choices.messages(messages, reporter).get("report.invalid-player"));
             return OperationResult.REJECTED;
         }
         if (!NetworkRequest.isText(reason)) {
-            reporter.sendMessage(messages.get("report.reason-too-long", Formatter.number("max", NetworkRequest.MAX_TEXT_LENGTH)));
+            reporter.sendMessage(choices.messages(messages, reporter).get("report.reason-too-long", Formatter.number("max", NetworkRequest.MAX_TEXT_LENGTH)));
             return OperationResult.REJECTED;
         }
-        var found = lookup.findVisible(reporter, targetName, messages.get("report.unknown-player"));
+        var found = lookup.findVisible(reporter, targetName, choices.messages(messages, reporter).get("report.unknown-player"));
         if (found.isEmpty()) {
             return OperationResult.REJECTED;
         }
@@ -79,7 +82,7 @@ public final class ReportService {
         String reported = account.name();
         String shown = target.map(player -> visibility.nameFor(reporter, player)).orElse(reported);
         if (reported.equalsIgnoreCase(reporter.getUsername())) {
-            reporter.sendMessage(messages.get("report.self"));
+            reporter.sendMessage(choices.messages(messages, reporter).get("report.self"));
             return OperationResult.REJECTED;
         }
         lastReport.entrySet().removeIf(entry -> !entry.getValue().plus(cooldown).isAfter(Instant.now()));
@@ -87,7 +90,7 @@ public final class ReportService {
         if (last != null) {
             long secondsLeft = Duration.between(Instant.now(), last.plus(cooldown)).toSeconds();
             if (secondsLeft > 0) {
-                reporter.sendMessage(messages.get("report.cooldown", Formatter.number("seconds", secondsLeft)));
+                reporter.sendMessage(choices.messages(messages, reporter).get("report.cooldown", Formatter.number("seconds", secondsLeft)));
                 return OperationResult.REJECTED;
             }
         }
@@ -97,41 +100,41 @@ public final class ReportService {
         try {
             if (!reports.insert(PlayerReference.known(reporter.getUniqueId(), reporter.getUsername()),
                     PlayerReference.known(account.uuid(), account.name()), reason, server)) {
-                reporter.sendMessage(messages.get("report.exists"));
+                reporter.sendMessage(choices.messages(messages, reporter).get("report.exists"));
                 return OperationResult.REJECTED;
             }
             count = reports.countByReported(account.uuid(), account.name());
             lastReport.put(reporter.getUniqueId(), Instant.now());
         } catch (DatabaseException exception) {
             logger.error("Report of {} by {} failed", reported, reporter.getUsername(), exception);
-            reporter.sendMessage(messages.get("report.error"));
+            reporter.sendMessage(choices.messages(messages, reporter).get("report.error"));
             return OperationResult.FAILED;
         }
         notifyStaff(reporter, reported, reason, server, count);
-        reporter.sendMessage(messages.get("report.success", Placeholder.unparsed("player", shown)));
+        reporter.sendMessage(choices.messages(messages, reporter).get("report.success", Placeholder.unparsed("player", shown)));
         return OperationResult.APPLIED;
     }
 
     public OperationResult claim(Player staff, int reportId) {
         if (!staff.hasPermission("blockcraft.reports.menu")) {
-            staff.sendMessage(messages.get("no-permission"));
+            staff.sendMessage(choices.messages(messages, staff).get("no-permission"));
             return OperationResult.REJECTED;
         }
         var report = reports.byId(reportId);
         if (report.isEmpty()) {
-            staff.sendMessage(messages.get("report.claim.closed", Formatter.number("id", reportId)));
+            staff.sendMessage(choices.messages(messages, staff).get("report.claim.closed", Formatter.number("id", reportId)));
             return OperationResult.REJECTED;
         }
         if (!reports.claim(reportId, staff.getUniqueId(), staff.getUsername())) {
-            staff.sendMessage(messages.get("report.claim.unavailable", Formatter.number("id", reportId)));
+            staff.sendMessage(choices.messages(messages, staff).get("report.claim.unavailable", Formatter.number("id", reportId)));
             return OperationResult.REJECTED;
         }
         var claimed = report.get();
         var reporter = claimed.reporterId().isPresent()
                 ? proxy.getPlayer(claimed.reporterId().get())
                 : proxy.getPlayer(claimed.reporter());
-        reporter.ifPresent(player -> player.sendMessage(messages.get("report.claimed", Formatter.number("id", reportId))));
-        staff.sendMessage(messages.get("report.claim.taken", Formatter.number("id", reportId)));
+        reporter.ifPresent(player -> player.sendMessage(choices.messages(messages, player).get("report.claimed", Formatter.number("id", reportId))));
+        staff.sendMessage(choices.messages(messages, staff).get("report.claim.taken", Formatter.number("id", reportId)));
         return OperationResult.APPLIED;
     }
 
@@ -142,13 +145,11 @@ public final class ReportService {
                 Placeholder.unparsed("reason", reason),
                 Placeholder.unparsed("server", server),
                 Formatter.number("count", count));
-        var withGoto = notice(details, count, true);
-        var withoutGoto = notice(details, count, false);
         for (Player staff : proxy.getAllPlayers()) {
             if (!staff.hasPermission(SystemPermissions.REPORT_NOTIFY) || !preferences.enabled(staff)) {
                 continue;
             }
-            (staff.hasPermission(SystemPermissions.GOTO) ? withGoto : withoutGoto).forEach(staff::sendMessage);
+            notice(choices.messages(messages, staff), details, count, staff.hasPermission(SystemPermissions.GOTO)).forEach(staff::sendMessage);
         }
     }
 
@@ -156,7 +157,7 @@ public final class ReportService {
      * The reported name is the whole notice: it carries the details on hover and, for a viewer who may /goto, jumps to
      * the player on click.
      */
-    private List<Component> notice(TagResolver details, int count, boolean jumpable) {
+    private List<Component> notice(Messages messages, TagResolver details, int count, boolean jumpable) {
         var hover = new ArrayList<>(messages.getLines("report.staff.hover", details));
         var target = messages.get("report.staff.target", details);
         if (jumpable) {

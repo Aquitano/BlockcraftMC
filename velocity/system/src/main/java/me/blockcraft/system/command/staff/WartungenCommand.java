@@ -4,11 +4,9 @@ import com.velocitypowered.api.command.BrigadierCommand;
 import com.velocitypowered.api.proxy.Player;
 import com.velocitypowered.api.proxy.ProxyServer;
 import com.velocitypowered.api.scheduler.ScheduledTask;
-import me.blockcraft.common.message.Messages;
 import me.blockcraft.system.ProxySettings;
 import me.blockcraft.system.SystemPermissions;
 import me.blockcraft.system.command.CommandSupport;
-import net.kyori.adventure.text.Component;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -23,15 +21,13 @@ public final class WartungenCommand {
     private final CommandSupport support;
     private final ProxyServer proxy;
     private final ProxySettings settings;
-    private final Messages messages;
     private final List<ScheduledTask> pending = new ArrayList<>();
 
-    public WartungenCommand(Object plugin, CommandSupport support, ProxyServer proxy, ProxySettings settings, Messages messages) {
+    public WartungenCommand(Object plugin, CommandSupport support, ProxyServer proxy, ProxySettings settings) {
         this.plugin = plugin;
         this.support = support;
         this.proxy = proxy;
         this.settings = settings;
-        this.messages = messages;
     }
 
     public BrigadierCommand create() {
@@ -45,19 +41,19 @@ public final class WartungenCommand {
     private synchronized void toggle(boolean now) {
         if (settings.maintenance()) {
             settings.setMaintenance(false);
-            proxy.sendMessage(messages.get("wartungen.disabled"));
+            support.broadcast(proxy, messages -> messages.get("wartungen.disabled"));
             return;
         }
         if (now) {
-            enable(messages.get("wartungen.enabled-now"));
+            enable("wartungen.enabled-now");
             return;
         }
         if (!pending.isEmpty()) {
             cancelPending();
-            proxy.sendMessage(messages.get("wartungen.cancelled"));
+            support.broadcast(proxy, messages -> messages.get("wartungen.cancelled"));
             return;
         }
-        pending.addAll(MinuteCountdown.start(plugin, proxy, messages, "wartungen", () -> enable(messages.get("wartungen.enabled"))));
+        pending.addAll(MinuteCountdown.start(plugin, proxy, support, "wartungen", () -> enable("wartungen.enabled")));
     }
 
     private synchronized void cancelPending() {
@@ -65,14 +61,13 @@ public final class WartungenCommand {
         pending.clear();
     }
 
-    private synchronized void enable(Component announcement) {
+    private synchronized void enable(String announcement) {
         cancelPending();
         settings.setMaintenance(true);
-        proxy.sendMessage(announcement);
-        var screen = messages.getJoined("wartungen.kick-screen");
+        support.broadcast(proxy, messages -> messages.get(announcement));
         for (Player player : proxy.getAllPlayers()) {
             if (!player.hasPermission(SystemPermissions.MAINTENANCE_JOIN)) {
-                player.disconnect(screen);
+                player.disconnect(support.messages(player).getJoined("wartungen.kick-screen"));
             }
         }
     }

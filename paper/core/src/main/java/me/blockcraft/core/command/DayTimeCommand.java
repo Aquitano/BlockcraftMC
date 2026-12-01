@@ -4,9 +4,9 @@ import com.mojang.brigadier.Command;
 import com.mojang.brigadier.tree.LiteralCommandNode;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
 import io.papermc.paper.command.brigadier.Commands;
+import me.blockcraft.api.settings.PaperLanguage;
 import me.blockcraft.api.world.Worlds;
 import me.blockcraft.common.message.Messages;
-import net.kyori.adventure.text.Component;
 
 /** {@code /day} and {@code /night} for the sender's world; vanilla's {@code /time} stays reachable under its own name. */
 public final class DayTimeCommand {
@@ -18,19 +18,20 @@ public final class DayTimeCommand {
     }
 
     public static LiteralCommandNode<CommandSourceStack> day(Messages messages) {
-        return create("day", DAY, messages.get("time.day"));
+        return create("day", DAY, messages);
     }
 
     public static LiteralCommandNode<CommandSourceStack> night(Messages messages) {
-        return create("night", NIGHT, messages.get("time.night"));
+        return create("night", NIGHT, messages);
     }
 
-    private static LiteralCommandNode<CommandSourceStack> create(String name, long ticks, Component done) {
+    private static LiteralCommandNode<CommandSourceStack> create(String name, long ticks, Messages messages) {
         return Commands.literal(name)
                 .requires(CorePermission.of("time"))
                 .executes(context -> {
                     Worlds.setTime(context.getSource().getLocation().getWorld(), ticks);
-                    context.getSource().getSender().sendMessage(done);
+                    var sender = context.getSource().getSender();
+                    sender.sendMessage(PaperLanguage.messages(messages, sender).get("time." + name));
                     return Command.SINGLE_SUCCESS;
                 })
                 .build();

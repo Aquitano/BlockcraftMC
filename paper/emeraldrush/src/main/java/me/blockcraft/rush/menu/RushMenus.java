@@ -6,6 +6,7 @@ import me.blockcraft.api.menu.Menu;
 import me.blockcraft.api.shop.Purchases;
 import me.blockcraft.api.shop.Unlocks;
 import me.blockcraft.api.sound.Sounds;
+import me.blockcraft.api.settings.PaperLanguage;
 import me.blockcraft.common.message.Messages;
 import me.blockcraft.rush.config.RushConfig;
 import me.blockcraft.rush.config.SpawnPoint;
@@ -30,7 +31,6 @@ public final class RushMenus {
     private final Messages messages;
     private final Spawns spawns;
     private final Unlocks unlocks;
-    private final ShopCatalog catalog;
 
     public RushMenus(Game game, RushConfig config, Messages messages, Spawns spawns, Unlocks unlocks) {
         this.game = game;
@@ -38,7 +38,6 @@ public final class RushMenus {
         this.messages = messages;
         this.spawns = spawns;
         this.unlocks = unlocks;
-        this.catalog = new ShopCatalog(messages, config);
     }
 
     public void openPerks(Player player) {
@@ -47,7 +46,7 @@ public final class RushMenus {
         }
         BlockcraftApi.get().playerTasks().latest(player, () -> ownedPerks(player), owned -> {
             if (game.phase() == GamePhase.LOBBY) {
-                new PerkMenu(this, messages, owned).open(player, () -> game.phase() == GamePhase.LOBBY);
+                new PerkMenu(this, PaperLanguage.messages(messages, player), owned).open(player, () -> game.phase() == GamePhase.LOBBY);
             }
         });
     }
@@ -59,7 +58,7 @@ public final class RushMenus {
         BlockcraftApi.get().playerTasks().latest(player, () -> unlocks.owns(player.getUniqueId(), perk.item()),
                 owned -> {
                     if (game.phase() == GamePhase.LOBBY) {
-                        new PerkBuyMenu(this, messages, perk, owned).open(player, () -> game.phase() == GamePhase.LOBBY);
+                        new PerkBuyMenu(this, PaperLanguage.messages(messages, player), perk, owned).open(player, () -> game.phase() == GamePhase.LOBBY);
                     }
                 });
     }
@@ -68,7 +67,7 @@ public final class RushMenus {
         if (game.phase() != GamePhase.LOBBY) {
             return;
         }
-        Purchases.confirm(player, perkIcon(perk), perk.item(), perkPrice(perk), buyer -> game.phase() == GamePhase.LOBBY,
+        Purchases.confirm(player, perkIcon(PaperLanguage.messages(messages, player), perk), perk.item(), perkPrice(perk), buyer -> game.phase() == GamePhase.LOBBY,
                 ignored -> { }, buyer -> openPerk(buyer, perk));
     }
 
@@ -76,7 +75,7 @@ public final class RushMenus {
         return config.perkPrice(perk);
     }
 
-    private ItemStack perkIcon(Perk perk) {
+    private ItemStack perkIcon(Messages messages, Perk perk) {
         return Items.of(perk.icon())
                 .name(messages.get("perk.item", perkName(messages, perk)))
                 .lore(messages.get("perk.description." + perk.key()))
@@ -93,12 +92,12 @@ public final class RushMenus {
 
     void openShop(Player player, ShopCategory category, Set<Perk> owned) {
         if (canShop(player)) {
-            new ShopMenu(this, messages, category, stock(category, owned), owned, player).open(player, () -> canShop(player));
+            new ShopMenu(this, PaperLanguage.messages(messages, player), category, stock(PaperLanguage.messages(messages, player), category, owned), owned, player).open(player, () -> canShop(player));
         }
     }
 
-    List<ShopEntry> stock(ShopCategory category, Set<Perk> owned) {
-        return catalog.entries(category, owned);
+    List<ShopEntry> stock(Messages messages, ShopCategory category, Set<Perk> owned) {
+        return new ShopCatalog(messages, config).entries(category, owned);
     }
 
     int balance(Player player) {
@@ -116,19 +115,19 @@ public final class RushMenus {
         }
         if (!entry.hasCapacity().test(player)) {
             Sounds.MENU_DENY.play(player);
-            player.sendMessage(messages.get("shop.inventory-full"));
+            player.sendMessage(PaperLanguage.messages(messages, player).get("shop.inventory-full"));
             return;
         }
         if (!game.withdrawEmeralds(player, entry.price())) {
             Sounds.MENU_DENY.play(player);
-            player.sendMessage(messages.get("shop.not-enough"));
+            player.sendMessage(PaperLanguage.messages(messages, player).get("shop.not-enough"));
             return;
         }
         entry.reward().accept(player);
         game.bought(player);
         BlockcraftApi.get().notifications().rewardSound(player, Sounds.PURCHASE);
         int remaining = game.emeralds(player);
-        BlockcraftApi.get().notifications().feedback(player, messages.pick(remaining == 0 ? "shop.exact-change" : "shop.bought",
+        BlockcraftApi.get().notifications().feedback(player, PaperLanguage.messages(messages, player).pick(remaining == 0 ? "shop.exact-change" : "shop.bought",
                 Formatter.number("price", entry.price()), Formatter.number("emeralds", remaining)));
         game.scoreboard().show(player);
     }

@@ -1,5 +1,7 @@
 package me.blockcraft.sternenfront.game;
 
+import me.blockcraft.api.display.LocalizedText;
+import net.kyori.adventure.text.Component;
 import me.blockcraft.api.config.BundledDefaults;
 import me.blockcraft.api.world.BlocksChangedEvent;
 import me.blockcraft.sternenfront.appearance.Displays;
@@ -78,7 +80,7 @@ public final class Battlefield {
             openLeftovers(site);
             var state = new State(site);
             for (var button : site.switches()) {
-                state.labels.add(button.getWorld().spawn(button.getLocation().add(0.5, 1, 0.5), TextDisplay.class, label -> {
+                state.labels.add(LocalizedText.spawn(button.getLocation().add(0.5, 1, 0.5), language -> Component.empty(), label -> {
                     label.setPersistent(false);
                     label.setBillboard(Display.Billboard.CENTER);
                     label.setSeeThrough(false);
@@ -118,17 +120,17 @@ public final class Battlefield {
         }
         var activation = activate(state);
         if (activation == Activation.COOLDOWN) {
-            player.sendMessage(game.messages().get("battlefield.cooldown", Formatter.number("seconds",
+            player.sendMessage(game.messages(player).get("battlefield.cooldown", Formatter.number("seconds",
                     (state.cycle.ticksUntilReady(game.tick()) + 19) / 20)));
             return true;
         }
         if (activation == Activation.BLOCKED) {
-            player.sendMessage(game.messages().get("battlefield.blocked"));
+            player.sendMessage(game.messages(player).get("battlefield.blocked"));
             return true;
         }
         button.getWorld().playSound(button.getLocation(), Sound.BLOCK_LEVER_CLICK, 0.8f, 0.8f);
-        player.sendMessage(game.messages().get("battlefield.activated", Placeholder.component("name",
-                game.messages().get("battlefield." + key(state) + ".name"))));
+        player.sendMessage(game.messages(player).get("battlefield.activated", Placeholder.component("name",
+                game.messages(player).get("battlefield." + key(state) + ".name"))));
         draw(state, game.tick());
         return true;
     }
@@ -202,11 +204,12 @@ public final class Battlefield {
 
     private void draw(State state, long tick) {
         String phase = state.cycle.phase(tick).name().toLowerCase(Locale.ROOT);
-        var label = game.messages().get("battlefield.label", Placeholder.component("name",
-                        game.messages().get("battlefield." + key(state) + ".name")),
-                Placeholder.component("state", game.messages().get("battlefield.state." + phase,
-                        Formatter.number("seconds", (state.cycle.remaining(tick) + 19) / 20))));
-        state.labels.forEach(display -> display.text(label));
+        state.labels.forEach(display -> LocalizedText.update(display, language -> {
+            var messages = game.messages().forLanguage(language);
+            return messages.get("battlefield.label", Placeholder.component("name", messages.get("battlefield." + key(state) + ".name")),
+                    Placeholder.component("state", messages.get("battlefield.state." + phase,
+                            Formatter.number("seconds", (state.cycle.remaining(tick) + 19) / 20))));
+        }));
     }
 
     private static String key(State state) {

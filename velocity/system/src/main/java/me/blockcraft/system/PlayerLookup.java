@@ -31,9 +31,14 @@ public final class PlayerLookup {
     private final ProxyServer proxy;
     private final PlayerVisibility visibility;
     private final PlayerRepository players;
-    private final Messages messages;
+    private final java.util.function.Function<CommandSource, Messages> messages;
 
     public PlayerLookup(ProxyServer proxy, PlayerVisibility visibility, PlayerRepository players, Messages messages) {
+        this(proxy, visibility, players, source -> messages);
+    }
+
+    public PlayerLookup(ProxyServer proxy, PlayerVisibility visibility, PlayerRepository players,
+                        java.util.function.Function<CommandSource, Messages> messages) {
         this.proxy = proxy;
         this.visibility = visibility;
         this.players = players;
@@ -79,7 +84,7 @@ public final class PlayerLookup {
     private Optional<Target> resolve(CommandSource asker, String name, List<Player> online, Supplier<Optional<Target>> offline,
                                      Component unknown) {
         if (online.size() > 1) {
-            asker.sendMessage(messages.get("player-ambiguous", Placeholder.unparsed("player", name)));
+            asker.sendMessage(messages.apply(asker).get("player-ambiguous", Placeholder.unparsed("player", name)));
             return Optional.empty();
         }
         var target = online.stream().findFirst().map(Target::of).or(offline);

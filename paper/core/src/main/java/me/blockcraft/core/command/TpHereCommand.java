@@ -1,5 +1,6 @@
 package me.blockcraft.core.command;
 
+import me.blockcraft.api.settings.PaperLanguage;
 import com.mojang.brigadier.Command;
 import com.mojang.brigadier.tree.LiteralCommandNode;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
@@ -19,7 +20,7 @@ public final class TpHereCommand {
         return Commands.literal("tphere")
                 .requires(CorePermission.player("tphere"))
                 .executes(context -> {
-                    context.getSource().getSender().sendMessage(messages.get("tphere.usage"));
+                    context.getSource().getSender().sendMessage(PaperLanguage.messages(messages, context.getSource().getSender()).get("tphere.usage"));
                     return Command.SINGLE_SUCCESS;
                 })
                 .then(Commands.argument("players", ArgumentTypes.players())
@@ -29,13 +30,13 @@ public final class TpHereCommand {
                                     .filter(target -> !target.equals(staff)).toList();
                             var moved = permitted.stream().filter(target -> back.teleport(target, staff.getLocation())).toList();
                             if (moved.size() < permitted.size()) {
-                                staff.sendMessage(messages.get("teleport.failed-many", Formatter.number("count", permitted.size() - moved.size())));
+                                staff.sendMessage(PaperLanguage.messages(messages, staff).get("teleport.failed-many", Formatter.number("count", permitted.size() - moved.size())));
                             }
                             moved.forEach(target -> audit.record(staff, "tphere", target));
                             if (moved.size() == 1) {
-                                staff.sendMessage(messages.get("tphere.done", Placeholder.unparsed("player", moved.getFirst().getName())));
+                                staff.sendMessage(PaperLanguage.messages(messages, staff).get("tphere.done", Placeholder.unparsed("player", moved.getFirst().getName())));
                             } else if (!moved.isEmpty()) {
-                                staff.sendMessage(messages.get("tphere.many", Formatter.number("count", moved.size())));
+                                staff.sendMessage(PaperLanguage.messages(messages, staff).get("tphere.many", Formatter.number("count", moved.size())));
                             }
                             return Command.SINGLE_SUCCESS;
                         }))

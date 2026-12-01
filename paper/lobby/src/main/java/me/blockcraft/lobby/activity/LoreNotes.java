@@ -1,5 +1,6 @@
 package me.blockcraft.lobby.activity;
 
+import me.blockcraft.api.settings.PaperLanguage;
 import me.blockcraft.api.BlockcraftApi;
 import me.blockcraft.api.config.Locations;
 import me.blockcraft.api.item.Items;
@@ -78,7 +79,8 @@ public final class LoreNotes implements Listener, AutoCloseable {
     }
 
     /** The note as the achievements menu shows it: its title on the item it lies as once found, a question mark before. */
-    public ItemStack icon(String note, boolean found) {
+    public ItemStack icon(Player viewer, String note, boolean found) {
+        var messages = PaperLanguage.messages(this.messages, viewer);
         return found
                 ? Items.of(config.notes().getOrDefault(note, Material.PAPER)).name(messages.get("lore." + note + ".title"))
                         .lore(messages.get("lore.menu-found")).build()
@@ -86,8 +88,9 @@ public final class LoreNotes implements Listener, AutoCloseable {
     }
 
     public void read(Player player, String note) {
-        player.openBook(Book.book(messages.get("lore." + note + ".title"), messages.get("lore." + note + ".author"),
-                messages.getLines("lore." + note + ".pages")));
+        var localized = PaperLanguage.messages(messages, player);
+        player.openBook(Book.book(localized.get("lore." + note + ".title"), localized.get("lore." + note + ".author"),
+                localized.getLines("lore." + note + ".pages")));
     }
 
     /** Reads the note; the first time, the unlock and its coins are written in one go before the player hears of it. */
@@ -107,7 +110,8 @@ public final class LoreNotes implements Listener, AutoCloseable {
             }
             found.ifPresent(count -> {
                 Sounds.SECRET.play(player);
-                player.sendMessage(messages.get("lore.found", Placeholder.component("note", messages.get("lore." + note + ".title")),
+                var localized = PaperLanguage.messages(messages, player);
+                player.sendMessage(localized.get("lore.found", Placeholder.component("note", localized.get("lore." + note + ".title")),
                         Formatter.number("found", count), Formatter.number("total", config.notes().size()),
                         Formatter.number("coins", config.reward())));
             });

@@ -5,7 +5,6 @@ import com.velocitypowered.api.command.BrigadierCommand;
 import com.velocitypowered.api.command.CommandSource;
 import com.velocitypowered.api.proxy.Player;
 import com.velocitypowered.api.proxy.ProxyServer;
-import me.blockcraft.common.message.Messages;
 import me.blockcraft.system.PlayerLookup;
 import me.blockcraft.system.SystemPermissions;
 import me.blockcraft.system.command.CommandSupport;
@@ -17,13 +16,11 @@ public final class KickCommand {
     private final CommandSupport support;
     private final ProxyServer proxy;
     private final PlayerLookup lookup;
-    private final Messages messages;
 
-    public KickCommand(CommandSupport support, ProxyServer proxy, PlayerLookup lookup, Messages messages) {
+    public KickCommand(CommandSupport support, ProxyServer proxy, PlayerLookup lookup) {
         this.support = support;
         this.proxy = proxy;
         this.lookup = lookup;
-        this.messages = messages;
     }
 
     public BrigadierCommand create() {
@@ -39,24 +36,23 @@ public final class KickCommand {
     }
 
     private void kick(CommandSource source, String name, String reason) {
-        var target = lookup.online(source, name, messages.get("kick.offline"));
+        var target = lookup.online(source, name, support.messages(source).get("kick.offline"));
         if (target.isEmpty()) {
             return;
         }
         if (!support.mayModerate(source, target.get().getUniqueId())) {
             return;
         }
-        source.sendMessage(messages.get("kick.done"));
+        source.sendMessage(support.messages(source).get("kick.done"));
         var placeholders = TagResolver.resolver(
                 Placeholder.unparsed("player", target.get().getUsername()),
                 Placeholder.unparsed("issuer", CommandSupport.sender(source).name()),
                 Placeholder.unparsed("reason", reason));
-        var notification = messages.getLines("kick.notify", placeholders);
         for (Player staff : proxy.getAllPlayers()) {
             if (staff.hasPermission(SystemPermissions.KICK)) {
-                notification.forEach(staff::sendMessage);
+                support.messages(staff).getLines("kick.notify", placeholders).forEach(staff::sendMessage);
             }
         }
-        target.get().disconnect(messages.getJoined("kick.screen", placeholders));
+        target.get().disconnect(support.messages(target.get()).getJoined("kick.screen", placeholders));
     }
 }

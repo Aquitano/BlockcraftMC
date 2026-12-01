@@ -6,6 +6,7 @@ import me.blockcraft.api.pack.MenuIcon;
 import me.blockcraft.api.pack.MenuTile;
 import me.blockcraft.api.proxy.ProxyMessaging;
 import me.blockcraft.api.rank.Ranks;
+import me.blockcraft.api.settings.PaperLanguage;
 import me.blockcraft.common.message.Messages;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.tag.resolver.Formatter;
@@ -40,10 +41,10 @@ final class ProfileMenu extends Menu {
     private final Optional<Consumer<Player>> advent;
 
     ProfileMenu(Profiles profiles, Player viewer, Profiles.Snapshot snapshot, Optional<Consumer<Player>> cosmetics) {
-        super(ROWS_ABOVE_GAMES + gameRows(snapshot.games().size()), profiles.messages().get("profile.title"));
+        super(ROWS_ABOVE_GAMES + gameRows(snapshot.games().size()), PaperLanguage.messages(profiles.messages(), viewer).get("profile.title"));
         recentRound = profiles.recentRound();
         advent = profiles.advent();
-        var messages = profiles.messages();
+        var messages = PaperLanguage.messages(profiles.messages(), viewer);
         advent.ifPresent(open -> set(ADVENT_SLOT, MenuIcon.ADVENT.item().name(messages.get("profile.advent")).build()));
         achievements = player -> profiles.achievements().open(player, Optional.of(back -> profiles.open(back, cosmetics)));
         progression = player -> profiles.progression(player, Optional.of(back -> profiles.open(back, cosmetics)));
@@ -73,7 +74,7 @@ final class ProfileMenu extends Menu {
                 .name(messages.get("profile.level", Formatter.number("level", progress.level())))
                 .lore(messages.getLines("profile.level-lore",
                         Formatter.number("xp", progress.into()), Formatter.number("needed", progress.needed()),
-                        Placeholder.component("reward", profiles.achievements().nextCosmetic(progress.level()))))
+                        Placeholder.component("reward", profiles.achievements().nextCosmetic(progress.level(), viewer))))
                 .build());
         tile(COINS_SLOT, MenuTile.COINS, MenuTile.Shape.WIDE, MenuIcon.TOOL_SHOP.item()
                 .name(messages.get("profile.coins", Formatter.number("coins", snapshot.coins())))

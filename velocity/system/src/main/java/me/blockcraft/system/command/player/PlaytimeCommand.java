@@ -3,7 +3,6 @@ package me.blockcraft.system.command.player;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.velocitypowered.api.command.BrigadierCommand;
 import com.velocitypowered.api.command.CommandSource;
-import me.blockcraft.common.message.Messages;
 import me.blockcraft.common.moderation.DurationText;
 import me.blockcraft.common.moderation.PlayerRepository;
 import me.blockcraft.system.PlayerLookup;
@@ -18,16 +17,12 @@ public final class PlaytimeCommand {
     private final PlayerLookup lookup;
     private final PlayerRepository players;
     private final Playtime playtime;
-    private final Messages messages;
-    private final DurationText durations;
 
-    public PlaytimeCommand(CommandSupport support, PlayerLookup lookup, PlayerRepository players, Playtime playtime, Messages messages) {
+    public PlaytimeCommand(CommandSupport support, PlayerLookup lookup, PlayerRepository players, Playtime playtime) {
         this.support = support;
         this.lookup = lookup;
         this.players = players;
         this.playtime = playtime;
-        this.messages = messages;
-        this.durations = new DurationText(messages);
     }
 
     public BrigadierCommand create() {
@@ -40,6 +35,8 @@ public final class PlaytimeCommand {
     }
 
     private void show(CommandSource source, String name) {
+        var messages = support.messages(source);
+        var durations = new DurationText(messages);
         var unknown = messages.get("player-unknown", Placeholder.unparsed("player", name));
         lookup.find(source, name, unknown).ifPresent(target -> players.byUuid(target.uuid()).ifPresentOrElse(
                 player -> source.sendMessage(messages.get("playtime.total",

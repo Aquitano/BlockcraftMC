@@ -51,7 +51,7 @@ public final class Grenades {
     void render(Player player) {
         int count = game.survivor(player).grenades();
         player.getInventory().setItem(SLOT, count == 0 ? null : Items.of(ITEM, count)
-                .name(game.messages().get("weapon.grenade")).lore(game.messages().get("weapon.grenade-lore")).build());
+                .name(game.messages(player).get("weapon.grenade")).lore(game.messages(player).get("weapon.grenade-lore")).build());
     }
 
     public void toss(Player player) {
@@ -61,7 +61,7 @@ public final class Grenades {
         }
         var hold = game.enemies().abilities().hold(player);
         if (hold.isPresent()) {
-            BlockcraftApi.get().notifications().feedback(player, game.messages().get(hold.get()));
+            BlockcraftApi.get().notifications().feedback(player, game.messages(player).get(hold.get()));
             return;
         }
         if (!survivor.useGrenade()) {

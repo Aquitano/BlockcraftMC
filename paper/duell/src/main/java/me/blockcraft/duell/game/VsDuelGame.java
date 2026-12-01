@@ -36,7 +36,7 @@ final class VsDuelGame extends MapDuelGame {
     protected void died(PlayerDeathEvent event) {
         var victim = event.getPlayer();
         var death = context.summary().resolveDeath(event);
-        Bukkit.broadcast(death.line());
+        death.broadcast();
         context.summary().death(victim);
         var scorer = death.killer().filter(this::participant)
                 .or(() -> players().stream().filter(other -> !other.equals(victim)).findFirst());

@@ -1,5 +1,6 @@
 package me.blockcraft.lobby.activity;
 
+import me.blockcraft.api.settings.PaperLanguage;
 import me.blockcraft.api.BlockcraftApi;
 import me.blockcraft.api.config.Locations;
 import me.blockcraft.api.sound.Sounds;
@@ -101,7 +102,7 @@ public final class MapSecrets implements Listener, AutoCloseable {
         var player = event.getPlayer();
         if (block.getType() == Material.CAKE && at("cake", block)) {
             event.setCancelled(true);
-            player.sendMessage(messages.pick("secrets.cake"));
+            player.sendMessage(PaperLanguage.messages(messages, player).pick("secrets.cake"));
             secrets.discover(player, Secret.KUCHEN);
             return;
         }
@@ -136,9 +137,9 @@ public final class MapSecrets implements Listener, AutoCloseable {
             }
             taken.ifPresentOrElse(count -> {
                 Sounds.EYE.play(player);
-                player.sendMessage(messages.get(count >= EYES ? "secrets.eye-last" : "secrets.eye-taken",
+                player.sendMessage(PaperLanguage.messages(messages, player).get(count >= EYES ? "secrets.eye-last" : "secrets.eye-taken",
                         Formatter.number("found", count), Formatter.number("total", EYES)));
-            }, () -> player.sendMessage(messages.get("secrets.eye-known")));
+            }, () -> player.sendMessage(PaperLanguage.messages(messages, player).get("secrets.eye-known")));
         }, () -> busy.remove(player.getUniqueId()));
     }
 
@@ -153,7 +154,7 @@ public final class MapSecrets implements Listener, AutoCloseable {
                 return;
             }
             if (count < EYES) {
-                player.sendMessage(messages.get("secrets.eye-missing", Formatter.number("found", count), Formatter.number("total", EYES)));
+                player.sendMessage(PaperLanguage.messages(messages, player).get("secrets.eye-missing", Formatter.number("found", count), Formatter.number("total", EYES)));
                 return;
             }
             if (frame.getBlockData() instanceof EndPortalFrame data) {
@@ -161,7 +162,7 @@ public final class MapSecrets implements Listener, AutoCloseable {
                 player.sendBlockChange(frame.getLocation(), data);
             }
             Sounds.EYE.play(player);
-            player.sendMessage(messages.get("secrets.eye-filled"));
+            player.sendMessage(PaperLanguage.messages(messages, player).get("secrets.eye-filled"));
             secrets.discover(player, Secret.ENDERAUGE);
             spots.get("eye-arrival").ifPresent(arrival -> Tasks.later(plugin, ARRIVAL_TICKS, () -> {
                 if (player.isOnline()) {

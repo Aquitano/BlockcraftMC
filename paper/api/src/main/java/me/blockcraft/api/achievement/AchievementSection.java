@@ -30,5 +30,5 @@ public interface AchievementSection {
 
     List<String> prefixes();
 
-    List<Row> rows(Set<String> owned);
+    List<Row> rows(Player viewer, Set<String> owned);
 }

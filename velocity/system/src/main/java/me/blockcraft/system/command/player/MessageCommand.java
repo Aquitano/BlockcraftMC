@@ -63,7 +63,7 @@ public final class MessageCommand {
                         .executes(support.usage("msg.usage"))
                         .then(BrigadierCommand.requiredArgumentBuilder("message", StringArgumentType.greedyString())
                                 .executes(support.asPlayer((sender, context) ->
-                                        lookup.online(sender, StringArgumentType.getString(context, "player"), messages.get("msg.offline"))
+                                        lookup.online(sender, StringArgumentType.getString(context, "player"), choices.messages(messages, sender).get("msg.offline"))
                                                 .ifPresent(target -> deliver(sender, target, StringArgumentType.getString(context, "message"))))))));
     }
 
@@ -75,7 +75,7 @@ public final class MessageCommand {
                         .executes(support.asPlayer((sender, context) -> {
                             Optional.ofNullable(lastPartner.get(sender.getUniqueId())).flatMap(proxy::getPlayer).ifPresentOrElse(
                                     online -> deliver(sender, online, StringArgumentType.getString(context, "message")),
-                                    () -> sender.sendMessage(messages.get("msg.nobody-to-answer")));
+                                    () -> sender.sendMessage(choices.messages(messages, sender).get("msg.nobody-to-answer")));
                         }))));
     }
 
@@ -88,16 +88,16 @@ public final class MessageCommand {
 
     private void deliver(Player sender, Player target, String text) {
         if (!visibility.canSee(sender, target)) {
-            sender.sendMessage(messages.get("msg.offline"));
+            sender.sendMessage(choices.messages(messages, sender).get("msg.offline"));
             return;
         }
         if (target.equals(sender)) {
-            sender.sendMessage(messages.pick("msg.self"));
+            sender.sendMessage(choices.messages(messages, sender).pick("msg.self"));
             return;
         }
         boolean refused = !choices.enabled(target, PlayerSetting.PRIVATE_MESSAGES) || ignores.ignores(target, sender);
         if (refused && !sender.hasPermission(SystemPermissions.MSG_BYPASS)) {
-            sender.sendMessage(messages.get("msg.disabled", Placeholder.unparsed("player", visibility.shownName(target))));
+            sender.sendMessage(choices.messages(messages, sender).get("msg.disabled", Placeholder.unparsed("player", visibility.shownName(target))));
             return;
         }
         if (!gate.allows(sender, text)) {
@@ -107,13 +107,13 @@ public final class MessageCommand {
                 Placeholder.component("sender", ProxyRanks.displayName(sender, visibility.nick(sender))),
                 Placeholder.component("target", ProxyRanks.displayName(target, visibility.nick(target))),
                 Placeholder.component("message", CommandSupport.typedText(sender, text)));
-        target.sendMessage(messages.get("msg.to-target", resolvers));
+        target.sendMessage(choices.messages(messages, target).get("msg.to-target", resolvers));
         if (choices.enabled(target, PlayerSetting.SOUNDS)) {
             target.playSound(FeedbackSound.NOTIFY.sound(NetworkPack.applied(target)));
         }
-        sender.sendMessage(messages.get("msg.to-sender", resolvers));
+        sender.sendMessage(choices.messages(messages, sender).get("msg.to-sender", resolvers));
         if (afk.isAfk(target) && !visibility.isVanished(target)) {
-            sender.sendMessage(messages.get("msg.afk", Placeholder.unparsed("player", visibility.shownName(target))));
+            sender.sendMessage(choices.messages(messages, sender).get("msg.afk", Placeholder.unparsed("player", visibility.shownName(target))));
         }
         lastPartner.put(sender.getUniqueId(), target.getUniqueId());
         lastPartner.put(target.getUniqueId(), sender.getUniqueId());

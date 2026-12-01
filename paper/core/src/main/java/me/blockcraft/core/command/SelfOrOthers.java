@@ -1,5 +1,6 @@
 package me.blockcraft.core.command;
 
+import me.blockcraft.api.settings.PaperLanguage;
 import com.mojang.brigadier.Command;
 import com.mojang.brigadier.builder.ArgumentBuilder;
 import com.mojang.brigadier.builder.RequiredArgumentBuilder;
@@ -73,7 +74,7 @@ final class SelfOrOthers {
 
     Command<CommandSourceStack> self(Action action) {
         return context -> {
-            Players.self(context.getSource(), messages.get(command + ".usage")).ifPresent(player -> act(player, player, action));
+            Players.self(context.getSource(), PaperLanguage.messages(messages, context.getSource().getSender()).get(command + ".usage")).ifPresent(player -> act(player, player, action));
             return Command.SINGLE_SUCCESS;
         };
     }
@@ -96,7 +97,7 @@ final class SelfOrOthers {
                                     Function<CommandContext<CommandSourceStack>, Optional<Action>> read) {
         var action = read.apply(context);
         if (action.isEmpty()) {
-            context.getSource().getSender().sendMessage(messages.get(command + ".usage"));
+            context.getSource().getSender().sendMessage(PaperLanguage.messages(messages, context.getSource().getSender()).get(command + ".usage"));
         }
         return action;
     }
@@ -104,7 +105,7 @@ final class SelfOrOthers {
     private void act(CommandSender sender, Player target, Action action) {
         var outcome = action.apply(sender, target);
         if (!target.equals(sender)) {
-            sender.sendMessage(messages.get(outcome.otherMessage(), outcome.placeholders(),
+            sender.sendMessage(PaperLanguage.messages(messages, sender).get(outcome.otherMessage(), outcome.placeholders(),
                     Placeholder.unparsed("player", target.getName())));
             outcome.audit().accept(sender, target);
         }

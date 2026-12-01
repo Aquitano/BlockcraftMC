@@ -1,5 +1,6 @@
 package me.blockcraft.core.command;
 
+import me.blockcraft.api.settings.PaperLanguage;
 import com.mojang.brigadier.Command;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.context.CommandContext;
@@ -33,7 +34,7 @@ public final class EnchantCommand {
         return Commands.literal("enchant")
                 .requires(CorePermission.of("enchant"))
                 .executes(context -> {
-                    Players.self(context.getSource(), messages.get("enchant.usage")).ifPresent(player ->
+                    Players.self(context.getSource(), PaperLanguage.messages(messages, context.getSource().getSender()).get("enchant.usage")).ifPresent(player ->
                             MenuType.ENCHANTMENT.builder().location(player.getLocation()).checkReachable(false).build(player).open());
                     return Command.SINGLE_SUCCESS;
                 })
@@ -49,7 +50,7 @@ public final class EnchantCommand {
         var sender = context.getSource().getSender();
         var enchantment = context.getArgument("enchantment", Enchantment.class);
         if (level > enchantment.getMaxLevel()) {
-            sender.sendMessage(messages.get("enchant.level-too-high", Formatter.number("max", enchantment.getMaxLevel())));
+            sender.sendMessage(PaperLanguage.messages(messages, sender).get("enchant.level-too-high", Formatter.number("max", enchantment.getMaxLevel())));
             return Command.SINGLE_SUCCESS;
         }
         var targets = TargetGuard.permitted(sender, Players.entities(context, "targets"), messages);
@@ -69,7 +70,7 @@ public final class EnchantCommand {
             enchanted++;
         }
         if (enchanted > 0) {
-            sender.sendMessage(messages.get("enchant.done", Placeholder.component("enchantment", enchantment.displayName(level)),
+            sender.sendMessage(PaperLanguage.messages(messages, sender).get("enchant.done", Placeholder.component("enchantment", enchantment.displayName(level)),
                     Formatter.number("count", enchanted)));
         }
         return Command.SINGLE_SUCCESS;

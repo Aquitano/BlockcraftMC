@@ -66,7 +66,7 @@ public final class StrikeCommands {
                     if (player.hasPermission(SystemPermissions.STRIKES)) {
                         send(player, player.getUsername(), player.getUniqueId());
                     } else {
-                        player.sendMessage(messages.get("strikes.not-collected"));
+                        player.sendMessage(support.messages(player).get("strikes.not-collected"));
                     }
                 })));
     }
@@ -78,13 +78,13 @@ public final class StrikeCommands {
                 .then(support.playerArgument("player")
                         .executes(support.run((source, context) -> {
                             String player = StringArgumentType.getString(context, "player");
-                            lookup.find(source, player, messages.get("player-unknown", Placeholder.unparsed("player", player)))
+                            lookup.find(source, player, support.messages(source).get("player-unknown", Placeholder.unparsed("player", player)))
                                     .ifPresent(target -> action.accept(source, target));
                         }))));
     }
 
     private void strike(CommandSource source, String name, String reason) {
-        var target = lookup.online(source, name, messages.get("strike.offline"));
+        var target = lookup.online(source, name, support.messages(source).get("strike.offline"));
         if (target.isEmpty()) {
             return;
         }
@@ -93,19 +93,19 @@ public final class StrikeCommands {
             return;
         }
         if (!player.hasPermission(SystemPermissions.STRIKES)) {
-            source.sendMessage(messages.get("strike.target-needs-permission",
+            source.sendMessage(support.messages(source).get("strike.target-needs-permission",
                     Placeholder.unparsed("player", player.getUsername()), Placeholder.unparsed("permission", SystemPermissions.STRIKES)));
             return;
         }
         strikes.add(player.getUniqueId(), reason, CommandSupport.sender(source));
         int count = strikes.count(player.getUniqueId());
         var placeholders = TagResolver.resolver(Placeholder.unparsed("player", player.getUsername()), Formatter.number("count", count));
-        player.sendMessage(messages.get("strike.received", placeholders));
-        source.sendMessage(messages.get("strike.done", placeholders));
+        player.sendMessage(support.messages(player).get("strike.received", placeholders));
+        source.sendMessage(support.messages(source).get("strike.done", placeholders));
         if (count >= config.maxStrikes()) {
             punishments.ban(new Target(player.getUniqueId(), player.getUsername(), Optional.of(player)),
                     messages.raw("strike.ban-reason"), PlayerReference.named(messages.raw("strike.ban-issuer")), Optional.empty());
-            source.sendMessage(messages.get("strike.max-reached", placeholders));
+            source.sendMessage(support.messages(source).get("strike.max-reached", placeholders));
         }
     }
 
@@ -119,7 +119,7 @@ public final class StrikeCommands {
         }
         var list = strikes.list(target.uuid());
         if (list.isEmpty()) {
-            source.sendMessage(messages.get("delstrike.none"));
+            source.sendMessage(support.messages(source).get("delstrike.none"));
             return;
         }
         if (!support.mayOverrule(source, list.getLast().issuer())) {
@@ -131,24 +131,24 @@ public final class StrikeCommands {
                 Placeholder.unparsed("player", target.name()),
                 Formatter.number("number", before),
                 Formatter.number("remaining", before - 1));
-        source.sendMessage(messages.get("delstrike.done", placeholders));
-        source.sendMessage(messages.get("delstrike.remaining", placeholders));
+        source.sendMessage(support.messages(source).get("delstrike.done", placeholders));
+        source.sendMessage(support.messages(source).get("delstrike.remaining", placeholders));
         target.online().ifPresent(player -> {
-            player.sendMessage(messages.get("delstrike.received", placeholders));
-            player.sendMessage(messages.get("delstrike.remaining", placeholders));
+            player.sendMessage(support.messages(player).get("delstrike.received", placeholders));
+            player.sendMessage(support.messages(player).get("delstrike.remaining", placeholders));
         });
     }
 
     private void send(CommandSource viewer, String name, UUID player) {
         var list = strikes.list(player);
-        viewer.sendMessage(messages.get("strikes.header", Placeholder.unparsed("player", name)));
-        viewer.sendMessage(messages.get("strikes.count", Formatter.number("count", list.size())));
+        viewer.sendMessage(support.messages(viewer).get("strikes.header", Placeholder.unparsed("player", name)));
+        viewer.sendMessage(support.messages(viewer).get("strikes.count", Formatter.number("count", list.size())));
         for (int i = 0; i < list.size(); i++) {
-            viewer.sendMessage(messages.get("strikes.entry",
+            viewer.sendMessage(support.messages(viewer).get("strikes.entry",
                     Formatter.number("number", i + 1),
                     Placeholder.unparsed("reason", list.get(i).reason()),
                     Placeholder.unparsed("issuer", list.get(i).issuer().name())));
         }
-        viewer.sendMessage(messages.get("strikes.footer"));
+        viewer.sendMessage(support.messages(viewer).get("strikes.footer"));
     }
 }

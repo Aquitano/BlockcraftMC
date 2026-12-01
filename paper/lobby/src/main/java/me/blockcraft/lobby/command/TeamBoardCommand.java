@@ -1,5 +1,6 @@
 package me.blockcraft.lobby.command;
 
+import me.blockcraft.api.settings.PaperLanguage;
 import com.mojang.brigadier.Command;
 import com.mojang.brigadier.tree.LiteralCommandNode;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
@@ -23,11 +24,11 @@ public final class TeamBoardCommand {
                 var result = board.refresh(action.equals("apply"));
                 var sender = context.getSource().getSender();
                 if (!result.problems().isEmpty()) {
-                    sender.sendMessage(messages.get("teamboard.invalid",
+                    sender.sendMessage(PaperLanguage.messages(messages, sender).get("teamboard.invalid",
                             Placeholder.unparsed("fields", String.join(", ", result.problems()))));
                     return 0;
                 }
-                sender.sendMessage(messages.get("teamboard." + (action.equals("apply") ? "applied" : "ready"),
+                sender.sendMessage(PaperLanguage.messages(messages, sender).get("teamboard." + (action.equals("apply") ? "applied" : "ready"),
                         Formatter.number("members", result.members()), Formatter.number("slots", result.slots())));
                 return Command.SINGLE_SUCCESS;
             }));

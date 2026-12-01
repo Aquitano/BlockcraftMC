@@ -1,5 +1,6 @@
 package me.blockcraft.lobby.cosmetic;
 
+import me.blockcraft.api.settings.PaperLanguage;
 import me.blockcraft.api.BlockcraftApi;
 import me.blockcraft.api.cosmetic.ChatTag;
 import me.blockcraft.api.cosmetic.ChatTagChoice;
@@ -69,7 +70,7 @@ public final class Secrets {
         var uuid = player.getUniqueId();
         if (alreadyFound.getOrDefault(uuid, Set.of()).contains(secret)) {
             if (!quiet) {
-                player.sendMessage(messages.get("secrets.already-found"));
+                player.sendMessage(PaperLanguage.messages(messages, player).get("secrets.already-found"));
             }
             return;
         }
@@ -95,7 +96,7 @@ public final class Secrets {
             alreadyFound.computeIfAbsent(uuid, ignored -> EnumSet.noneOf(Secret.class)).add(secret);
             found.ifPresentOrElse(first -> celebrate(player, secret, first), () -> {
                 if (!quiet) {
-                    player.sendMessage(messages.get("secrets.already-found"));
+                    player.sendMessage(PaperLanguage.messages(messages, player).get("secrets.already-found"));
                 }
             });
         }, () -> searching.getOrDefault(uuid, EnumSet.noneOf(Secret.class)).remove(secret));
@@ -108,20 +109,24 @@ public final class Secrets {
 
     private void celebrate(Player player, Secret secret, Found found) {
         var api = BlockcraftApi.get();
+        var localized = PaperLanguage.messages(messages, player);
         var coinsResolver = Formatter.number("coins", reward);
-        var secretName = Placeholder.component("secret", messages.get(secret.messageKey()));
-        api.notifications().reward(player, Title.title(messages.get("secrets.found-title"),
-                messages.get("secrets.found-subtitle", coinsResolver), TITLE_TIMES), Sounds.SECRET);
-        messages.getLines("secrets.found", coinsResolver, secretName,
+        var secretName = Placeholder.component("secret", localized.get(secret.messageKey()));
+        api.notifications().reward(player, Title.title(localized.get("secrets.found-title"),
+                localized.get("secrets.found-subtitle", coinsResolver), TITLE_TIMES), Sounds.SECRET);
+        localized.getLines("secrets.found", coinsResolver, secretName,
                 Formatter.number("found", found.found()), Formatter.number("total", Secret.values().length)).forEach(player::sendMessage);
-        player.sendMessage(messages.get("shop.balance", Formatter.number("coins", found.balance())));
+        player.sendMessage(PaperLanguage.messages(messages, player).get("shop.balance", Formatter.number("coins", found.balance())));
         if (found.first()) {
-            ProxyMessaging.announce(plugin, player, messages.get("secrets.first-finder",
-                    Placeholder.unparsed("player", player.getName()), secretName));
+            var english = messages.forLanguage(me.blockcraft.common.message.Language.ENGLISH);
+            var finder = Placeholder.unparsed("player", player.getName());
+            ProxyMessaging.announce(plugin, player,
+                    messages.get("secrets.first-finder", finder, Placeholder.component("secret", messages.get(secret.messageKey()))),
+                    english.get("secrets.first-finder", finder, Placeholder.component("secret", english.get(secret.messageKey()))));
         }
         if (found.explorer()) {
-            var tag = ChatTagChoice.of(ChatTag.EXPLORER).text(api.messages());
-            messages.getLines("secrets.explorer", Placeholder.component("tag", tag)).forEach(player::sendMessage);
+            var tag = ChatTagChoice.of(ChatTag.EXPLORER).text(PaperLanguage.messages(api.messages(), player));
+            localized.getLines("secrets.explorer", Placeholder.component("tag", tag)).forEach(player::sendMessage);
             Sounds.ACHIEVEMENT.play(player);
         }
     }

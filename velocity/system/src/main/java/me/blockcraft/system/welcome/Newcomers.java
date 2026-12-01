@@ -8,6 +8,7 @@ import me.blockcraft.common.message.Messages;
 import me.blockcraft.common.moderation.PlayerRepository;
 import me.blockcraft.common.network.ProxyMessage;
 import me.blockcraft.common.welcome.GreetingRepository;
+import me.blockcraft.system.PlayerChoices;
 import me.blockcraft.system.SystemConfig;
 import me.blockcraft.system.network.ProxyChannel;
 import me.blockcraft.system.network.ServerDirectory;
@@ -45,10 +46,11 @@ public final class Newcomers {
     private final OgTag og;
     private final SystemConfig.Welcome config;
     private final Messages messages;
+    private final PlayerChoices choices;
     private final Logger logger;
 
     public Newcomers(Object plugin, ProxyServer proxy, ServerDirectory directory, PlayerRepository players, GreetingRepository greetings,
-                     OgTag og, SystemConfig.Welcome config, Messages messages, Logger logger) {
+                     OgTag og, SystemConfig.Welcome config, Messages messages, Logger logger, PlayerChoices choices) {
         this.plugin = plugin;
         this.proxy = proxy;
         this.directory = directory;
@@ -57,6 +59,7 @@ public final class Newcomers {
         this.og = og;
         this.config = config;
         this.messages = messages;
+        this.choices = choices;
         this.logger = logger;
     }
 
@@ -74,21 +77,20 @@ public final class Newcomers {
             arrival.joinNumber().ifPresent(number -> announce(newcomer, number));
         }
         if (arrival.og()) {
-            messages.getLines("welcome.og").forEach(newcomer::sendMessage);
+            choices.messages(messages, newcomer).getLines("welcome.og").forEach(newcomer::sendMessage);
         }
     }
 
     private void announce(Player newcomer, int number) {
         var details = TagResolver.resolver(Placeholder.unparsed("player", newcomer.getUsername()),
                 Formatter.number("number", number), Formatter.number("seconds", config.greetingSeconds()));
-        var announcement = messages.getLines("welcome.announcement", details);
         for (Player other : proxy.getAllPlayers()) {
             if (!other.getUniqueId().equals(newcomer.getUniqueId())
                     && other.getCurrentServer().map(connection -> welcoming(connection.getServer())).orElse(false)) {
-                announcement.forEach(other::sendMessage);
+                choices.messages(messages, other).getLines("welcome.announcement", details).forEach(other::sendMessage);
             }
         }
-        messages.getLines("welcome.newcomer", details).forEach(newcomer::sendMessage);
+        choices.messages(messages, newcomer).getLines("welcome.newcomer", details).forEach(newcomer::sendMessage);
         // A plugin message travels with a player, so a server nobody is on hears nothing; nobody there could greet.
         var counting = new ProxyMessage.Newcomer(newcomer.getUniqueId(), newcomer.getUsername(), config.greetingSeconds());
         proxy.getAllServers().stream().filter(this::welcoming).forEach(server -> ProxyChannel.send(server, counting));
@@ -111,6 +113,7 @@ public final class Newcomers {
         if (names.isEmpty()) {
             return;
         }
+        var messages = choices.messages(this.messages, newcomer);
         var greeters = Greeters.of(names, config.listedGreeters());
         var parts = new ArrayList<Component>();
         greeters.named().forEach(name -> parts.add(Component.text(name)));

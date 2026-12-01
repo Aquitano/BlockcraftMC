@@ -7,6 +7,7 @@ import io.papermc.paper.command.brigadier.CommandSourceStack;
 import io.papermc.paper.command.brigadier.Commands;
 import me.blockcraft.api.BlockcraftApi;
 import me.blockcraft.api.chat.ChatPrompt;
+import me.blockcraft.api.settings.PaperLanguage;
 import me.blockcraft.common.message.Messages;
 import me.blockcraft.common.network.operation.NetworkRequest;
 import me.blockcraft.common.network.operation.NetworkRequest.SubmitReport;
@@ -37,7 +38,7 @@ public final class ReportCommand {
         return Commands.literal("report")
                 .requires(source -> source.getSender() instanceof Player)
                 .executes(context -> {
-                    context.getSource().getSender().sendMessage(messages.get("report.usage"));
+                    context.getSource().getSender().sendMessage(PaperLanguage.messages(messages, context.getSource().getSender()).get("report.usage"));
                     return Command.SINGLE_SUCCESS;
                 })
                 .then(Commands.argument("player", StringArgumentType.word())
@@ -77,11 +78,11 @@ public final class ReportCommand {
 
     private static boolean reportable(Player player, String target, Messages messages) {
         if (!PlayerReference.isName(target)) {
-            player.sendMessage(messages.get("report.invalid-player"));
+            player.sendMessage(PaperLanguage.messages(messages, player).get("report.invalid-player"));
             return false;
         }
         if (target.equalsIgnoreCase(BlockcraftApi.get().realName(player))) {
-            player.sendMessage(messages.get("report.self"));
+            player.sendMessage(PaperLanguage.messages(messages, player).get("report.self"));
             return false;
         }
         return true;
@@ -96,10 +97,10 @@ public final class ReportCommand {
                 return prompt.button(messages.get("report.reason-button", named), messages.get("report.reason-hover", name, named),
                         reporter -> send(reporter, target, reason));
             }).toList();
-            player.sendMessage(messages.get("report.prompt", name,
+            player.sendMessage(PaperLanguage.messages(messages, player).get("report.prompt", name,
                     Placeholder.component("reasons", Component.join(JoinConfiguration.spaces(), buttons))));
         }
-        player.sendMessage(messages.get(reasons.isEmpty() ? "report.details-only" : "report.details-hint", name)
+        player.sendMessage(PaperLanguage.messages(messages, player).get(reasons.isEmpty() ? "report.details-only" : "report.details-hint", name)
                 .hoverEvent(HoverEvent.showText(messages.get("report.details-hover")))
                 .clickEvent(ClickEvent.suggestCommand("/report " + target + " ")));
     }
@@ -107,12 +108,12 @@ public final class ReportCommand {
     private static void submit(Player player, String target, String typed, List<String> reasons, Messages messages) {
         var reason = reason(typed, reasons);
         if (reason.isEmpty()) {
-            player.sendMessage(messages.get("report.reason-missing"));
+            player.sendMessage(PaperLanguage.messages(messages, player).get("report.reason-missing"));
             ask(player, target, reasons, messages);
             return;
         }
         if (!NetworkRequest.isText(reason.get())) {
-            player.sendMessage(messages.get("report.too-long", Formatter.number("max", NetworkRequest.MAX_TEXT_LENGTH)));
+            player.sendMessage(PaperLanguage.messages(messages, player).get("report.too-long", Formatter.number("max", NetworkRequest.MAX_TEXT_LENGTH)));
             return;
         }
         send(player, target, reason.get());

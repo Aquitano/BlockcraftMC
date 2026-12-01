@@ -28,6 +28,7 @@ import me.blockcraft.api.task.Countdown;
 import me.blockcraft.api.task.SerialTasks;
 import me.blockcraft.api.task.Tasks;
 import me.blockcraft.common.duel.DuelPairRepository;
+import me.blockcraft.api.settings.PaperLanguage;
 import me.blockcraft.common.message.Messages;
 import me.blockcraft.duell.config.DuellConfig;
 import me.blockcraft.duell.config.Spawns;
@@ -131,8 +132,8 @@ public final class Duel {
         boolean now = !ready.contains(player.getUniqueId());
         if (now) ready.add(player.getUniqueId()); else ready.remove(player.getUniqueId());
         if (!now) lobbyCountdown.cancelUnlessForced();
-        player.sendMessage(messages.get(now ? "ready.you" : "ready.you-not"));
-        opponentsOf(player).forEach(opponent -> opponent.sendMessage(messages.get(now ? "ready.opponent" : "ready.opponent-not",
+        player.sendMessage(PaperLanguage.messages(messages, player).get(now ? "ready.you" : "ready.you-not"));
+        opponentsOf(player).forEach(opponent -> opponent.sendMessage(PaperLanguage.messages(messages, opponent).get(now ? "ready.opponent" : "ready.opponent-not",
                 Placeholder.unparsed("player", player.getName()))));
         updateLobby();
     }
@@ -163,10 +164,10 @@ public final class Duel {
         var voteMenus = new VoteMenus(this, messages);
         this.rematchKey = new NamespacedKey(plugin, "rematch-series");
         this.lobbyHotbar = new LobbyHotbar(plugin,
-                List.of(new LobbyHotbar.Choice(MenuIcon.VOTE, messages.get("item.vote"), this::isLobby, voteMenus::openModes),
-                        new LobbyHotbar.Choice(MenuIcon.START, messages.get("item.ready"),
+                List.of(new LobbyHotbar.Choice(MenuIcon.VOTE, viewer -> PaperLanguage.messages(messages, viewer).get("item.vote"), this::isLobby, voteMenus::openModes),
+                        new LobbyHotbar.Choice(MenuIcon.START, viewer -> PaperLanguage.messages(messages, viewer).get("item.ready"),
                                 () -> isLobby() && challenge == null && !rankedPair(), this::toggleReady),
-                        new LobbyHotbar.Choice(MenuIcon.DUELL, messages.get("item.rematch"),
+                        new LobbyHotbar.Choice(MenuIcon.DUELL, viewer -> PaperLanguage.messages(messages, viewer).get("item.rematch"),
                                 () -> round.phase() == GamePhase.ENDING && rematch != null, this::requestRematchFromItem)),
                 statsMenus, lobbyCountdown);
         this.pairs = pairs;
@@ -222,7 +223,7 @@ public final class Duel {
         }
         rankedOpponents.put(player.getUniqueId(), opponent);
         if (rankedPair()) {
-            Bukkit.broadcast(messages.get("rating.ranked"));
+            PaperLanguage.broadcast(language -> messages.forLanguage(language).get("rating.ranked"));
             updateLobby();
         }
         refreshScoreboards();
@@ -235,23 +236,23 @@ public final class Duel {
             return;
         }
         if (rankedPair()) {
-            player.sendMessage(messages.get("rating.ranked-locked"));
+            player.sendMessage(PaperLanguage.messages(messages, player).get("rating.ranked-locked"));
             return;
         }
         var previous = votes.ratingChoice(player.getUniqueId());
         votes.chooseRating(player.getUniqueId(), rating);
-        player.sendMessage(messages.get("rating.chosen", Placeholder.component("rating", ratingName(rating))));
+        player.sendMessage(PaperLanguage.messages(messages, player).get("rating.chosen", Placeholder.component("rating", ratingName(PaperLanguage.messages(messages, player), rating))));
         if (rating == DuelRating.RATED && selectedRating() != DuelRating.RATED) {
-            player.sendMessage(messages.get("rating.waiting"));
+            player.sendMessage(PaperLanguage.messages(messages, player).get("rating.waiting"));
             if (previous != rating) {
-                opponentsOf(player).forEach(opponent -> opponent.sendMessage(messages.get("rating.request",
+                opponentsOf(player).forEach(opponent -> opponent.sendMessage(PaperLanguage.messages(messages, opponent).get("rating.request",
                         Placeholder.unparsed("player", player.getName()))));
             }
         }
         refreshScoreboards();
     }
 
-    private Component ratingName(DuelRating rating) {
+    private static Component ratingName(Messages messages, DuelRating rating) {
         return messages.get(rating == DuelRating.RATED ? "rating.rated" : "rating.unrated");
     }
 
@@ -270,17 +271,17 @@ public final class Duel {
         }
         var previous = combatChoice(player.getUniqueId());
         votes.chooseCombat(player.getUniqueId(), style);
-        player.sendMessage(messages.get("combat.chosen", Placeholder.component("combat", combatName(style))));
+        player.sendMessage(PaperLanguage.messages(messages, player).get("combat.chosen", Placeholder.component("combat", combatName(PaperLanguage.messages(messages, player), style))));
         if (selectedCombat() != style) {
-            player.sendMessage(messages.get("combat.waiting", Placeholder.component("combat", combatName(selectedCombat()))));
+            player.sendMessage(PaperLanguage.messages(messages, player).get("combat.waiting", Placeholder.component("combat", combatName(PaperLanguage.messages(messages, player), selectedCombat()))));
             if (previous != style) {
-                opponentsOf(player).forEach(opponent -> opponent.sendMessage(messages.get("combat.request",
-                        Placeholder.unparsed("player", player.getName()), Placeholder.component("combat", combatName(style)))));
+                opponentsOf(player).forEach(opponent -> opponent.sendMessage(PaperLanguage.messages(messages, opponent).get("combat.request",
+                        Placeholder.unparsed("player", player.getName()), Placeholder.component("combat", combatName(PaperLanguage.messages(messages, opponent), style)))));
             }
         }
     }
 
-    public Component combatName(CombatStyle style) {
+    public static Component combatName(Messages messages, CombatStyle style) {
         return messages.get(style == CombatStyle.LEGACY ? "combat.legacy" : "combat.modern");
     }
 
@@ -292,12 +293,12 @@ public final class Duel {
         }
         var previous = votes.formatChoice(player.getUniqueId());
         votes.chooseFormat(player.getUniqueId(), format);
-        player.sendMessage(messages.get("tour.format-chosen", Placeholder.component("format",
-                messages.get(format == DuelSeries.Format.TOUR ? "tour.format-tour" : "tour.format-single"))));
+        player.sendMessage(PaperLanguage.messages(messages, player).get("tour.format-chosen", Placeholder.component("format",
+                PaperLanguage.messages(messages, player).get(format == DuelSeries.Format.TOUR ? "tour.format-tour" : "tour.format-single"))));
         if (format == DuelSeries.Format.TOUR && selectedFormat() != DuelSeries.Format.TOUR) {
-            player.sendMessage(messages.get("tour.format-waiting"));
+            player.sendMessage(PaperLanguage.messages(messages, player).get("tour.format-waiting"));
             if (previous != format) {
-                opponentsOf(player).forEach(opponent -> opponent.sendMessage(messages.get("tour.format-request",
+                opponentsOf(player).forEach(opponent -> opponent.sendMessage(PaperLanguage.messages(messages, opponent).get("tour.format-request",
                         Placeholder.unparsed("player", player.getName()))));
             }
         }
@@ -442,11 +443,12 @@ public final class Duel {
             return;
         }
         var earlier = votes.cast(voter.getUniqueId(), choice);
+        var messages = PaperLanguage.messages(this.messages, voter);
         var map = choice.map().isPresent()
                 ? Component.text(mapName(choice.mode(), choice.map().getAsInt()))
                 : messages.get("vote.random-map");
         VoteMenu.confirm(voter, messages, messages.get("vote.option",
-                        Placeholder.component("mode", modeName(choice.mode())), Placeholder.component("map", map)),
+                        Placeholder.component("mode", modeName(messages, choice.mode())), Placeholder.component("map", map)),
                 earlier.filter(previous -> !previous.equals(choice)).isPresent());
         refreshScoreboards();
     }
@@ -458,7 +460,7 @@ public final class Duel {
             return;
         }
         votes.clearChoice(player.getUniqueId());
-        player.sendMessage(messages.get("vote.cleared"));
+        player.sendMessage(PaperLanguage.messages(messages, player).get("vote.cleared"));
         refreshScoreboards();
     }
 
@@ -541,37 +543,46 @@ public final class Duel {
             Bukkit.getOnlinePlayers().forEach(viewer -> scoreboard.showEnd(viewer, winners));
             return;
         }
-        var board = new GameScoreboard.Board(modeLine(), mapLine(),
-                roundTimer == null ? config.countdowns().round() : roundTimer.remaining(), tourProgress());
-        participants().forEach(participant -> scoreboard.showDuellist(participant, board, ratingName(selectedRating()),
+        participants().forEach(participant -> {
+            var messages = PaperLanguage.messages(this.messages, participant);
+            scoreboard.showDuellist(participant, board(messages), ratingName(messages, selectedRating()),
                 opponentsOf(participant).filter(participant::canSee).map(Player::getName).toList(),
                 current != null && (mode == DuelMode.VS || mode == DuelMode.SUMO || mode == DuelMode.THROW || mode == DuelMode.MLGRUSH)
                         ? OptionalInt.of(current.progress(participant.getUniqueId())) : OptionalInt.empty(),
-                isMode(DuelMode.SUMO) || isMode(DuelMode.THROW) || isMode(DuelMode.MLGRUSH), tourScore(participant)));
-        Bukkit.getOnlinePlayers().stream().filter(player -> !isParticipant(player)).forEach(viewer ->
-                scoreboard.showSpectator(viewer, board, participants().filter(viewer::canSee).map(this::duellistLine).toList()));
+                isMode(DuelMode.SUMO) || isMode(DuelMode.THROW) || isMode(DuelMode.MLGRUSH), tourScore(participant));
+        });
+        Bukkit.getOnlinePlayers().stream().filter(player -> !isParticipant(player)).forEach(viewer -> {
+            var messages = PaperLanguage.messages(this.messages, viewer);
+            scoreboard.showSpectator(viewer, board(messages), participants().filter(viewer::canSee)
+                    .map(participant -> duellistLine(messages, participant)).toList());
+        });
     }
 
-    private Component modeLine() {
+    private GameScoreboard.Board board(Messages messages) {
+        return new GameScoreboard.Board(modeLine(messages), mapLine(messages),
+                roundTimer == null ? config.countdowns().round() : roundTimer.remaining(), tourProgress(messages));
+    }
+
+    private Component modeLine(Messages messages) {
         if (mode != null) {
-            return modeName(mode);
+            return modeName(messages, mode);
         }
         if (votes.forced().isPresent()) {
-            return modeName(votes.forced().get());
+            return modeName(messages, votes.forced().get());
         }
         return votes.leader()
-                .map(leader -> messages.get("scoreboard.mode-leading", Placeholder.component("mode", modeName(leader.mode()))))
+                .map(leader -> messages.get("scoreboard.mode-leading", Placeholder.component("mode", modeName(messages, leader.mode()))))
                 .orElseGet(() -> messages.get("scoreboard.mode-voting"));
     }
 
     /** Before the start, the map the vote leans to, if it leans to one. */
-    private Component mapLine() {
+    private Component mapLine(Messages messages) {
         var name = mode != null ? Optional.ofNullable(mapName) : votes.leader().flatMap(leader ->
                 leader.map().stream().mapToObj(map -> mapName(leader.mode(), map)).findFirst());
         return name.<Component>map(Component::text).orElseGet(() -> messages.get("scoreboard.map-random"));
     }
 
-    private Component duellistLine(Player player) {
+    private Component duellistLine(Messages messages, Player player) {
         String key = isMode(DuelMode.SUPERJUMP) ? "scoreboard.spectator-checkpoint"
                 : isMode(DuelMode.VS) ? "scoreboard.spectator-kills"
                 : isMode(DuelMode.SUMO) || isMode(DuelMode.THROW) || isMode(DuelMode.MLGRUSH) ? "scoreboard.spectator-points"
@@ -582,6 +593,10 @@ public final class Duel {
     }
 
     private Component modeName(DuelMode mode) {
+        return modeName(messages, mode);
+    }
+
+    private static Component modeName(Messages messages, DuelMode mode) {
         return messages.get("mode." + mode.configKey());
     }
 
@@ -615,7 +630,7 @@ public final class Duel {
             series = DuelSeries.challenge(duellists, new DuelVote.Outcome(challenged.get(), maps.get(random.nextInt(maps.size()))),
                     challenge.rules().bestOf());
         } else {
-            if (challenge != null) Bukkit.broadcast(messages.get("challenge.unplayable"));
+            if (challenge != null) PaperLanguage.broadcast(language -> messages.forLanguage(language).get("challenge.unplayable"));
             series = new DuelSeries(duellists, schedule);
         }
         schedule = series.schedule();
@@ -624,14 +639,14 @@ public final class Duel {
         if (activeRating == DuelRating.RATED) { players.forEach(player -> ratings.load(player, this::refreshScoreboards)); }
         recognizeOpponents();
         if (requested == DuelSeries.Format.TOUR && schedule.size() == 1) {
-            Bukkit.broadcast(messages.get("tour.fallback"));
+            PaperLanguage.broadcast(language -> messages.forLanguage(language).get("tour.fallback"));
         } else if (isTour() && challenged.isEmpty()) {
             var modes = Component.join(net.kyori.adventure.text.JoinConfiguration.separator(Component.text(", ")),
                     schedule.stream().map(game -> modeName(game.mode())).toList());
-            Bukkit.broadcast(messages.get("tour.schedule", Placeholder.component("modes", modes)));
+            PaperLanguage.broadcast(language -> messages.forLanguage(language).get("tour.schedule", Placeholder.component("modes", modes)));
         }
         if (activeCombat != config.combat()) {
-            Bukkit.broadcast(messages.get("combat.agreed", Placeholder.component("combat", combatName(activeCombat))));
+            PaperLanguage.broadcast(language -> messages.forLanguage(language).get("combat.agreed", Placeholder.component("combat", combatName(messages.forLanguage(language), activeCombat))));
         }
         startGame(freezeSeconds);
     }
@@ -661,7 +676,8 @@ public final class Duel {
             public void completed(Optional<UUID> winner) { finishGame(started, index, winner); }
         });
         round.spectators().forEach(current::spectate);
-        Bukkit.broadcast(messages.get("vote.result", Placeholder.component("mode", modeName(mode)),
+        PaperLanguage.broadcast(language -> messages.forLanguage(language).get("vote.result",
+                Placeholder.component("mode", modeName(messages.forLanguage(language), mode)),
                 Placeholder.component("map", Component.text(mapName))));
         Runnable activate = () -> {
             if (!stopped && isIngame() && series == started && series.gameIndex() == index && gameActive) {
@@ -676,8 +692,11 @@ public final class Duel {
             activate.run();
         } else {
             round.timer(RoundStart.freeze(plugin, freezeSeconds, round::players,
-                    messages.get("title.introduction", Placeholder.component("mode", modeName(mode)),
-                            Placeholder.component("map", mapLine())), activate));
+                    player -> {
+                        var messages = PaperLanguage.messages(this.messages, player);
+                        return messages.get("title.introduction", Placeholder.component("mode", modeName(messages, mode)),
+                                Placeholder.component("map", mapLine(messages)));
+                    }, activate));
         }
     }
 
@@ -706,7 +725,7 @@ public final class Duel {
         return series != null && series.schedule().size() == 3;
     }
 
-    private List<Component> tourProgress() {
+    private List<Component> tourProgress(Messages messages) {
         if (isTour()) {
             return List.of(messages.get("scoreboard.tour-progress",
                     Formatter.number("game", Math.min(series.gameIndex() + 1, series.schedule().size())),
@@ -717,9 +736,15 @@ public final class Duel {
     }
 
     private Optional<Component> tourScore(Player player) {
-        return isTour() ? opponentsOf(player).findFirst().map(opponent -> messages.get("scoreboard.tour-score",
+        return isTour() ? opponentsOf(player).findFirst().map(opponent -> PaperLanguage.messages(messages, player).get("scoreboard.tour-score",
                 Formatter.number("wins", series.wins(player.getUniqueId())),
                 Formatter.number("opponent-wins", series.wins(opponent.getUniqueId())))) : Optional.empty();
+    }
+
+    private Component tourResult(Messages messages, Optional<Player> winner) {
+        var mode = Placeholder.component("mode", modeName(messages, this.mode));
+        return winner.map(player -> messages.get("tour.game-win", Placeholder.unparsed("player", player.getName()), mode))
+                .orElseGet(() -> messages.get("tour.game-draw", mode));
     }
 
     private void finishGame(DuelSeries completed, int index, Optional<UUID> winner) {
@@ -731,20 +756,18 @@ public final class Duel {
         closeGame();
         frozen = true;
         if (isTour()) {
-            var result = winner.map(Bukkit::getPlayer).map(player -> messages.get("tour.game-win",
-                            Placeholder.unparsed("player", player.getName()), Placeholder.component("mode", modeName(mode))))
-                    .orElseGet(() -> messages.get("tour.game-draw", Placeholder.component("mode", modeName(mode))));
-            round.players().forEach(player -> summary.note(player, result));
-            Bukkit.broadcast(result);
+            var winningPlayer = winner.map(Bukkit::getPlayer);
+            round.players().forEach(player -> summary.note(player, tourResult(PaperLanguage.messages(messages, player), winningPlayer)));
+            PaperLanguage.broadcast(language -> tourResult(messages.forLanguage(language), winningPlayer));
             broadcastTourScore();
         }
         if (series.finished()) {
             series.winner().map(Bukkit::getPlayer).ifPresent(this::rewardWinner);
             if (series.winner().isEmpty() && !isTour()) {
-                Bukkit.broadcast(messages.pick("round.draw"));
+                PaperLanguage.broadcast(language -> messages.forLanguage(language).pick("round.draw"));
             }
             if (isTour()) {
-                round.players().forEach(player -> summary.note(player, messages.get("tour.result-note",
+                round.players().forEach(player -> summary.note(player, PaperLanguage.messages(messages, player).get("tour.result-note",
                         Formatter.number("score", series.wins(player.getUniqueId())), Formatter.number("games", series.schedule().size()))));
             }
             endRound();
@@ -752,7 +775,7 @@ public final class Duel {
         }
         int nextIndex = series.gameIndex();
         var next = series.current().orElseThrow();
-        Bukkit.broadcast(messages.get("tour.next", Formatter.number("game", nextIndex + 1),
+        PaperLanguage.broadcast(language -> messages.forLanguage(language).get("tour.next", Formatter.number("game", nextIndex + 1),
                 Formatter.number("total", series.schedule().size()), Placeholder.component("mode", modeName(next.mode())),
                 Formatter.number("seconds", config.tourIntermission().toSeconds())));
         refreshScoreboards();
@@ -765,7 +788,7 @@ public final class Duel {
 
     private void endRound() {
         closeGame();
-        Bukkit.broadcast(messages.get("round.ended"));
+        PaperLanguage.broadcast(language -> messages.forLanguage(language).get("round.ended"));
         var completed = series;
         var offered = new Rematch(plugin, messages, config.rematchWindow(),
                 (player, opponent) -> validRematch(completed, player, opponent), (player, opponent) -> reopen(true));
@@ -848,7 +871,7 @@ public final class Duel {
         var first = Bukkit.getPlayer(duellists.getFirst());
         var second = Bukkit.getPlayer(duellists.getLast());
         if (first != null && second != null) {
-            Bukkit.broadcast(messages.get("tour.score", Placeholder.unparsed("first", first.getName()),
+            PaperLanguage.broadcast(language -> messages.forLanguage(language).get("tour.score", Placeholder.unparsed("first", first.getName()),
                     Formatter.number("first-score", series.wins(first.getUniqueId())),
                     Placeholder.unparsed("second", second.getName()),
                     Formatter.number("second-score", series.wins(second.getUniqueId()))));
@@ -867,8 +890,8 @@ public final class Duel {
             var two = Bukkit.getPlayer(second);
             if (familiar && series == started && isIngame() && one != null && two != null && isParticipant(one) && isParticipant(two)
                     && one.canSee(two) && two.canSee(one)) {
-                one.sendMessage(messages.get("mirror.familiar", Placeholder.unparsed("opponent", two.getName())));
-                two.sendMessage(messages.get("mirror.familiar", Placeholder.unparsed("opponent", one.getName())));
+                one.sendMessage(PaperLanguage.messages(messages, one).get("mirror.familiar", Placeholder.unparsed("opponent", two.getName())));
+                two.sendMessage(PaperLanguage.messages(messages, two).get("mirror.familiar", Placeholder.unparsed("opponent", one.getName())));
             }
         });
     }
@@ -885,7 +908,7 @@ public final class Duel {
         Tasks.async(plugin, () -> pairs.finish(first, second, draw, MIRROR_DRAWS, tag), unlocked -> {
             if (unlocked) {
                 completedPlayers.stream().map(Bukkit::getPlayer).filter(Objects::nonNull).forEach(player ->
-                        player.sendMessage(messages.get("mirror.inspection")));
+                        player.sendMessage(PaperLanguage.messages(messages, player).get("mirror.inspection")));
             }
         });
     }

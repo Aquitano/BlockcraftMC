@@ -220,6 +220,11 @@ def main():
             if shipped:
                 lines.append(line)
         packs['base']['credits/CREDITS.md'] = ('\n'.join(lines) + '\n').encode()
+    for language, argument in (('de', 1), ('en', 2)):
+        packs[f'language-{language}'] = {
+            'pack.mcmeta': files['pack.mcmeta'],
+            'assets/blockcraft/lang/en_us.json': encoded({'blockcraft.selected_language': f'%{argument}$s'}),
+        }
     report = {'source': str(source), 'source_files': len(files), 'stacks_low_to_high': STACKS,
               'packs': {key: {'files': len(value), 'uncompressed_bytes': sum(map(len, value.values()))}
                         for key, value in packs.items()}, 'vanilla_dependencies': external}

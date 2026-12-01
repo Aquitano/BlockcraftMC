@@ -5,7 +5,6 @@ import me.blockcraft.api.display.Cards;
 import me.blockcraft.common.message.Messages;
 import me.blockcraft.lobby.SpotEntities;
 import net.kyori.adventure.text.Component;
-import net.kyori.adventure.text.JoinConfiguration;
 import org.bukkit.Material;
 import org.bukkit.block.Block;
 import org.bukkit.entity.Interaction;
@@ -55,8 +54,8 @@ public final class CookieBlock implements Listener, AutoCloseable {
                 target.setResponsive(true);
                 target.setPersistent(false);
             });
-            var label = Cards.line(top.clone().add(0, 1.35, 0),
-                    Component.join(JoinConfiguration.newlines(), messages.getLines("cookies.block-label")));
+            var label = Cards.localized(top.clone().add(0, 1.35, 0),
+                    language -> messages.forLanguage(language).get("cookies.block-label"));
             label.setViewRange(0.15f);
             label.setPersistent(false);
             stand.add(SPOT, spot, display, box, label);

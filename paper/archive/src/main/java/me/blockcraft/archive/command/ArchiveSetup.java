@@ -13,6 +13,7 @@ import me.blockcraft.archive.exhibit.Checkpoint;
 import me.blockcraft.archive.exhibit.Exhibit;
 import me.blockcraft.archive.exhibit.ExhibitPool;
 import me.blockcraft.archive.exhibit.ExhibitWorlds;
+import me.blockcraft.api.settings.PaperLanguage;
 import me.blockcraft.common.message.Messages;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import org.bukkit.entity.Player;
@@ -71,13 +72,13 @@ public final class ArchiveSetup {
 
     private int add(Player player, String name) {
         if (name.length() > MAX_NAME_LENGTH || name.chars().anyMatch(Character::isISOControl)) {
-            player.sendMessage(messages.get("setup.invalid-name"));
+            player.sendMessage(PaperLanguage.messages(messages, player).get("setup.invalid-name"));
             return Command.SINGLE_SUCCESS;
         }
         var here = Point.of(player.getLocation());
         return change(player, exhibit -> {
             var draft = exhibit.checkpoint(name).map(Checkpoint::description).orElse("");
-            new CheckpointDialog(messages, name, draft, (editor, description) ->
+            new CheckpointDialog(PaperLanguage.messages(messages, player), name, draft, (editor, description) ->
                     pool.exhibit(exhibit.key()).ifPresent(current ->
                             save(editor, current.withCheckpoint(new Checkpoint(name, description, here)), "setup.checkpoint-set", name)))
                     .open(player);
@@ -87,7 +88,7 @@ public final class ArchiveSetup {
     private int remove(Player player, String name) {
         return change(player, exhibit -> {
             if (exhibit.checkpoint(name).isEmpty()) {
-                player.sendMessage(messages.get("setup.unknown-checkpoint", Placeholder.unparsed("checkpoint", name)));
+                player.sendMessage(PaperLanguage.messages(messages, player).get("setup.unknown-checkpoint", Placeholder.unparsed("checkpoint", name)));
                 return;
             }
             save(player, exhibit.withoutCheckpoint(name), "setup.checkpoint-removed", name);
@@ -95,17 +96,17 @@ public final class ArchiveSetup {
     }
 
     private int change(Player player, Consumer<Exhibit> edit) {
-        worlds.exhibitOf(player.getWorld()).ifPresentOrElse(edit, () -> player.sendMessage(messages.get("setup.not-in-exhibit")));
+        worlds.exhibitOf(player.getWorld()).ifPresentOrElse(edit, () -> player.sendMessage(PaperLanguage.messages(messages, player).get("setup.not-in-exhibit")));
         return Command.SINGLE_SUCCESS;
     }
 
     private void save(Player player, Exhibit changed, String messageKey, String what) {
         pool.save(changed);
-        player.sendMessage(messages.get(messageKey, Placeholder.unparsed("what", what)));
+        player.sendMessage(PaperLanguage.messages(messages, player).get(messageKey, Placeholder.unparsed("what", what)));
     }
 
     private int help(Player player) {
-        messages.getLines("setup.help").forEach(player::sendMessage);
+        PaperLanguage.messages(messages, player).getLines("setup.help").forEach(player::sendMessage);
         return Command.SINGLE_SUCCESS;
     }
 

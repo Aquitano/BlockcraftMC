@@ -86,7 +86,7 @@ public class CommandListenerTest {
                   plugins: *plugins
                   version: 'Nostalgie'
                 """));
-        return new CommandListener(config, messages);
+        return new CommandListener(config, player -> messages);
     }
 
     private static ByteArrayInputStream bytes(String text) {

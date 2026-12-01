@@ -1,0 +1,76 @@
+prefix: "<knockbackffa>Knockback FFA <dark>» <reset>"
+game-name: "<knockbackffa>Knockback FFA"
+commands:
+  ffa:
+    description: "Switch between playing and spectating"
+  stats:
+    description: "Show Knockback FFA stats"
+  top:
+    description: "Show the top 10 in a category"
+command:
+  usage: "<prefix><muted>/ffa play to join, /ffa spectate to watch, /hub to return to the lobby."
+join:
+  introduction: "<prefix><muted>Knock other players off the islands. You respawn right away when you fall. Everyone gets the same kit, which changes every <accent><seconds> seconds<muted>."
+  playing: "<prefix><success>You're in! Spawn protection lasts briefly and ends as soon as you land a hit."
+  spectator: "<prefix><muted>You're spectating. Use <accent>/ffa play <muted>to play again or <accent>/hub <muted>to return to the lobby."
+item:
+  stick: "<primary>Knockback stick"
+  bow: "<accent>Bow"
+  arrow: "<accent>Arrow"
+  rod: "<accent>Fishing rod"
+  snowball: "<accent>Snowball"
+  grapple: "<accent>Grappling hook"
+  grapple-hint: "<right>Reel in while the hook is on the ground to pull yourself toward it"
+  pearl: "<accent>Ender pearl"
+  watch: "<primary>Spectate <dark>· <muted>Right-click"
+  hub: "<primary>Go to lobby <dark>· <muted>Right-click"
+spawn:
+  protected: "<success>Spawn protection <dark>· <muted>Ends when you land your first hit."
+kit:
+  title: "<primary><display>New kit"
+  subtitle: "<accent><kit>"
+  countdown: "<accent>Kit changes in <seconds> seconds!"
+  countdown-second: "<accent>Kit changes in 1 second!"
+  standard: "Standard"
+  heavy: "Heavy stick"
+  archer: "Archer"
+  angler: "Angler"
+  snowman: "Snowman"
+  grapple: "Grappling hook"
+  enderman: "Enderman"
+arena:
+  islands: "Islands"
+  ring: "Ring"
+  crossroads: "Crossroads"
+rotation:
+  countdown: "<prefix><accent>Arena changes in <seconds> seconds."
+  countdown-second: "<prefix><accent>Arena changes in 1 second."
+  changed: "<prefix><success>New arena: <map><success>! Your score and streak carry over."
+death:
+  kill: "<prefix><success>You knocked <accent><player> <success>off the island."
+  killed: "<prefix><accent><player> <muted>knocked you off the island."
+  fell: "<prefix><muted>You fell. Try again!"
+  streak: "<prefix><accent><player> <muted>is on a streak of <accent><streak> kills<muted>!"
+launch:
+  countdown: "<accent>Launch wave in <seconds> seconds!"
+  countdown-second: "<accent>Launch wave in 1 second!"
+  now: "<prefix><accent>Launch wave! Stay on the islands."
+scoreboard:
+  title: "<knockbackffa><bold>Knockback FFA"
+  kit: "<muted><icon:kit> KIT"
+  kit-value: "<kit> <dark>· <muted><kit_seconds>s"
+  score: "<muted><icon:kills> YOUR ROUND"
+  kills: "<arrow><white><kills> <muted>kills"
+  deaths: "<arrow><white><deaths> <muted>falls"
+  streak: "<arrow><white><streak> <muted>streak"
+stats:
+  header: "<muted>Knockback FFA stats for <accent><player>"
+  lines:
+    - "<arrow><primary>Kills<dark>: <muted><kills>"
+    - "<arrow><primary>Falls<dark>: <muted><deaths>"
+    - "<arrow><primary>K/D<dark>: <muted><kdr>"
+    - "<arrow><primary>Coins<dark>: <muted><points>"
+top:
+  separator: "<muted><strikethrough>---------------------------------"
+  first: "<accent><bold>#1 <reset><primary><name><muted> ( <white><value><muted> )"
+  entry: "<reset>#<rank> <primary><name> <muted>( <white><value><muted> )"

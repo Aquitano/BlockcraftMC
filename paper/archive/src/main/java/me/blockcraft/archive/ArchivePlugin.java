@@ -13,6 +13,7 @@ import me.blockcraft.archive.hall.EntranceHall;
 import me.blockcraft.archive.menu.ArchiveMenus;
 import me.blockcraft.archive.note.NoteRepository;
 import me.blockcraft.common.message.Messages;
+import net.kyori.adventure.text.Component;
 import org.bukkit.event.Listener;
 import org.bukkit.plugin.java.JavaPlugin;
 
@@ -27,13 +28,13 @@ public final class ArchivePlugin extends JavaPlugin {
         BundledDefaults.apply(this);
         var config = ArchiveConfig.from(getConfig());
         var api = BlockcraftApi.get();
-        var messages = Messages.load(getDataPath(), () -> getResource("messages.yml"), api.tags());
+        var messages = Messages.load(getDataPath(), () -> getResource("messages.yml"), () -> getResource("messages.en.yml"), api.tags());
         var notes = new NoteRepository(api.database());
         notes.createTable();
 
         var pool = new ExhibitPool(config.exhibits(), getSLF4JLogger());
         var worlds = new ExhibitWorlds(this, pool, notes, messages, config.unloadAfter());
-        var hall = EntranceHall.build(messages.get("hall.welcome"));
+        var hall = EntranceHall.build(language -> messages.forLanguage(language).get("hall.welcome"));
         var menus = new ArchiveMenus(messages, pool, worlds, notes, hall, config);
         var hotbar = new ArchiveHotbar(this, messages, menus,
                 player -> NoteCommand.write(player, messages, worlds, notes, config.noteMaxLength()));

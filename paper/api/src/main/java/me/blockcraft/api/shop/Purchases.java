@@ -1,5 +1,6 @@
 package me.blockcraft.api.shop;
 
+import me.blockcraft.api.settings.PaperLanguage;
 import me.blockcraft.api.BlockcraftApi;
 import me.blockcraft.api.chat.ChatPrompt;
 import me.blockcraft.api.menu.Menu;
@@ -66,7 +67,7 @@ public final class Purchases {
                 returnIfCurrent(player, current);
                 return;
             }
-            var messages = api.messages();
+            var messages = PaperLanguage.messages(api.messages(), player);
             if (quote.balance() < price) {
                 Sounds.MENU_DENY.play(player);
                 api.notifications().feedback(player, messages.get("purchase.confirm-missing",
@@ -79,7 +80,7 @@ public final class Purchases {
     }
 
     private Component prompt(Player player, int balance) {
-        var messages = api.messages();
+        var messages = PaperLanguage.messages(api.messages(), player);
         var details = Component.join(JoinConfiguration.newlines(),
                 messages.get("purchase.confirm-price", Formatter.number("coins", price)),
                 messages.get("purchase.confirm-balance", Formatter.number("coins", balance)),
@@ -101,7 +102,7 @@ public final class Purchases {
         if (!available(player)) {
             return;
         }
-        var messages = api.messages();
+        var messages = PaperLanguage.messages(api.messages(), player);
         api.notifications().feedback(player, messages.get("purchase.pending"));
         var current = api.playerTasks().currentScreen(player);
         var id = player.getUniqueId();
@@ -145,7 +146,7 @@ public final class Purchases {
             return true;
         }
         Sounds.MENU_DENY.play(player);
-        api.notifications().feedback(player, api.messages().get("purchase.unavailable"));
+        api.notifications().feedback(player, PaperLanguage.messages(api.messages(), player).get("purchase.unavailable"));
         return false;
     }
 

@@ -3,6 +3,7 @@ package me.blockcraft.ttt.shop;
 import me.blockcraft.api.BlockcraftApi;
 import me.blockcraft.api.item.HotbarItem;
 import me.blockcraft.api.sound.Sounds;
+import me.blockcraft.api.settings.PaperLanguage;
 import me.blockcraft.common.message.Messages;
 import me.blockcraft.ttt.config.TttConfig;
 import net.kyori.adventure.text.minimessage.tag.resolver.Formatter;
@@ -78,7 +79,7 @@ final class Signals {
     void jam(Player player) {
         jammers.put(player.getUniqueId(), config.jammer().seconds());
         player.getWorld().playSound(player.getLocation(), Sound.BLOCK_BEACON_ACTIVATE, 0.6f, 0.5f);
-        BlockcraftApi.get().notifications().feedback(player, messages.get("shop.jammer.started", Formatter.number("seconds", config.jammer().seconds())));
+        BlockcraftApi.get().notifications().feedback(player, PaperLanguage.messages(messages, player).get("shop.jammer.started", Formatter.number("seconds", config.jammer().seconds())));
     }
 
     /** Whether a living jammer's holder stands within its radius of {@code location}. */
@@ -91,14 +92,14 @@ final class Signals {
 
     boolean placeSensor(Player owner, Block space) {
         if (!Gadgets.fits(space)) {
-            BlockcraftApi.get().notifications().feedback(owner, messages.get("shop.no-room"));
+            BlockcraftApi.get().notifications().feedback(owner, PaperLanguage.messages(messages, owner).get("shop.no-room"));
             Sounds.MENU_DENY.play(owner);
             return false;
         }
         gadgets.show(space, owner.getLocation().getYaw(), look.apply(ShopItem.MOTION_SENSOR));
         var hitbox = gadgets.hitbox(space, 0.6f, 0.6f);
         sensors.put(hitbox.getUniqueId(), new Sensor(space));
-        BlockcraftApi.get().notifications().feedback(owner, messages.get("shop.motion-sensor.set"));
+        BlockcraftApi.get().notifications().feedback(owner, PaperLanguage.messages(messages, owner).get("shop.motion-sensor.set"));
         return true;
     }
 
@@ -109,14 +110,14 @@ final class Signals {
             return false;
         }
         if (jammed(sensor.space().getLocation())) {
-            BlockcraftApi.get().notifications().feedback(reader, messages.get("shop.jammer.blocked"));
+            BlockcraftApi.get().notifications().feedback(reader, PaperLanguage.messages(messages, reader).get("shop.jammer.blocked"));
             Sounds.MENU_DENY.play(reader);
             return true;
         }
         int now = Bukkit.getCurrentTick();
         var sightings = sensor.log().stream()
                 .map(seen -> new SensorLogDialog.Sighting(seen.name(), (now - seen.tick()) / 20)).toList();
-        SensorLogDialog.show(reader, messages, sightings, () -> sensors.containsKey(clicked.getUniqueId()));
+        SensorLogDialog.show(reader, PaperLanguage.messages(messages, reader), sightings, () -> sensors.containsKey(clicked.getUniqueId()));
         return true;
     }
 
@@ -155,7 +156,7 @@ final class Signals {
             entry.setValue(entry.getValue() - 1);
             if (holder == null || !living.contains(holder) || entry.getValue() <= 0) {
                 if (holder != null) {
-                    BlockcraftApi.get().notifications().feedback(holder, messages.get("shop.jammer.stopped"));
+                    BlockcraftApi.get().notifications().feedback(holder, PaperLanguage.messages(messages, holder).get("shop.jammer.stopped"));
                 }
                 return true;
             }
@@ -173,7 +174,7 @@ final class Signals {
                         player.getInventory().clear(slot);
                     }
                 });
-                BlockcraftApi.get().notifications().feedback(player, messages.get("shop.radar-expired"));
+                BlockcraftApi.get().notifications().feedback(player, PaperLanguage.messages(messages, player).get("shop.radar-expired"));
                 return true;
             }
             point(player, living);
@@ -200,7 +201,7 @@ final class Signals {
 
     private void point(Player player, List<Player> living) {
         if (jammed(player.getLocation())) {
-            BlockcraftApi.get().notifications().status(player, messages.get("shop.jammer.static"));
+            BlockcraftApi.get().notifications().status(player, PaperLanguage.messages(messages, player).get("shop.jammer.static"));
             return;
         }
         boolean hunter = traitor.test(player);
@@ -211,7 +212,7 @@ final class Signals {
                 .min(Comparator.comparingDouble(other -> other.getLocation().distanceSquared(origin)))
                 .ifPresent(target -> {
                     player.setCompassTarget(target.getLocation());
-                    BlockcraftApi.get().notifications().status(player, messages.get("shop.radar-distance",
+                    BlockcraftApi.get().notifications().status(player, PaperLanguage.messages(messages, player).get("shop.radar-distance",
                             Formatter.number("distance", (int) origin.distance(target.getLocation()))));
                 });
     }
@@ -219,13 +220,13 @@ final class Signals {
     /** Marks only the holder can see, so the detector gives nobody else away. */
     private void detect(Player holder) {
         if (jammed(holder.getLocation())) {
-            BlockcraftApi.get().notifications().status(holder, messages.get("shop.jammer.static"));
+            BlockcraftApi.get().notifications().status(holder, PaperLanguage.messages(messages, holder).get("shop.jammer.static"));
             return;
         }
         double radius = config.mineDetectorRadius() * config.mineDetectorRadius();
         var near = traps.get().stream().filter(spot -> spot.getWorld().equals(holder.getWorld())
                 && spot.distanceSquared(holder.getLocation()) <= radius).toList();
         near.forEach(spot -> holder.spawnParticle(Particle.DUST, spot, 12, 0.25, 0.15, 0.25, 0, TRAP_MARK));
-        BlockcraftApi.get().notifications().status(holder, messages.get("shop.mine-detector.found", Formatter.number("traps", near.size())));
+        BlockcraftApi.get().notifications().status(holder, PaperLanguage.messages(messages, holder).get("shop.mine-detector.found", Formatter.number("traps", near.size())));
     }
 }

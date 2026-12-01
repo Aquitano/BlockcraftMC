@@ -3,6 +3,7 @@ package me.blockcraft.quicksg.game;
 import me.blockcraft.api.game.GameSidebar;
 import me.blockcraft.api.game.Round;
 import me.blockcraft.api.world.MapBundle;
+import me.blockcraft.api.settings.PaperLanguage;
 import me.blockcraft.common.message.Messages;
 import me.blockcraft.quicksg.kit.Kit;
 import net.kyori.adventure.text.Component;
@@ -27,8 +28,8 @@ public final class GameScoreboard {
 
     public void showLobby(Player player, Kit kit) {
         sidebar.lobby(player, maxPlayers, map, List.of(new GameSidebar.Section(
-                messages.get("scoreboard.kit", GameSidebar.icons(player)),
-                GameSidebar.value(messages.get(kit.messageKey() + ".name")))));
+                PaperLanguage.messages(messages, player).get("scoreboard.kit", GameSidebar.icons(player)),
+                GameSidebar.value(PaperLanguage.messages(messages, player).get(kit.messageKey() + ".name")))));
     }
 
     public void showIngame(Player player, int secondsLeft) {

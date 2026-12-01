@@ -1,5 +1,6 @@
 package me.blockcraft.common.network.operation;
 
+import me.blockcraft.common.message.Language;
 import me.blockcraft.common.moderation.PunishmentType;
 import me.blockcraft.common.player.PlayerReference;
 
@@ -48,6 +49,10 @@ public final class OperationCodec {
                     out.writeUTF("weapon-style");
                     out.writeUTF(selection.style());
                 }
+                case NetworkRequest.SetLanguage selection -> {
+                    out.writeUTF("language");
+                    out.writeUTF(selection.language().key());
+                }
                 case NetworkRequest.TimedPunishment punishment -> {
                     out.writeUTF("timed-punishment");
                     target(out, punishment.target());
@@ -70,6 +75,8 @@ public final class OperationCodec {
             NetworkRequest operation = switch (in.readUTF()) {
                 case "report" -> new NetworkRequest.SubmitReport(in.readUTF(), in.readUTF());
                 case "claim-report" -> new NetworkRequest.ClaimReport(in.readInt());
+                case "language" -> new NetworkRequest.SetLanguage(Language.parse(in.readUTF())
+                        .orElseThrow(() -> new IOException("Unknown language")));
                 case "weapon-style" -> new NetworkRequest.SetWeaponStyle(in.readUTF());
                 case "timed-punishment" -> new NetworkRequest.TimedPunishment(target(in), PunishmentType.valueOf(in.readUTF()),
                         in.readLong(), in.readUTF());

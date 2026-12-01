@@ -87,7 +87,7 @@ final class Burrower {
 
     private void rumble(Player player, int stood, int tick) {
         if (warned.add(player.getUniqueId())) {
-            BlockcraftApi.get().notifications().feedback(player, game.messages().get("burrower.rumble"));
+            BlockcraftApi.get().notifications().feedback(player, game.messages(player).get("burrower.rumble"));
         }
         boolean strong = (stood - config.rumbleTicks()) * 2 >= config.strikeTicks() - config.rumbleTicks();
         if (strong || tick % 20 == 0) {

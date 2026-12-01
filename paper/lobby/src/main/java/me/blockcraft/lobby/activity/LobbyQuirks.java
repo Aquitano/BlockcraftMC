@@ -1,5 +1,7 @@
 package me.blockcraft.lobby.activity;
 
+import me.blockcraft.api.display.LocalizedText;
+import me.blockcraft.api.settings.PaperLanguage;
 import io.papermc.paper.event.player.PrePlayerAttackEntityEvent;
 import me.blockcraft.api.BlockcraftApi;
 import me.blockcraft.api.afk.AfkChangeEvent;
@@ -72,22 +74,14 @@ public final class LobbyQuirks implements Listener, AutoCloseable {
             var id = player.getUniqueId();
             if (api.isAfk(player) && api.afk().awayFor(player).compareTo(config.sleepAfter()) >= 0) {
                 var display = sleeping.computeIfAbsent(id, ignored -> {
-                    var text = Cards.line(player.getLocation().add(0, 2.5, 0), messages.get("quirks.sleep"));
-                    text.setPersistent(false);
-                    text.setVisibleByDefault(false);
-                    text.setViewRange(0.5f);
-                    return text;
+                    return LocalizedText.spawn(player.getLocation().add(0, 2.5, 0), language -> Component.empty(), text -> {
+                        Cards.style(text);
+                        text.setViewRange(0.5f);
+                    }, viewer -> viewer.canSee(player) && viewer.getWorld().equals(player.getWorld())
+                            && api.settings().enabled(viewer, PlayerSetting.EFFECTS));
                 });
-                display.text(sleepLabel(api.afk().awayFor(player)));
-                display.teleport(player.getLocation().add(0, 2.5 + Math.sin(now / 1_000_000_000.0) * 0.15, 0));
-                for (var viewer : Bukkit.getOnlinePlayers()) {
-                    if (viewer.canSee(player) && viewer.getWorld().equals(player.getWorld())
-                            && api.settings().enabled(viewer, PlayerSetting.EFFECTS)) {
-                        viewer.showEntity(plugin, display);
-                    } else {
-                        viewer.hideEntity(plugin, display);
-                    }
-                }
+                LocalizedText.update(display, language -> sleepLabel(api.afk().awayFor(player), messages.forLanguage(language)));
+                LocalizedText.configure(display, text -> text.teleport(player.getLocation().add(0, 2.5 + Math.sin(now / 1_000_000_000.0) * 0.15, 0)));
             } else {
                 var display = sleeping.remove(id);
                 if (display != null) {
@@ -106,7 +100,7 @@ public final class LobbyQuirks implements Listener, AutoCloseable {
         }
     }
 
-    private Component sleepLabel(Duration away) {
+    private Component sleepLabel(Duration away, Messages messages) {
         var lines = new ArrayList<Component>();
         lines.add(messages.get("quirks.sleep"));
         if (away.compareTo(config.sleepWarningAfter()) >= 0) {
@@ -156,7 +150,7 @@ public final class LobbyQuirks implements Listener, AutoCloseable {
         eggs.put(item.getUniqueId(), new Egg(item, player.getUniqueId(), golden, now + config.eggLifetime().toNanos()));
         Sounds.EASTER_EGG.play(player);
         if (golden) {
-            player.sendMessage(messages.get("quirks.golden-laid"));
+            player.sendMessage(PaperLanguage.messages(messages, player).get("quirks.golden-laid"));
         }
     }
 
@@ -177,7 +171,7 @@ public final class LobbyQuirks implements Listener, AutoCloseable {
             if (egg.golden()) {
                 secrets.find(player, Secret.GOLDEN_EGG);
             } else {
-                BlockcraftApi.get().notifications().feedback(player, messages.pick("quirks.egg-collected"));
+                BlockcraftApi.get().notifications().feedback(player, PaperLanguage.messages(messages, player).pick("quirks.egg-collected"));
             }
         }
     }

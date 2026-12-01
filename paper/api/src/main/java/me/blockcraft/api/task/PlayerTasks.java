@@ -1,5 +1,6 @@
 package me.blockcraft.api.task;
 
+import me.blockcraft.api.settings.PaperLanguage;
 import me.blockcraft.api.menu.Menu;
 import me.blockcraft.api.pack.MenuIcon;
 import me.blockcraft.common.message.Messages;
@@ -143,7 +144,7 @@ public final class PlayerTasks implements Listener {
         Tasks.async(plugin, "Player operation failed for " + player.getUniqueId(), work,
                 value -> deliver(player, stillWanted, () -> complete.accept(value)),
                 () -> deliver(player, stillWanted, () -> {
-                    player.sendMessage(messages.get("operation.failed"));
+                    player.sendMessage(PaperLanguage.messages(messages, player).get("operation.failed"));
                     onFailure.accept(player);
                 }));
     }

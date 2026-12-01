@@ -292,7 +292,7 @@ final class DropshipLanding implements Listener, AutoCloseable {
      * straight to the client: the notifications would not repeat a line they believe is still showing.
      */
     private void prompt(Craft craft, Player rider) {
-        rider.sendActionBar(game.messages().get(craft.drop() > 0 ? "deploy.dropping" : "deploy.landing"));
+        rider.sendActionBar(game.messages(rider).get(craft.drop() > 0 ? "deploy.dropping" : "deploy.landing"));
     }
 
     /**

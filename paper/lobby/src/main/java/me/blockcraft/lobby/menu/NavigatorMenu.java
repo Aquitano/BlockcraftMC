@@ -1,5 +1,7 @@
 package me.blockcraft.lobby.menu;
 
+import me.blockcraft.api.settings.PaperLanguage;
+import me.blockcraft.common.message.Messages;
 import me.blockcraft.api.menu.Menu;
 import me.blockcraft.api.pack.MenuIcon;
 import me.blockcraft.api.item.Items;
@@ -58,22 +60,24 @@ final class NavigatorMenu extends Menu {
     private static final int TEST_PAGE_SLOT = 35;
 
     private final Menus menus;
+    private final Messages messages;
     private final Page page;
     private final boolean preview;
 
-    NavigatorMenu(Menus menus, boolean preview) {
-        this(menus, Page.GAMES, preview);
+    NavigatorMenu(Menus menus, Player viewer, boolean preview) {
+        this(menus, viewer, Page.GAMES, preview);
     }
 
-    private NavigatorMenu(Menus menus, Page page, boolean preview) {
-        super(page.rows, menus.messages().get("navigator." + page.title));
+    private NavigatorMenu(Menus menus, Player viewer, Page page, boolean preview) {
+        super(page.rows, PaperLanguage.messages(menus.messages(), viewer).get("navigator." + page.title));
         this.menus = menus;
+        this.messages = PaperLanguage.messages(menus.messages(), viewer);
         this.page = page;
         this.preview = preview;
         int first = firstDockButton();
         boolean home = page == Page.GAMES;
         set(first, (home ? MenuIcon.TOOL_CLOSE : MenuIcon.BACK).item()
-                .name(menus.apiMessages().get(home ? "menu.close" : "menu.back")).build());
+                .name(PaperLanguage.messages(menus.apiMessages(), viewer).get(home ? "menu.close" : "menu.back")).build());
         set(first + 1, place(MenuIcon.TOOL_SHOP, "shop", "navigator.shop-lore"));
         set(first + 2, place(MenuIcon.TOOL_HOME, "spawn", "navigator.spawn-lore"));
         page.games.forEach((slot, target) -> set(slot, game(target)));
@@ -93,7 +97,7 @@ final class NavigatorMenu extends Menu {
 
     @Override
     protected Optional<Component> screen() {
-        var title = menus.messages().get("navigator." + page.plaque);
+        var title = messages.get("navigator." + page.plaque);
         String label = UiFont.capitals(PlainTextComponentSerializer.plainText().serialize(title), UiFont.LABEL_LETTERS);
         int width = UiFont.width(Component.text(label)) + label.length();
         var centred = UiFont.space((176 - width) / 2 - 8)
@@ -114,7 +118,7 @@ final class NavigatorMenu extends Menu {
         }
         String name = PlainTextComponentSerializer.plainText().serialize(item.getItemMeta().displayName());
         styled.name(Component.text(name, TextColor.color(0xffda85), TextDecoration.BOLD));
-        var tags = menus.messages().getLines("navigator.tags." + target.key());
+        var tags = messages.getLines("navigator.tags." + target.key());
         var chips = Component.text();
         for (int i = 0; i < tags.size(); i++) {
             if (i > 0) chips.append(UiFont.space(3));
@@ -135,7 +139,6 @@ final class NavigatorMenu extends Menu {
     }
 
     private ItemStack game(LobbyLocation target) {
-        var messages = menus.messages();
         String group = menus.config().navigatorGroups().get(target);
         var status = group == null ? GroupStatus.OFFLINE : menus.groups().status(group);
         var lore = new ArrayList<Component>();
@@ -160,7 +163,7 @@ final class NavigatorMenu extends Menu {
     }
 
     private ItemStack place(MenuIcon icon, String key, String loreKey) {
-        return icon.item().name(menus.messages().get("navigator." + key)).lore(menus.messages().get(loreKey)).build();
+        return icon.item().name(messages.get("navigator." + key)).lore(messages.get(loreKey)).build();
     }
 
     @Override
@@ -187,11 +190,11 @@ final class NavigatorMenu extends Menu {
             return;
         }
         if (page == Page.GAMES && slot == DUELS_SLOT) {
-            new NavigatorMenu(menus, Page.DUELS, preview).open(player);
+            new NavigatorMenu(menus, player, Page.DUELS, preview).open(player);
             return;
         }
         if (page == Page.GAMES && slot == TEST_PAGE_SLOT && preview) {
-            new NavigatorMenu(menus, Page.TESTS, true).open(player, () -> player.hasPermission(LobbyPermissions.PREVIEW));
+            new NavigatorMenu(menus, player, Page.TESTS, true).open(player, () -> player.hasPermission(LobbyPermissions.PREVIEW));
             return;
         }
         var game = destination(slot);
@@ -201,7 +204,7 @@ final class NavigatorMenu extends Menu {
             } else {
                 String group = menus.config().navigatorGroups().get(game);
                 if (group == null || group.isBlank()) {
-                    player.sendMessage(menus.messages().get("navigator.unavailable"));
+                    player.sendMessage(messages.get("navigator.unavailable"));
                     return;
                 }
                 // The proxy checks availability at the moment of the click, just as it does for /play and signs.

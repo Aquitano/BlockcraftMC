@@ -56,18 +56,22 @@ public final class JoinQuitListener implements Listener {
     public void onSettingsLoaded(PlayerSettingsLoadedEvent event) {
         Player player = event.getPlayer();
         refreshHider(player);
+        items.refreshLanguage(player, !hider.isHiding(player));
     }
 
     @EventHandler
     public void onSettingChanged(PlayerSettingChangedEvent event) {
         if (event.setting() == PlayerSetting.PLAYER_VISIBILITY) {
             refreshHider(event.getPlayer());
+        } else if (event.setting() == PlayerSetting.LANGUAGE) {
+            var player = event.getPlayer();
+            items.refreshLanguage(player, !hider.isHiding(player));
         }
     }
 
     private void refreshHider(Player player) {
         hider.applyStored(player);
-        player.getInventory().setItem(LobbyItem.PLAYER_HIDER.slot(), items.hiderItem(!hider.isHiding(player)));
+        player.getInventory().setItem(LobbyItem.PLAYER_HIDER.slot(), items.hiderItem(player, !hider.isHiding(player)));
     }
 
     @EventHandler

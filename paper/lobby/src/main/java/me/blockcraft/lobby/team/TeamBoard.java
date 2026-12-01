@@ -2,6 +2,7 @@ package me.blockcraft.lobby.team;
 
 import io.papermc.paper.datacomponent.item.ResolvableProfile;
 import me.blockcraft.common.message.Messages;
+import me.blockcraft.common.message.Language;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import org.bukkit.Location;
@@ -20,10 +21,22 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.function.Consumer;
 import java.util.function.Function;
 
 public final class TeamBoard {
 
+    private record SignText(String key, Member member) {
+        List<Component> lines(Messages messages) {
+            return member == null ? messages.getLines(key)
+                    : messages.getLines(key, Placeholder.unparsed("name", member.name()), Placeholder.unparsed("role", member.role()));
+        }
+    }
+
+    private Map<Location, SignText> display = Map.of();
+    private Consumer<Location> signChanged = location -> {};
     private final Path source;
     private final Path active;
     private final Messages messages;
@@ -47,6 +60,34 @@ public final class TeamBoard {
     }
 
     private record Member(String name, String role) {
+    }
+
+    public void showSigns(Consumer<Location> changed) {
+        signChanged = changed;
+        if (!Files.isRegularFile(active)) return;
+        var yaml = YamlConfiguration.loadConfiguration(active.toFile());
+        var signs = new LinkedHashMap<Location, SignText>();
+        var title = yaml.getLocation("title");
+        if (title != null) signs.put(title.toBlockLocation(), new SignText("teamboard.sign.title", null));
+        var slots = yaml.getConfigurationSection("slots");
+        if (slots != null) {
+            for (var key : slots.getKeys(false)) {
+                var location = slots.getLocation(key + ".sign");
+                if (location == null) continue;
+                var name = yaml.getString("members." + key + ".name", "");
+                var role = yaml.getString("members." + key + ".role", "");
+                signs.put(location.toBlockLocation(), signText(playerName(name) && !role.isBlank() ? new Member(name, role) : null));
+            }
+        }
+        display = Map.copyOf(signs);
+    }
+
+    public Optional<List<Component>> render(Sign sign, Language language) {
+        return Optional.ofNullable(display.get(sign.getLocation())).map(text -> text.lines(messages.forLanguage(language)));
+    }
+
+    private static SignText signText(Member member) {
+        return new SignText(member == null ? "teamboard.sign.empty" : "teamboard.sign.member", member);
     }
 
     public Result refresh(boolean apply) {
@@ -112,16 +153,20 @@ public final class TeamBoard {
                 return new Result(members.size(), slots.size(), List.of(active.toString()));
             }
         }
+        var signs = new LinkedHashMap<Location, SignText>();
         for (var entry : slots.entrySet()) {
             var slot = entry.getValue();
             var member = members.get(entry.getKey());
             slot.head().setProfile(profiles.apply(member == null ? emptySkin : member.name()));
             slot.head().update(false, false);
-            lines(slot.sign(), member == null ? messages.getLines("teamboard.sign.empty")
-                    : messages.getLines("teamboard.sign.member", Placeholder.unparsed("name", member.name()),
-                            Placeholder.unparsed("role", member.role())));
+            var text = signText(member);
+            signs.put(slot.sign().getLocation(), text);
+            lines(slot.sign(), text.lines(messages));
         }
+        signs.put(title.getLocation(), new SignText("teamboard.sign.title", null));
         lines(title, messages.getLines("teamboard.sign.title"));
+        display = Map.copyOf(signs);
+        display.keySet().forEach(signChanged);
         return new Result(members.size(), slots.size(), List.of());
     }
 

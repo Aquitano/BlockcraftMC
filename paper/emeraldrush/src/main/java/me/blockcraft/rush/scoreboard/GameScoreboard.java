@@ -3,6 +3,7 @@ package me.blockcraft.rush.scoreboard;
 import me.blockcraft.api.game.GameSidebar;
 import me.blockcraft.api.game.Round;
 import me.blockcraft.api.world.MapBundle;
+import me.blockcraft.api.settings.PaperLanguage;
 import me.blockcraft.common.message.Messages;
 import me.blockcraft.rush.game.Game;
 import net.kyori.adventure.text.Component;
@@ -46,15 +47,15 @@ public final class GameScoreboard {
     }
 
     private GameSidebar.Section emeralds(Player viewer) {
-        return new GameSidebar.Section(messages.get("scoreboard.emeralds", GameSidebar.icons(viewer)),
+        return new GameSidebar.Section(PaperLanguage.messages(messages, viewer).get("scoreboard.emeralds", GameSidebar.icons(viewer)),
                 GameSidebar.value(Component.text(game.emeralds(viewer))));
     }
 
     private GameSidebar.Section lives(Player viewer) {
-        return new GameSidebar.Section(messages.get("scoreboard.lives", GameSidebar.icons(viewer)),
+        return new GameSidebar.Section(PaperLanguage.messages(messages, viewer).get("scoreboard.lives", GameSidebar.icons(viewer)),
                 game.alivePlayers().stream()
                         .sorted(Comparator.comparingInt(game::lives).reversed())
-                        .map(alive -> GameSidebar.value(messages.get("scoreboard.lives-value",
+                        .map(alive -> GameSidebar.value(PaperLanguage.messages(messages, viewer).get("scoreboard.lives-value",
                                 Placeholder.component("player", alive.playerListName()),
                                 Formatter.number("lives", game.lives(alive)))))
                         .toList());

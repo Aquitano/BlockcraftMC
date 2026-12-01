@@ -28,7 +28,7 @@ public final class GlobalMuteCommand {
                 .executes(support.run((source, context) -> {
                     boolean enabled = !settings.globalMute();
                     settings.setGlobalMute(enabled);
-                    proxy.sendMessage(messages.get(enabled ? "globalmute.enabled" : "globalmute.disabled"));
+                    support.broadcast(proxy, catalog -> catalog.get(enabled ? "globalmute.enabled" : "globalmute.disabled"));
                 })));
     }
 }

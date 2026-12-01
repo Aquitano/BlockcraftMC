@@ -4,6 +4,7 @@ import com.mojang.brigadier.Command;
 import com.mojang.brigadier.tree.LiteralCommandNode;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
 import io.papermc.paper.command.brigadier.Commands;
+import me.blockcraft.api.settings.PaperLanguage;
 import me.blockcraft.common.message.Messages;
 import org.bukkit.Bukkit;
 import org.bukkit.plugin.Plugin;
@@ -24,7 +25,7 @@ public final class ReflashCommand {
                                 player.hidePlayer(plugin, other);
                                 player.showPlayer(plugin, other);
                             });
-                    player.sendMessage(messages.get("reflash.done"));
+                    player.sendMessage(PaperLanguage.messages(messages, player).get("reflash.done"));
                     return Command.SINGLE_SUCCESS;
                 })
                 .build();

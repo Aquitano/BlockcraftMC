@@ -1,5 +1,9 @@
 package me.blockcraft.sternenfront.vehicle;
 
+import me.blockcraft.api.display.LocalizedText;
+import org.bukkit.entity.TextDisplay;
+import org.bukkit.entity.Display;
+import net.kyori.adventure.text.Component;
 import me.blockcraft.api.BlockcraftApi;
 import me.blockcraft.api.item.Items;
 import me.blockcraft.api.world.BlocksChangedEvent;
@@ -64,6 +68,7 @@ public final class Speeders implements Listener {
         private final Map<UUID, Long> rammed = new HashMap<>();
         private Pig body;
         private ItemDisplay model;
+        private TextDisplay label;
         private Interaction seat;
         private double speed;
         private double shownSpeed;
@@ -147,7 +152,7 @@ public final class Speeders implements Listener {
                 drive(each, rider.get());
                 each.unattended = tick;
                 if (tick % 10 == 0) {
-                    BlockcraftApi.get().notifications().status(rider.get(), game.messages().get("speeder.driving",
+                    BlockcraftApi.get().notifications().status(rider.get(), game.messages(rider.get()).get("speeder.driving",
                             Formatter.number("health", Math.ceil(each.body.getHealth())),
                             Formatter.number("speed", Math.round(moved * 20)),
                             Formatter.number("boost", Math.round(each.boost.charge() * 100))));
@@ -193,10 +198,16 @@ public final class Speeders implements Listener {
         each.previous = each.body.getLocation().toVector();
         each.model = Displays.item(each.home, modelItem(each.faction, false), display -> {
             display.setTeleportDuration(config.presentation().teleportTicks());
-            display.customName(game.messages().get("speeder.name", Placeholder.component("faction",
-                    game.messages().get("faction." + each.faction.key() + ".name"))));
-            display.setCustomNameVisible(true);
         });
+        each.label = LocalizedText.spawn(each.home, language -> {
+            var messages = game.messages().forLanguage(language);
+            return messages.get("speeder.name", Placeholder.component("faction",
+                    messages.get("faction." + each.faction.key() + ".name")));
+        }, display -> {
+            display.setBillboard(Display.Billboard.CENTER);
+            display.setShadowed(true);
+            display.setTeleportDuration(config.presentation().teleportTicks());
+        }, viewer -> viewer.canSee(each.model));
         each.seat = each.home.getWorld().spawn(each.home, Interaction.class, interaction -> {
             interaction.setPersistent(false);
             interaction.setInteractionWidth(1.4f);
@@ -287,6 +298,7 @@ public final class Speeders implements Listener {
         each.shownHeight = height;
         each.shownSpeed = each.speed;
         place(each.model, at.clone().set(at.getX(), height, at.getZ()));
+        LocalizedText.configure(each.label, label -> place(label, at.clone().set(at.getX(), height + 0.6, at.getZ())));
         place(each.seat, at);
         int poseTicks = ridden ? RIDDEN_POSE_TICKS : PARKED_POSE_TICKS;
         if (tick % poseTicks == 0) {
@@ -365,7 +377,7 @@ public final class Speeders implements Listener {
         player.clearActiveItem();
         value.body.addPassenger(player);
         value.boarded = game.tick();
-        player.sendMessage(game.messages().get("speeder.controls"));
+        player.sendMessage(game.messages(player).get("speeder.controls"));
         return true;
     }
 
@@ -438,6 +450,7 @@ public final class Speeders implements Listener {
             each.body.eject();
             each.body.remove();
             each.model.remove();
+            each.label.remove();
             each.seat.remove();
             each.body = null;
         }

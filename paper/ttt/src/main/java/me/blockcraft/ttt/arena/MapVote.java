@@ -55,7 +55,7 @@ public final class MapVote {
                 messages.get("vote.map", Placeholder.unparsed("map", choice.name())),
                 ItemStack.of(choice.icon().isItem() ? choice.icon() : Material.PAPER),
                 builders(choice), ballot.votes(Optional.of(choice.key())))).toList();
-        new VoteMenu(messages.get("vote.title"), options, Optional.of(ballot.votes(Optional.empty())),
+        new VoteMenu(player, messages.get("vote.title"), options, Optional.of(ballot.votes(Optional.empty())),
                 ballot.choiceOf(player.getUniqueId()), Optional.empty(), this::vote).open(player);
     }
 

@@ -1,5 +1,6 @@
 package me.blockcraft.core.command;
 
+import me.blockcraft.api.settings.PaperLanguage;
 import com.mojang.brigadier.Command;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.tree.LiteralCommandNode;
@@ -36,7 +37,7 @@ public final class AnticheatCommand {
         return Commands.literal("anticheat")
                 .requires(source -> source.getSender() instanceof Player && source.getSender().hasPermission(GrimAlerts.NOTIFY_PERMISSION))
                 .executes(context -> {
-                    context.getSource().getSender().sendMessage(messages.get("anticheat.history.usage"));
+                    context.getSource().getSender().sendMessage(PaperLanguage.messages(messages, context.getSource().getSender()).get("anticheat.history.usage"));
                     return Command.SINGLE_SUCCESS;
                 })
                 .then(Commands.literal("history")
@@ -60,7 +61,7 @@ public final class AnticheatCommand {
                 return;
             }
             rows.ifPresentOrElse(entries -> send(staff, entries, days, messages),
-                    () -> staff.sendMessage(messages.get("anticheat.history.unknown")));
+                    () -> staff.sendMessage(PaperLanguage.messages(messages, staff).get("anticheat.history.unknown")));
         }, ignored -> { }, ignored -> { });
         return Command.SINGLE_SUCCESS;
     }
@@ -74,9 +75,9 @@ public final class AnticheatCommand {
     }
 
     private static void send(Player staff, List<AnticheatEvidenceRepository.Entry> entries, int days, Messages messages) {
-        staff.sendMessage(messages.get("anticheat.history.header", Formatter.number("days", days)));
+        staff.sendMessage(PaperLanguage.messages(messages, staff).get("anticheat.history.header", Formatter.number("days", days)));
         if (entries.isEmpty()) {
-            staff.sendMessage(messages.get("anticheat.history.empty"));
+            staff.sendMessage(PaperLanguage.messages(messages, staff).get("anticheat.history.empty"));
         }
         for (var entry : entries) {
             var evidence = entry.evidence();
@@ -103,6 +104,6 @@ public final class AnticheatCommand {
             }
             staff.sendMessage(line);
         }
-        staff.sendMessage(messages.get("anticheat.history.footer"));
+        staff.sendMessage(PaperLanguage.messages(messages, staff).get("anticheat.history.footer"));
     }
 }

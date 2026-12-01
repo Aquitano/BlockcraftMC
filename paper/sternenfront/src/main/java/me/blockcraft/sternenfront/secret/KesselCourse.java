@@ -1,5 +1,6 @@
 package me.blockcraft.sternenfront.secret;
 
+import me.blockcraft.api.settings.PaperLanguage;
 import me.blockcraft.api.BlockcraftApi;
 import me.blockcraft.api.task.Tasks;
 import me.blockcraft.common.message.Messages;
@@ -107,7 +108,7 @@ final class KesselCourse implements Listener {
         switch (step) {
             case STARTED, CHECKPOINT -> player.playSound(player.getLocation(), Sound.BLOCK_NOTE_BLOCK_PLING, SoundCategory.PLAYERS, 0.8f,
                     step == KesselRun.Step.STARTED ? 1f : 1.4f);
-            case FAILED -> player.sendMessage(messages.get(messagePrefix + "failed"));
+            case FAILED -> player.sendMessage(PaperLanguage.messages(messages, player).get(messagePrefix + "failed"));
             case FINISHED -> finish(player, run.result());
             case NONE -> { }
         }
@@ -122,12 +123,12 @@ final class KesselCourse implements Listener {
 
     private void finish(Player player, long ticks) {
         player.playSound(player.getLocation(), Sound.UI_TOAST_CHALLENGE_COMPLETE, SoundCategory.PLAYERS, 0.6f, 1.2f);
-        player.sendMessage(messages.get(messagePrefix + "finished", Placeholder.unparsed("time", seconds(ticks))));
+        player.sendMessage(PaperLanguage.messages(messages, player).get(messagePrefix + "finished", Placeholder.unparsed("time", seconds(ticks))));
         if (secret == Secret.INSPECTION || ticks < parTicks) {
             discoveries.find(player, secret);
         }
         if (ticks >= parTicks) {
-            player.sendMessage(messages.get(messagePrefix + "par", Placeholder.unparsed("par", seconds(parTicks))));
+            player.sendMessage(PaperLanguage.messages(messages, player).get(messagePrefix + "par", Placeholder.unparsed("par", seconds(parTicks))));
         }
         var uuid = player.getUniqueId();
         var name = BlockcraftApi.get().realName(player);
@@ -161,7 +162,7 @@ final class KesselCourse implements Listener {
     private void interrupt(Player player) {
         var attempt = runs.remove(player.getUniqueId());
         if (attempt != null && attempt.interrupt() == KesselRun.Step.FAILED) {
-            player.sendMessage(messages.get(messagePrefix + "failed"));
+            player.sendMessage(PaperLanguage.messages(messages, player).get(messagePrefix + "failed"));
         }
     }
 

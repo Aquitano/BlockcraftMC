@@ -3,6 +3,7 @@ package me.blockcraft.ttt.shop;
 import com.destroystokyo.paper.profile.PlayerProfile;
 import me.blockcraft.api.BlockcraftApi;
 import me.blockcraft.api.task.Tasks;
+import me.blockcraft.api.settings.PaperLanguage;
 import me.blockcraft.common.message.Messages;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
@@ -46,7 +47,7 @@ final class Masks {
             if (current != null && current.generation() == mine) {
                 var player = Bukkit.getPlayer(id);
                 if (player != null && restore(player)) {
-                    BlockcraftApi.get().notifications().feedback(player, messages.get("shop.mask.fallen"));
+                    BlockcraftApi.get().notifications().feedback(player, PaperLanguage.messages(messages, player).get("shop.mask.fallen"));
                 }
             }
         });

@@ -5,7 +5,6 @@ import com.mojang.brigadier.builder.RequiredArgumentBuilder;
 import com.velocitypowered.api.command.BrigadierCommand;
 import com.velocitypowered.api.command.CommandSource;
 import com.velocitypowered.api.proxy.Player;
-import me.blockcraft.common.message.Messages;
 import me.blockcraft.system.PlayerLookup;
 import me.blockcraft.system.SystemPermissions;
 import me.blockcraft.system.command.CommandSupport;
@@ -16,13 +15,11 @@ public final class PartyCommand {
     private final CommandSupport support;
     private final PlayerLookup lookup;
     private final PartyManager parties;
-    private final Messages messages;
 
-    public PartyCommand(CommandSupport support, PlayerLookup lookup, PartyManager parties, Messages messages) {
+    public PartyCommand(CommandSupport support, PlayerLookup lookup, PartyManager parties) {
         this.support = support;
         this.lookup = lookup;
         this.parties = parties;
-        this.messages = messages;
     }
 
     public BrigadierCommand create() {
@@ -41,9 +38,9 @@ public final class PartyCommand {
                 .then(BrigadierCommand.literalArgumentBuilder("invite")
                         .executes(support.asPlayer((player, context) -> {
                             if (player.hasPermission(SystemPermissions.PARTY_INVITE)) {
-                                player.sendMessage(messages.get("party.invite-usage"));
+                                player.sendMessage(support.messages(player).get("party.invite-usage"));
                             } else {
-                                player.sendMessage(messages.get("party.invite-no-permission"));
+                                player.sendMessage(support.messages(player).get("party.invite-no-permission"));
                             }
                         }))
                         .then(support.playerArgument("player")
@@ -51,9 +48,9 @@ public final class PartyCommand {
                 .then(BrigadierCommand.literalArgumentBuilder("kick")
                         .executes(support.asPlayer((player, context) -> {
                             if (player.hasPermission(SystemPermissions.PARTY_KICK)) {
-                                player.sendMessage(messages.get("party.kick-usage"));
+                                player.sendMessage(support.messages(player).get("party.kick-usage"));
                             } else {
-                                player.sendMessage(messages.get("party.kick-no-permission"));
+                                player.sendMessage(support.messages(player).get("party.kick-no-permission"));
                             }
                         }))
                         .then(support.playerArgument("player")
@@ -79,11 +76,11 @@ public final class PartyCommand {
     }
 
     private void help(Player player) {
-        messages.getLines("party.help").forEach(player::sendMessage);
+        support.messages(player).getLines("party.help").forEach(player::sendMessage);
     }
 
     private void join(Player player, String leaderName) {
-        var leader = lookup.online(player, leaderName, messages.get("party.target-offline"));
+        var leader = lookup.online(player, leaderName, support.messages(player).get("party.target-offline"));
         if (leader.isEmpty()) {
             return;
         }
@@ -92,10 +89,10 @@ public final class PartyCommand {
 
     private void invite(Player inviter, String inviteeName) {
         if (!inviter.hasPermission(SystemPermissions.PARTY_INVITE)) {
-            inviter.sendMessage(messages.get("party.invite-no-permission"));
+            inviter.sendMessage(support.messages(inviter).get("party.invite-no-permission"));
             return;
         }
-        var invitee = lookup.online(inviter, inviteeName, messages.get("party.target-offline"));
+        var invitee = lookup.online(inviter, inviteeName, support.messages(inviter).get("party.target-offline"));
         if (invitee.isEmpty()) {
             return;
         }
@@ -103,7 +100,7 @@ public final class PartyCommand {
     }
 
     private void promote(Player leader, String memberName) {
-        var member = lookup.online(leader, memberName, messages.get("party.target-offline"));
+        var member = lookup.online(leader, memberName, support.messages(leader).get("party.target-offline"));
         if (member.isEmpty()) {
             return;
         }
@@ -112,10 +109,10 @@ public final class PartyCommand {
 
     private void kick(Player leader, String memberName) {
         if (!leader.hasPermission(SystemPermissions.PARTY_KICK)) {
-            leader.sendMessage(messages.get("party.kick-no-permission"));
+            leader.sendMessage(support.messages(leader).get("party.kick-no-permission"));
             return;
         }
-        var member = lookup.online(leader, memberName, messages.get("party.target-offline"));
+        var member = lookup.online(leader, memberName, support.messages(leader).get("party.target-offline"));
         if (member.isEmpty()) {
             return;
         }

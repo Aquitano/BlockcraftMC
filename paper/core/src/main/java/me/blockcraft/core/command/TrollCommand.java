@@ -1,5 +1,6 @@
 package me.blockcraft.core.command;
 
+import me.blockcraft.api.settings.PaperLanguage;
 import com.mojang.brigadier.Command;
 import com.mojang.brigadier.tree.LiteralCommandNode;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
@@ -62,11 +63,11 @@ public final class TrollCommand {
 
     private boolean permitted(Player actor, Player target) {
         if (!actor.hasPermission("blockcraft.core.troll")) {
-            actor.sendMessage(messages.get("troll.denied"));
+            actor.sendMessage(PaperLanguage.messages(messages, actor).get("troll.denied"));
             return false;
         }
         if (!target.isOnline() || !actor.canSee(target)) {
-            actor.sendMessage(messages.get("troll.offline"));
+            actor.sendMessage(PaperLanguage.messages(messages, actor).get("troll.offline"));
             return false;
         }
         return TargetGuard.mayTarget(actor, target, messages);
@@ -75,28 +76,28 @@ public final class TrollCommand {
     private void apply(Player actor, Player target, Trick trick) {
         if (!permitted(actor, target)) return;
         if (trolls.coolingDown(target)) {
-            actor.sendMessage(messages.get("troll.cooldown"));
+            actor.sendMessage(PaperLanguage.messages(messages, actor).get("troll.cooldown"));
             return;
         }
         if (!trolls.apply(actor, target, trick)) {
-            actor.sendMessage(messages.get("troll.effect-present"));
+            actor.sendMessage(PaperLanguage.messages(messages, actor).get("troll.effect-present"));
             return;
         }
         audit.record(actor, "troll." + trick.key(), target);
-        actor.sendMessage(messages.get("troll.applied", Placeholder.unparsed("player", target.getName()),
-                Placeholder.component("effect", messages.get("troll.effects." + trick.key() + ".name"))));
+        actor.sendMessage(PaperLanguage.messages(messages, actor).get("troll.applied", Placeholder.unparsed("player", target.getName()),
+                Placeholder.component("effect", PaperLanguage.messages(messages, actor).get("troll.effects." + trick.key() + ".name"))));
     }
 
     private void stop(Player actor, Player target) {
         if (!permitted(actor, target)) return;
         trolls.stop(target);
         audit.record(actor, "troll.stop", target);
-        actor.sendMessage(messages.get("troll.stopped", Placeholder.unparsed("player", target.getName())));
+        actor.sendMessage(PaperLanguage.messages(messages, actor).get("troll.stopped", Placeholder.unparsed("player", target.getName())));
     }
 
     private void players(Player actor) {
         if (!actor.hasPermission("blockcraft.core.troll")) return;
-        new ListMenu<Player>(4, messages.get("troll.players-title")) {
+        new ListMenu<Player>(4, PaperLanguage.messages(messages, actor).get("troll.players-title")) {
             { closeButton(); refreshButton(); reload(actor); }
 
             @Override protected void reload(Player viewer) {
@@ -107,9 +108,9 @@ public final class TrollCommand {
             }
 
             @Override protected ItemStack icon(Player entry) {
-                return Items.head(entry.getUniqueId(), entry.getName()).name(messages.get("troll.player",
+                return Items.head(entry.getUniqueId(), entry.getName()).name(PaperLanguage.messages(messages, actor).get("troll.player",
                                 Placeholder.unparsed("player", entry.getName())))
-                        .lore(messages.get("troll.choose")).build();
+                        .lore(PaperLanguage.messages(messages, actor).get("troll.choose")).build();
             }
 
             @Override protected void onSelect(Player viewer, Player entry, InventoryClickEvent event) {
@@ -121,17 +122,17 @@ public final class TrollCommand {
     private void open(Player actor, Player target) {
         if (!permitted(actor, target)) return;
         var tricks = Arrays.asList(Trick.values());
-        new ListMenu<Trick>(4, messages.get("troll.title", Placeholder.unparsed("player", target.getName()))) {
+        new ListMenu<Trick>(4, PaperLanguage.messages(messages, actor).get("troll.title", Placeholder.unparsed("player", target.getName()))) {
             {
                 backButton(TrollCommand.this::players);
-                set(lastRowSlot(), Items.of(Material.MILK_BUCKET).name(messages.get("troll.stop"))
-                        .lore(messages.get("troll.stop-lore")).build());
+                set(lastRowSlot(), Items.of(Material.MILK_BUCKET).name(PaperLanguage.messages(messages, actor).get("troll.stop"))
+                        .lore(PaperLanguage.messages(messages, actor).get("troll.stop-lore")).build());
                 show(tricks);
             }
 
             @Override protected ItemStack icon(Trick entry) {
-                return Items.of(entry.material()).name(messages.get("troll.effects." + entry.key() + ".name"))
-                        .lore(messages.get("troll.effects." + entry.key() + ".lore"), messages.get("troll.trigger")).build();
+                return Items.of(entry.material()).name(PaperLanguage.messages(messages, actor).get("troll.effects." + entry.key() + ".name"))
+                        .lore(PaperLanguage.messages(messages, actor).get("troll.effects." + entry.key() + ".lore"), PaperLanguage.messages(messages, actor).get("troll.trigger")).build();
             }
 
             @Override protected void onSelect(Player viewer, Trick entry, InventoryClickEvent event) {

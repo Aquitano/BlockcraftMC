@@ -1,5 +1,6 @@
 package me.blockcraft.lobby.listener;
 
+import me.blockcraft.api.settings.PaperLanguage;
 import io.papermc.paper.event.player.PrePlayerAttackEntityEvent;
 import me.blockcraft.api.BlockcraftApi;
 import me.blockcraft.api.sound.Sounds;
@@ -37,7 +38,7 @@ public final class ShopNpcListener implements Listener {
             if (event.getHand() == EquipmentSlot.HAND) {
                 Player player = event.getPlayer();
                 Sounds.SHOP_TALK.play(player);
-                BlockcraftApi.get().notifications().feedback(player, messages.pick(windowShopping(player) ? "npc.window-shopping" : "npc.talk"));
+                BlockcraftApi.get().notifications().feedback(player, PaperLanguage.messages(messages, player).pick(windowShopping(player) ? "npc.window-shopping" : "npc.talk"));
                 menus.openShop(player);
             }
         }
@@ -49,7 +50,7 @@ public final class ShopNpcListener implements Listener {
             event.setCancelled(true);
             villager.playHurtAnimation(0);
             Sounds.SHOP_HURT.play(event.getPlayer());
-            BlockcraftApi.get().notifications().feedback(event.getPlayer(), messages.pick("npc.hurt"));
+            BlockcraftApi.get().notifications().feedback(event.getPlayer(), PaperLanguage.messages(messages, event.getPlayer()).pick("npc.hurt"));
         }
     }
 

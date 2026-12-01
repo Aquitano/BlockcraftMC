@@ -1,5 +1,6 @@
 package me.blockcraft.knockbackffa;
 
+import me.blockcraft.api.settings.PaperLanguage;
 import com.mojang.brigadier.Command;
 import com.mojang.brigadier.tree.LiteralCommandNode;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
@@ -119,7 +120,7 @@ final class FfaGame implements Listener, AutoCloseable {
             return;
         }
         play(player);
-        player.sendMessage(messages.get("join.introduction", Formatter.number("seconds", config.kits().intervalSeconds())));
+        player.sendMessage(PaperLanguage.messages(messages, player).get("join.introduction", Formatter.number("seconds", config.kits().intervalSeconds())));
     }
 
     private void play(Player player) {
@@ -137,7 +138,7 @@ final class FfaGame implements Listener, AutoCloseable {
         playing.add(player.getUniqueId());
         scores.join(player.getUniqueId());
         spawn(player);
-        player.sendMessage(messages.get("join.playing"));
+        player.sendMessage(PaperLanguage.messages(messages, player).get("join.playing"));
         presence();
     }
 
@@ -148,7 +149,7 @@ final class FfaGame implements Listener, AutoCloseable {
         remove(player);
         spectators.watch(player);
         player.teleport(arena.watch());
-        player.sendMessage(messages.get("join.spectator"));
+        player.sendMessage(PaperLanguage.messages(messages, player).get("join.spectator"));
         presence();
     }
 
@@ -167,26 +168,27 @@ final class FfaGame implements Listener, AutoCloseable {
     }
 
     private void equip(Player player) {
+        var localized = PaperLanguage.messages(messages, player);
         var inventory = player.getInventory();
         inventory.clear();
-        var stick = FfaItem.STICK.build(Items.of(Material.STICK).name(messages.get("item.stick")));
+        var stick = FfaItem.STICK.build(Items.of(Material.STICK).name(localized.get("item.stick")));
         stick.addUnsafeEnchantment(Enchantment.KNOCKBACK, kit == FfaKit.HEAVY ? config.kits().heavyKnockback() : config.knockback());
         inventory.setItem(0, BlockcraftApi.get().weapons().stick(player, stick));
         var kits = config.kits();
         switch (kit) {
             case STANDARD, HEAVY -> { }
             case ARCHER -> {
-                inventory.setItem(1, unbreakable(Items.of(Material.BOW).name(messages.get("item.bow"))));
-                inventory.setItem(2, FfaItem.TOOL.build(Items.of(Material.ARROW, kits.ammo()).name(messages.get("item.arrow"))));
+                inventory.setItem(1, unbreakable(Items.of(Material.BOW).name(localized.get("item.bow"))));
+                inventory.setItem(2, FfaItem.TOOL.build(Items.of(Material.ARROW, kits.ammo()).name(localized.get("item.arrow"))));
             }
-            case ANGLER -> inventory.setItem(1, unbreakable(Items.of(Material.FISHING_ROD).name(messages.get("item.rod"))));
-            case SNOWMAN -> inventory.setItem(1, FfaItem.TOOL.build(Items.of(Material.SNOWBALL, kits.ammo()).name(messages.get("item.snowball"))));
-            case GRAPPLE -> inventory.setItem(1, FfaItem.GRAPPLE.build(Items.of(Material.FISHING_ROD).name(messages.get("item.grapple"))
-                    .lore(messages.get("item.grapple-hint")).edit(meta -> meta.setUnbreakable(true))));
-            case ENDERMAN -> inventory.setItem(1, FfaItem.TOOL.build(Items.of(Material.ENDER_PEARL, kits.pearls()).name(messages.get("item.pearl"))));
+            case ANGLER -> inventory.setItem(1, unbreakable(Items.of(Material.FISHING_ROD).name(localized.get("item.rod"))));
+            case SNOWMAN -> inventory.setItem(1, FfaItem.TOOL.build(Items.of(Material.SNOWBALL, kits.ammo()).name(localized.get("item.snowball"))));
+            case GRAPPLE -> inventory.setItem(1, FfaItem.GRAPPLE.build(Items.of(Material.FISHING_ROD).name(localized.get("item.grapple"))
+                    .lore(localized.get("item.grapple-hint")).edit(meta -> meta.setUnbreakable(true))));
+            case ENDERMAN -> inventory.setItem(1, FfaItem.TOOL.build(Items.of(Material.ENDER_PEARL, kits.pearls()).name(localized.get("item.pearl"))));
         }
-        inventory.setItem(7, FfaItem.WATCH.build(Items.of(Material.ENDER_EYE).name(messages.get("item.watch"))));
-        inventory.setItem(8, FfaItem.HUB.build(Items.of(Material.MAGMA_CREAM).name(messages.get("item.hub"))));
+        inventory.setItem(7, FfaItem.WATCH.build(Items.of(Material.ENDER_EYE).name(localized.get("item.watch"))));
+        inventory.setItem(8, FfaItem.HUB.build(Items.of(Material.MAGMA_CREAM).name(localized.get("item.hub"))));
     }
 
     private static ItemStack unbreakable(Items.Builder item) {
@@ -220,19 +222,19 @@ final class FfaGame implements Listener, AutoCloseable {
             }
             var killerName = api.realName(killer);
             Tasks.async(plugin, () -> stats.add(kill.killer(), killerName, Stat.KILLS, 1));
-            killer.sendMessage(messages.get("death.kill", Placeholder.unparsed("player", victim.getName())));
-            victim.sendMessage(messages.get("death.killed", Placeholder.unparsed("player", killer.getName())));
+            killer.sendMessage(PaperLanguage.messages(messages, killer).get("death.kill", Placeholder.unparsed("player", victim.getName())));
+            victim.sendMessage(PaperLanguage.messages(messages, victim).get("death.killed", Placeholder.unparsed("player", killer.getName())));
             Sounds.NOTIFY.play(killer);
             int streak = scores.score(kill.killer()).streak();
             if (api.streaks().announces(streak)) {
-                Bukkit.broadcast(messages.get("death.streak", Placeholder.unparsed("player", killer.getName()), Formatter.number("streak", streak)));
+                PaperLanguage.broadcast(language -> messages.forLanguage(language).get("death.streak", Placeholder.unparsed("player", killer.getName()), Formatter.number("streak", streak)));
                 Sounds.STREAK.play(killer);
             }
             if (kill.rewarded() && config.killCoins() > 0) {
                 Coins.award(plugin, killer, config.killCoins());
                 Tasks.async(plugin, () -> stats.add(kill.killer(), killerName, Stat.POINTS, config.killCoins()));
             }
-        }, () -> victim.sendMessage(messages.get("death.fell")));
+        }, () -> victim.sendMessage(PaperLanguage.messages(messages, victim).get("death.fell")));
     }
 
     private void remove(Player player) {
@@ -255,7 +257,7 @@ final class FfaGame implements Listener, AutoCloseable {
             if (--rotationIn <= 0) {
                 rotate();
             } else if (rotationIn == 30 || rotationIn <= 5) {
-                Bukkit.broadcast(messages.get(rotationIn == 1 ? "rotation.countdown-second" : "rotation.countdown",
+                PaperLanguage.broadcast(language -> messages.forLanguage(language).get(rotationIn == 1 ? "rotation.countdown-second" : "rotation.countdown",
                         Formatter.number("seconds", rotationIn)));
             }
         }
@@ -267,49 +269,53 @@ final class FfaGame implements Listener, AutoCloseable {
             for (var player : Bukkit.getOnlinePlayers()) {
                 if (active(player) && !spawnProtection.isProtected(player)) {
                     player.setVelocity(player.getVelocity().setY(1.4));
-                    player.sendMessage(messages.get("launch.now"));
+                    player.sendMessage(PaperLanguage.messages(messages, player).get("launch.now"));
                 }
             }
         }
         for (var player : Bukkit.getOnlinePlayers()) {
             showSidebar(player);
+            var localized = PaperLanguage.messages(messages, player);
             if (spawnProtection.isProtected(player) && active(player)) {
-                BlockcraftApi.get().notifications().status(player, messages.get("spawn.protected"));
+                BlockcraftApi.get().notifications().status(player, localized.get("spawn.protected"));
             }
             if (kitIn <= config.kits().warningSeconds() && active(player)) {
-                BlockcraftApi.get().notifications().status(player, messages.get(kitIn == 1 ? "kit.countdown-second" : "kit.countdown",
+                BlockcraftApi.get().notifications().status(player, localized.get(kitIn == 1 ? "kit.countdown-second" : "kit.countdown",
                         Formatter.number("seconds", kitIn)));
             }
             if (config.launch() && launchIn <= config.kits().warningSeconds() && active(player)) {
-                BlockcraftApi.get().notifications().status(player, messages.get(launchIn == 1 ? "launch.countdown-second" : "launch.countdown",
+                BlockcraftApi.get().notifications().status(player, localized.get(launchIn == 1 ? "launch.countdown-second" : "launch.countdown",
                         Formatter.number("seconds", launchIn)));
             }
         }
     }
 
     private void showSidebar(Player viewer) {
+        var localized = PaperLanguage.messages(messages, viewer);
         var icons = GameSidebar.icons(viewer);
         var sections = new ArrayList<GameSidebar.Section>();
-        sections.add(new GameSidebar.Section(messages.get("scoreboard.kit", icons), GameSidebar.value(messages.get("scoreboard.kit-value",
-                Placeholder.component("kit", messages.get("kit." + kit.key())), Formatter.number("kit_seconds", kitIn)))));
+        sections.add(new GameSidebar.Section(localized.get("scoreboard.kit", icons), GameSidebar.value(localized.get("scoreboard.kit-value",
+                Placeholder.component("kit", localized.get("kit." + kit.key())), Formatter.number("kit_seconds", kitIn)))));
         if (playing.contains(viewer.getUniqueId())) {
             var score = scores.score(viewer.getUniqueId());
-            sections.add(new GameSidebar.Section(messages.get("scoreboard.score", icons), List.of(
-                    messages.get("scoreboard.kills", Formatter.number("kills", score.kills())),
-                    messages.get("scoreboard.deaths", Formatter.number("deaths", score.deaths())),
-                    messages.get("scoreboard.streak", Formatter.number("streak", score.streak())))));
+            sections.add(new GameSidebar.Section(localized.get("scoreboard.score", icons), List.of(
+                    localized.get("scoreboard.kills", Formatter.number("kills", score.kills())),
+                    localized.get("scoreboard.deaths", Formatter.number("deaths", score.deaths())),
+                    localized.get("scoreboard.streak", Formatter.number("streak", score.streak())))));
         }
-        sidebar.round(viewer, config.capacity(), 0, messages.get("arena." + arena.name()), sections);
+        sidebar.round(viewer, config.capacity(), 0, localized.get("arena." + arena.name()), sections);
     }
 
     private void changeKit() {
         kit = kit.next(ThreadLocalRandom.current());
         kitIn = config.kits().intervalSeconds();
-        var title = Title.title(messages.get("kit.title"), messages.get("kit.subtitle", Placeholder.component("kit", messages.get("kit." + kit.key()))));
         for (var player : Bukkit.getOnlinePlayers()) {
             if (active(player)) {
                 removeProjectiles(player);
                 equip(player);
+                var localized = PaperLanguage.messages(messages, player);
+                var title = Title.title(localized.get("kit.title"), localized.get("kit.subtitle",
+                        Placeholder.component("kit", localized.get("kit." + kit.key()))));
                 BlockcraftApi.get().notifications().important(player, title, Sounds.EQUIP);
             }
         }
@@ -322,14 +328,18 @@ final class FfaGame implements Listener, AutoCloseable {
         Bukkit.getOnlinePlayers().stream().filter(this::active).forEach(player -> player.teleport(arena.watch()));
         arena.rotate();
         Bukkit.getOnlinePlayers().stream().filter(this::active).forEach(this::spawn);
-        Bukkit.broadcast(messages.get("rotation.changed", Placeholder.component("map", messages.get("arena." + arena.name()))));
+        PaperLanguage.broadcast(language -> {
+            var localized = messages.forLanguage(language);
+            return localized.get("rotation.changed", Placeholder.component("map", localized.get("arena." + arena.name())));
+        });
         launchIn = config.launchSeconds();
     }
 
     LiteralCommandNode<CommandSourceStack> command() {
         return Commands.literal("ffa").requires(source -> source.getSender() instanceof Player)
                 .executes(context -> {
-                    context.getSource().getSender().sendMessage(messages.get("command.usage"));
+                    var player = context.getSource().getPlayerOrThrow();
+                    player.sendMessage(PaperLanguage.messages(messages, player).get("command.usage"));
                     return Command.SINGLE_SUCCESS;
                 })
                 .then(Commands.literal("play").executes(context -> {

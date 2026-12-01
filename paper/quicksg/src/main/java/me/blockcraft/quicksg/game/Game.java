@@ -28,6 +28,7 @@ import me.blockcraft.api.world.MapBundle;
 import me.blockcraft.api.sound.Sounds;
 import me.blockcraft.api.task.Countdown;
 import me.blockcraft.api.task.Tasks;
+import me.blockcraft.api.settings.PaperLanguage;
 import me.blockcraft.common.message.Messages;
 import me.blockcraft.quicksg.config.LocationKey;
 import me.blockcraft.quicksg.config.QuickSGConfig;
@@ -97,9 +98,9 @@ public final class Game implements RoundHost.Game {
         this.scoreboard = new GameScoreboard(messages, round, map, config.maxPlayers());
         this.lobbyCountdown = new LobbyCountdown(plugin, round, gameConfig, this::start);
         this.kits = new KitSelection<>(plugin, round, PlayerSetting.QUICKSG_KIT, Kit.STARTER, config.kits()::free, this::refreshScoreboard);
-        var kitShop = new KitShop<>(messages, kits, config.kits(), kit -> messages.getLines("kit." + kit.key() + ".contents"));
+        var kitShop = new KitShop<>(messages, kits, config.kits(), (localized, kit) -> localized.getLines("kit." + kit.key() + ".contents"));
         this.lobbyHotbar = new LobbyHotbar(plugin,
-                List.of(new LobbyHotbar.Choice(MenuIcon.QUICKSG, messages.get("item.kits"), kitShop::open)),
+                List.of(new LobbyHotbar.Choice(MenuIcon.QUICKSG, player -> PaperLanguage.messages(messages, player).get("item.kits"), kitShop::open)),
                 statsMenus, lobbyCountdown);
         this.entrance = new LobbyEntrance(round, lobbyCountdown, lobbyHotbar, this::lobbySpawn,
                 () -> isLobby() ? lobbySpawn() : arena.apply(LocationKey.SPECTATOR), OptionalInt.empty(), kits::restore);
@@ -192,7 +193,7 @@ public final class Game implements RoundHost.Game {
             return;
         }
         var death = summary.resolveDeath(event);
-        Bukkit.broadcast(death.line());
+        death.broadcast();
         death.killer().ifPresentOrElse(killer -> {
             summary.awardKill(killer, victim, Defeat.OUT);
             if (kits.kit(killer) == Kit.STARTER && kits.kit(victim) == Kit.DIAMOND) {
@@ -269,16 +270,16 @@ public final class Game implements RoundHost.Game {
             }
         }, () -> {
             protection = false;
-            Bukkit.broadcast(messages.get("protection.over"));
+            PaperLanguage.broadcast(language -> messages.forLanguage(language).get("protection.over"));
             alivePlayers().forEach(player -> {
                 Sounds.PVP_ENABLED.play(player);
-                BlockcraftApi.get().notifications().important(player, messages.get("protection.fight"));
+                BlockcraftApi.get().notifications().important(player, PaperLanguage.messages(messages, player).get("protection.fight"));
             });
         });
     }
 
     private void announceProtection(int seconds) {
-        Bukkit.broadcast(messages.get(seconds == 1 ? "protection.ends-in-second" : "protection.ends-in",
+        PaperLanguage.broadcast(language -> messages.forLanguage(language).get(seconds == 1 ? "protection.ends-in-second" : "protection.ends-in",
                 Formatter.number("seconds", seconds)));
     }
 
@@ -295,14 +296,14 @@ public final class Game implements RoundHost.Game {
         int trackerAfter = config.countdowns().trackerAfter();
         gameTimer = round.clock(new TimerBar(messages, "timer.round", seconds), remaining -> {
             if (remaining == seconds - trackerAfter) {
-                round.handOutTrackers(trackerAfter / SECONDS_PER_MINUTE, items.tracker());
+                round.handOutTrackers(trackerAfter / SECONDS_PER_MINUTE, items::tracker);
             }
             round.announceEnd(remaining);
             if (round.clockOnSidebar()) {
                 refreshAll();
             }
         }, () -> {
-            Bukkit.broadcast(messages.get("game.draw"));
+            PaperLanguage.broadcast(language -> messages.forLanguage(language).get("game.draw"));
             endRound();
         });
     }
@@ -317,7 +318,7 @@ public final class Game implements RoundHost.Game {
             return;
         }
         if (round.playerCount() == 0) {
-            Bukkit.broadcast(messages.get("game.draw"));
+            PaperLanguage.broadcast(language -> messages.forLanguage(language).get("game.draw"));
         }
         for (var winner : alivePlayers()) {
             summary.awardWin(winner);

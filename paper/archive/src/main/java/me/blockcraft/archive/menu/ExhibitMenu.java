@@ -1,5 +1,6 @@
 package me.blockcraft.archive.menu;
 
+import me.blockcraft.common.message.Messages;
 import me.blockcraft.api.menu.ListMenu;
 import me.blockcraft.api.pack.MenuIcon;
 import me.blockcraft.archive.exhibit.Checkpoint;
@@ -35,13 +36,15 @@ final class ExhibitMenu extends ListMenu<ExhibitMenu.Stop> {
     }
 
     private final ArchiveMenus menus;
+    private final Messages messages;
     private final Exhibit exhibit;
     private final Consumer<Player> back;
 
-    ExhibitMenu(ArchiveMenus menus, Exhibit exhibit, List<Note> notes, boolean mayDelete, Consumer<Player> back) {
-        super(rowsFor(1 + exhibit.checkpoints().size() + exhibit.notes().size() + notes.size()), menus.messages().get("menu.exhibit.title",
+    ExhibitMenu(ArchiveMenus menus, Messages messages, Exhibit exhibit, List<Note> notes, boolean mayDelete, Consumer<Player> back) {
+        super(rowsFor(1 + exhibit.checkpoints().size() + exhibit.notes().size() + notes.size()), messages.get("menu.exhibit.title",
                 Placeholder.unparsed("exhibit", exhibit.name()), Placeholder.unparsed("origin", exhibit.origin())));
         this.menus = menus;
+        this.messages = messages;
         this.exhibit = exhibit;
         this.back = back;
         backButton(back);
@@ -55,15 +58,14 @@ final class ExhibitMenu extends ListMenu<ExhibitMenu.Stop> {
 
     @Override
     protected ItemStack icon(Stop stop) {
-        var messages = menus.messages();
         return switch (stop) {
             case Stop.Arrival() -> {
-                var lore = new ArrayList<>(menus.text(exhibit.description()));
+                var lore = new ArrayList<>(ArchiveMenus.text(messages, exhibit.description()));
                 lore.add(messages.get("menu.travel"));
                 yield MenuIcon.ARCHIVE_POINT.item().name(messages.get("menu.arrival")).lore(lore).build();
             }
             case Stop.Spot(Checkpoint checkpoint) -> {
-                var lore = new ArrayList<>(menus.text(checkpoint.description()));
+                var lore = new ArrayList<>(ArchiveMenus.text(messages, checkpoint.description()));
                 lore.add(messages.get("menu.travel"));
                 yield MenuIcon.ARCHIVE_POINT.item()
                         .name(messages.get("menu.checkpoint", Placeholder.unparsed("checkpoint", checkpoint.name())))
@@ -89,8 +91,7 @@ final class ExhibitMenu extends ListMenu<ExhibitMenu.Stop> {
     }
 
     private ItemStack noteIcon(Note note, boolean deletable) {
-        var messages = menus.messages();
-        var lore = new ArrayList<Component>(menus.text(note.text()));
+        var lore = new ArrayList<Component>(ArchiveMenus.text(messages, note.text()));
         lore.add(messages.get("menu.note.written", Placeholder.unparsed("author", note.author().name()),
                 Formatter.date("date", note.createdAt().atZone(ZoneId.systemDefault()))));
         lore.add(messages.get("menu.travel"));

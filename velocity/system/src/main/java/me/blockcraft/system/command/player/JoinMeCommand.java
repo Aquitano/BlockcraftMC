@@ -50,7 +50,7 @@ public final class JoinMeCommand {
                         .requires(CommandSupport.permission(SystemPermissions.JOIN_ME_CLEAR))
                         .executes(support.run((source, context) -> {
                             resetDailyUses();
-                            source.sendMessage(messages.get("joinme.cleared"));
+                            source.sendMessage(support.messages(source).get("joinme.cleared"));
                         }))));
     }
 
@@ -68,12 +68,19 @@ public final class JoinMeCommand {
         if (!player.hasPermission(SystemPermissions.JOIN_ME_NO_DELAY)) {
             int used = usesToday.merge(player.getUniqueId(), 1, Integer::sum);
             if (used > config.joinMe().dailyLimit()) {
-                player.sendMessage(messages.get("joinme.limit"));
+                player.sendMessage(support.messages(player).get("joinme.limit"));
                 return;
             }
         }
         String server = CommandSupport.currentServer(player);
         announcers.put(server, player.getUniqueId());
+        for (Player viewer : proxy.getAllPlayers()) {
+            announceTo(player, viewer, server);
+        }
+    }
+
+    private void announceTo(Player player, Player viewer, String server) {
+        var messages = support.messages(viewer);
         var frame = messages.get("joinme.frame");
         var blank = Component.space();
         var lines = List.of(
@@ -86,9 +93,7 @@ public final class JoinMeCommand {
                         .hoverEvent(HoverEvent.showText(messages.get("joinme.click-hover"))),
                 blank,
                 frame);
-        for (Player all : proxy.getAllPlayers()) {
-            lines.forEach(all::sendMessage);
-        }
+        lines.forEach(viewer::sendMessage);
     }
 
     /** messages.yml names games by their group: {@code joinme.game.<group>}. */

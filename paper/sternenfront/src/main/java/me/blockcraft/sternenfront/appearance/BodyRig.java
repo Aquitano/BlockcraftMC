@@ -1,5 +1,8 @@
 package me.blockcraft.sternenfront.appearance;
 
+import me.blockcraft.api.display.LocalizedText;
+import me.blockcraft.common.message.Language;
+import java.util.function.Function;
 import io.papermc.paper.datacomponent.DataComponentTypes;
 import io.papermc.paper.datacomponent.item.CustomModelData;
 import me.blockcraft.sternenfront.bot.BotSnapshot.Point;
@@ -87,7 +90,7 @@ final class BodyRig implements AutoCloseable {
     private HeroStances.Limbs limbs;
     private int sinceStance;
 
-    BodyRig(Plugin plugin, LivingEntity actor, RigBody kind, Predicate<Player> fighting, Supplier<Vector> aim, float turnDegrees,
+    BodyRig(Plugin plugin, LivingEntity actor, RigBody kind, Predicate<Player> fighting, Supplier<Vector> aim, float turnDegrees, Function<Language, Component> label,
             Optional<RigMotion> motion, Insignia insignia,
             Supplier<Optional<Stance>> stance) {
         this.fighting = fighting;
@@ -114,15 +117,14 @@ final class BodyRig implements AutoCloseable {
         offhand.ifPresent(display -> display.setItemDisplayTransform(ItemDisplay.ItemDisplayTransform.NONE));
         hitBox = spawn(Interaction.class);
         hitBox.setResponsive(false);
-        name = spawn(TextDisplay.class);
-        name.setBillboard(Display.Billboard.CENTER);
-        name.setShadowed(true);
-        name.setSeeThrough(false);
-        name.setBackgroundColor(Color.fromARGB(0, 0, 0, 0));
-        name.setViewRange(NAME_VIEW_RANGE);
-        name.setTransformation(new Transformation(new Vector3f(), new Quaternionf(), new Vector3f(NAME_SCALE), new Quaternionf()));
-        var label = actor instanceof Player player ? player.displayName() : actor.customName();
-        name.text((label == null ? Component.text(actor.getName()) : label).color(kind.faction().text()));
+        name = LocalizedText.spawn(actor.getLocation(), language -> label.apply(language).color(kind.faction().text()), display -> {
+            display.setBillboard(Display.Billboard.CENTER);
+            display.setShadowed(true);
+            display.setSeeThrough(false);
+            display.setBackgroundColor(Color.fromARGB(0, 0, 0, 0));
+            display.setViewRange(NAME_VIEW_RANGE);
+            display.setTransformation(new Transformation(new Vector3f(), new Quaternionf(), new Vector3f(NAME_SCALE), new Quaternionf()));
+        }, viewer -> viewers.contains(viewer.getUniqueId()));
     }
 
     LivingEntity actor() {
@@ -293,7 +295,7 @@ final class BodyRig implements AutoCloseable {
         hitBox.setInteractionWidth((float) actor.getWidth());
         hitBox.setInteractionHeight((float) actor.getHeight());
         place(hitBox, at);
-        place(name, at.clone().add(0, actor.getHeight() + NAME_ABOVE_HEAD, 0));
+        LocalizedText.configure(name, display -> place(display, at.clone().add(0, actor.getHeight() + NAME_ABOVE_HEAD, 0)));
         previous = at;
         plugin.getServer().getOnlinePlayers().forEach(this::refresh);
     }
@@ -345,5 +347,6 @@ final class BodyRig implements AutoCloseable {
     public void close() {
         plugin.getServer().getOnlinePlayers().forEach(this::forget);
         entities.forEach(Entity::remove);
+        name.remove();
     }
 }

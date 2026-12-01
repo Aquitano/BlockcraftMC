@@ -1,5 +1,6 @@
 package me.blockcraft.core.command;
 
+import me.blockcraft.api.settings.PaperLanguage;
 import com.mojang.brigadier.Command;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.context.CommandContext;
@@ -33,7 +34,7 @@ public final class ClearCommand {
         return Commands.literal("clear")
                 .requires(CorePermission.of("clear"))
                 .executes(context -> {
-                    Players.self(context.getSource(), messages.get("clear.usage"))
+                    Players.self(context.getSource(), PaperLanguage.messages(messages, context.getSource().getSender()).get("clear.usage"))
                             .ifPresent(player -> clear(player, player, EVERYTHING, OptionalInt.empty(), audit, messages));
                     return Command.SINGLE_SUCCESS;
                 })
@@ -61,10 +62,10 @@ public final class ClearCommand {
         int count = remove(target.getInventory(), filter, limit);
         var player = Placeholder.unparsed("player", target.getName());
         if (limit.equals(OptionalInt.of(0))) {
-            sender.sendMessage(messages.get("clear.found", player, Formatter.number("count", count)));
+            sender.sendMessage(PaperLanguage.messages(messages, sender).get("clear.found", player, Formatter.number("count", count)));
             return;
         }
-        sender.sendMessage(messages.get("clear.done", player, Formatter.number("count", count)));
+        sender.sendMessage(PaperLanguage.messages(messages, sender).get("clear.done", player, Formatter.number("count", count)));
         if (!target.equals(sender)) {
             audit.record(sender, "clear", target, String.valueOf(count));
         }

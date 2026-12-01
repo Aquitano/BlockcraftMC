@@ -1,5 +1,9 @@
 package me.blockcraft.zombies.game;
 
+import me.blockcraft.api.display.LocalizedText;
+import org.bukkit.entity.Display;
+import org.bukkit.entity.TextDisplay;
+import me.blockcraft.common.message.Messages;
 import me.blockcraft.api.sound.Sounds;
 import me.blockcraft.zombies.config.ZombiesConfig;
 import net.kyori.adventure.text.Component;
@@ -16,7 +20,7 @@ final class Bounty implements WaveEvent {
     private final ZombiesGame game;
     private final ZombiesConfig.Bounty config;
     private Mob target;
-    private Component name;
+    private TextDisplay label;
     private int expiresAt;
     private boolean claimed;
 
@@ -34,11 +38,16 @@ final class Bounty implements WaveEvent {
     public void start() {
         var living = game.enemies().living();
         target = living.get(ThreadLocalRandom.current().nextInt(living.size()));
-        name = target.customName();
         expiresAt = game.tickNumber() + config.ticks();
-        target.customName(game.messages().get("event.bounty.tag", Placeholder.component("enemy", name == null ? Component.empty() : name),
-                Formatter.number("gold", config.gold())));
-        target.setCustomNameVisible(true);
+        label = LocalizedText.spawn(labelPosition(), language -> {
+            var messages = game.messages().forLanguage(language);
+            return messages.get("event.bounty.tag", Placeholder.component("enemy", game.enemies().name(target, messages)),
+                    Formatter.number("gold", config.gold()));
+        }, display -> {
+            display.setBillboard(Display.Billboard.CENTER);
+            display.setShadowed(true);
+            display.setTeleportDuration(1);
+        }, viewer -> viewer.canSee(target));
         target.setGlowing(true);
         game.announce("event.bounty", Sounds.STREAK, Formatter.number("gold", config.gold()),
                 Formatter.number("seconds", config.ticks() / 20));
@@ -53,7 +62,12 @@ final class Bounty implements WaveEvent {
             game.broadcast("event.bounty.expired");
             return false;
         }
+        LocalizedText.configure(label, display -> display.teleport(labelPosition()));
         return true;
+    }
+
+    private org.bukkit.Location labelPosition() {
+        return target.getLocation().add(0, target.getHeight() + 0.35, 0);
     }
 
     @Override
@@ -72,16 +86,15 @@ final class Bounty implements WaveEvent {
     }
 
     @Override
-    public Component goal() {
-        return game.messages().get("event.bounty.goal", Formatter.number("seconds", Math.max(0, expiresAt - game.tickNumber()) / 20),
+    public Component goal(Messages messages) {
+        return messages.get("event.bounty.goal", Formatter.number("seconds", Math.max(0, expiresAt - game.tickNumber()) / 20),
                 Formatter.number("gold", config.gold()));
     }
 
     @Override
     public void end() {
+        label.remove();
         if (target.isValid()) {
-            target.customName(name);
-            target.setCustomNameVisible(false);
             target.setGlowing(false);
         }
     }

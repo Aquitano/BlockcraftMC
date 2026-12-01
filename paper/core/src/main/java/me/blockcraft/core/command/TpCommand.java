@@ -1,5 +1,6 @@
 package me.blockcraft.core.command;
 
+import me.blockcraft.api.settings.PaperLanguage;
 import com.mojang.brigadier.Command;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
@@ -42,7 +43,7 @@ public final class TpCommand {
         return Commands.literal("tp")
                 .requires(CorePermission.of("tp"))
                 .executes(context -> {
-                    context.getSource().getSender().sendMessage(messages.get("tp.usage"));
+                    context.getSource().getSender().sendMessage(PaperLanguage.messages(messages, context.getSource().getSender()).get("tp.usage"));
                     return Command.SINGLE_SUCCESS;
                 })
                 .then(Commands.argument("location", ArgumentTypes.finePosition())
@@ -103,14 +104,14 @@ public final class TpCommand {
         var sender = context.getSource().getSender();
         var self = context.getSource().getExecutor();
         if (self == null) {
-            sender.sendMessage(messages.get("tp.usage"));
+            sender.sendMessage(PaperLanguage.messages(messages, sender).get("tp.usage"));
             return Command.SINGLE_SUCCESS;
         }
         if (back.teleport(self, destination.location().apply(self))) {
-            self.sendMessage(messages.get("tp.self", Placeholder.unparsed("to", destination.label())));
+            self.sendMessage(PaperLanguage.messages(messages, self).get("tp.self", Placeholder.unparsed("to", destination.label())));
             recordSelf(sender, destination, audit);
         } else {
-            sender.sendMessage(messages.get("teleport.failed", Placeholder.component("player", self.name())));
+            sender.sendMessage(PaperLanguage.messages(messages, sender).get("teleport.failed", Placeholder.component("player", self.name())));
         }
         return Command.SINGLE_SUCCESS;
     }
@@ -121,7 +122,7 @@ public final class TpCommand {
         var permitted = TargetGuard.permitted(sender, Players.entities(context, "targets"), messages);
         List<Entity> moved = permitted.stream().filter(target -> back.teleport(target, destination.location().apply(target))).toList();
         if (moved.size() < permitted.size()) {
-            sender.sendMessage(messages.get("teleport.failed-many", Formatter.number("count", permitted.size() - moved.size())));
+            sender.sendMessage(PaperLanguage.messages(messages, sender).get("teleport.failed-many", Formatter.number("count", permitted.size() - moved.size())));
         }
         for (var target : moved) {
             facing.ifPresent(point -> target.lookAt(point.getX(), point.getY(), point.getZ(), LookAnchor.EYES));
@@ -133,9 +134,9 @@ public final class TpCommand {
         }
         var to = Placeholder.unparsed("to", destination.label());
         if (moved.size() == 1) {
-            sender.sendMessage(messages.get("tp.other", Placeholder.component("player", moved.getFirst().name()), to));
+            sender.sendMessage(PaperLanguage.messages(messages, sender).get("tp.other", Placeholder.component("player", moved.getFirst().name()), to));
         } else if (!moved.isEmpty()) {
-            sender.sendMessage(messages.get("tp.many", Formatter.number("count", moved.size()), to));
+            sender.sendMessage(PaperLanguage.messages(messages, sender).get("tp.many", Formatter.number("count", moved.size()), to));
         }
         return Command.SINGLE_SUCCESS;
     }

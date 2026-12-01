@@ -193,7 +193,7 @@ final class LiftRide {
             var player = rider.player();
             if (rider.seat().equals(player.getVehicle())) {
                 if (age % STATUS_TICKS == 2) {
-                    game.status(player, game.messages().get("quest.riding"));
+                    game.status(player, game.messages(player).get("quest.riding"));
                 }
                 continue;
             }

@@ -44,12 +44,10 @@ public final class WhoisCommand {
     private final CoinsRepository coins;
     private final PlayerAddressRepository addresses;
     private final Duration addressRetention;
-    private final Messages messages;
-    private final DurationText durations;
 
     public WhoisCommand(CommandSupport support, PlayerLookup lookup, PlayerRepository players, StrikeRepository strikes,
                         WarnRepository warns, PunishmentService punishments, Playtime playtime, CoinsRepository coins,
-                        PlayerAddressRepository addresses, Duration addressRetention, Messages messages) {
+                        PlayerAddressRepository addresses, Duration addressRetention) {
         this.support = support;
         this.lookup = lookup;
         this.players = players;
@@ -60,8 +58,6 @@ public final class WhoisCommand {
         this.coins = coins;
         this.addresses = addresses;
         this.addressRetention = addressRetention;
-        this.messages = messages;
-        this.durations = new DurationText(messages);
     }
 
     public BrigadierCommand create() {
@@ -73,6 +69,7 @@ public final class WhoisCommand {
     }
 
     private void whois(CommandSource source, String name) {
+        var messages = support.messages(source);
         var unknown = messages.get("player-unknown", Placeholder.unparsed("player", name));
         var target = lookup.find(source, name, unknown);
         if (target.isEmpty()) {
@@ -83,23 +80,24 @@ public final class WhoisCommand {
             source.sendMessage(unknown);
             return;
         }
-        messages.getLines("whois.lines", placeholders(target.get(), known.get())).forEach(source::sendMessage);
+        messages.getLines("whois.lines", placeholders(messages, target.get(), known.get())).forEach(source::sendMessage);
     }
 
-    private TagResolver placeholders(Target target, KnownPlayer known) {
+    private TagResolver placeholders(Messages messages, Target target, KnownPlayer known) {
+        var durations = new DurationText(messages);
         var history = punishments.history(target);
         return TagResolver.resolver(
                 Placeholder.unparsed("player", known.name()),
                 Placeholder.unparsed("uuid", known.uuid().toString()),
                 Placeholder.unparsed("rank", ProxyRanks.primaryGroup(known.uuid()).orElseGet(() -> messages.raw("whois.unknown-rank"))),
-                Placeholder.component("first", ago(known.firstSeen())),
-                Placeholder.component("last", target.online().isPresent() ? messages.get("whois.now") : ago(known.lastSeen())),
+                Placeholder.component("first", ago(messages, known.firstSeen())),
+                Placeholder.component("last", target.online().isPresent() ? messages.get("whois.now") : ago(messages, known.lastSeen())),
                 Placeholder.unparsed("playtime", durations.format(playtime.total(known))),
                 Placeholder.component("server", target.online()
                         .<Component>map(player -> Component.text(CommandSupport.currentServer(player)))
                         .orElseGet(() -> messages.get("whois.offline"))),
-                Placeholder.component("ban", punishment(known.name(), punishments.activeBan(target))),
-                Placeholder.component("mute", punishment(known.name(), punishments.activeMute(target))),
+                Placeholder.component("ban", punishment(messages, known.name(), punishments.activeBan(target))),
+                Placeholder.component("mute", punishment(messages, known.name(), punishments.activeMute(target))),
                 Formatter.number("bans", history.bans()),
                 Formatter.number("mutes", history.mutes()),
                 Formatter.number("strikes", strikes.count(known.uuid())),
@@ -109,13 +107,13 @@ public final class WhoisCommand {
                         .orElseGet(() -> messages.get("whois.offline"))),
                 Placeholder.component("client", target.online()
                         .map(Player::getProtocolVersion)
-                        .map(this::client)
+                        .map(version -> client(messages, version))
                         .orElseGet(() -> messages.get("whois.offline"))),
                 Formatter.number("coins", coins.get(known.uuid())),
-                Placeholder.component("alts", alts(known)));
+                Placeholder.component("alts", alts(messages, known)));
     }
 
-    private Component client(ProtocolVersion version) {
+    private Component client(Messages messages, ProtocolVersion version) {
         String first = version.getVersionIntroducedIn();
         String last = version.getMostRecentSupportedVersion();
         var name = first.equals(last) ? Component.text(first)
@@ -123,19 +121,20 @@ public final class WhoisCommand {
         return messages.get("whois.client", Placeholder.component("version", name), Formatter.number("protocol", version.getProtocol()));
     }
 
-    private Component alts(KnownPlayer known) {
+    private Component alts(Messages messages, KnownPlayer known) {
         var count = Formatter.number("count", addresses.alts(known.uuid(), addressRetention).size());
         return messages.get("whois.alts", count)
                 .clickEvent(ClickEvent.runCommand("/alts " + known.name()))
                 .hoverEvent(HoverEvent.showText(messages.get("whois.alts-hover", Placeholder.unparsed("player", known.name()))));
     }
 
-    private Component punishment(String name, Optional<Punishment> active) {
-        return active.map(entry -> messages.get("whois.punishment", punishments.placeholders(name, entry)))
+    private Component punishment(Messages messages, String name, Optional<Punishment> active) {
+        return active.map(entry -> messages.get("whois.punishment", PunishmentService.placeholders(messages, name, entry)))
                 .orElseGet(() -> messages.get("whois.none"));
     }
 
-    private Component ago(Instant moment) {
+    private Component ago(Messages messages, Instant moment) {
+        var durations = new DurationText(messages);
         return messages.get("whois.ago", Placeholder.unparsed("time", durations.format(Duration.between(moment, Instant.now()))));
     }
 }

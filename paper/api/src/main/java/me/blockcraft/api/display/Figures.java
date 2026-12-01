@@ -1,5 +1,7 @@
 package me.blockcraft.api.display;
 
+import java.util.function.Function;
+import me.blockcraft.common.message.Language;
 import io.papermc.paper.datacomponent.item.ResolvableProfile;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Location;
@@ -16,6 +18,17 @@ public final class Figures {
     private static final Vector3f ABOVE_HEAD = new Vector3f(0, 0.3f, 0);
 
     private Figures() {
+    }
+
+    public static Mannequin localized(Location location, ResolvableProfile skin, Function<Language, Component> name) {
+        var figure = spawn(location, skin, unnamed -> { });
+        var card = Cards.localized(location, name);
+        LocalizedText.configure(card, display -> {
+            var pose = display.getTransformation();
+            display.setTransformation(new Transformation(ABOVE_HEAD, pose.getLeftRotation(), pose.getScale(), pose.getRightRotation()));
+            figure.addPassenger(display);
+        });
+        return figure;
     }
 
     public static Mannequin spawn(Location location, ResolvableProfile skin, Component name) {

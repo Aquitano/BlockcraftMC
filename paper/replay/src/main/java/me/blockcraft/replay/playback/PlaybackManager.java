@@ -2,6 +2,7 @@ package me.blockcraft.replay.playback;
 
 import me.blockcraft.api.BlockcraftApi;
 import me.blockcraft.api.world.WaitingLobby;
+import me.blockcraft.api.settings.PaperLanguage;
 import me.blockcraft.common.message.Messages;
 import me.blockcraft.replay.data.ReplayHeader;
 import me.blockcraft.replay.data.ReplayLimits;
@@ -92,7 +93,7 @@ public final class PlaybackManager implements AutoCloseable {
             return true;
         }
         stop(viewer);
-        viewer.sendMessage(messages.get("playback.unavailable"));
+        viewer.sendMessage(PaperLanguage.messages(messages, viewer).get("playback.unavailable"));
         return false;
     }
 
@@ -157,7 +158,7 @@ public final class PlaybackManager implements AutoCloseable {
         }
         try {
             if (!session.restore() && !quitting) {
-                viewer.sendMessage(messages.get("playback.restore-failed"));
+                viewer.sendMessage(PaperLanguage.messages(messages, viewer).get("playback.restore-failed"));
                 BlockcraftApi.get().waitingLobby().map(WaitingLobby::spawn).or(() -> Bukkit.getWorlds().stream()
                                 .filter(world -> !world.getKey().getNamespace().equals("replay"))
                                 .findFirst().map(World::getSpawnLocation))
@@ -231,7 +232,7 @@ public final class PlaybackManager implements AutoCloseable {
     private void fail(Player viewer, RuntimeException failure) {
         plugin.getSLF4JLogger().warn("Replay playback failed for {}", viewer.getUniqueId(), failure);
         stop(viewer);
-        viewer.sendMessage(messages.get("playback.failed"));
+        viewer.sendMessage(PaperLanguage.messages(messages, viewer).get("playback.failed"));
     }
 
     private Optional<Path> unload(World world) {

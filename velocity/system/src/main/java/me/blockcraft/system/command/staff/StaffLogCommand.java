@@ -27,19 +27,15 @@ public final class StaffLogCommand {
     private final PlayerLookup lookup;
     private final StaffActionRepository actions;
     private final SystemConfig config;
-    private final Messages messages;
     private final StaffButtons buttons;
-    private final DateTimeFormatter dates;
 
     public StaffLogCommand(CommandSupport support, PlayerLookup lookup, StaffActionRepository actions, SystemConfig config,
-                           Messages messages, StaffButtons buttons) {
+                           StaffButtons buttons) {
         this.support = support;
         this.lookup = lookup;
         this.actions = actions;
         this.config = config;
-        this.messages = messages;
         this.buttons = buttons;
-        this.dates = DateTimeFormatter.ofPattern(messages.raw("stafflog.date-format")).withZone(ZoneId.systemDefault());
     }
 
     public BrigadierCommand create() {
@@ -54,6 +50,8 @@ public final class StaffLogCommand {
     }
 
     private void show(CommandSource source, String name, int page) {
+        var messages = support.messages(source);
+        var dates = DateTimeFormatter.ofPattern(messages.raw("stafflog.date-format")).withZone(ZoneId.systemDefault());
         var target = lookup.find(source, name, messages.get("player-unknown", Placeholder.unparsed("player", name)));
         if (target.isEmpty()) {
             return;
@@ -72,19 +70,19 @@ public final class StaffLogCommand {
         }
         source.sendMessage(messages.get("stafflog.header", player, Formatter.number("page", page), Formatter.number("pages", pages),
                 Formatter.number("total", log.total())));
-        log.entries().forEach(entry -> source.sendMessage(entry(entry)));
+        log.entries().forEach(entry -> source.sendMessage(entry(source, messages, dates, entry)));
         if (page < pages) {
             source.sendMessage(messages.get("stafflog.next", player, Formatter.number("next", page + 1)));
         }
     }
 
-    private Component entry(StaffAction action) {
+    private Component entry(CommandSource viewer, Messages messages, DateTimeFormatter dates, StaffAction action) {
         return messages.get("stafflog.entry",
                 Placeholder.unparsed("date", dates.format(action.createdAt())),
-                Placeholder.component("issuer", name(action.issuer())),
-                Placeholder.component("action", label(action.action())),
+                Placeholder.component("issuer", name(viewer, action.issuer())),
+                Placeholder.component("action", label(messages, action.action())),
                 Placeholder.component("target", action.target()
-                        .map(target -> messages.get("stafflog.target", Placeholder.component("target", name(target))))
+                        .map(target -> messages.get("stafflog.target", Placeholder.component("target", name(viewer, target))))
                         .orElseGet(Component::empty)),
                 Placeholder.component("detail", action.detail()
                         .map(detail -> messages.get("stafflog.detail", Placeholder.unparsed("detail", detail)))
@@ -93,12 +91,12 @@ public final class StaffLogCommand {
     }
 
     /** The console has no account to look up. */
-    private Component name(PlayerReference player) {
-        return player.uuid().isPresent() ? buttons.name(player.name()) : Component.text(player.name());
+    private Component name(CommandSource viewer, PlayerReference player) {
+        return player.uuid().isPresent() ? buttons.name(viewer, player.name()) : Component.text(player.name());
     }
 
     /** A key without a label, from an old row or a newer server, shows as it is. */
-    private Component label(String action) {
+    private Component label(Messages messages, String action) {
         String key = "stafflog.labels." + action;
         return messages.has(key) ? messages.get(key) : Component.text(action);
     }

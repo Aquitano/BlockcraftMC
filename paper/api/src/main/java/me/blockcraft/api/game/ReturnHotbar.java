@@ -4,6 +4,7 @@ import me.blockcraft.api.item.HotbarItem;
 import me.blockcraft.api.pack.MenuIcon;
 import me.blockcraft.api.proxy.ProxyMessaging;
 import me.blockcraft.api.sound.Sounds;
+import me.blockcraft.api.settings.PaperLanguage;
 import me.blockcraft.common.message.Messages;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -58,7 +59,7 @@ final class ReturnHotbar implements Listener {
             inventory.setItem(slot, null);
         }
         for (var item : ReturnItem.values()) {
-            inventory.setItem(item.slot, item.build(item.icon.item().name(messages.get(item.messageKey))));
+            inventory.setItem(item.slot, item.build(item.icon.item().name(PaperLanguage.messages(messages, player).get(item.messageKey))));
         }
     }
 

@@ -88,7 +88,7 @@ final class ShopMenu extends Menu {
         ShopCategory.byNavSlot(slot).ifPresentOrElse(selected -> {
             category = selected;
             entries.clear();
-            menus.stock(category, owned).forEach(entry -> entries.put(entry.slot(), entry));
+            menus.stock(messages, category, owned).forEach(entry -> entries.put(entry.slot(), entry));
             refresh(player);
         }, () -> {
             var entry = entries.get(slot);

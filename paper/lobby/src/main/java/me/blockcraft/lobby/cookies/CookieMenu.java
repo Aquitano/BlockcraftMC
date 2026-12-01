@@ -14,7 +14,7 @@ final class CookieMenu extends Menu {
     private final Player viewer;
 
     CookieMenu(CookieClicker cookies, Player viewer) {
-        super(3, cookies.messages().get("cookies.title"));
+        super(3, cookies.messages(viewer).get("cookies.title"));
         this.cookies = cookies;
         this.viewer = viewer;
         closeButton();
@@ -22,7 +22,7 @@ final class CookieMenu extends Menu {
     }
 
     void refresh() {
-        var messages = cookies.messages();
+        var messages = cookies.messages(viewer);
         var progress = cookies.progress(viewer);
         var state = progress.snapshot();
         info(11, Items.of(Material.COOKIE).name(messages.get("cookies.balance", Formatter.number("cookies", state.cookies())))

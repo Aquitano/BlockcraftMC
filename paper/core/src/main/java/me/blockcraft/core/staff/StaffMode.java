@@ -7,6 +7,7 @@ import me.blockcraft.api.game.Spectators;
 import me.blockcraft.api.player.InventoryInspection;
 import me.blockcraft.api.task.SerialTasks;
 import me.blockcraft.api.task.Tasks;
+import me.blockcraft.api.settings.PaperLanguage;
 import me.blockcraft.common.message.Messages;
 import me.blockcraft.common.moderation.PunishmentRepository;
 import me.blockcraft.common.report.ReportRepository;
@@ -111,11 +112,11 @@ public final class StaffMode implements Listener {
             vanish.set(player, true);
         }
         player.getInventory().clear();
-        StaffTool.giveAll(player, messages);
+        StaffTool.giveAll(player, PaperLanguage.messages(messages, player));
         flight.set(player, true);
         player.setAllowFlight(true);
         player.setFlying(true);
-        player.sendMessage(messages.get("staff.entered"));
+        player.sendMessage(PaperLanguage.messages(messages, player).get("staff.entered"));
     }
 
     private void leave(Player player) {
@@ -129,7 +130,7 @@ public final class StaffMode implements Listener {
         if (!session.vanishedBefore()) {
             vanish.set(player, false);
         }
-        player.sendMessage(messages.get("staff.left"));
+        player.sendMessage(PaperLanguage.messages(messages, player).get("staff.left"));
     }
 
     /** Vanish stays as it is: a quit may be a server switch, and the next server has already read it. */
@@ -181,7 +182,7 @@ public final class StaffMode implements Listener {
         player.getInventory().setContents(ItemStack.deserializeItemsFromBytes(saved));
         var uuid = player.getUniqueId();
         writes.run(uuid, () -> inventories.delete(uuid));
-        player.sendMessage(messages.get("staff.inventory-restored"));
+        player.sendMessage(PaperLanguage.messages(messages, player).get("staff.inventory-restored"));
     }
 
     @EventHandler
@@ -202,7 +203,7 @@ public final class StaffMode implements Listener {
             var staff = Bukkit.getPlayer(observer);
             if (staff != null) {
                 endSpectating(staff);
-                staff.sendMessage(messages.get("staff.spec-target-left", Placeholder.unparsed("player", player.getName())));
+                staff.sendMessage(PaperLanguage.messages(messages, staff).get("staff.spec-target-left", Placeholder.unparsed("player", player.getName())));
             } else {
                 spectating.remove(observer);
             }
@@ -255,11 +256,11 @@ public final class StaffMode implements Listener {
 
     private boolean mayUse(Player staff, StaffTool tool) {
         if (freeze.isFrozen(staff)) {
-            staff.sendMessage(messages.get("freeze.no-commands"));
+            staff.sendMessage(PaperLanguage.messages(messages, staff).get("freeze.no-commands"));
             return false;
         }
         if (!tool.permitted(staff)) {
-            staff.sendMessage(messages.get("staff.tool-denied"));
+            staff.sendMessage(PaperLanguage.messages(messages, staff).get("staff.tool-denied"));
             return false;
         }
         return true;
@@ -267,19 +268,19 @@ public final class StaffMode implements Listener {
 
     public void spectate(Player staff, Player target) {
         if (freeze.isFrozen(staff)) {
-            staff.sendMessage(messages.get("freeze.no-commands"));
+            staff.sendMessage(PaperLanguage.messages(messages, staff).get("freeze.no-commands"));
             return;
         }
         if (!isActive(staff)) {
-            staff.sendMessage(messages.get("staff.spec-requires-staff"));
+            staff.sendMessage(PaperLanguage.messages(messages, staff).get("staff.spec-requires-staff"));
             return;
         }
         if (staff.equals(target)) {
-            staff.sendMessage(messages.get("rank.self"));
+            staff.sendMessage(PaperLanguage.messages(messages, staff).get("rank.self"));
             return;
         }
         if (!target.isOnline() || target.isDead() || !staff.canSee(target)) {
-            staff.sendMessage(messages.get("staff.spec-unavailable"));
+            staff.sendMessage(PaperLanguage.messages(messages, staff).get("staff.spec-unavailable"));
             return;
         }
         var uuid = staff.getUniqueId();
@@ -288,28 +289,28 @@ public final class StaffMode implements Listener {
                 ? new Spectating(staff.getGameMode(), staff.getLocation(), staff.getAllowFlight(), staff.isFlying(), target.getUniqueId())
                 : previous.watching(target.getUniqueId());
         if (!staff.teleport(target)) {
-            staff.sendMessage(messages.get("staff.spec-failed"));
+            staff.sendMessage(PaperLanguage.messages(messages, staff).get("staff.spec-failed"));
             return;
         }
         spectating.put(uuid, next);
         staff.setGameMode(GameMode.SPECTATOR);
         if (staff.getGameMode() != GameMode.SPECTATOR) {
             endSpectating(staff);
-            staff.sendMessage(messages.get("staff.spec-failed"));
+            staff.sendMessage(PaperLanguage.messages(messages, staff).get("staff.spec-failed"));
             return;
         }
         staff.setSpectatorTarget(target);
         if (!target.equals(staff.getSpectatorTarget())) {
             endSpectating(staff);
-            staff.sendMessage(messages.get("staff.spec-failed"));
+            staff.sendMessage(PaperLanguage.messages(messages, staff).get("staff.spec-failed"));
             return;
         }
         audit.record(staff, "staff.spectate.start", target);
-        staff.sendMessage(messages.get("staff.spectating", Placeholder.unparsed("player", target.getName())));
+        staff.sendMessage(PaperLanguage.messages(messages, staff).get("staff.spectating", Placeholder.unparsed("player", target.getName())));
     }
 
     public void stopSpectating(Player staff) {
-        staff.sendMessage(messages.get(endSpectating(staff) ? "staff.spec-stopped" : "staff.spec-not-active"));
+        staff.sendMessage(PaperLanguage.messages(messages, staff).get(endSpectating(staff) ? "staff.spec-stopped" : "staff.spec-not-active"));
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
@@ -337,7 +338,7 @@ public final class StaffMode implements Listener {
         staff.setAllowFlight(previous.allowFlight());
         staff.setFlying(previous.flying());
         if (!previous.location().isWorldLoaded() || !staff.teleport(previous.location())) {
-            staff.sendMessage(messages.get("staff.spec-return-failed"));
+            staff.sendMessage(PaperLanguage.messages(messages, staff).get("staff.spec-return-failed"));
         }
         if (plugin.isEnabled()) {
             audit.record(staff, "staff.spectate.stop");
@@ -390,20 +391,20 @@ public final class StaffMode implements Listener {
                 .map(other -> (Player) other)
                 .toList();
         if (candidates.isEmpty()) {
-            staff.sendMessage(messages.get("staff.nobody-online"));
+            staff.sendMessage(PaperLanguage.messages(messages, staff).get("staff.nobody-online"));
             return;
         }
         var playing = candidates.stream()
                 .filter(other -> other.getGameMode() != GameMode.SPECTATOR && !Spectators.isWatching(other)).toList();
         var pool = playing.isEmpty() ? candidates : playing;
         var target = pool.get(random.nextInt(pool.size()));
-        staff.sendMessage(messages.get(staff.teleport(target) ? "staff.teleported" : "staff.teleport-failed",
+        staff.sendMessage(PaperLanguage.messages(messages, staff).get(staff.teleport(target) ? "staff.teleported" : "staff.teleport-failed",
                 Placeholder.unparsed("player", target.getName())));
     }
 
     private void openReports(Player staff) {
         if (Bukkit.getCommandMap().getCommand(REPORTS_COMMAND) == null) {
-            staff.sendMessage(messages.get("staff.no-reports"));
+            staff.sendMessage(PaperLanguage.messages(messages, staff).get("staff.no-reports"));
             return;
         }
         staff.performCommand(REPORTS_COMMAND);

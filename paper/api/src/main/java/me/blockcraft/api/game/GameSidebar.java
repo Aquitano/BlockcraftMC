@@ -2,6 +2,7 @@ package me.blockcraft.api.game;
 
 import me.blockcraft.api.BlockcraftApi;
 import me.blockcraft.api.scoreboard.Sidebar;
+import me.blockcraft.api.settings.PaperLanguage;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.tag.resolver.Formatter;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
@@ -79,7 +80,7 @@ public final class GameSidebar {
 
     public void round(Player viewer, int max, int secondsLeft, Component map, List<Section> game) {
         var frame = new ArrayList<Section>();
-        var messages = BlockcraftApi.get().messages();
+        var messages = PaperLanguage.messages(BlockcraftApi.get().messages(), viewer);
         var count = headcount.apply(viewer);
         var players = new ArrayList<>(players(viewer, max, count).values());
         if (count.spectators() > 0) {
@@ -102,18 +103,18 @@ public final class GameSidebar {
     /** No winners is a draw. */
     public void end(Player viewer, List<Component> winners) {
         var values = winners.isEmpty()
-                ? List.of(BlockcraftApi.get().messages().get("sidebar.draw"))
+                ? List.of(PaperLanguage.messages(BlockcraftApi.get().messages(), viewer).get("sidebar.draw"))
                 : winners.stream().map(GameSidebar::value).toList();
         show(viewer, List.of(new Section(heading(viewer, "sidebar.winner"), values)), List.of());
     }
 
     private static Section players(Player viewer, int max, Headcount count) {
-        return new Section(heading(viewer, "sidebar.players"), BlockcraftApi.get().messages().get("sidebar.players-value",
+        return new Section(heading(viewer, "sidebar.players"), PaperLanguage.messages(BlockcraftApi.get().messages(), viewer).get("sidebar.players-value",
                 Formatter.number("players", count.players()), Formatter.number("max", max)));
     }
 
     private static Component heading(Player viewer, String key) {
-        return BlockcraftApi.get().messages().get(key, icons(viewer));
+        return PaperLanguage.messages(BlockcraftApi.get().messages(), viewer).get(key, icons(viewer));
     }
 
     private static int rows(List<Section> frame, List<Section> game) {

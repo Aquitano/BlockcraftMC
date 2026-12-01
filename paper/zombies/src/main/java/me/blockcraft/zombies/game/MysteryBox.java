@@ -257,7 +257,7 @@ public final class MysteryBox {
                 frame.lit(false);
                 move(lifted(0), config.sinkTicks());
                 buyer().ifPresent(player -> {
-                    player.sendMessage(game.messages().get("mystery.gone", weaponName()));
+                    player.sendMessage(game.messages(player).get("mystery.gone", weaponName(player)));
                     if (swap != null && player.getOpenInventory().getTopInventory().getHolder(false) == swap) {
                         Menu.close(player);
                     }
@@ -273,7 +273,7 @@ public final class MysteryBox {
         private void reveal() {
             frame.lit(true);
             centre.getWorld().getPlayers().forEach(player -> Sounds.NOTE_PLING.note(player, REVEAL_NOTE, centre));
-            buyer().ifPresent(player -> player.sendMessage(game.messages().get("mystery.result", weaponName(),
+            buyer().ifPresent(player -> player.sendMessage(game.messages(player).get("mystery.result", weaponName(player),
                     Formatter.number("seconds", config.takeTicks() / 20))));
         }
 
@@ -281,8 +281,8 @@ public final class MysteryBox {
             return Optional.ofNullable(Bukkit.getPlayer(buyer));
         }
 
-        private TagResolver weaponName() {
-            return Placeholder.component("weapon", game.messages().get("weapon." + weapon.key()));
+        private TagResolver weaponName(Player player) {
+            return Placeholder.component("weapon", game.messages(player).get("weapon." + weapon.key()));
         }
 
         private void move(Transformation to, int ticks) {

@@ -2,6 +2,7 @@ package me.blockcraft.replay.playback;
 
 import com.destroystokyo.paper.event.player.PlayerPickupExperienceEvent;
 import me.blockcraft.api.menu.Menu;
+import me.blockcraft.api.settings.PaperLanguage;
 import me.blockcraft.common.message.Messages;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
@@ -245,7 +246,7 @@ final class PlaybackGuard implements Listener {
         command = command.substring(command.lastIndexOf(':') + 1);
         if (!Set.of("replay", "hub", "lobby").contains(command)) {
             event.setCancelled(true);
-            event.getPlayer().sendMessage(messages.get("playback.command-denied"));
+            event.getPlayer().sendMessage(PaperLanguage.messages(messages, event.getPlayer()).get("playback.command-denied"));
         }
     }
 

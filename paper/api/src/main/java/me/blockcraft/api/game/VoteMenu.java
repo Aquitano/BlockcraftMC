@@ -3,6 +3,7 @@ package me.blockcraft.api.game;
 import me.blockcraft.api.BlockcraftApi;
 import me.blockcraft.api.item.Items;
 import me.blockcraft.api.menu.ListMenu;
+import me.blockcraft.api.settings.PaperLanguage;
 import me.blockcraft.common.message.Messages;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.tag.resolver.Formatter;
@@ -37,10 +38,10 @@ public final class VoteMenu extends ListMenu<VoteMenu.Option> {
      * {@code own} is the viewer's vote, if they cast one; {@code chance} offers leaving it to chance, with the votes
      * it has; {@code back} leads to the menu before, else the menu closes from the corner.
      */
-    public VoteMenu(Component title, List<Option> options, Optional<Long> chance, Optional<Optional<String>> own,
+    public VoteMenu(Player viewer, Component title, List<Option> options, Optional<Long> chance, Optional<Optional<String>> own,
                     Optional<Consumer<Player>> back, BiConsumer<Player, Optional<String>> choose) {
         super(rowsFor(options.size() + chance.map(votes -> 1).orElse(0)), title);
-        this.messages = BlockcraftApi.get().messages();
+        this.messages = PaperLanguage.messages(BlockcraftApi.get().messages(), viewer);
         this.own = own;
         this.choose = choose;
         back.ifPresentOrElse(this::backButton, this::closeButton);
@@ -53,13 +54,13 @@ public final class VoteMenu extends ListMenu<VoteMenu.Option> {
 
     /** The voter hears where their vote went, and whether it replaced an earlier one; nobody else does. */
     public static void confirm(Player voter, Messages gameMessages, Component option, boolean changed) {
-        voter.sendMessage(BlockcraftApi.get().messages().prefixedLike(gameMessages)
+        voter.sendMessage(PaperLanguage.messages(BlockcraftApi.get().messages().prefixedLike(gameMessages), voter)
                 .get(changed ? "vote.changed" : "vote.cast", Placeholder.component("option", option)));
     }
 
     /** The vote is over before the voter clicked. */
     public static void closed(Player voter, Messages gameMessages) {
-        voter.sendMessage(BlockcraftApi.get().messages().prefixedLike(gameMessages).get("vote.closed"));
+        voter.sendMessage(PaperLanguage.messages(BlockcraftApi.get().messages().prefixedLike(gameMessages), voter).get("vote.closed"));
     }
 
     @Override

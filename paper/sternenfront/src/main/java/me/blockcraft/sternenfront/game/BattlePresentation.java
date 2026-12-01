@@ -162,17 +162,18 @@ final class BattlePresentation implements AutoCloseable {
 
     void deployed(Player player, Spawn spawn) {
         if (!game.presentationConfig().deployment().briefing()) return;
+        var messages = game.messages(player);
         var location = switch (spawn) {
-            case Spawn.Headquarters ignored -> game.messages().get("deploy.headquarters");
-            case Spawn.Post post -> game.messages().get("deploy.post", game.posts().name(post.index()));
-            case Spawn.Dropship ignored -> game.messages().get("deploy.dropship-plain");
+            case Spawn.Headquarters ignored -> messages.get("deploy.headquarters");
+            case Spawn.Post post -> messages.get("deploy.post", game.posts().name(post.index(), messages));
+            case Spawn.Dropship ignored -> messages.get("deploy.dropship-plain");
         };
         int ticks = game.presentationConfig().deployment().bannerTicks();
         var place = Placeholder.component("location", location);
         var target = game.deployment().postToHeadFor(player);
-        var line = target.isEmpty() ? game.messages().get("deploy.location", place)
-                : game.messages().get(game.posts().owner(target.getAsInt()).equals(game.factionOf(player))
-                ? "deploy.objective.hold" : "deploy.objective.take", place, game.posts().name(target.getAsInt()));
+        var line = target.isEmpty() ? messages.get("deploy.location", place)
+                : messages.get(game.posts().owner(target.getAsInt()).equals(game.factionOf(player))
+                ? "deploy.objective.hold" : "deploy.objective.take", place, game.posts().name(target.getAsInt(), messages));
         game.announce(player, line, ticks + FADE_TICKS);
     }
 
@@ -210,8 +211,10 @@ final class BattlePresentation implements AutoCloseable {
             }
         }.runTaskTimer(game.plugin(), 0, 2);
         scope.own(task::cancel);
-        var banner = game.messages().get("post.capture-banner", game.posts().name(index));
-        present.stream().filter(player -> !Scenes.isViewing(player)).forEach(player -> game.announce(player, banner, duration + FADE_TICKS));
+        present.stream().filter(player -> !Scenes.isViewing(player)).forEach(player -> {
+            var messages = game.messages(player);
+            game.announce(player, messages.get("post.capture-banner", game.posts().name(index, messages)), duration + FADE_TICKS);
+        });
     }
 
     /** From the fade to their deployment until the player stands on their spawn, through any landing. */

@@ -1,5 +1,7 @@
 package me.blockcraft.system;
 
+import me.blockcraft.common.network.operation.OperationResult;
+import me.blockcraft.common.settings.PlayerSetting;
 import me.blockcraft.system.duel.DuelChallenges;
 
 import com.google.inject.Inject;
@@ -173,7 +175,7 @@ public final class SystemPlugin {
 
     private void enable() {
         var config = SystemConfig.load(dataDirectory.resolve("config.yml"), () -> getClass().getResourceAsStream("/config.yml"));
-        var messages = Messages.load(dataDirectory, () -> getClass().getResourceAsStream("/messages.yml"), config.networkTags());
+        var messages = Messages.load(dataDirectory, () -> getClass().getResourceAsStream("/messages.yml"), () -> getClass().getResourceAsStream("/messages.en.yml"), config.networkTags());
         database = Database.connect(config.database(), "BlockcraftSystem");
         database.migrate();
         var repositories = ModerationRepositories.create(database);
@@ -195,10 +197,9 @@ public final class SystemPlugin {
         var forcedOccasions = new ForcedOccasions(repositories.settings(), config.calendar());
         forcedOccasions.reload();
         var visibility = new PlayerVisibility(proxy, repositories.vanish(), nicks, logger);
-        var choices = new PlayerChoices(playerSettings, logger);
+        var choices = new PlayerChoices(playerSettings, logger, proxy::getPlayer);
         var ignores = new IgnoreList(new IgnoreRepository(database), logger);
         var afk = new AfkPlayers();
-        var lookup = new PlayerLookup(proxy, visibility, repositories.players(), messages);
         var directory = new ServerDirectory(proxy, config.lobbyGroup(), Duration.ofSeconds(config.discovery().seatSeconds()),
                 Duration.ofSeconds(config.discovery().maxSnapshotAgeSeconds()),
                 counts -> queueOccupancy(servers, counts));
@@ -207,57 +208,67 @@ public final class SystemPlugin {
         var onDemand = config.onDemand().enabled()
                 ? Optional.of(new OnDemandServers(proxy, new OnDemand(config.onDemand().settings()),
                         new WakerClient(config.onDemand().url(), config.onDemand().token(), incidents, logger), directory,
-                        groupStates, messages, logger))
+                        groupStates, messages, logger, choices))
                 : Optional.<OnDemandServers>empty();
         if (onDemand.isEmpty()) {
             // Off: no game is shown asleep or starting, whatever an earlier run left in the table.
             proxy.getScheduler().buildTask(this, () -> groupStates.retain(Set.of())).schedule();
         }
-        var lobby = new LobbyConnector(directory, parties, config, messages, onDemand);
+        var lobby = new LobbyConnector(directory, parties, config, messages, onDemand, choices);
         onDemand.ifPresent(sleeping -> sleeping.connect(lobby));
         var ranked = new RankedQueue(proxy, directory, lobby, parties, onDemand,
-                new EloRepository(database, config.ranked().elo()), config.ranked().queue(), messages, logger, Clock.systemUTC());
-        var punishments = new PunishmentService(proxy, repositories.punishments(), messages);
+                new EloRepository(database, config.ranked().elo()), config.ranked().queue(), messages, logger, Clock.systemUTC(), choices);
+        var punishments = new PunishmentService(proxy, repositories.punishments(), messages, choices);
         var challenges = new DuelChallenges(proxy, directory, lobby, parties, ranked,
                 visibility, choices, ignores, onDemand, messages, Clock.systemUTC(), config);
-        var muteGate = new MuteGate(repositories.punishments(), punishments, messages, logger);
+        var muteGate = new MuteGate(repositories.punishments(), punishments, player -> choices.messages(messages, player), logger);
         var spectating = new SpectateRequests();
         var anniversaries = new Anniversaries(config.calendar(), database);
+        var support = new CommandSupport(visibility, messages, choices::language);
+        var networkPack = NetworkPack.start(proxy, config.resourcePack(), dataDirectory, logger, directory::groupOf,
+                support::messages, choices::language);
+        var lookup = new PlayerLookup(proxy, visibility, repositories.players(), support::messages);
         var friends = new FriendManager(proxy, lookup, visibility, choices, ignores, directory, spectating, friendships, anniversaries,
                 config, messages);
         var supportSessions = new SupportSessions();
         var playtime = new Playtime(repositories.players(), logger);
-        var support = new CommandSupport(visibility, messages);
-        var staffButtons = new StaffButtons(messages);
-        var moderationActions = new ModerationActions(support, lookup, punishments, config, messages);
-        var reports = Reports.load(proxy, logger, messages, config.reportCooldown(), database, lookup, visibility, choices, playerSettings);
+        var staffButtons = new StaffButtons(support::messages);
+        var moderationActions = new ModerationActions(support, lookup, punishments, config);
+        var reports = Reports.load(proxy, logger, messages, config.reportCooldown(), database, lookup, visibility, choices, playerSettings, support);
         register(reports.command().create());
         proxy.getEventManager().register(this, new OperationListener(proxy, (player, request) -> switch (request) {
             case NetworkRequest.SubmitReport report -> reports.service().submit(player, report.target(), report.reason());
             case NetworkRequest.ClaimReport report -> reports.service().claim(player, report.reportId());
+            case NetworkRequest.SetLanguage selection -> {
+                var result = choices.save(player, PlayerSetting.LANGUAGE, selection.language().key());
+                if (result == OperationResult.APPLIED) {
+                    proxy.getPlayer(player.getUniqueId()).ifPresent(networkPack::languageChanged);
+                }
+                yield result;
+            }
             case NetworkRequest.SetWeaponStyle selection -> choices.saveWeaponStyle(player, selection.style());
             case NetworkRequest.TimedPunishment punishment -> moderationActions.timed(player, punishment.target(),
                     punishment.type(), Optional.of(Duration.ofSeconds(punishment.seconds())), punishment.reason());
             case NetworkRequest.PresetPunishment punishment -> moderationActions.preset(player, punishment.target(), punishment.number());
-        }, messages, logger));
+        }, support::messages, task -> proxy.getScheduler().buildTask(this, task).schedule(), logger));
 
-        var tabHeader = new TabHeaderListener(proxy, visibility, config, messages);
+        var tabHeader = new TabHeaderListener(proxy, visibility, config, messages, choices);
 
         var events = proxy.getEventManager();
         events.register(this, new ClientVersionListener(BuildConstants.MINECRAFT, messages));
         var newcomers = new Newcomers(this, proxy, directory, repositories.players(), new GreetingRepository(database),
-                new OgTag(database), config.welcome(), messages, logger);
+                new OgTag(database), config.welcome(), messages, logger, choices);
         events.register(this, new LoginListener(this, proxy, config, settings, repositories.players(), repositories.punishments(),
-                punishments, lobby, newcomers, anniversaries, messages, logger));
+                punishments, lobby, newcomers, anniversaries, messages, logger, choices));
         events.register(this, anniversaries);
         events.register(this, visibility);
         events.register(this, choices);
         events.register(this, ignores);
         events.register(this, afk);
         events.register(this, tabHeader);
-        events.register(this, new CommandListener(config, messages));
-        events.register(this, new KickListener(lobby, messages));
-        var rejoins = new Rejoins(this, proxy, directory, new RejoinRepository(database), messages, logger);
+        events.register(this, new CommandListener(config, support::messages));
+        events.register(this, new KickListener(lobby, support::messages));
+        var rejoins = new Rejoins(this, proxy, directory, new RejoinRepository(database), messages, logger, choices);
         events.register(this, rejoins);
         events.register(this, ranked);
         events.register(this, challenges);
@@ -271,88 +282,87 @@ public final class SystemPlugin {
         events.register(this, new PartyListener(parties));
         events.register(this, new FriendListener(friends, visibility, logger));
         events.register(this, spectating);
-        events.register(this, new SupportListener(supportSessions, messages));
+        events.register(this, new SupportListener(supportSessions, support));
         events.register(this, new WatchListener(proxy, repositories.watches(), config.watchRecent(), config.alts().retention(),
-                messages, staffButtons, logger));
+                support, staffButtons, logger));
         var alts = new AltListener(addresses, addressHasher, config.alts(), messages, logger);
         events.register(this, alts);
         events.register(this, new FreezeQuitListener(this, proxy, repositories.frozen(), punishments, moderationActions,
-                config.freeze(), messages, staffButtons, logger));
-        events.register(this, new FreezeSwitchListener(repositories.frozen(), messages, logger));
+                config.freeze(), support, staffButtons, logger));
+        events.register(this, new FreezeSwitchListener(repositories.frozen(), support, logger));
         events.register(this, new VanishSwitchListener(this, proxy, repositories.vanish(), visibility, logger));
         events.register(this, playtime);
-        var networkPack = NetworkPack.start(proxy, config.resourcePack(), dataDirectory, messages, logger, directory::groupOf);
         events.register(this, networkPack);
         pack = Optional.of(networkPack);
 
-        var punishmentCommands = new PunishmentCommands(support, lookup, moderationActions, repositories.punishments(), messages);
+        var punishmentCommands = new PunishmentCommands(support, lookup, moderationActions, repositories.punishments());
         for (var type : PunishmentType.values()) {
             punishmentCommands.create(type).forEach(this::register);
         }
-        register(new KickCommand(support, proxy, lookup, messages).create());
-        register(new CheckCommand(support, lookup, punishments, messages).create());
-        register(new HistoryCommand(support, lookup, punishments, config, messages).create());
+        register(new KickCommand(support, proxy, lookup).create());
+        register(new CheckCommand(support, lookup, punishments).create());
+        register(new HistoryCommand(support, lookup, punishments, config).create());
         var staffActions = new StaffActionRepository(database);
-        register(new StaffLogCommand(support, lookup, staffActions, config, messages, staffButtons).create());
-        register(new StrafeCommand(support, moderationActions, config, messages).create());
+        register(new StaffLogCommand(support, lookup, staffActions, config, staffButtons).create());
+        register(new StrafeCommand(support, moderationActions, config).create());
         new StrikeCommands(support, lookup, repositories.strikes(), punishments, config, messages).create().forEach(this::register);
         new WarnCommands(support, proxy, lookup, repositories.warns(), config, messages).create().forEach(this::register);
         register(new WerbungCommand(support, lookup, repositories.adLog(), messages).create());
 
         register(new TeamChatCommand(support, proxy, messages).create());
-        register(new FindCommand(support, lookup, messages).create());
+        register(new FindCommand(support, lookup).create());
         register(new GotoCommand(support, lookup, directory, messages).create());
-        register(new ClearChatCommand(support, messages).create(), "clearchat");
+        register(new ClearChatCommand(support).create(), "clearchat");
         register(new GlobalMuteCommand(support, proxy, settings, messages).create());
         register(new ChatSlowCommand(support, proxy, settings, messages).create());
         register(new BroadcastCommand(support, proxy, staffActions, config.broadcastCooldown(), messages, logger).create());
-        register(new WartungenCommand(this, support, proxy, settings, messages).create());
+        register(new WartungenCommand(this, support, proxy, settings).create());
         register(new RestartCommand(this, support, proxy, messages).create());
         if (proxy.getPluginManager().isLoaded("luckperms")) {
             register(new RankCommand(support, lookup, staffActions, new Premium(database), config.calendar().zone(), messages,
                     logger).create());
         }
-        register(new SetMaxCommand(support, config, messages).create());
-        register(new MotdCommand(support, config, messages).create());
+        register(new SetMaxCommand(support, config).create());
+        register(new MotdCommand(support, config).create());
         register(new EventCommand(support, config.calendar(), forcedOccasions, staffActions, messages, logger).create());
         register(new ServersCommand(support, servers, config, messages).create());
-        register(new ListCommand(support, visibility, messages).create());
+        register(new ListCommand(support, visibility).create());
         register(new WhoisCommand(support, lookup, repositories.players(), repositories.strikes(), repositories.warns(),
-                punishments, playtime, new CoinsRepository(database), addresses, config.alts().retention(), messages).create());
-        register(new AltsCommand(support, lookup, addresses, config.alts().retention(), messages).create());
+                punishments, playtime, new CoinsRepository(database), addresses, config.alts().retention()).create());
+        register(new AltsCommand(support, lookup, addresses, config.alts().retention()).create());
 
         register(new HubCommand(support, lobby).create(), "h", "lobby", "l");
         register(new PlayCommand(support, lobby).create());
         register(new RejoinCommand(support, rejoins).create());
         register(new RankedCommand(support, ranked).create());
         var privateChat = new PrivateChatGate(proxy, muteGate, ChatFilter.load(dataDirectory, config.network().addresses()), repositories.adLog(), staffButtons,
-                config.privateChatCooldown(), messages, logger);
+                config.privateChatCooldown(), support, logger);
         events.register(this, privateChat);
         var privateMessages = new MessageCommand(support, proxy, visibility, lookup, choices, ignores, afk, privateChat, messages);
         events.register(this, privateMessages);
         register(privateMessages.msg(), "tell", "w");
         register(privateMessages.reply(), "reply");
-        var ignoreCommands = new IgnoreCommand(support, lookup, visibility, ignores, config, messages);
+        var ignoreCommands = new IgnoreCommand(support, lookup, visibility, ignores, config);
         register(ignoreCommands.ignore());
         register(ignoreCommands.unignore());
-        var friendCommands = new FriendCommand(support, friends, messages);
+        var friendCommands = new FriendCommand(support, friends);
         register(friendCommands.create());
         register(friendCommands.list());
-        register(new PartyCommand(support, lookup, parties, messages).create());
+        register(new PartyCommand(support, lookup, parties).create());
         register(challenges.command(support));
-        register(new PartyChatCommand(support, parties, privateChat, messages).create());
+        register(new PartyChatCommand(support, parties, privateChat).create());
         var joinMe = new JoinMeCommand(support, proxy, visibility, config, directory, messages);
         register(joinMe.create());
-        register(new ServerJoinCommand(support, proxy, directory, joinMe, messages).create());
+        register(new ServerJoinCommand(support, proxy, directory, joinMe).create());
         register(new SupportCommand(support, proxy, supportSessions, muteGate, messages).create());
-        register(new YouTuberCommand(support, messages).create(), "youtube", "yt");
-        register(new PremiumCommand(support, messages).create(), "shop");
-        register(new DiscordCommand(support, discordLinks, config, messages).create());
-        register(new PingCommand(support, messages).create());
-        register(new ModCommand(support, proxy, messages).create());
-        register(new OnlineCommand(support, visibility, messages).create());
-        register(new SeenCommand(support, visibility, repositories.players(), messages).create());
-        register(new PlaytimeCommand(support, lookup, repositories.players(), playtime, messages).create());
+        register(new YouTuberCommand(support).create(), "youtube", "yt");
+        register(new PremiumCommand(support).create(), "shop");
+        register(new DiscordCommand(support, discordLinks, config).create());
+        register(new PingCommand(support).create());
+        register(new ModCommand(support, proxy).create());
+        register(new OnlineCommand(support, visibility).create());
+        register(new SeenCommand(support, visibility, repositories.players()).create());
+        register(new PlaytimeCommand(support, lookup, repositories.players(), playtime).create());
         for (var info : config.infoCommands()) {
             if (!messages.has(InfoCommand.messageKey(info.name())) || proxy.getCommandManager().hasCommand(info.name())) {
                 logger.warn("Skipping info command /{}: it has no {} lines or the name is taken", info.name(),
@@ -402,7 +412,7 @@ public final class SystemPlugin {
                 .delay(config.calendarPollSeconds(), TimeUnit.SECONDS)
                 .repeat(config.calendarPollSeconds(), TimeUnit.SECONDS)
                 .schedule();
-        proxy.getScheduler().buildTask(this, new AutoBroadcast(proxy, lobby, messages))
+        proxy.getScheduler().buildTask(this, new AutoBroadcast(proxy, lobby, support::messages))
                 .repeat(config.autoBroadcastMinutes(), TimeUnit.MINUTES)
                 .schedule();
         DailySchedule.at(config.joinMe().resetHour(), config.calendar().zone(), proxy.getScheduler(), this, joinMe::resetDailyUses);

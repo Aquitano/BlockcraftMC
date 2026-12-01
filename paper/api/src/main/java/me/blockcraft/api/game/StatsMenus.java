@@ -7,6 +7,7 @@ import me.blockcraft.api.menu.Menu;
 import me.blockcraft.api.pack.MenuIcon;
 import me.blockcraft.api.pack.UiFont;
 import me.blockcraft.common.elo.EloRating;
+import me.blockcraft.api.settings.PaperLanguage;
 import me.blockcraft.common.message.Messages;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
@@ -107,7 +108,7 @@ public final class StatsMenus {
                     for (int index = 0; index < shown.size(); index++) {
                         entries.add(new Entry(shown.get(index), numbers(viewer, shown.get(index), loaded.get(index))));
                     }
-                    new OwnMenu(entries).open(viewer);
+                    new OwnMenu(viewer, PaperLanguage.messages(messages, viewer), entries).open(viewer);
                 });
     }
 
@@ -148,25 +149,27 @@ public final class StatsMenus {
         private final List<Component> lines;
         private final boolean others;
 
-        OwnMenu(List<Entry> entries) {
-            this(entries, messages.getLines(playerLore, entries.getFirst().numbers()).stream().limit(MOST_LINES).toList());
+        private final Messages shared;
+
+        OwnMenu(Player viewer, Messages messages, List<Entry> entries) {
+            this(viewer, messages, entries, messages.getLines(playerLore, entries.getFirst().numbers()).stream().limit(MOST_LINES).toList());
         }
 
-        private OwnMenu(List<Entry> entries, List<Component> lines) {
+        private OwnMenu(Player viewer, Messages messages, List<Entry> entries, List<Component> lines) {
             super(1 + (lines.size() + 1) / 2, messages.get("menu.stats.title"));
             this.title = messages.get("menu.stats.title");
             this.lines = lines;
             this.others = entries.size() > 1;
-            var shared = BlockcraftApi.get().messages();
+            this.shared = PaperLanguage.messages(BlockcraftApi.get().messages(), viewer);
             closeButton(ToolbarButton.LEFT);
             if (others) {
                 var own = entries.getFirst();
                 toolbar(ToolbarButton.MIDDLE, labelled(Items.head(own.player().getUniqueId(), own.player().getName())
                         .name(shared.get("stats-menu.players")).lore(shared.get("stats-menu.players-lore"))),
-                        player -> new PlayersMenu(entries).open(player));
+                        player -> new PlayersMenu(player, entries).open(player));
             }
             toolbar(ToolbarButton.RIGHT, labelled(Items.head(globalHead).name(messages.get("menu.stats.global"))),
-                    player -> new GlobalMenu().open(player));
+                    player -> new GlobalMenu(player).open(player));
             for (int index = 0; index < lines.size(); index++) {
                 area(lineSlot(index), HALF_COLUMNS, 1);
                 set(lineSlot(index), MenuIcon.PAGE.item().name(lines.get(index)).build());
@@ -178,8 +181,8 @@ public final class StatsMenus {
             return MenuIcon.picture(item, MenuIcon.EMPTY_MODEL.value()).build();
         }
 
-        private static Component buttonLabel(int column, String key, TextColor ink) {
-            var label = UiFont.capitals(PlainTextComponentSerializer.plainText().serialize(BlockcraftApi.get().messages().get(key)),
+        private Component buttonLabel(int column, String key, TextColor ink) {
+            var label = UiFont.capitals(PlainTextComponentSerializer.plainText().serialize(shared.get(key)),
                     UiFont.LABEL_LETTERS);
             return UiFont.rowLabel(column, (BUTTON_WIDTH - label.length() * UiFont.LABEL_ADVANCE) / 2, label, ink);
         }
@@ -206,8 +209,11 @@ public final class StatsMenus {
 
     private final class PlayersMenu extends ListMenu<Entry> {
 
-        PlayersMenu(List<Entry> entries) {
-            super(rowsFor(entries.size()), BlockcraftApi.get().messages().get("stats-menu.players-title"));
+        private final Messages localized;
+
+        PlayersMenu(Player viewer, List<Entry> entries) {
+            super(rowsFor(entries.size()), PaperLanguage.messages(BlockcraftApi.get().messages(), viewer).get("stats-menu.players-title"));
+            localized = PaperLanguage.messages(messages, viewer);
             backButton(StatsMenus.this::open);
             show(entries);
         }
@@ -215,8 +221,8 @@ public final class StatsMenus {
         @Override
         protected ItemStack icon(Entry entry) {
             return Items.head(entry.player().getUniqueId(), entry.player().getName())
-                    .name(messages.get("menu.stats.player", entry.numbers()))
-                    .lore(messages.getLines(playerLore, entry.numbers()))
+                    .name(localized.get("menu.stats.player", entry.numbers()))
+                    .lore(localized.getLines(playerLore, entry.numbers()))
                     .build();
         }
 
@@ -232,10 +238,11 @@ public final class StatsMenus {
 
     private final class GlobalMenu extends Menu {
 
-        GlobalMenu() {
-            super(ROWS, messages.get("menu.global-stats.title"));
+        GlobalMenu(Player viewer) {
+            super(ROWS, PaperLanguage.messages(messages, viewer).get("menu.global-stats.title"));
+            var localized = PaperLanguage.messages(messages, viewer);
             CATEGORIES.forEach((slot, stat) -> set(slot, Items.of(Material.PAPER)
-                    .name(messages.get("menu.global-stats." + stat.name().toLowerCase(Locale.ROOT)))
+                    .name(localized.get("menu.global-stats." + stat.name().toLowerCase(Locale.ROOT)))
                     .build()));
             backButton(StatsMenus.this::open);
         }

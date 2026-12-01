@@ -1,5 +1,6 @@
 package me.blockcraft.duell.game;
 
+import me.blockcraft.api.settings.PaperLanguage;
 import me.blockcraft.api.BlockcraftApi;
 import me.blockcraft.api.game.RoundStart;
 import me.blockcraft.api.game.Defeat;
@@ -42,7 +43,7 @@ final class SumoDuelGame extends MapDuelGame {
         match = new SumoMatch(context.config().sumo().pointsToWin());
         match.start(context.participants());
         var target = Formatter.number("target", context.config().sumo().pointsToWin());
-        Bukkit.broadcast(ammo.isPresent() ? context.messages().get("throw.started", target) : context.messages().get("sumo.started", target));
+        PaperLanguage.broadcast(language -> context.messages().forLanguage(language).get(ammo.isPresent() ? "throw.started" : "sumo.started", target));
     }
 
     @Override
@@ -78,7 +79,7 @@ final class SumoDuelGame extends MapDuelGame {
         context.summary().death(player);
         players().stream().filter(other -> !other.equals(player)).forEach(scorer -> {
                 context.summary().awardKill(scorer, player, Defeat.POINT);
-                Bukkit.broadcast(context.messages().get("sumo.point", Placeholder.unparsed("player", scorer.getName()),
+                PaperLanguage.broadcast(language -> context.messages().forLanguage(language).get("sumo.point", Placeholder.unparsed("player", scorer.getName()),
                         Formatter.number("score", progress(scorer.getUniqueId())),
                         Formatter.number("target", context.config().sumo().pointsToWin())));
         });
@@ -92,7 +93,7 @@ final class SumoDuelGame extends MapDuelGame {
         }
         context.events().changed();
         reset = RoundStart.freeze(context.plugin(), context.config().sumo().resetSeconds(), this::players,
-                context.messages().get(ammo.isPresent() ? "throw.next-point" : "sumo.next-point"), () -> {
+                viewer -> PaperLanguage.messages(context.messages(), viewer).get(ammo.isPresent() ? "throw.next-point" : "sumo.next-point"), () -> {
                     if (!closed) {
                         match.ready();
                     }
@@ -124,7 +125,7 @@ final class SumoDuelGame extends MapDuelGame {
             event.setCancelled(true);
         } else if (ammo.isPresent()) {
             event.setCancelled(true);
-            BlockcraftApi.get().notifications().feedback(attacker, context.messages().get("throw.melee"));
+            BlockcraftApi.get().notifications().feedback(attacker, PaperLanguage.messages(context.messages(), attacker).get("throw.melee"));
         } else {
             HarmlessHit.land(hit, victim);
         }

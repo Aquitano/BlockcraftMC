@@ -107,7 +107,7 @@ public final class DuelChallenges {
 
     public BrigadierCommand command(CommandSupport support) {
         var root = BrigadierCommand.literalArgumentBuilder("duel").executes(support.asPlayer((player, context) ->
-                player.sendMessage(messages.get("duel.usage"))));
+                player.sendMessage(choices.messages(messages, player).get("duel.usage"))));
         for (String action : new String[]{"accept", "decline", "cancel"}) {
             root.then(BrigadierCommand.literalArgumentBuilder(action)
                     .executes(support.asPlayer((player, context) -> answerCurrent(player, action)))
@@ -121,7 +121,7 @@ public final class DuelChallenges {
 
     private synchronized void answerCurrent(Player player, String action) {
         var challenge = pending.get(player.getUniqueId());
-        if (challenge == null) player.sendMessage(messages.get("duel.expired"));
+        if (challenge == null) player.sendMessage(choices.messages(messages, player).get("duel.expired"));
         else answer(player, action, challenge.ticket.toString());
     }
 
@@ -149,7 +149,7 @@ public final class DuelChallenges {
     public synchronized void request(Player sender, String name) {
         var candidates = visibility.matches(sender, name);
         if (candidates.size() != 1) {
-            sender.sendMessage(messages.get(candidates.isEmpty() ? "player-unknown" : "player-ambiguous", Placeholder.unparsed("player", name)));
+            sender.sendMessage(choices.messages(messages, sender).get(candidates.isEmpty() ? "player-unknown" : "player-ambiguous", Placeholder.unparsed("player", name)));
             return;
         }
         request(sender, candidates.getFirst());
@@ -186,6 +186,7 @@ public final class DuelChallenges {
 
     /** Whether the target ignores the sender or turned invites off stays hidden behind the vague {@code duel.unavailable}. */
     private Optional<Component> refusal(Player sender, Player target) {
+        var messages = choices.messages(this.messages, sender);
         if (sender.equals(target)) return Optional.of(messages.get("duel.self"));
         var own = busy(sender);
         if (own.isPresent()) return Optional.of(messages.get("duel.busy." + own.get()));
@@ -233,39 +234,41 @@ public final class DuelChallenges {
         if (challenge == null || challenge.sender != sender || !challenge.ticket.equals(invitation.ticket())
                 || challenge.invited() || !clock.instant().isBefore(challenge.expires)
                 || !available(sender) || !reachable(sender, challenge.target)) {
-            sender.sendMessage(messages.get("duel.expired"));
+            sender.sendMessage(choices.messages(messages, sender).get("duel.expired"));
             return;
         }
         if (!available(challenge.target) || pending.containsKey(challenge.target.getUniqueId())) {
-            cancel(challenge, messages.get("duel.target-busy", Placeholder.unparsed("player", visibility.shownName(challenge.target))), null);
+            cancel(challenge, choices.messages(messages, challenge.sender).get("duel.target-busy", Placeholder.unparsed("player", visibility.shownName(challenge.target))), null);
             return;
         }
         pending.put(challenge.target.getUniqueId(), challenge);
+        var targetMessages = choices.messages(messages, challenge.target);
+        var senderMessages = choices.messages(messages, sender);
         var rules = invitation.rules();
         challenge.rules = rules;
         challenge.expires = clock.instant().plusSeconds(settings.inviteSeconds());
-        challenge.target.sendMessage(messages.get("duel.invitation", Placeholder.unparsed("player", visibility.shownName(sender)),
-                Placeholder.component("mode", messages.get("duel.mode." + rules.mode())),
-                Placeholder.component("combat", messages.get(rules.legacy() ? "duel.legacy" : "duel.modern")),
+        challenge.target.sendMessage(targetMessages.get("duel.invitation", Placeholder.unparsed("player", visibility.shownName(sender)),
+                Placeholder.component("mode", targetMessages.get("duel.mode." + rules.mode())),
+                Placeholder.component("combat", targetMessages.get(rules.legacy() ? "duel.legacy" : "duel.modern")),
                 Formatter.number("games", rules.bestOf()), Formatter.number("seconds", settings.inviteSeconds())));
-        challenge.target.sendMessage(RequestButtons.line(messages, "duel.buttons",
-                new RequestButtons.Answer("/duel accept " + challenge.ticket, messages.get("duel.accept-hover")),
-                new RequestButtons.Answer("/duel decline " + challenge.ticket, messages.get("duel.decline-hover"))));
-        sender.sendMessage(messages.get("duel.sent").clickEvent(ClickEvent.runCommand("/duel cancel " + challenge.ticket))
-                .hoverEvent(messages.get("duel.cancel-hover")));
+        challenge.target.sendMessage(RequestButtons.line(targetMessages, "duel.buttons",
+                new RequestButtons.Answer("/duel accept " + challenge.ticket, targetMessages.get("duel.accept-hover")),
+                new RequestButtons.Answer("/duel decline " + challenge.ticket, targetMessages.get("duel.decline-hover"))));
+        sender.sendMessage(senderMessages.get("duel.sent").clickEvent(ClickEvent.runCommand("/duel cancel " + challenge.ticket))
+                .hoverEvent(senderMessages.get("duel.cancel-hover")));
     }
 
     public synchronized void answer(Player player, String action, String ticket) {
         var challenge = pending.get(player.getUniqueId());
         if (challenge == null || !challenge.ticket.toString().equals(ticket) || !clock.instant().isBefore(challenge.expires)) {
-            player.sendMessage(messages.get("duel.expired"));
+            player.sendMessage(choices.messages(messages, player).get("duel.expired"));
             return;
         }
         if (action.equals("cancel") && challenge.sender == player) {
             cancel(challenge);
         } else if (action.equals("decline") && challenge.target == player) {
-            cancel(challenge, messages.get("duel.declined", Placeholder.unparsed("player", visibility.shownName(player))),
-                    messages.get("duel.you-declined"));
+            cancel(challenge, choices.messages(messages, challenge.sender).get("duel.declined", Placeholder.unparsed("player", visibility.shownName(player))),
+                    choices.messages(messages, challenge.target).get("duel.you-declined"));
         } else if (action.equals("accept") && challenge.target == player && challenge.invited() && !challenge.accepted) {
             accept(challenge);
         }
@@ -278,8 +281,8 @@ public final class DuelChallenges {
         }
         challenge.accepted = true;
         challenge.expires = clock.instant().plusSeconds(settings.setupSeconds());
-        challenge.sender.sendMessage(messages.get("duel.accepted", Placeholder.unparsed("player", visibility.shownName(challenge.target))));
-        challenge.target.sendMessage(messages.get("duel.you-accepted"));
+        challenge.sender.sendMessage(choices.messages(messages, challenge.sender).get("duel.accepted", Placeholder.unparsed("player", visibility.shownName(challenge.target))));
+        challenge.target.sendMessage(choices.messages(messages, challenge.target).get("duel.you-accepted"));
         prepare(challenge);
     }
 
@@ -289,7 +292,7 @@ public final class DuelChallenges {
     }
 
     private void cancel(Challenge challenge) {
-        cancel(challenge, messages.get("duel.cancelled"), messages.get("duel.cancelled"));
+        cancel(challenge, choices.messages(messages, challenge.sender).get("duel.cancelled"), choices.messages(messages, challenge.target).get("duel.cancelled"));
     }
 
     private synchronized void cancel(Challenge challenge, Component toSender, Component toTarget) {
@@ -317,7 +320,7 @@ public final class DuelChallenges {
         cooldowns.values().removeIf(until -> !clock.instant().isBefore(until));
         for (var challenge : new HashSet<>(pending.values())) {
             if (challenge.accepted && challenge.server == null && !clock.instant().isBefore(challenge.expires)) {
-                cancel(challenge, messages.get("duel.no-arena"), messages.get("duel.no-arena"));
+                cancel(challenge, choices.messages(messages, challenge.sender).get("duel.no-arena"), choices.messages(messages, challenge.target).get("duel.no-arena"));
             } else if (!clock.instant().isBefore(challenge.expires) || !challenge.sender.isActive() || !challenge.target.isActive()
                     || !reachable(challenge.sender, challenge.target) || visibility.isVanished(challenge.sender) || visibility.isVanished(challenge.target)
                     || parties.isInParty(challenge.sender.getUniqueId()) || parties.isInParty(challenge.target.getUniqueId())

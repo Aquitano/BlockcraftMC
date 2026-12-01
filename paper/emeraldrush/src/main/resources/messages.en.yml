@@ -1,0 +1,159 @@
+prefix: "<emeraldrush>EmeraldRush <dark>» <reset>"
+game-name: "<emeraldrush>EmeraldRush"
+
+commands:
+  start:
+    description: "Start the round"
+  stats:
+    description: "Show a player's stats"
+  setup:
+    description: "Set a spawn point"
+  top:
+    description: "Show the top 10 in a category"
+  chest:
+    description: "Open the shop"
+  rush:
+    description: "Admin commands"
+
+join:
+  introduction: "<prefix><muted>Mine ores, buy gear, and win the deathmatch. <emeraldrush>Hrrm. Cash only."
+
+search:
+  started:
+    - "<prefix><muted>The <white>mining phase <muted>has started. Mine as much emerald ore as you can!"
+    - "<prefix><muted>The <white>mining phase <muted>ends in <accent><minutes><muted> minutes!"
+  ends-minutes: "<prefix><muted>The <white>mining phase <muted>ends in <accent><minutes><muted> minutes!"
+  ends-minute: "<prefix><muted>The <white>mining phase <muted>ends in <accent>1<muted> minute!"
+  ends-seconds: "<prefix><muted>The <white>mining phase <muted>ends in <accent><seconds> <muted>Sekunden!"
+  actionbar: "<arrow><success>Emeralds: <muted><emeralds>"
+shopping:
+  title: "<white><emeralds>"
+  subtitle: "<success><bold>Emeralds"
+  info: "<prefix><muted>You have <accent><seconds> <muted>seconds to gear up!"
+  hint: "<prefix><error>If your shop item didn't appear, use /chest to open the shop!"
+  ends: "<prefix><muted>The <white>shopping phase <muted>ends in <accent><seconds><muted> seconds!"
+deathmatch:
+  started: "<prefix><muted>The deathmatch has started!"
+  draw: "<prefix><error>It's a draw. The round will restart!"
+timer:
+  search: "<emeraldrush>Mining phase <dark>● <white><time>"
+  shopping: "<emeraldrush>Shopping phase <dark>● <white><seconds>s"
+  deathmatch: "<emeraldrush>Deathmatch <dark>● <white><time>"
+tracker:
+  found: "<primary><player> <arrow><primary><distance><muted> blocks"
+  empty: "<muted>No opponent in range"
+item:
+  perks: "Perks"
+  pickaxe: "<muted>Pickaxe"
+  shop: "<arrow><primary>Shop"
+  compass: "<primary>Compass"
+  compass-lore: "<bullet><muted>Track nearby players"
+command:
+  chest-wrong-phase: "<prefix><error>You can only use this command during the shopping phase."
+  emeralds-set: "<prefix><muted>The player now has <accent><amount> <muted>emeralds."
+stats:
+  header: "<muted>Stats for <accent><player>"
+  lines:
+    - "<arrow><primary>Wins<dark>: <muted><wins>"
+    - "<arrow><primary>Losses<dark>: <muted><losses>"
+    - "<arrow><primary>Deaths<dark>: <muted><deaths>"
+    - "<arrow><primary>Kills<dark>: <muted><kills>"
+    - "<arrow><primary>Points<dark>: <muted><points>"
+top:
+  separator: "<muted><strikethrough>---------------------------------"
+  first: "<accent><bold>#1 <reset><primary><name><muted> ( <white><value><muted> )"
+  entry: "<reset>#<rank> <primary><name> <muted>( <white><value><muted> )"
+scoreboard:
+  title: "<emeraldrush><bold>EmeraldRush"
+  emeralds: "<muted><icon:emerald> EMERALDS"
+  lives: "<muted><icon:opponent> LIVES"
+  lives-value: "<player> <dark>· <error><lives>"
+perk:
+  title: "<arrow><emeraldrush>EmeraldRush <dark>· <muted>Perks"
+  unlocked: "<success>Unlocked in the round shop"
+  inspect: "<click><emeraldrush>View unlock"
+  description:
+    angel: "<muted>Keep enemies at bay with a fishing rod."
+    lucky-potion: "<muted>An invisibility potion for surprise attacks."
+    strength: "<muted>A strength potion for your next fight."
+  buy-title: "<arrow><emeraldrush><perk> <dark>· <muted>Unlock"
+  item: "<emeraldrush><perk>"
+  angel: "Fishing rod"
+  lucky-potion: "Lucky potion"
+  strength: "Strength"
+  explain: "<emeraldrush>Coins and emeralds"
+  explain-lore:
+    - "<muted>Spend coins to unlock a perk permanently."
+    - "<muted>Buy it with emeralds in the round shop."
+    - "<muted>Emeralds only last for the current round."
+  price: "<muted>Permanent unlock"
+  price-lore: "<arrow><accent><price> Coins"
+  buy: "<success>Unlock with coins"
+  owned: "<success>Already purchased!"
+shop:
+  browse-title: "<arrow><emeraldrush>Gear <dark>· <muted>Emeralds"
+  not-enough: "<prefix><error>You don't have enough emeralds!"
+  inventory-full: "<prefix><error>Your inventory is full!"
+  price: "<arrow><muted><price> Emeralds"
+  balance: "<success><emeralds> emeralds available"
+  available: "<click>Buy"
+  missing: "<error>You need <emeralds> more emeralds"
+  no-space: "<error>Not enough room in your inventory"
+  bought:
+    - "<success>Purchased <dark>· <muted>-<price> Emeralds <dark>· <success><emeralds> left"
+    - "<success>Purchased <dark>· <muted>-<price> Emeralds <dark>· <success><emeralds> left <dark>· <muted>Hrrm."
+    - "<success>Purchased <dark>· <muted>-<price> Emeralds <dark>· <success><emeralds> left <dark>· <muted>No refunds."
+  exact-change:
+    - "<success>Purchased <dark>· <muted>-<price> Emeralds <dark>· <success><emeralds> left <dark>· <muted>Hrrm. Exact change."
+    - "<success>Purchased <dark>· <muted>-<price> Emeralds <dark>· <success><emeralds> left <dark>· <muted>No change needed."
+  nav:
+    weapons: "<arrow><primary>Weapons"
+    chain: "<arrow><primary>Chainmail"
+    iron: "<arrow><primary>Iron"
+    potions: "<arrow><primary>Potions"
+    special: "<arrow><primary>Special"
+    enchant: "<arrow><primary>Enchanting"
+  item:
+    chain-helmet: "<arrow><primary>Chainmail helmet"
+    chain-chestplate: "<arrow><primary>Chainmail chestplate"
+    chain-leggings: "<arrow><primary>Chainmail leggings"
+    chain-boots: "<arrow><primary>Chainmail boots"
+    iron-helmet: "<arrow><primary>Iron helmet"
+    iron-chestplate: "<arrow><primary>Iron chestplate"
+    iron-leggings: "<arrow><primary>Iron leggings"
+    iron-boots: "<arrow><primary>Iron boots"
+    stone-sword: "<arrow><primary>Stone sword"
+    iron-sword: "<arrow><primary>Iron sword"
+    diamond-sword: "<arrow><primary>Diamond sword"
+    bow: "<arrow><primary>Bow"
+    arrows: "<arrow><primary>Arrows"
+    jump: "<arrow><primary>Jump boost"
+    heal-1: "<arrow><primary>Healing I"
+    heal-2: "<arrow><primary>Healing II"
+    fire-resistance: "<arrow><primary>Fire resistance"
+    speed: "<arrow><primary>Speed"
+    extra-heart: "<arrow><error>Extra heart"
+    golden-apple: "<arrow><accent>Golden apple"
+    level: "<arrow><accent>1 enchantment level"
+    lapis: "<arrow><primary>Lapis"
+    angel: "<arrow><primary>Fishing rod"
+    lucky-potion: "<arrow><primary>Lucky potion"
+    strength: "<arrow><primary>Strength potion"
+menu:
+  stats:
+    title: "<arrow><emeraldrush>EmeraldRush <dark>· <muted>Stats"
+    player: "<accent><player>"
+    player-lore:
+      - "<arrow><primary>Wins<dark>: <muted><wins>"
+      - "<arrow><primary>Losses<dark>: <muted><losses>"
+      - "<arrow><primary>Deaths<dark>: <muted><deaths>"
+      - "<arrow><primary>Kills<dark>: <muted><kills>"
+      - "<arrow><primary>Points<dark>: <muted><points>"
+    global: "<arrow><primary>Global Stats"
+  global-stats:
+    title: "<arrow><emeraldrush>EmeraldRush <dark>· <muted>Global Stats"
+    wins: "<arrow><primary>Wins"
+    deaths: "<arrow><primary>Deaths"
+    kills: "<arrow><primary>Kills"
+    losses: "<arrow><primary>Losses"
+    points: "<arrow><primary>Points"

@@ -1,11 +1,12 @@
 package me.blockcraft.api.game;
 
+import me.blockcraft.api.settings.LocalizedBossBar;
+import me.blockcraft.common.message.Language;
 import me.blockcraft.common.message.Messages;
 import net.kyori.adventure.bossbar.BossBar;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.tag.resolver.Formatter;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
-import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 
 /**
@@ -22,13 +23,12 @@ public final class TimerBar {
     private final Messages messages;
     private final String key;
     private final int seconds;
-    private final BossBar bar;
+    private final LocalizedBossBar bar = new LocalizedBossBar(COLOR, OVERLAY);
 
     public TimerBar(Messages messages, String key, int seconds) {
         this.messages = messages;
         this.key = key;
         this.seconds = Math.max(seconds, 1);
-        this.bar = BossBar.bossBar(label(seconds), BossBar.MAX_PROGRESS, COLOR, OVERLAY);
     }
 
     public int seconds() {
@@ -37,20 +37,21 @@ public final class TimerBar {
 
     /** Shown to everyone online again on every second, so a spectator who joins mid-phase sees it too. */
     public void update(int remaining) {
-        bar.name(label(remaining)).progress(Math.clamp(remaining / (float) seconds, BossBar.MIN_PROGRESS, BossBar.MAX_PROGRESS));
-        Bukkit.getServer().showBossBar(bar);
+        var progress = Math.clamp(remaining / (float) seconds, BossBar.MIN_PROGRESS, BossBar.MAX_PROGRESS);
+        bar.update(progress, language -> label(remaining, language));
+        bar.showAll();
     }
 
     public void hide() {
-        Bukkit.getServer().hideBossBar(bar);
+        bar.hideAll();
     }
 
     public void hide(Player player) {
-        player.hideBossBar(bar);
+        bar.hide(player);
     }
 
-    private Component label(int remaining) {
-        return messages.get(key, Formatter.number("seconds", remaining), Placeholder.unparsed("time", clock(remaining)));
+    private Component label(int remaining, Language language) {
+        return messages.forLanguage(language).get(key, Formatter.number("seconds", remaining), Placeholder.unparsed("time", clock(remaining)));
     }
 
     /** The time left as {@code m:ss}, the way every round shows it, on the boss bar and the sidebar alike. */

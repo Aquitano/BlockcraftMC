@@ -5,6 +5,7 @@ import me.blockcraft.api.menu.ListMenu;
 import me.blockcraft.api.pack.MenuIcon;
 import me.blockcraft.api.proxy.ProxyMessaging;
 import me.blockcraft.api.sound.Sounds;
+import me.blockcraft.common.message.Messages;
 import me.blockcraft.common.network.ProxyMessage.FriendsReply;
 import me.blockcraft.common.network.ProxyMessage.FriendsRequest;
 import net.kyori.adventure.text.Component;
@@ -35,15 +36,17 @@ final class FriendsMenu extends ListMenu<FriendsMenu.Row> {
     private static final int TOOLBAR_SLOTS = 9;
 
     private final Menus menus;
+    private final Messages messages;
     private List<FriendsReply.Entry> friends = List.of();
     private List<String> requests = List.of();
     private boolean showRequests;
     private boolean ready;
 
-    FriendsMenu(Menus menus) {
-        super(ROWS, menus.messages().get("friends.title"));
+    FriendsMenu(Menus menus, Player viewer) {
+        super(ROWS, menus.messages(viewer).get("friends.title"));
         this.menus = menus;
-        var messages = menus.messages();
+        this.messages = menus.messages(viewer);
+
         tabs();
         toolbar(ToolbarButton.RIGHT, MenuIcon.TOOL_ADD_FRIEND.item().name(messages.get("friends.note"))
                 .lore(messages.getLines("friends.note-lore")).build(), this::addFriend);
@@ -65,7 +68,7 @@ final class FriendsMenu extends ListMenu<FriendsMenu.Row> {
     }
 
     private ItemStack tab(MenuIcon icon, String key, int count, boolean selected) {
-        var tab = icon.item().name(menus.messages().get(key, Formatter.number("count", count)));
+        var tab = icon.item().name(messages.get(key, Formatter.number("count", count)));
         if (selected) {
             tab.glow();
         }
@@ -99,7 +102,7 @@ final class FriendsMenu extends ListMenu<FriendsMenu.Row> {
                 }
                 case FORBIDDEN -> {
                     Sounds.MENU_DENY.play(player);
-                    unavailable(menus.messages().get("friends.forbidden"));
+                    unavailable(messages.get("friends.forbidden"));
                 }
                 case FAILED -> {
                     Sounds.MENU_DENY.play(player);
@@ -116,12 +119,12 @@ final class FriendsMenu extends ListMenu<FriendsMenu.Row> {
 
     @Override
     protected Component empty() {
-        return menus.messages().get(showRequests ? "friends.no-requests" : "friends.empty");
+        return messages.get(showRequests ? "friends.no-requests" : "friends.empty");
     }
 
     @Override
     protected ItemStack icon(Row row) {
-        var messages = menus.messages();
+
         return switch (row) {
             case Row.Request(String name) -> Items.head(name)
                     .name(messages.get("friends.request", Placeholder.unparsed("player", name)))
@@ -168,7 +171,7 @@ final class FriendsMenu extends ListMenu<FriendsMenu.Row> {
     }
 
     private void addFriend(Player player) {
-        var messages = menus.messages();
+
         close(player, closed -> closed.sendMessage(messages.get("friends.add-hint")
                 .hoverEvent(HoverEvent.showText(messages.get("friends.add-hover")))
                 .clickEvent(ClickEvent.suggestCommand("/friend add "))));

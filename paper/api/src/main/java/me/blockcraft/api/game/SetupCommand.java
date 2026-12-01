@@ -1,5 +1,6 @@
 package me.blockcraft.api.game;
 
+import me.blockcraft.api.settings.PaperLanguage;
 import com.mojang.brigadier.Command;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
@@ -49,7 +50,7 @@ public final class SetupCommand {
                             return places.stream().filter(place -> key.apply(place).equalsIgnoreCase(typed)).findFirst()
                                     .map(place -> {
                                         set.accept(place, player.getLocation());
-                                        player.sendMessage(messages.get("setup.set", Placeholder.unparsed("place", key.apply(place))));
+                                        player.sendMessage(PaperLanguage.messages(messages, player).get("setup.set", Placeholder.unparsed("place", key.apply(place))));
                                         return Command.SINGLE_SUCCESS;
                                     })
                                     .orElseGet(() -> help(player, messages, keys));
@@ -58,7 +59,7 @@ public final class SetupCommand {
     }
 
     private static int help(Player player, Messages messages, List<String> keys) {
-        player.sendMessage(messages.get("setup.help", Placeholder.unparsed("places", String.join(", ", keys))));
+        player.sendMessage(PaperLanguage.messages(messages, player).get("setup.help", Placeholder.unparsed("places", String.join(", ", keys))));
         return Command.SINGLE_SUCCESS;
     }
 }

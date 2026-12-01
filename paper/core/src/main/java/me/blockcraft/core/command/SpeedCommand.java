@@ -1,5 +1,6 @@
 package me.blockcraft.core.command;
 
+import me.blockcraft.api.settings.PaperLanguage;
 import com.mojang.brigadier.Command;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.context.CommandContext;
@@ -44,7 +45,7 @@ public final class SpeedCommand {
         return Commands.literal("speed")
                 .requires(CorePermission.of("speed"))
                 .executes(context -> {
-                    context.getSource().getSender().sendMessage(messages.get("speed.usage"));
+                    context.getSource().getSender().sendMessage(PaperLanguage.messages(messages, context.getSource().getSender()).get("speed.usage"));
                     return Command.SINGLE_SUCCESS;
                 })
                 .then(targets.executes(Commands.argument("level", IntegerArgumentType.integer(1, MAX_LEVEL)),
@@ -66,7 +67,7 @@ public final class SpeedCommand {
                 case FLY -> target.setFlySpeed(kind.speed(level));
             }
             var speed = Formatter.number("speed", level);
-            target.sendMessage(messages.get(kind == Kind.FLY ? "speed.fly" : "speed.walk", speed));
+            target.sendMessage(PaperLanguage.messages(messages, target).get(kind == Kind.FLY ? "speed.fly" : "speed.walk", speed));
             return SelfOrOthers.Outcome.told(kind == Kind.FLY ? "speed.fly-other" : "speed.walk-other", speed)
                     .audited(audit, "speed", kind.name().toLowerCase(Locale.ROOT) + " " + level);
         });

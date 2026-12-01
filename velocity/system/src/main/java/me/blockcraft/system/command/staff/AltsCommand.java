@@ -26,16 +26,12 @@ public final class AltsCommand {
     private final PlayerLookup lookup;
     private final PlayerAddressRepository addresses;
     private final Duration retention;
-    private final Messages messages;
-    private final DurationText durations;
 
-    public AltsCommand(CommandSupport support, PlayerLookup lookup, PlayerAddressRepository addresses, Duration retention, Messages messages) {
+    public AltsCommand(CommandSupport support, PlayerLookup lookup, PlayerAddressRepository addresses, Duration retention) {
         this.support = support;
         this.lookup = lookup;
         this.addresses = addresses;
         this.retention = retention;
-        this.messages = messages;
-        this.durations = new DurationText(messages);
     }
 
     public BrigadierCommand create() {
@@ -47,6 +43,7 @@ public final class AltsCommand {
     }
 
     private void alts(CommandSource source, String name) {
+        var messages = support.messages(source);
         var target = lookup.findVisible(source, name, messages.get("player-unknown", Placeholder.unparsed("player", name)));
         if (target.isEmpty()) {
             return;
@@ -59,10 +56,11 @@ public final class AltsCommand {
             return;
         }
         source.sendMessage(messages.get("alts.header", player, days, Formatter.number("count", alts.size())));
-        alts.forEach(alt -> source.sendMessage(entry(alt)));
+        alts.forEach(alt -> source.sendMessage(entry(messages, alt)));
     }
 
-    private Component entry(Alt alt) {
+    private Component entry(Messages messages, Alt alt) {
+        var durations = new DurationText(messages);
         var name = Placeholder.unparsed("player", alt.name());
         return messages.get("alts.entry", name,
                         Placeholder.unparsed("time", durations.format(Duration.between(alt.lastSeen(), Instant.now()))),

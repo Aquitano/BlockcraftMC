@@ -1,5 +1,6 @@
 package me.blockcraft.api.menu;
 
+import me.blockcraft.api.settings.PaperLanguage;
 import me.blockcraft.api.BlockcraftApi;
 import me.blockcraft.api.achievement.Achievement;
 import me.blockcraft.api.cosmetic.CosmeticReward;
@@ -37,13 +38,13 @@ final class ProgressionMenu extends ListMenu<Achievement> {
 
     ProgressionMenu(Profiles profiles, Player viewer, List<Achievement> rewards, Set<String> owned,
                     Optional<Consumer<Player>> back) {
-        super(Math.min(6, rowsFor(rewards.size()) + 1), profiles.messages().get("level.menu.title"));
+        super(Math.min(6, rowsFor(rewards.size()) + 1), PaperLanguage.messages(profiles.messages(), viewer).get("level.menu.title"));
         this.profiles = profiles;
         this.viewer = viewer;
         this.rewards = rewards;
         this.owned = Set.copyOf(owned);
         this.back = back;
-        var messages = profiles.messages();
+        var messages = PaperLanguage.messages(profiles.messages(), viewer);
         var progress = profiles.xp().levels().progress(profiles.xp().total(viewer));
         toolbar(ToolbarButton.LEFT, MenuIcon.ACHIEVEMENTS.item()
                 .name(messages.get("level.menu.level", Formatter.number("level", progress.level())))
@@ -84,7 +85,7 @@ final class ProgressionMenu extends ListMenu<Achievement> {
     @Override
     protected ItemStack icon(Achievement milestone) {
         var reward = milestone.cosmetic().orElseThrow();
-        var messages = profiles.messages();
+        var messages = PaperLanguage.messages(profiles.messages(), viewer);
         var state = state(milestone, profiles.xp().level(viewer), owned, nextReward(rewards, owned));
         boolean equipped = state == State.OWNED && equipped(reward);
         var lore = new ArrayList<>(messages.getLines("level.menu.reward-lore",
@@ -146,8 +147,9 @@ final class ProgressionMenu extends ListMenu<Achievement> {
             api.settings().set(player, reward.setting(), reward.value()).thenAccept(saved -> Tasks.sync(profiles.plugin(), () -> {
                 if (saved && current.getAsBoolean() && equipped(reward)) {
                     Sounds.EQUIP.play(player);
-                    api.notifications().feedback(player, profiles.messages().get("level.menu.selected",
-                            Placeholder.component("reward", reward.name(profiles.messages()))));
+                    var localized = PaperLanguage.messages(profiles.messages(), player);
+                    api.notifications().feedback(player, localized.get("level.menu.selected",
+                            Placeholder.component("reward", reward.name(localized))));
                 }
             }));
         });

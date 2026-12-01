@@ -28,6 +28,7 @@ import me.blockcraft.api.task.Countdown;
 import me.blockcraft.api.task.SerialTasks;
 import me.blockcraft.api.task.Tasks;
 import me.blockcraft.api.world.Worlds;
+import me.blockcraft.api.settings.PaperLanguage;
 import me.blockcraft.common.message.Messages;
 import me.blockcraft.api.world.MapCopies;
 import me.blockcraft.ttt.arena.MapVote;
@@ -161,7 +162,7 @@ public final class TttGame implements ShopMenu.Till, RoundConnections.Seating {
         this.round = new Round(plugin, new Arena(messages, Sounds.JOIN), summary, config.capacity(), gameConfig);
         round.backToLobby(this::backToLobby);
         this.countdown = new LobbyCountdown(plugin, round, gameConfig, config.roundMinimum(), remaining -> { }, this::start);
-        this.hotbar = new LobbyHotbar(plugin, List.of(new LobbyHotbar.Choice(MenuIcon.VOTE, messages.get("item.vote"),
+        this.hotbar = new LobbyHotbar(plugin, List.of(new LobbyHotbar.Choice(MenuIcon.VOTE, viewer -> PaperLanguage.messages(messages, viewer).get("item.vote"),
                 () -> phase() == GamePhase.LOBBY, this::openVote)), statsMenus, countdown);
         round.countWith(this::headcount);
         this.sidebar = new GameSidebar(messages.get(mode == TttMode.TASKS ? "scoreboard.title-tasks" : "scoreboard.title"),
@@ -305,13 +306,13 @@ public final class TttGame implements ShopMenu.Till, RoundConnections.Seating {
     private void start() {
         var pick = vote.pick();
         if (copies.copying(pick)) {
-            Bukkit.broadcast(messages.get("vote.preparing"));
+            PaperLanguage.broadcast(language -> messages.forLanguage(language).get("vote.preparing"));
             countdown.retry();
             return;
         }
         var decided = vote.decide(pick);
         if (decided.isEmpty()) {
-            Bukkit.broadcast(messages.get("vote.unavailable"));
+            PaperLanguage.broadcast(language -> messages.forLanguage(language).get("vote.unavailable"));
             countdown.retry();
             return;
         }
@@ -335,7 +336,7 @@ public final class TttGame implements ShopMenu.Till, RoundConnections.Seating {
         }
         round.spectators().forEach(spectator -> spectator.teleport(built.spectatorSpawn()));
         RoundStart.go(round.players());
-        Bukkit.broadcast(messages.get(tasks.isPresent() ? "round.preparation-tasks" : "round.preparation"));
+        PaperLanguage.broadcast(language -> messages.forLanguage(language).get(tasks.isPresent() ? "round.preparation-tasks" : "round.preparation"));
         clock("timer.preparation", config.preparationSeconds(), this::drawRoles);
         refreshAll();
     }
@@ -343,7 +344,7 @@ public final class TttGame implements ShopMenu.Till, RoundConnections.Seating {
     private void drawRoles() {
         var players = new ArrayList<>(round.players());
         if (players.size() < config.roundMinimum()) {
-            Bukkit.broadcast(messages.get("round.too-few"));
+            PaperLanguage.broadcast(language -> messages.forLanguage(language).get("round.too-few"));
             endRound(Optional.empty());
             return;
         }
@@ -354,10 +355,11 @@ public final class TttGame implements ShopMenu.Till, RoundConnections.Seating {
         var detectives = players.stream().filter(player -> roles.get(player.getUniqueId()) == Role.DETECTIVE).toList();
         for (var player : players) {
             var role = roles.get(player.getUniqueId());
-            var name = Placeholder.component("role", role.displayName(messages));
-            var goal = messages.get((tasks.isPresent() ? "roles.goal-tasks." : "roles.goal.") + role.key());
-            BlockcraftApi.get().notifications().important(player, Title.title(messages.get("roles.title", name), goal, ROLE_TITLE));
-            player.sendMessage(messages.get("roles.assigned", name));
+            var localized = PaperLanguage.messages(messages, player);
+            var name = Placeholder.component("role", role.displayName(localized));
+            var goal = localized.get((tasks.isPresent() ? "roles.goal-tasks." : "roles.goal.") + role.key());
+            BlockcraftApi.get().notifications().important(player, Title.title(localized.get("roles.title", name), goal, ROLE_TITLE));
+            player.sendMessage(localized.get("roles.assigned", name));
             if (role == Role.DETECTIVE) {
                 markDetective(player);
             }
@@ -369,10 +371,11 @@ public final class TttGame implements ShopMenu.Till, RoundConnections.Seating {
         var traitors = traitors();
         traitors.forEach(traitor -> {
             var partners = traitors.stream().filter(other -> !other.equals(traitor)).toList();
-            traitor.sendMessage(partners.isEmpty() ? messages.get("roles.alone") : messages.get("roles.partners", names(partners)));
+            var localized = PaperLanguage.messages(messages, traitor);
+            traitor.sendMessage(partners.isEmpty() ? localized.get("roles.alone") : localized.get("roles.partners", names(partners)));
         });
         if (!detectives.isEmpty()) {
-            Bukkit.broadcast(messages.get("roles.detectives", names(detectives)));
+            PaperLanguage.broadcast(language -> messages.forLanguage(language).get("roles.detectives", names(detectives)));
         }
         Sounds.PVP_ENABLED.playToAll();
         updateTraitorChat();
@@ -443,7 +446,7 @@ public final class TttGame implements ShopMenu.Till, RoundConnections.Seating {
         karma.put(id, config.karma().afterKill(before, killerRole.get(), victimRole));
         if (killerRole.get().sameSide(victimRole)) {
             teamKillers.add(id);
-            killer.sendMessage(messages.get("karma.team-kill", Formatter.number("karma", karma(id)),
+            killer.sendMessage(PaperLanguage.messages(messages, killer).get("karma.team-kill", Formatter.number("karma", karma(id)),
                     Formatter.number("lost", before - karma(id))));
         } else {
             summary.awardKill(killer, victim, Defeat.OUT);
@@ -455,7 +458,7 @@ public final class TttGame implements ShopMenu.Till, RoundConnections.Seating {
         int earned = killerRole.get().shopPointsFor(victimRole);
         if (earned > 0 && points.containsKey(id)) {
             points.merge(id, earned, Integer::sum);
-            BlockcraftApi.get().notifications().reward(killer, messages.get("shop.earned", Formatter.number("points", points.get(id))));
+            BlockcraftApi.get().notifications().reward(killer, PaperLanguage.messages(messages, killer).get("shop.earned", Formatter.number("points", points.get(id))));
         }
     }
 
@@ -476,28 +479,28 @@ public final class TttGame implements ShopMenu.Till, RoundConnections.Seating {
 
     public void openEnderChest(Player player) {
         if (!rolesDrawn()) {
-            tell(player, messages.get("ender-chest.locked"));
+            tell(player, PaperLanguage.messages(messages, player).get("ender-chest.locked"));
             Sounds.MENU_DENY.play(player);
             return;
         }
         if (enderChestOpened) {
-            tell(player, messages.get("ender-chest.empty"));
+            tell(player, PaperLanguage.messages(messages, player).get("ender-chest.empty"));
             Sounds.MENU_DENY.play(player);
             return;
         }
         enderChestOpened = true;
         give(player, ItemStack.of(Material.IRON_SWORD));
-        tell(player, messages.get("ender-chest.taken"));
+        tell(player, PaperLanguage.messages(messages, player).get("ender-chest.taken"));
         Sounds.PURCHASE.play(player);
     }
 
     public void pressTester(Player player) {
         if (!rolesDrawn()) {
-            tell(player, messages.get("tester.not-ready"));
+            tell(player, PaperLanguage.messages(messages, player).get("tester.not-ready"));
             return;
         }
         if (tester.isPresent() && equipment.jammed(tester.get().buttonLocation())) {
-            BlockcraftApi.get().notifications().feedback(player, messages.get("shop.jammer.blocked"));
+            BlockcraftApi.get().notifications().feedback(player, PaperLanguage.messages(messages, player).get("shop.jammer.blocked"));
             Sounds.MENU_DENY.play(player);
             return;
         }
@@ -507,18 +510,18 @@ public final class TttGame implements ShopMenu.Till, RoundConnections.Seating {
     /** The traitor trap opens for living traitors only, once per round; whoever falls is the presser's kill. */
     public void pressTrap(Player player) {
         if (!rolesDrawn() || !round.isPlaying(player) || roleOf(player).filter(role -> role == Role.TRAITOR).isEmpty()) {
-            tell(player, messages.get("tester.trap.traitors-only"));
+            tell(player, PaperLanguage.messages(messages, player).get("tester.trap.traitors-only"));
             Sounds.MENU_DENY.play(player);
             return;
         }
         var trap = tester.orElseThrow();
         if (trap.trapUsed()) {
-            tell(player, messages.get("tester.trap.used"));
+            tell(player, PaperLanguage.messages(messages, player).get("tester.trap.used"));
             Sounds.MENU_DENY.play(player);
             return;
         }
         trap.springTrap(player.getUniqueId());
-        tell(player, messages.get("tester.trap.sprung"));
+        tell(player, PaperLanguage.messages(messages, player).get("tester.trap.sprung"));
     }
 
     /** The golden sword's wielder struck an innocent and dies of it; nobody earns that kill. */
@@ -535,7 +538,7 @@ public final class TttGame implements ShopMenu.Till, RoundConnections.Seating {
         if (tool.filter(item -> item == ShopItem.LIGHTER).isPresent()) {
             if (corpses.burn(corpse)) {
                 hand.subtract();
-                BlockcraftApi.get().notifications().feedback(finder, messages.get("shop.lighter.burned"));
+                BlockcraftApi.get().notifications().feedback(finder, PaperLanguage.messages(messages, finder).get("shop.lighter.burned"));
                 refreshAll();
             }
             return;
@@ -544,7 +547,7 @@ public final class TttGame implements ShopMenu.Till, RoundConnections.Seating {
             corpses.takeFace(corpse).ifPresentOrElse(remains -> {
                 hand.subtract();
                 equipment.wearMask(finder, remains.name(), remains.profile());
-            }, () -> BlockcraftApi.get().notifications().feedback(finder, messages.get("shop.mask.no-face")));
+            }, () -> BlockcraftApi.get().notifications().feedback(finder, PaperLanguage.messages(messages, finder).get("shop.mask.no-face")));
             return;
         }
         corpses.inspect(finder, corpse, tool.filter(item -> item == ShopItem.DNA_SCANNER).isPresent())
@@ -557,9 +560,9 @@ public final class TttGame implements ShopMenu.Till, RoundConnections.Seating {
             defibrillate(finder, corpse, remains.get());
         } else if (tool.filter(item -> item == ShopItem.CRIME_CAMERA).isPresent()) {
             if (equipment.jammed(finder.getLocation())) {
-                BlockcraftApi.get().notifications().feedback(finder, messages.get("shop.jammer.blocked"));
+                BlockcraftApi.get().notifications().feedback(finder, PaperLanguage.messages(messages, finder).get("shop.jammer.blocked"));
             } else if (!crimeScenes.play(finder, remains.get().player())) {
-                BlockcraftApi.get().notifications().feedback(finder, messages.get("shop.crime-camera.nothing"));
+                BlockcraftApi.get().notifications().feedback(finder, PaperLanguage.messages(messages, finder).get("shop.crime-camera.nothing"));
             }
         }
     }
@@ -568,11 +571,11 @@ public final class TttGame implements ShopMenu.Till, RoundConnections.Seating {
     private void defibrillate(Player medic, Entity corpse, Corpses.Remains remains) {
         var settings = config.shop().defibrillator();
         if (remains.role() == Role.TRAITOR) {
-            BlockcraftApi.get().notifications().feedback(medic, messages.get("shop.defibrillator.traitor"));
+            BlockcraftApi.get().notifications().feedback(medic, PaperLanguage.messages(messages, medic).get("shop.defibrillator.traitor"));
             return;
         }
         if (Bukkit.getCurrentTick() - remains.diedAt() > settings.windowSeconds() * 20) {
-            BlockcraftApi.get().notifications().feedback(medic, messages.get("shop.defibrillator.too-late"));
+            BlockcraftApi.get().notifications().feedback(medic, PaperLanguage.messages(messages, medic).get("shop.defibrillator.too-late"));
             return;
         }
         if (channels.busy(medic)) {
@@ -582,7 +585,7 @@ public final class TttGame implements ShopMenu.Till, RoundConnections.Seating {
             var patient = Bukkit.getPlayer(remains.player());
             var defibrillator = held(medic, ShopItem.DEFIBRILLATOR);
             if (!corpses.isCorpse(corpse) || patient == null || defibrillator.isEmpty() || !round.revive(patient)) {
-                BlockcraftApi.get().notifications().feedback(medic, messages.get("shop.defibrillator.failed"));
+                BlockcraftApi.get().notifications().feedback(medic, PaperLanguage.messages(messages, medic).get("shop.defibrillator.failed"));
                 return;
             }
             defibrillator.get().subtract();
@@ -598,10 +601,10 @@ public final class TttGame implements ShopMenu.Till, RoundConnections.Seating {
             }
             tasks.ifPresent(running -> running.giveTasks(patient));
             patient.getWorld().playSound(remains.location(), Sound.ITEM_TOTEM_USE, 0.8f, 1.2f);
-            var revived = messages.get("shop.defibrillator.revived", Placeholder.unparsed("player", patient.getName()),
-                    Placeholder.unparsed("medic", medic.getName()));
-            medic.sendMessage(revived);
-            patient.sendMessage(revived);
+            for (var viewer : List.of(medic, patient)) {
+                viewer.sendMessage(PaperLanguage.messages(messages, viewer).get("shop.defibrillator.revived",
+                        Placeholder.unparsed("player", patient.getName()), Placeholder.unparsed("medic", medic.getName())));
+            }
             updateTraitorChat();
             tasks.ifPresent(TaskRound::update);
             refreshAll();
@@ -616,7 +619,7 @@ public final class TttGame implements ShopMenu.Till, RoundConnections.Seating {
             return false;
         }
         if (!rolesDrawn() || roleOf(player).filter(role -> role == Role.TRAITOR).isEmpty()) {
-            tell(player, messages.get("traitor-door.locked"));
+            tell(player, PaperLanguage.messages(messages, player).get("traitor-door.locked"));
             Sounds.MENU_DENY.play(player);
             return true;
         }
@@ -652,7 +655,7 @@ public final class TttGame implements ShopMenu.Till, RoundConnections.Seating {
     private void markDetective(Player player) {
         BlockcraftApi.get().tabTeams().color(player, NamedTextColor.BLUE);
         if (mode == TttMode.TASKS) {
-            var cap = Items.of(Material.LEATHER_HELMET).color(DETECTIVE_CAP).name(messages.get("roles.detective-cap"))
+            var cap = Items.of(Material.LEATHER_HELMET).color(DETECTIVE_CAP).name(PaperLanguage.messages(messages, player).get("roles.detective-cap"))
                     .hideAttributes().edit(meta -> {
                         meta.setUnbreakable(true);
                         meta.addEnchant(Enchantment.BINDING_CURSE, 1, true);
@@ -670,9 +673,10 @@ public final class TttGame implements ShopMenu.Till, RoundConnections.Seating {
         if (!role.hasShop()) {
             return;
         }
+        var localized = PaperLanguage.messages(messages, player);
         var looted = player.getInventory().getItem(RoundItem.SLOT);
         player.getInventory().setItem(RoundItem.SLOT, RoundItem.SHOP.build(
-                MenuIcon.TTT_SHOP.item().name(messages.get("item.shop", Placeholder.component("role", role.displayName(messages))))));
+                MenuIcon.TTT_SHOP.item().name(localized.get("item.shop", Placeholder.component("role", role.displayName(localized))))));
         if (looted != null && !looted.isEmpty()) {
             give(player, looted);
         }
@@ -718,9 +722,10 @@ public final class TttGame implements ShopMenu.Till, RoundConnections.Seating {
         if (!rolesDrawn() || !round.isPlaying(player) || role.isEmpty()) {
             return;
         }
-        var title = messages.get("shop.title", Placeholder.component("role", role.get().displayName(messages)));
+        var localized = PaperLanguage.messages(messages, player);
+        var title = localized.get("shop.title", Placeholder.component("role", role.get().displayName(localized)));
         var sabotage = tasks.filter(running -> role.get() == Role.TRAITOR).map(TaskRound::sabotage);
-        new ShopMenu(messages, equipment, this, title, ShopItem.soldTo(role.get()), sabotage, player)
+        new ShopMenu(localized, equipment, this, title, ShopItem.soldTo(role.get()), sabotage, player)
                 .open(player, () -> rolesDrawn() && round.isPlaying(player));
     }
 
@@ -741,20 +746,20 @@ public final class TttGame implements ShopMenu.Till, RoundConnections.Seating {
             return;
         }
         if (equipment.owns(player, item)) {
-            tell(player, messages.get("shop.owned"));
+            tell(player, PaperLanguage.messages(messages, player).get("shop.owned"));
             Sounds.MENU_DENY.play(player);
             return;
         }
         int price = price(item);
         int balance = points(player);
         if (balance < price) {
-            tell(player, messages.get("shop.too-expensive", Formatter.number("points", price - balance)));
+            tell(player, PaperLanguage.messages(messages, player).get("shop.too-expensive", Formatter.number("points", price - balance)));
             Sounds.MENU_DENY.play(player);
             return;
         }
         points.put(player.getUniqueId(), balance - price);
         equipment.deliver(player, item);
-        tell(player, messages.get("shop.bought", Placeholder.component("item", messages.get("shop.items." + item.key() + ".name"))));
+        tell(player, PaperLanguage.messages(messages, player).get("shop.bought", Placeholder.component("item", PaperLanguage.messages(messages, player).get("shop.items." + item.key() + ".name"))));
         Sounds.PURCHASE.play(player);
         refreshAll();
     }
@@ -809,13 +814,16 @@ public final class TttGame implements ShopMenu.Till, RoundConnections.Seating {
         roles.keySet().stream().filter(karmaLoaded::contains).forEach(id -> settled.put(id, karma(id)));
         Tasks.async(plugin, () -> karmaRepository.save(settled));
         Bukkit.broadcast(Component.empty());
-        Bukkit.broadcast(won.map(faction -> messages.get(choresDone && faction == Faction.INNOCENTS
-                        ? "round.winner.chores" : "round.winner." + faction.key()))
-                .orElseGet(() -> messages.get("round.draw")));
+        PaperLanguage.broadcast(language -> {
+            var localized = messages.forLanguage(language);
+            return won.map(faction -> localized.get(choresDone && faction == Faction.INNOCENTS
+                            ? "round.winner.chores" : "round.winner." + faction.key()))
+                    .orElseGet(() -> localized.get("round.draw"));
+        });
         var traitorNames = roles.entrySet().stream().filter(entry -> entry.getValue() == Role.TRAITOR)
                 .map(entry -> names.get(entry.getKey())).filter(Objects::nonNull).toList();
         if (!traitorNames.isEmpty()) {
-            Bukkit.broadcast(messages.get("round.traitors", Placeholder.unparsed("players", String.join(", ", traitorNames))));
+            PaperLanguage.broadcast(language -> messages.forLanguage(language).get("round.traitors", Placeholder.unparsed("players", String.join(", ", traitorNames))));
         }
         Bukkit.broadcast(Component.empty());
         for (var player : Bukkit.getOnlinePlayers()) {
@@ -828,7 +836,7 @@ public final class TttGame implements ShopMenu.Till, RoundConnections.Seating {
         if (++roundsPlayed >= config.roundsBeforeRestart()) {
             round.end();
         } else if (round.endInPlace(player -> { })) {
-            Bukkit.broadcast(messages.get("round.reopening", Formatter.number("seconds", config.reopenSeconds())));
+            PaperLanguage.broadcast(language -> messages.forLanguage(language).get("round.reopening", Formatter.number("seconds", config.reopenSeconds())));
             Tasks.later(plugin, config.reopenSeconds() * 20L, this::reopen);
         }
         refreshAll();
@@ -863,7 +871,7 @@ public final class TttGame implements ShopMenu.Till, RoundConnections.Seating {
         // The group that just played is still here, so it waits only as long as a full lobby would.
         countdown.hurry(config.fullSeconds());
         countdown.start();
-        Bukkit.broadcast(messages.get("round.reopened"));
+        PaperLanguage.broadcast(language -> messages.forLanguage(language).get("round.reopened"));
         refreshAll();
     }
 
@@ -902,32 +910,33 @@ public final class TttGame implements ShopMenu.Till, RoundConnections.Seating {
     }
 
     private void show(Player player) {
+        var localized = PaperLanguage.messages(messages, player);
         var icons = GameSidebar.icons(player);
-        var mapName = town.<Component>map(each -> Component.text(each.name())).orElseGet(() -> messages.get("scoreboard.map-vote"));
-        var karmaSection = new GameSidebar.Section(messages.get("scoreboard.karma", icons),
+        var mapName = town.<Component>map(each -> Component.text(each.name())).orElseGet(() -> localized.get("scoreboard.map-vote"));
+        var karmaSection = new GameSidebar.Section(localized.get("scoreboard.karma", icons),
                 GameSidebar.value(Component.text(karma(player.getUniqueId()))));
         switch (phase()) {
             case LOBBY -> sidebar.lobby(player, config.capacity(), mapName, List.of(karmaSection));
             case INGAME -> {
                 var sections = new ArrayList<GameSidebar.Section>();
                 var role = roleOf(player);
-                var roleName = role.map(each -> each.displayName(messages)).orElseGet(() -> messages.get("scoreboard.no-role"));
+                var roleName = role.map(each -> each.displayName(localized)).orElseGet(() -> localized.get("scoreboard.no-role"));
                 var roleLine = role.filter(Role::hasShop).isPresent() && round.isPlaying(player)
-                        ? messages.get("scoreboard.role-points", Placeholder.component("role", roleName),
+                        ? localized.get("scoreboard.role-points", Placeholder.component("role", roleName),
                                 Formatter.number("points", points(player)))
                         : roleName;
-                sections.add(new GameSidebar.Section(messages.get("scoreboard.role", icons), GameSidebar.value(roleLine)));
+                sections.add(new GameSidebar.Section(localized.get("scoreboard.role", icons), GameSidebar.value(roleLine)));
                 if (role.filter(each -> each == Role.TRAITOR).isPresent()) {
-                    sections.add(new GameSidebar.Section(messages.get("scoreboard.partners", icons), List.of(partners(player))));
+                    sections.add(new GameSidebar.Section(localized.get("scoreboard.partners", icons), List.of(partners(player))));
                 }
                 tasks.map(running -> running.duties(player)).filter(duties -> !duties.isEmpty() && round.isPlaying(player))
-                        .ifPresent(duties -> sections.add(new GameSidebar.Section(messages.get("scoreboard.chores", icons), duties)));
+                        .ifPresent(duties -> sections.add(new GameSidebar.Section(localized.get("scoreboard.chores", icons), duties)));
                 if (mode != TttMode.TASKS) {
                     sections.add(karmaSection);
                 }
                 sidebar.round(player, config.capacity(), secondsLeft, mapName, sections);
             }
-            case ENDING -> sidebar.end(player, winner.map(faction -> messages.get("scoreboard.winner." + faction.key())).stream().toList());
+            case ENDING -> sidebar.end(player, winner.map(faction -> localized.get("scoreboard.winner." + faction.key())).stream().toList());
         }
     }
 
@@ -936,6 +945,7 @@ public final class TttGame implements ShopMenu.Till, RoundConnections.Seating {
      * still fits the client's fifteen rows.
      */
     private Component partners(Player viewer) {
+        var localized = PaperLanguage.messages(messages, viewer);
         var lines = new ArrayList<Component>();
         roles.forEach((id, role) -> {
             if (role != Role.TRAITOR || id.equals(viewer.getUniqueId())) {
@@ -943,10 +953,10 @@ public final class TttGame implements ShopMenu.Till, RoundConnections.Seating {
             }
             var partner = Bukkit.getPlayer(id);
             var name = Placeholder.unparsed("player", names.getOrDefault(id, "?"));
-            lines.add(messages.get(partner != null && round.isPlaying(partner) ? "scoreboard.partner-alive" : "scoreboard.partner-dead", name));
+            lines.add(localized.get(partner != null && round.isPlaying(partner) ? "scoreboard.partner-alive" : "scoreboard.partner-dead", name));
         });
-        return lines.isEmpty() ? messages.get("scoreboard.partner-none")
-                : Component.join(JoinConfiguration.separator(messages.get("scoreboard.partner-separator")), lines);
+        return lines.isEmpty() ? localized.get("scoreboard.partner-none")
+                : Component.join(JoinConfiguration.separator(localized.get("scoreboard.partner-separator")), lines);
     }
 
     private static TagResolver names(List<Player> players) {

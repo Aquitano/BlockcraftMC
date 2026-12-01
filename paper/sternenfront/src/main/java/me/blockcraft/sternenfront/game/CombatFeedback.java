@@ -419,9 +419,9 @@ public final class CombatFeedback {
         }
         drawCrosshair(player, state, tick);
         var line = tick < state.noticeUntil ? state.notice
-                : tick < state.rewardUntil ? state.reward(game.messages())
-                : state.heroReady.showing(tick) ? game.messages().get("feedback.hero-ready")
-                : state.eliteReady.showing(tick) ? game.messages().get("feedback.elite-ready")
+                : tick < state.rewardUntil ? state.reward(game.messages(player))
+                : state.heroReady.showing(tick) ? game.messages(player).get("feedback.hero-ready")
+                : state.eliteReady.showing(tick) ? game.messages(player).get("feedback.elite-ready")
                 : Component.empty();
         ScreenEffects.hurt(player, hurtIntensity(player, game.combat().hurtTicks(player)));
         var combined = state.compose(line, courseStatus.apply(player));

@@ -51,7 +51,7 @@ public final class VanishedPlayers implements Listener {
             }
         } catch (DatabaseException e) {
             plugin.getSLF4JLogger().error("Could not read the vanish state of {}, turning the login away", event.getName(), e);
-            event.disallow(AsyncPlayerPreLoginEvent.Result.KICK_OTHER, messages.get("login.retry"));
+            event.disallow(AsyncPlayerPreLoginEvent.Result.KICK_OTHER, messages.bilingual("login.retry", net.kyori.adventure.text.Component.newline()));
         }
     }
 

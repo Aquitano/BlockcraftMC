@@ -1,5 +1,6 @@
 package me.blockcraft.api.command;
 
+import me.blockcraft.api.settings.PaperLanguage;
 import com.mojang.brigadier.Command;
 import com.mojang.brigadier.tree.LiteralCommandNode;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
@@ -34,11 +35,12 @@ public final class LevelCommand {
                         .executes(context -> {
                             Player target = context.getArgument("player", PlayerSelectorArgumentResolver.class)
                                     .resolve(context.getSource()).getFirst();
-                            context.getSource().getSender().sendMessage(messages.get("level.other",
+                            Player viewer = context.getSource().getPlayerOrThrow();
+                            viewer.sendMessage(PaperLanguage.messages(messages, viewer).get("level.other",
                                     Placeholder.unparsed("player", target.getName()),
                                     Formatter.number("level", xp.level(target)),
                                     Formatter.number("xp", xp.total(target))));
-                            context.getSource().getSender().sendMessage(achievements.nextCosmetic(xp.level(target)));
+                            viewer.sendMessage(achievements.nextCosmetic(xp.level(target), viewer));
                             return Command.SINGLE_SUCCESS;
                         }))
                 .build();

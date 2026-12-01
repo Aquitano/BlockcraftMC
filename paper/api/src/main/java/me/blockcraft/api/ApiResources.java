@@ -23,6 +23,6 @@ record ApiResources(StrictConfig config, NetworkConfig network, Messages message
                 YamlFile.loadWithDefaults(dataPath.resolve("config.yml"), () -> bundled.apply("config.yml")));
         var network = NetworkConfig.load(dataPath);
         var tags = TagResolver.resolver(network.tags(), DisplayFont.TAG);
-        return new ApiResources(config, network, Messages.load(dataPath, () -> bundled.apply("messages.yml"), tags), tags);
+        return new ApiResources(config, network, Messages.load(dataPath, () -> bundled.apply("messages.yml"), () -> bundled.apply("messages.en.yml"), tags), tags);
     }
 }

@@ -1,5 +1,6 @@
 package me.blockcraft.api.game;
 
+import me.blockcraft.api.settings.PaperLanguage;
 import com.mojang.brigadier.Command;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.tree.LiteralCommandNode;
@@ -43,12 +44,12 @@ public final class ForceMapCommand {
                             var sender = context.getSource().getSender();
                             String key = StringArgumentType.getString(context, "option").strip();
                             if (!open.getAsBoolean()) {
-                                sender.sendMessage(messages.get("forcemap.closed"));
+                                sender.sendMessage(PaperLanguage.messages(messages, sender).get("forcemap.closed"));
                                 return Command.SINGLE_SUCCESS;
                             }
                             force.apply(key).ifPresentOrElse(
-                                    forced -> sender.sendMessage(messages.get("forcemap.done", Placeholder.component("option", forced))),
-                                    () -> sender.sendMessage(messages.get("forcemap.unknown", Placeholder.unparsed("option", key),
+                                    forced -> sender.sendMessage(PaperLanguage.messages(messages, sender).get("forcemap.done", Placeholder.component("option", forced))),
+                                    () -> sender.sendMessage(PaperLanguage.messages(messages, sender).get("forcemap.unknown", Placeholder.unparsed("option", key),
                                             Placeholder.unparsed("options", String.join(", ", options.get())))));
                             return Command.SINGLE_SUCCESS;
                         }))

@@ -1,5 +1,6 @@
 package me.blockcraft.lobby.menu;
 
+import me.blockcraft.common.message.Messages;
 import me.blockcraft.api.BlockcraftApi;
 import me.blockcraft.api.menu.Menu;
 import me.blockcraft.api.pack.MenuIcon;
@@ -31,17 +32,18 @@ public final class ShopMenu extends Menu {
     private static final Color SHIRT_ICON_COLOR = Color.fromRGB(0, 102, 204);
 
     private final Menus menus;
+    private final Messages messages;
     private enum State { AVAILABLE, ACTIVATING, OWNED, RETRY }
 
     private State state;
     private int balance;
 
     ShopMenu(Menus menus, Player viewer, int balance) {
-        super(6, menus.messages().get("shop.title"));
+        super(6, menus.messages(viewer).get("shop.title"));
         this.menus = menus;
+        this.messages = menus.messages(viewer);
         this.balance = balance;
         state = viewer.hasPermission(LobbyPermissions.PREMIUM) ? State.OWNED : State.AVAILABLE;
-        var messages = menus.messages();
         closeButton(ToolbarButton.LEFT);
         toolbar(ToolbarButton.MIDDLE, MenuIcon.TOOL_PROFILE.item()
                 .name(messages.get("shop.profile")).lore(messages.get("shop.profile-lore")).build(), menus::openProfile);
@@ -65,7 +67,6 @@ public final class ShopMenu extends Menu {
     }
 
     private void refresh() {
-        var messages = menus.messages();
         info(BALANCE_SLOT, balanceIcon());
         if (state == State.OWNED) {
             info(PREMIUM_SLOT, MenuIcon.PREMIUM.item().name(messages.get("shop.premium"))
@@ -79,7 +80,6 @@ public final class ShopMenu extends Menu {
     }
 
     private ItemStack balanceIcon() {
-        var messages = menus.messages();
         return MenuIcon.TOOL_SHOP.item().name(messages.get("shop.balance-title", Formatter.number("coins", balance)))
                 .lore(messages.getLines("shop.balance-lore")).build();
     }
@@ -136,7 +136,7 @@ public final class ShopMenu extends Menu {
                     state = granted ? State.OWNED : State.RETRY;
                     refresh();
                     if (!granted && buyer.isOnline()) {
-                        buyer.sendMessage(menus.messages().get("shop.premium-grant-failed"));
+                        buyer.sendMessage(menus.messages(buyer).get("shop.premium-grant-failed"));
                     }
                 });
             }
@@ -144,7 +144,6 @@ public final class ShopMenu extends Menu {
     }
 
     private ItemStack premiumIcon() {
-        var messages = menus.messages();
         return MenuIcon.PREMIUM.item()
                 .state(state == State.RETRY ? MenuState.PENDING : MenuState.AVAILABLE)
                 .name(messages.get("shop.premium"))

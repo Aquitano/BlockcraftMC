@@ -40,13 +40,13 @@ public final class ReplaceWeaponMenu extends Menu {
 
     public ReplaceWeaponMenu(ZombiesGame game, Player player, Weapon offered, Consumer<Weapon> onChoice) {
         boolean cards = BlockcraftApi.get().resourcePack().applied(player);
-        super(cards ? Layout.SWAP.rows : 1, game.messages().get("shop.replace-title"));
+        super(cards ? Layout.SWAP.rows : 1, game.messages(player).get("shop.replace-title"));
         this.game = game;
         this.player = player;
         this.offered = offered;
         this.cards = cards;
         this.onChoice = onChoice;
-        var messages = game.messages();
+        var messages = game.messages(player);
         var name = Placeholder.component("weapon", messages.get("weapon." + offered.key()));
         int offeredSlot = cards ? Layout.SWAP.cards.getFirst() : OFFERED;
         area(offeredSlot);
@@ -81,7 +81,7 @@ public final class ReplaceWeaponMenu extends Menu {
         if (!cards) {
             return Optional.empty();
         }
-        var messages = game.messages();
+        var messages = game.messages(player);
         var shown = new ArrayList<StationScreen.Card>();
         shown.add(card(offered, false, messages.get("shop.state.new"), Tone.BUY));
         carried.entrySet().stream().sorted(Map.Entry.comparingByKey())
@@ -95,7 +95,7 @@ public final class ReplaceWeaponMenu extends Menu {
         var stats = game.config().guns().get(weapon);
         var ammo = game.survivor(player).weapons().get(weapon);
         double damage = stats.damage() * stats.pellets() * (carried && ammo != null && ammo.upgraded() ? stats.upgradeMultiplier() : 1);
-        return new StationScreen.Card(Art.of(weapon), StationScreen.name(game.messages(), weapon),
+        return new StationScreen.Card(Art.of(weapon), StationScreen.name(game.messages(player), weapon),
                 StationScreen.stats(damage, stats.clip()), OptionalInt.empty(), StationScreen.capitals(state), tone);
     }
 

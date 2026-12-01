@@ -2,6 +2,7 @@ package me.blockcraft.bedwars.lobby;
 
 import me.blockcraft.api.BlockcraftApi;
 import me.blockcraft.api.sound.Sounds;
+import me.blockcraft.api.settings.PaperLanguage;
 import me.blockcraft.common.message.Messages;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import org.bukkit.Bukkit;
@@ -97,11 +98,11 @@ public final class JumpAndRun implements Listener {
 
     private void finish(Player player, long millis) {
         Sounds.LEVEL_UP.play(player);
-        player.sendMessage(messages.get("lobby.jump-and-run.finished", Placeholder.unparsed("time", seconds(millis))));
+        player.sendMessage(PaperLanguage.messages(messages, player).get("lobby.jump-and-run.finished", Placeholder.unparsed("time", seconds(millis))));
         var record = records.get(player.getUniqueId());
         if (record == null || millis < record) {
             records.put(player.getUniqueId(), millis);
-            player.sendMessage(messages.get("lobby.jump-and-run.record", Placeholder.unparsed("time", seconds(millis))));
+            player.sendMessage(PaperLanguage.messages(messages, player).get("lobby.jump-and-run.record", Placeholder.unparsed("time", seconds(millis))));
         }
     }
 

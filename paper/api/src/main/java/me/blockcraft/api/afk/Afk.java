@@ -1,5 +1,6 @@
 package me.blockcraft.api.afk;
 
+import me.blockcraft.api.settings.PaperLanguage;
 import io.papermc.paper.event.player.AsyncChatEvent;
 import me.blockcraft.api.notification.Notifications;
 import me.blockcraft.api.proxy.ProxyMessaging;
@@ -77,7 +78,7 @@ public final class Afk implements Listener {
         long now = System.nanoTime();
         for (Player player : Bukkit.getOnlinePlayers()) {
             if (isAfk(player)) {
-                notifications.status(player, messages.get("afk.status"));
+                notifications.status(player, PaperLanguage.messages(messages, player).get("afk.status"));
             } else if (now - lastActive.getOrDefault(player.getUniqueId(), now) >= idle.toNanos()) {
                 set(player, true);
             }
@@ -100,15 +101,16 @@ public final class Afk implements Listener {
         ProxyMessaging.afk(plugin, player, afk);
         new AfkChangeEvent(player, afk).callEvent();
         if (afk) {
-            notifications.status(player, messages.get("afk.status"));
+            notifications.status(player, PaperLanguage.messages(messages, player).get("afk.status"));
         } else {
-            notifications.feedback(player, messages.pick("afk.back", Formatter.number("minutes", duration.toMinutes())));
+            var localized = PaperLanguage.messages(messages, player);
+            notifications.feedback(player, localized.pick("afk.back", Formatter.number("minutes", duration.toMinutes())));
             wakeAttempts.take(uuid).ifPresent(poker -> {
                 var current = Bukkit.getPlayer(poker.player());
                 String countKey = "afk.poke-count." + poker.count();
-                var count = messages.get(messages.has(countKey) ? countKey : "afk.poke-count.many",
+                var count = localized.get(localized.has(countKey) ? countKey : "afk.poke-count.many",
                         Formatter.number("amount", poker.count()));
-                player.sendMessage(messages.get("afk.poked", Placeholder.unparsed("player", current == null ? poker.name() : current.getName()),
+                player.sendMessage(localized.get("afk.poked", Placeholder.unparsed("player", current == null ? poker.name() : current.getName()),
                         Placeholder.component("count", count)));
             });
         }

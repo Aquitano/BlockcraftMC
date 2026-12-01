@@ -3,6 +3,7 @@ package me.blockcraft.api.game.rush;
 import me.blockcraft.api.game.CombatStyle;
 import me.blockcraft.api.BlockcraftApi;
 import me.blockcraft.api.item.Items;
+import me.blockcraft.api.settings.PaperLanguage;
 import me.blockcraft.common.message.Messages;
 import me.blockcraft.api.game.rush.RushConfig.Kit;
 import org.bukkit.Material;
@@ -31,14 +32,14 @@ public final class RushKit {
         var layout = RushLayout.of(player);
         var inventory = player.getInventory();
         inventory.setItem(layout.stick(), stick(player));
-        inventory.setItem(layout.blocks(), blocks(slot));
-        inventory.setItem(layout.pickaxe(), pickaxe());
+        inventory.setItem(layout.blocks(), blocks(player, slot));
+        inventory.setItem(layout.pickaxe(), pickaxe(player));
         CombatStyle.LEGACY.apply(player);
         return layout;
     }
 
     public void refill(Player player, int slot, RushLayout layout) {
-        player.getInventory().setItem(layout.blocks(), blocks(slot));
+        player.getInventory().setItem(layout.blocks(), blocks(player, slot));
     }
 
     /** Whether the player holds the blocks, wherever the dealt layout put them. */
@@ -50,24 +51,24 @@ public final class RushKit {
     public ItemStack preview(Player player, RushLayout.Item item) {
         return switch (item) {
             case STICK -> stick(player);
-            case BLOCKS -> blocks(0);
-            case PICKAXE -> pickaxe();
+            case BLOCKS -> blocks(player, 0);
+            case PICKAXE -> pickaxe(player);
         };
     }
 
     private ItemStack stick(Player player) {
-        var stick = Items.of(Material.STICK).name(messages.get(prefix + "stick")).build();
+        var stick = Items.of(Material.STICK).name(PaperLanguage.messages(messages, player).get(prefix + "stick")).build();
         stick.addUnsafeEnchantment(Enchantment.KNOCKBACK, config.knockbackLevel());
         return BlockcraftApi.get().weapons().stick(player, stick);
     }
 
-    private ItemStack pickaxe() {
-        return Items.of(Material.WOODEN_PICKAXE).name(messages.get(prefix + "pickaxe"))
+    private ItemStack pickaxe(Player player) {
+        return Items.of(Material.WOODEN_PICKAXE).name(PaperLanguage.messages(messages, player).get(prefix + "pickaxe"))
                 .edit(meta -> meta.setUnbreakable(true)).build();
     }
 
-    private ItemStack blocks(int slot) {
+    private ItemStack blocks(Player player, int slot) {
         return Items.of(slot == 0 ? Material.RED_TERRACOTTA : Material.BLUE_TERRACOTTA, config.blocks())
-                .name(messages.get(prefix + "blocks")).build();
+                .name(PaperLanguage.messages(messages, player).get(prefix + "blocks")).build();
     }
 }

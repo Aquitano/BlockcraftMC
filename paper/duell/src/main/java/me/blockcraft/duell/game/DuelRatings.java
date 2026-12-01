@@ -5,6 +5,7 @@ import me.blockcraft.api.elo.Elo;
 import me.blockcraft.api.sound.Sounds;
 import me.blockcraft.api.task.Tasks;
 import me.blockcraft.common.elo.EloRating;
+import me.blockcraft.api.settings.PaperLanguage;
 import me.blockcraft.common.message.Messages;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
@@ -83,14 +84,14 @@ public final class DuelRatings {
         }
         remember(player, rating);
         var placeholders = elo.placeholders(rating);
-        player.sendMessage(messages.get("elo.changed", placeholders, Placeholder.unparsed("delta", (delta > 0 ? "+" : "") + delta)));
+        player.sendMessage(PaperLanguage.messages(messages, player).get("elo.changed", placeholders, Placeholder.unparsed("delta", (delta > 0 ? "+" : "") + delta)));
         var from = elo.group(before);
         var to = elo.group(rating.rating());
         if (to.equals(from)) {
             return;
         }
         boolean promoted = to.minRating() > from.minRating();
-        player.sendMessage(messages.get(promoted ? "elo.promoted" : "elo.demoted", placeholders));
+        player.sendMessage(PaperLanguage.messages(messages, player).get(promoted ? "elo.promoted" : "elo.demoted", placeholders));
         BlockcraftApi.get().notifications().rewardSound(player, promoted ? Sounds.LEVEL_UP : Sounds.LOSE);
     }
 

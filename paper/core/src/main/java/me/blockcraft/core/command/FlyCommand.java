@@ -1,5 +1,6 @@
 package me.blockcraft.core.command;
 
+import me.blockcraft.api.settings.PaperLanguage;
 import com.mojang.brigadier.tree.LiteralCommandNode;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
 import io.papermc.paper.command.brigadier.Commands;
@@ -43,7 +44,7 @@ public final class FlyCommand {
             BlockcraftApi.get().flight().set(target, flying);
             target.setAllowFlight(flying);
             target.setFlying(flying);
-            target.sendMessage(messages.get(flying ? "fly.enabled" : "fly.disabled"));
+            target.sendMessage(PaperLanguage.messages(messages, target).get(flying ? "fly.enabled" : "fly.disabled"));
             return SelfOrOthers.Outcome.told(flying ? "fly.other-enabled" : "fly.other-disabled")
                     .audited(audit, flying ? "fly.on" : "fly.off");
         };

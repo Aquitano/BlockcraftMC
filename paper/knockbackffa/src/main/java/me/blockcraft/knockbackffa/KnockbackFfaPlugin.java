@@ -23,7 +23,7 @@ public final class KnockbackFfaPlugin extends JavaPlugin {
     public void onEnable() {
         BundledDefaults.apply(this);
         var api = BlockcraftApi.get();
-        var messages = Messages.load(getDataPath(), () -> getResource("messages.yml"), api.tags());
+        var messages = Messages.load(getDataPath(), () -> getResource("messages.yml"), () -> getResource("messages.en.yml"), api.tags());
         var stats = new StatsRepository(api.database(), "knockbackffa_stats");
         stats.createTable();
         var arena = new FfaArena();

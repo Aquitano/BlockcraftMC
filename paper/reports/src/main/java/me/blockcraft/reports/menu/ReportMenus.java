@@ -4,6 +4,7 @@ import me.blockcraft.api.BlockcraftApi;
 import me.blockcraft.api.menu.Menu;
 import me.blockcraft.reports.ReportsPlugin;
 import me.blockcraft.api.proxy.ProxyMessaging;
+import me.blockcraft.api.settings.PaperLanguage;
 import me.blockcraft.common.message.Messages;
 import me.blockcraft.common.moderation.PunishmentCatalogRepository;
 import me.blockcraft.common.moderation.PunishmentType;
@@ -52,7 +53,7 @@ public final class ReportMenus {
             if (!allowed(player)) {
                 return;
             }
-            new ReportListMenu(this, messages, list, reported).open(player);
+            new ReportListMenu(this, PaperLanguage.messages(messages, player), list, reported).open(player);
         });
     }
 
@@ -64,7 +65,7 @@ public final class ReportMenus {
             if (!allowed(player)) {
                 return;
             }
-            current.ifPresentOrElse(updated -> new ReportDetailsDialog(this, messages, updated, reported, player).open(player),
+            current.ifPresentOrElse(updated -> new ReportDetailsDialog(this, PaperLanguage.messages(messages, player), updated, reported, player).open(player),
                     () -> reportClosed(player, report, reported));
         });
     }
@@ -103,12 +104,12 @@ public final class ReportMenus {
                 return;
             }
             current.ifPresentOrElse(updated -> {
-                player.sendMessage(messages.get(claimResult(updated, player.getUniqueId(), staff), placeholders(messages, updated)));
+                player.sendMessage(PaperLanguage.messages(messages, player).get(claimResult(updated, player.getUniqueId(), staff), placeholders(PaperLanguage.messages(messages, player), updated)));
                 if (screen.getAsBoolean()) {
                     openReport(player, updated, reported);
                 }
             }, () -> {
-                player.sendMessage(messages.get("closed", Formatter.number("id", report.id())));
+                player.sendMessage(PaperLanguage.messages(messages, player).get("closed", Formatter.number("id", report.id())));
                 if (screen.getAsBoolean()) {
                     openList(player, reported);
                 }
@@ -117,7 +118,7 @@ public final class ReportMenus {
     }
 
     private void reportClosed(Player player, Report report, Optional<String> reported) {
-        player.sendMessage(messages.get("closed", Formatter.number("id", report.id())));
+        player.sendMessage(PaperLanguage.messages(messages, player).get("closed", Formatter.number("id", report.id())));
         openList(player, reported);
     }
 
@@ -135,7 +136,7 @@ public final class ReportMenus {
         String staff = BlockcraftApi.get().realName(player);
         var screen = BlockcraftApi.get().playerTasks().currentScreen(player);
         BlockcraftApi.get().playerTasks().write(player, () -> reports.close(report.id(), player.getUniqueId(), staff), closed -> {
-            player.sendMessage(messages.get(closed ? "resolved" : "closed", Formatter.number("id", report.id())));
+            player.sendMessage(PaperLanguage.messages(messages, player).get(closed ? "resolved" : "closed", Formatter.number("id", report.id())));
             if (screen.getAsBoolean()) {
                 openList(player, reported);
             }
@@ -163,7 +164,7 @@ public final class ReportMenus {
             if (!allowed(player) || !punishmentsAllowed(player)) {
                 return;
             }
-            new PunishDialog(this, messages, report, reported, entries, draft, player).open(player);
+            new PunishDialog(this, PaperLanguage.messages(messages, player), report, reported, entries, draft, player).open(player);
         });
     }
 
@@ -179,7 +180,7 @@ public final class ReportMenus {
             return;
         }
         if (form.isEmpty()) {
-            player.sendMessage(messages.get("punish.invalid"));
+            player.sendMessage(PaperLanguage.messages(messages, player).get("punish.invalid"));
             openPunish(player, report, reported);
             return;
         }
@@ -188,7 +189,7 @@ public final class ReportMenus {
             return;
         }
         if (custom.reason().isEmpty() || custom.totalHours() <= 0) {
-            player.sendMessage(messages.get(custom.reason().isEmpty() ? "punish.reason-missing" : "punish.duration-missing"));
+            player.sendMessage(PaperLanguage.messages(messages, player).get(custom.reason().isEmpty() ? "punish.reason-missing" : "punish.duration-missing"));
             openPunish(player, report, reported, form);
             return;
         }
@@ -200,7 +201,7 @@ public final class ReportMenus {
         if (!allowed(player)) {
             return;
         }
-        new StatusDialog(this, messages, report, reported).open(player);
+        new StatusDialog(this, PaperLanguage.messages(messages, player), report, reported).open(player);
     }
 
     void setStatus(Player player, Report report, Optional<String> reported, Optional<String> typed) {
@@ -209,7 +210,7 @@ public final class ReportMenus {
         }
         var entered = typed.filter(text -> !text.isEmpty());
         if (entered.isEmpty()) {
-            player.sendMessage(messages.get("status.cancelled"));
+            player.sendMessage(PaperLanguage.messages(messages, player).get("status.cancelled"));
             openReport(player, report, reported);
             return;
         }
@@ -220,13 +221,13 @@ public final class ReportMenus {
             return reports.byId(report.id());
         }, current -> {
             current.ifPresentOrElse(updated -> {
-                player.sendMessage(messages.get("status.updated", Formatter.number("id", updated.id()),
+                player.sendMessage(PaperLanguage.messages(messages, player).get("status.updated", Formatter.number("id", updated.id()),
                         Placeholder.component("status", status(updated))));
                 if (screen.getAsBoolean()) {
                     openReport(player, updated, reported);
                 }
             }, () -> {
-                player.sendMessage(messages.get("closed", Formatter.number("id", report.id())));
+                player.sendMessage(PaperLanguage.messages(messages, player).get("closed", Formatter.number("id", report.id())));
                 if (screen.getAsBoolean()) {
                     openList(player, reported);
                 }
@@ -249,7 +250,7 @@ public final class ReportMenus {
         if (canPunish(player, PunishmentType.BAN) || canPunish(player, PunishmentType.MUTE)) {
             return true;
         }
-        player.sendMessage(messages.get("no-permission"));
+        player.sendMessage(PaperLanguage.messages(messages, player).get("no-permission"));
         return false;
     }
 
@@ -260,7 +261,7 @@ public final class ReportMenus {
         if (player.hasPermission(permission)) {
             return true;
         }
-        player.sendMessage(messages.get("no-permission"));
+        player.sendMessage(PaperLanguage.messages(messages, player).get("no-permission"));
         return false;
     }
 
@@ -271,7 +272,7 @@ public final class ReportMenus {
         if (player.hasPermission(ReportsPlugin.MENU_PERMISSION)) {
             return true;
         }
-        player.sendMessage(messages.get("no-permission"));
+        player.sendMessage(PaperLanguage.messages(messages, player).get("no-permission"));
         return false;
     }
 

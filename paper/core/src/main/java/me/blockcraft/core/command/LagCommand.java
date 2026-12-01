@@ -7,6 +7,7 @@ import io.papermc.paper.command.brigadier.CommandSourceStack;
 import io.papermc.paper.command.brigadier.Commands;
 import io.papermc.paper.plugin.configuration.PluginMeta;
 import me.blockcraft.api.BlockcraftApi;
+import me.blockcraft.api.settings.PaperLanguage;
 import me.blockcraft.common.message.Messages;
 import me.blockcraft.common.moderation.DurationText;
 import net.kyori.adventure.text.Component;
@@ -35,7 +36,6 @@ public final class LagCommand {
     }
 
     public static LiteralCommandNode<CommandSourceStack> create(Messages messages) {
-        var durations = new DurationText(messages);
         return Commands.literal("lag")
                 .requires(CorePermission.player("lag"))
                 .executes(context -> {
@@ -44,7 +44,8 @@ public final class LagCommand {
                     var tps = Bukkit.getTPS();
                     var runtime = Runtime.getRuntime();
                     var uptime = Duration.ofMillis(ManagementFactory.getRuntimeMXBean().getUptime());
-                    messages.getLines("lag.lines",
+                    var localized = PaperLanguage.messages(messages, player);
+                    localized.getLines("lag.lines",
                                     Placeholder.unparsed("server", api.server().name()),
                                     Placeholder.unparsed("group", api.server().group()),
                                     Placeholder.unparsed("state", api.presence().state().name()),
@@ -54,14 +55,14 @@ public final class LagCommand {
                                     decimal("tps5", Math.min(20, tps[1])),
                                     decimal("tps15", Math.min(20, tps[2])),
                                     decimal("mspt", Bukkit.getAverageTickTime()),
-                                    Placeholder.unparsed("uptime", durations.format(uptime)),
+                                    Placeholder.unparsed("uptime", new DurationText(localized).format(uptime)),
                                     Formatter.number("used", (runtime.totalMemory() - runtime.freeMemory()) / MEBIBYTE),
                                     Formatter.number("max", runtime.maxMemory() / MEBIBYTE),
                                     Formatter.number("online", Bukkit.getOnlinePlayers().size()),
                                     Formatter.number("slots", Bukkit.getMaxPlayers()))
                             .forEach(player::sendMessage);
                     for (var world : Bukkit.getWorlds()) {
-                        player.sendMessage(messages.get("lag.world",
+                        player.sendMessage(PaperLanguage.messages(messages, player).get("lag.world",
                                 Placeholder.unparsed("world", world.getName()),
                                 Formatter.number("chunks", world.getChunkCount()),
                                 Formatter.number("entities", world.getEntityCount())));
@@ -70,7 +71,8 @@ public final class LagCommand {
                 })
                 .then(Commands.literal("plugins")
                         .executes(context -> {
-                            listPlugins(context.getSource().getPlayerOrThrow(), messages);
+                            var player = context.getSource().getPlayerOrThrow();
+                            listPlugins(player, PaperLanguage.messages(messages, player));
                             return Command.SINGLE_SUCCESS;
                         })
                         .then(Commands.argument("name", StringArgumentType.greedyString())
@@ -81,7 +83,8 @@ public final class LagCommand {
                                     return builder.buildFuture();
                                 })
                                 .executes(context -> {
-                                    showPlugin(context.getSource().getPlayerOrThrow(), messages,
+                                    var player = context.getSource().getPlayerOrThrow();
+                                    showPlugin(player, PaperLanguage.messages(messages, player),
                                             StringArgumentType.getString(context, "name"));
                                     return Command.SINGLE_SUCCESS;
                                 })))
@@ -90,11 +93,11 @@ public final class LagCommand {
 
     private static void listPlugins(Player player, Messages messages) {
         var plugins = plugins();
-        player.sendMessage(messages.get("lag.plugins.title", Formatter.number("count", plugins.size()),
+        player.sendMessage(PaperLanguage.messages(messages, player).get("lag.plugins.title", Formatter.number("count", plugins.size()),
                 Placeholder.unparsed("server", BlockcraftApi.get().server().name())));
         for (var plugin : plugins) {
             var meta = plugin.getPluginMeta();
-            player.sendMessage(messages.get("lag.plugins.entry",
+            player.sendMessage(PaperLanguage.messages(messages, player).get("lag.plugins.entry",
                             Placeholder.unparsed("plugin", meta.getName()),
                             Placeholder.unparsed("version", meta.getVersion()),
                             Placeholder.component("status", status(plugin, messages)))
@@ -107,7 +110,7 @@ public final class LagCommand {
         var plugins = plugins();
         var found = plugins.stream().filter(plugin -> plugin.getName().equalsIgnoreCase(name)).findFirst();
         if (found.isEmpty()) {
-            player.sendMessage(messages.get("lag.plugins.unknown", Placeholder.unparsed("plugin", name)));
+            player.sendMessage(PaperLanguage.messages(messages, player).get("lag.plugins.unknown", Placeholder.unparsed("plugin", name)));
             return;
         }
         var plugin = found.orElseThrow();

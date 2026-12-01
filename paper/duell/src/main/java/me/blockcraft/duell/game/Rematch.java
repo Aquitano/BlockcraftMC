@@ -2,6 +2,7 @@ package me.blockcraft.duell.game;
 
 import me.blockcraft.api.sound.Sounds;
 import me.blockcraft.api.task.Tasks;
+import me.blockcraft.api.settings.PaperLanguage;
 import me.blockcraft.common.message.Messages;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.event.ClickCallback;
@@ -87,7 +88,7 @@ final class Rematch {
     void offer(Player player, Player opponent) {
         var opponentId = opponent.getUniqueId();
         opponents.put(player.getUniqueId(), opponentId);
-        player.sendMessage(button("rematch.offer", player.getUniqueId(), opponent.getName(), clicker -> ask(clicker, opponentId)));
+        player.sendMessage(button("rematch.offer", player, opponent.getName(), clicker -> ask(clicker, opponentId)));
     }
 
     String identity() {
@@ -114,20 +115,20 @@ final class Rematch {
     private void ask(Player player, UUID opponentId) {
         var opponent = Bukkit.getPlayer(opponentId);
         if (opponent == null || !valid.test(player, opponent)) {
-            player.sendMessage(messages.get("rematch.gone"));
+            player.sendMessage(PaperLanguage.messages(messages, player).get("rematch.gone"));
             Sounds.MENU_DENY.play(player);
             return;
         }
         var opponentName = Placeholder.unparsed("opponent", opponent.getName());
         switch (requests.ask(player.getUniqueId(), opponentId, Instant.now())) {
             case ASKED -> {
-                player.sendMessage(messages.pick("rematch.asked", opponentName));
+                player.sendMessage(PaperLanguage.messages(messages, player).pick("rematch.asked", opponentName));
                 var playerId = player.getUniqueId();
-                opponent.sendMessage(messages.get("rematch.request", Placeholder.unparsed("player", player.getName()))
-                        .append(button("rematch.accept", opponentId, player.getName(), clicker -> ask(clicker, playerId))));
+                opponent.sendMessage(PaperLanguage.messages(messages, opponent).get("rematch.request", Placeholder.unparsed("player", player.getName()))
+                        .append(button("rematch.accept", opponent, player.getName(), clicker -> ask(clicker, playerId))));
                 Sounds.NOTIFY.play(opponent);
             }
-            case WAITING -> player.sendMessage(messages.get("rematch.waiting", opponentName));
+            case WAITING -> player.sendMessage(PaperLanguage.messages(messages, player).get("rematch.waiting", opponentName));
             case AGREED -> {
                 starting = true;
                 Tasks.sync(plugin, () -> {
@@ -142,12 +143,13 @@ final class Rematch {
         }
     }
 
-    private Component button(String key, UUID recipient, String opponent, Consumer<Player> action) {
+    private Component button(String key, Player recipient, String opponent, Consumer<Player> action) {
+        var messages = PaperLanguage.messages(this.messages, recipient);
         var name = Placeholder.unparsed("opponent", opponent);
         return messages.get(key, name)
                 .hoverEvent(HoverEvent.showText(messages.get(key + "-hover", name)))
                 .clickEvent(ClickEvent.callback(audience -> {
-                    if (audience instanceof Player player && player.getUniqueId().equals(recipient)) {
+                    if (audience instanceof Player player && player.getUniqueId().equals(recipient.getUniqueId())) {
                         Sounds.MENU_CLICK.play(player);
                         Tasks.sync(plugin, () -> action.accept(player));
                     }

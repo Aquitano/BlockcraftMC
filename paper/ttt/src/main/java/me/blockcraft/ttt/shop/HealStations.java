@@ -1,5 +1,6 @@
 package me.blockcraft.ttt.shop;
 
+import me.blockcraft.api.settings.PaperLanguage;
 import me.blockcraft.api.BlockcraftApi;
 import me.blockcraft.api.game.BlockChanges;
 import me.blockcraft.common.message.Messages;
@@ -54,11 +55,11 @@ final class HealStations {
     boolean poison(Player poisoner, Block block) {
         var station = stations.get(block);
         if (station == null || station.poisoner.isPresent()) {
-            BlockcraftApi.get().notifications().feedback(poisoner, messages.get("shop.poison.nothing"));
+            BlockcraftApi.get().notifications().feedback(poisoner, PaperLanguage.messages(messages, poisoner).get("shop.poison.nothing"));
             return false;
         }
         station.poisoner = Optional.of(poisoner.getUniqueId());
-        BlockcraftApi.get().notifications().feedback(poisoner, messages.get("shop.poison.done"));
+        BlockcraftApi.get().notifications().feedback(poisoner, PaperLanguage.messages(messages, poisoner).get("shop.poison.done"));
         poisoner.playSound(block.getLocation(), Sound.ITEM_BOTTLE_EMPTY, 0.6f, 0.8f);
         return true;
     }

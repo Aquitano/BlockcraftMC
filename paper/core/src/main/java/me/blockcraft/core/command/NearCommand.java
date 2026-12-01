@@ -5,6 +5,7 @@ import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.tree.LiteralCommandNode;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
 import io.papermc.paper.command.brigadier.Commands;
+import me.blockcraft.api.settings.PaperLanguage;
 import me.blockcraft.common.message.Messages;
 import net.kyori.adventure.text.minimessage.tag.resolver.Formatter;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
@@ -39,12 +40,12 @@ public final class NearCommand {
                 .sorted(Comparator.comparingDouble(other -> other.getLocation().distanceSquared(here)))
                 .toList();
         if (near.isEmpty()) {
-            viewer.sendMessage(messages.get("near.none", Formatter.number("radius", radius)));
+            viewer.sendMessage(PaperLanguage.messages(messages, viewer).get("near.none", Formatter.number("radius", radius)));
             return Command.SINGLE_SUCCESS;
         }
-        viewer.sendMessage(messages.get("near.header", Formatter.number("radius", radius), Formatter.number("count", near.size())));
+        viewer.sendMessage(PaperLanguage.messages(messages, viewer).get("near.header", Formatter.number("radius", radius), Formatter.number("count", near.size())));
         for (var other : near) {
-            viewer.sendMessage(messages.get("near.entry", Placeholder.unparsed("player", other.getName()),
+            viewer.sendMessage(PaperLanguage.messages(messages, viewer).get("near.entry", Placeholder.unparsed("player", other.getName()),
                     Formatter.number("distance", Math.round(other.getLocation().distance(here)))));
         }
         return Command.SINGLE_SUCCESS;

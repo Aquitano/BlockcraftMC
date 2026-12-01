@@ -1,6 +1,7 @@
 package me.blockcraft.core.listener;
 
 import io.papermc.paper.event.player.AsyncChatEvent;
+import me.blockcraft.api.settings.PaperLanguage;
 import me.blockcraft.common.message.Messages;
 import net.kyori.adventure.text.minimessage.tag.resolver.Formatter;
 import org.bukkit.event.EventHandler;
@@ -48,8 +49,8 @@ public final class ChatCooldownListener implements Listener {
         if (last != null && Duration.between(last, now).compareTo(window) < 0) {
             lastMessage.put(player.getUniqueId(), last);
             ChatRefusal.refuse(plugin, event, slowed
-                    ? messages.get("chat.slow", Formatter.number("seconds", slowMode.toSeconds()))
-                    : messages.get("chat.spam"));
+                    ? PaperLanguage.messages(messages, event.getPlayer()).get("chat.slow", Formatter.number("seconds", slowMode.toSeconds()))
+                    : PaperLanguage.messages(messages, event.getPlayer()).get("chat.spam"));
         }
     }
 

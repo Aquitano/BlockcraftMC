@@ -1,5 +1,6 @@
 package me.blockcraft.api.game;
 
+import me.blockcraft.api.settings.PaperLanguage;
 import io.papermc.paper.chat.ChatRenderer;
 import io.papermc.paper.event.player.AsyncChatEvent;
 import me.blockcraft.api.BlockcraftApi;
@@ -116,7 +117,7 @@ public final class Spectators implements Listener {
                 other.hidePlayer(plugin, player);
             }
         }
-        SpectatorItem.give(player, api.messages());
+        SpectatorItem.give(player, PaperLanguage.messages(api.messages(), player));
     }
 
     void joinedRunning(Player spectator) {
@@ -125,7 +126,7 @@ public final class Spectators implements Listener {
     }
 
     private Component button(Player spectator, String key, Runnable action) {
-        var messages = api.messages();
+        var messages = PaperLanguage.messages(api.messages(), spectator);
         return messages.get(key)
                 .hoverEvent(messages.get(key + "-hover"))
                 .clickEvent(ClickEvent.callback(audience -> {
@@ -232,7 +233,7 @@ public final class Spectators implements Listener {
             nobodyToWatch(spectator);
             return;
         }
-        new SpectatorMenu(api.messages(), targets, this::jump).open(spectator);
+        new SpectatorMenu(PaperLanguage.messages(api.messages(), spectator), targets, this::jump).open(spectator);
     }
 
     /** Goes through the players in join order from the one last watched; without one, from the first or the last. */
@@ -260,7 +261,7 @@ public final class Spectators implements Listener {
     }
 
     private void nobodyToWatch(Player spectator) {
-        api.notifications().feedback(spectator, api.messages().get("spectator.nobody"));
+        api.notifications().feedback(spectator, PaperLanguage.messages(api.messages(), spectator).get("spectator.nobody"));
         Sounds.MENU_DENY.play(spectator);
     }
 }

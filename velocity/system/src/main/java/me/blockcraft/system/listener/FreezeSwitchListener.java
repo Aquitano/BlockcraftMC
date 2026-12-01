@@ -4,7 +4,7 @@ import com.velocitypowered.api.event.EventTask;
 import com.velocitypowered.api.event.Subscribe;
 import com.velocitypowered.api.event.player.ServerPreConnectEvent;
 import me.blockcraft.common.db.DatabaseException;
-import me.blockcraft.common.message.Messages;
+import me.blockcraft.system.command.CommandSupport;
 import me.blockcraft.common.moderation.FreezeRepository;
 import org.slf4j.Logger;
 
@@ -16,12 +16,12 @@ import org.slf4j.Logger;
 public final class FreezeSwitchListener {
 
     private final FreezeRepository frozen;
-    private final Messages messages;
+    private final CommandSupport support;
     private final Logger logger;
 
-    public FreezeSwitchListener(FreezeRepository frozen, Messages messages, Logger logger) {
+    public FreezeSwitchListener(FreezeRepository frozen, CommandSupport support, Logger logger) {
         this.frozen = frozen;
-        this.messages = messages;
+        this.support = support;
         this.logger = logger;
     }
 
@@ -35,7 +35,7 @@ public final class FreezeSwitchListener {
             try {
                 if (frozen.issuer(player.getUniqueId()).isPresent()) {
                     event.setResult(ServerPreConnectEvent.ServerResult.denied());
-                    player.sendMessage(messages.get("freeze.switch-denied"));
+                    player.sendMessage(support.messages(player).get("freeze.switch-denied"));
                 }
             } catch (DatabaseException e) {
                 logger.warn("Could not check whether {} is frozen before a server switch", player.getUsername(), e);

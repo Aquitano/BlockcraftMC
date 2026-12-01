@@ -2,7 +2,6 @@ package me.blockcraft.system.moderation;
 
 import com.velocitypowered.api.command.CommandSource;
 import me.blockcraft.common.db.DatabaseException;
-import me.blockcraft.common.message.Messages;
 import me.blockcraft.common.moderation.PunishmentType;
 import me.blockcraft.common.network.operation.NetworkRequest;
 import me.blockcraft.common.network.operation.OperationResult;
@@ -29,17 +28,14 @@ public final class ModerationActions {
     private final PlayerLookup lookup;
     private final PunishmentService punishments;
     private final SystemConfig config;
-    private final Messages messages;
     private final Random random = new Random();
     private final Object punishmentLock = new Object();
 
-    public ModerationActions(CommandSupport support, PlayerLookup lookup, PunishmentService punishments, SystemConfig config,
-                             Messages messages) {
+    public ModerationActions(CommandSupport support, PlayerLookup lookup, PunishmentService punishments, SystemConfig config) {
         this.support = support;
         this.lookup = lookup;
         this.punishments = punishments;
         this.config = config;
-        this.messages = messages;
     }
 
     public OperationResult timed(CommandSource source, PlayerReference reference, PunishmentType type, Optional<Duration> duration,
@@ -50,23 +46,23 @@ public final class ModerationActions {
             return OperationResult.REJECTED;
         }
         if (duration.filter(value -> !value.isNegative() && !value.isZero()).isEmpty()) {
-            messages.getLines(key + ".units").forEach(source::sendMessage);
+            support.messages(source).getLines(key + ".units").forEach(source::sendMessage);
             return OperationResult.REJECTED;
         }
         if (!Durations.fits(duration.get())) {
-            source.sendMessage(messages.get(key + ".too-long", Formatter.number("days", Durations.longest().toDays())));
+            source.sendMessage(support.messages(source).get(key + ".too-long", Formatter.number("days", Durations.longest().toDays())));
             return OperationResult.REJECTED;
         }
         if (!NetworkRequest.isText(reason)) {
-            source.sendMessage(messages.get(key + ".usage"));
+            source.sendMessage(support.messages(source).get(key + ".usage"));
             return OperationResult.REJECTED;
         }
-        var target = lookup.find(source, reference, messages.get("player-unknown", Placeholder.unparsed("player", reference.name())));
+        var target = lookup.find(source, reference, support.messages(source).get("player-unknown", Placeholder.unparsed("player", reference.name())));
         if (target.isEmpty()) {
             return OperationResult.REJECTED;
         }
         if (ban && config.isUnbannable(target.get().name())) {
-            source.sendMessage(messages.get("tempban.unbannable"));
+            source.sendMessage(support.messages(source).get("tempban.unbannable"));
             return OperationResult.REJECTED;
         }
         if (!support.mayModerate(source, target.get().uuid())) {
@@ -75,7 +71,7 @@ public final class ModerationActions {
         synchronized (punishmentLock) {
             var active = ban ? punishments.activeBan(target.get()) : punishments.activeMute(target.get());
             if (active.isPresent()) {
-                source.sendMessage(messages.get(key + (ban ? ".already-banned" : ".already-muted")));
+                source.sendMessage(support.messages(source).get(key + (ban ? ".already-banned" : ".already-muted")));
                 return OperationResult.REJECTED;
             }
             return store(source, () -> {
@@ -84,7 +80,7 @@ public final class ModerationActions {
                 } else {
                     punishments.mute(target.get(), reason, CommandSupport.sender(source), duration);
                 }
-                source.sendMessage(messages.get(key + ".done", Placeholder.unparsed("player", target.get().name())));
+                source.sendMessage(support.messages(source).get(key + ".done", Placeholder.unparsed("player", target.get().name())));
             });
         }
     }
@@ -92,18 +88,18 @@ public final class ModerationActions {
     public OperationResult preset(CommandSource source, PlayerReference reference, int number) {
         PunishmentPreset preset = config.punishments().get(number);
         if (preset == null) {
-            source.sendMessage(messages.get("strafe.unknown-number"));
+            source.sendMessage(support.messages(source).get("strafe.unknown-number"));
             return OperationResult.REJECTED;
         }
         if (!permitted(source, preset.type() == PunishmentType.BAN ? SystemPermissions.BAN : SystemPermissions.MUTE)) {
             return OperationResult.REJECTED;
         }
-        var target = lookup.find(source, reference, messages.get("player-unknown", Placeholder.unparsed("player", reference.name())));
+        var target = lookup.find(source, reference, support.messages(source).get("player-unknown", Placeholder.unparsed("player", reference.name())));
         if (target.isEmpty()) {
             return OperationResult.REJECTED;
         }
         if (config.isUnbannable(reference.name()) || config.isUnbannable(target.get().name())) {
-            source.sendMessage(messages.get("strafe.unbannable"));
+            source.sendMessage(support.messages(source).get("strafe.unbannable"));
             return OperationResult.REJECTED;
         }
         if (!support.mayModerate(source, target.get().uuid())) {
@@ -118,10 +114,10 @@ public final class ModerationActions {
             }
             return store(source, () -> {
                 if (existing.isPresent()) {
-                    source.sendMessage(messages.get("strafe.overwrite"));
+                    source.sendMessage(support.messages(source).get("strafe.overwrite"));
                 }
                 punishments.replace(target.get(), preset.type(), reason, issuer, preset.duration());
-                source.sendMessage(messages.get("strafe.done"));
+                source.sendMessage(support.messages(source).get("strafe.done"));
             });
         }
     }
@@ -155,13 +151,13 @@ public final class ModerationActions {
         if (!permitted(source, ban ? SystemPermissions.BAN : SystemPermissions.MUTE)) {
             return OperationResult.REJECTED;
         }
-        var target = lookup.find(source, reference, messages.get("player-unknown", Placeholder.unparsed("player", reference.name())));
+        var target = lookup.find(source, reference, support.messages(source).get("player-unknown", Placeholder.unparsed("player", reference.name())));
         if (target.isEmpty() || !support.mayModerate(source, target.get().uuid())) {
             return OperationResult.REJECTED;
         }
         var active = ban ? punishments.activeBan(target.get()) : punishments.activeMute(target.get());
         if (active.isEmpty()) {
-            source.sendMessage(messages.get(key + (ban ? ".not-banned" : ".not-muted")));
+            source.sendMessage(support.messages(source).get(key + (ban ? ".not-banned" : ".not-muted")));
             return OperationResult.REJECTED;
         }
         if (!support.mayOverrule(source, active.get().issuer())) {
@@ -169,7 +165,7 @@ public final class ModerationActions {
         }
         return store(source, () -> {
             punishments.revoke(target.get(), type, CommandSupport.sender(source));
-            source.sendMessage(messages.get(key + ".done"));
+            source.sendMessage(support.messages(source).get(key + ".done"));
         });
     }
 
@@ -179,7 +175,7 @@ public final class ModerationActions {
             write.run();
             return OperationResult.APPLIED;
         } catch (DatabaseException e) {
-            source.sendMessage(messages.get("moderation.error"));
+            source.sendMessage(support.messages(source).get("moderation.error"));
             return OperationResult.FAILED;
         }
     }
@@ -188,7 +184,7 @@ public final class ModerationActions {
         if (source.hasPermission(permission)) {
             return true;
         }
-        source.sendMessage(messages.get("no-permission"));
+        source.sendMessage(support.messages(source).get("no-permission"));
         return false;
     }
 

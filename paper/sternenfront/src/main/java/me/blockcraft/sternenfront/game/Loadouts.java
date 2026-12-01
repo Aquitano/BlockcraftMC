@@ -1,5 +1,6 @@
 package me.blockcraft.sternenfront.game;
 
+import me.blockcraft.api.settings.PaperLanguage;
 import io.papermc.paper.block.BlockPredicate;
 import io.papermc.paper.datacomponent.DataComponentTypes;
 import io.papermc.paper.datacomponent.item.ItemAdventurePredicate;
@@ -61,10 +62,15 @@ public final class Loadouts {
         this.config = config;
     }
 
+    public Loadouts forViewer(Player player) {
+        var localized = PaperLanguage.messages(messages, player);
+        return localized == messages ? this : new Loadouts(localized, config);
+    }
+
     public void equip(Player player, Faction faction, CombatClass combatClass, Blaster weapon) {
         var inventory = player.getInventory();
         inventory.clear();
-        inventory.setItem(0, blaster(weapon));
+        inventory.setItem(0, forViewer(player).blaster(weapon));
         combatClass.abilities(faction).forEach(ability -> player.setCooldown(ability.material(), 0));
         dress(player, faction, Optional.empty());
         var body = config.stats(faction, combatClass);
@@ -78,7 +84,7 @@ public final class Loadouts {
         for (int slot = 0; slot < 9; slot++) {
             inventory.setItem(slot, null);
         }
-        inventory.setItem(0, blade());
+        inventory.setItem(0, forViewer(champion).blade());
         inventory.setHeldItemSlot(0);
         health(champion, config.relic().health());
     }

@@ -1,5 +1,6 @@
 package me.blockcraft.archive.menu;
 
+import me.blockcraft.common.message.Messages;
 import me.blockcraft.api.menu.ListMenu;
 import me.blockcraft.api.pack.MenuIcon;
 import me.blockcraft.archive.exhibit.ExhibitCollection;
@@ -14,14 +15,16 @@ import java.util.List;
 final class CollectionMenu extends ListMenu<ExhibitCollection> {
 
     private final ArchiveMenus menus;
+    private final Messages messages;
 
-    CollectionMenu(ArchiveMenus menus, List<ExhibitCollection> collections) {
-        super(rowsFor(collections.size()), menus.messages().get("menu.sections.title"));
+    CollectionMenu(ArchiveMenus menus, Messages messages, List<ExhibitCollection> collections) {
+        super(rowsFor(collections.size()), messages.get("menu.sections.title"));
         this.menus = menus;
-        set(lastRowSlot(), menus.entranceButton());
+        this.messages = messages;
+        set(lastRowSlot(), ArchiveMenus.entranceButton(messages));
         if (!menus.suggestedExhibits().isEmpty()) {
-            set(lastRowSlot() + 1, MenuIcon.ARCHIVE_POINT.item().name(menus.messages().get("menu.suggestions.name"))
-                    .lore(menus.messages().getLines("menu.suggestions.lore")).build());
+            set(lastRowSlot() + 1, MenuIcon.ARCHIVE_POINT.item().name(messages.get("menu.suggestions.name"))
+                    .lore(messages.getLines("menu.suggestions.lore")).build());
         }
         closeButton();
         show(collections);
@@ -29,8 +32,7 @@ final class CollectionMenu extends ListMenu<ExhibitCollection> {
 
     @Override
     protected ItemStack icon(ExhibitCollection collection) {
-        var messages = menus.messages();
-        return MenuIcon.ARCHIVE.item().name(menus.collectionName(collection.origin()))
+        return MenuIcon.ARCHIVE.item().name(ArchiveMenus.collectionName(messages, collection.origin()))
                 .lore(messages.get(collection.exhibits().size() == 1 ? "menu.section.one-exhibit" : "menu.section.exhibits",
                                 Formatter.number("count", collection.exhibits().size())),
                         messages.get("menu.section.open")).build();
@@ -38,7 +40,7 @@ final class CollectionMenu extends ListMenu<ExhibitCollection> {
 
     @Override
     protected Component empty() {
-        return menus.messages().get("menu.sections.empty");
+        return messages.get("menu.sections.empty");
     }
 
     @Override

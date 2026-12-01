@@ -1,5 +1,6 @@
 package me.blockcraft.core.command;
 
+import me.blockcraft.api.settings.PaperLanguage;
 import com.mojang.brigadier.Command;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.tree.LiteralCommandNode;
@@ -22,12 +23,12 @@ public final class SudoCommand {
         return Commands.literal("sudo")
                 .requires(CorePermission.of("sudo"))
                 .executes(context -> {
-                    context.getSource().getSender().sendMessage(messages.get("sudo.usage"));
+                    context.getSource().getSender().sendMessage(PaperLanguage.messages(messages, context.getSource().getSender()).get("sudo.usage"));
                     return Command.SINGLE_SUCCESS;
                 })
                 .then(Commands.argument("player", ArgumentTypes.player())
                         .executes(context -> {
-                            context.getSource().getSender().sendMessage(messages.get("sudo.usage"));
+                            context.getSource().getSender().sendMessage(PaperLanguage.messages(messages, context.getSource().getSender()).get("sudo.usage"));
                             return Command.SINGLE_SUCCESS;
                         })
                         .then(Commands.argument("message", StringArgumentType.greedyString())
@@ -38,11 +39,11 @@ public final class SudoCommand {
                                         return Command.SINGLE_SUCCESS;
                                     }
                                     if (target.isOp() || protectedNames.contains(BlockcraftApi.get().realName(target).toLowerCase())) {
-                                        sender.sendMessage(messages.get("sudo.protected"));
+                                        sender.sendMessage(PaperLanguage.messages(messages, sender).get("sudo.protected"));
                                         return Command.SINGLE_SUCCESS;
                                     }
                                     String message = StringArgumentType.getString(context, "message");
-                                    sender.sendMessage(messages.get("sudo.done",
+                                    sender.sendMessage(PaperLanguage.messages(messages, sender).get("sudo.done",
                                             Placeholder.unparsed("player", target.getName()),
                                             Placeholder.unparsed("message", message)));
                                     audit.record(sender, "sudo", target, message);

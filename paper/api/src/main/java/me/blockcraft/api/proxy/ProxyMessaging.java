@@ -86,6 +86,11 @@ public final class ProxyMessaging {
     }
 
     /** Delivers the line to every player on a lobby of the network; {@code via} only carries the message. */
+    public static void announce(Plugin plugin, Player via, Component german, Component english) {
+        var serializer = GsonComponentSerializer.gson();
+        send(plugin, via, new ProxyMessage.Announcement(serializer.serialize(german), serializer.serialize(english)));
+    }
+
     public static void announce(Plugin plugin, Player via, Component line) {
         send(plugin, via, new ProxyMessage.Announcement(GsonComponentSerializer.gson().serialize(line)));
     }

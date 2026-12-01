@@ -1,5 +1,6 @@
 package me.blockcraft.api.dialog;
 
+import me.blockcraft.api.settings.PaperLanguage;
 import io.papermc.paper.registry.data.dialog.body.DialogBody;
 import me.blockcraft.api.BlockcraftApi;
 import net.kyori.adventure.text.Component;
@@ -16,7 +17,7 @@ public final class WelcomeDialog {
     }
 
     public static void open(Player player, Component rules) {
-        var messages = BlockcraftApi.get().messages();
+        var messages = PaperLanguage.messages(BlockcraftApi.get().messages(), player);
         Consumer<Player> back = previous -> open(previous, rules);
         var dialog = Dialogs.create(messages.get("welcome.title"),
                 List.of(

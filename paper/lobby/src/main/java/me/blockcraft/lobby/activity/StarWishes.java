@@ -1,5 +1,6 @@
 package me.blockcraft.lobby.activity;
 
+import me.blockcraft.api.settings.PaperLanguage;
 import io.papermc.paper.event.player.AsyncChatEvent;
 import me.blockcraft.common.message.Messages;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
@@ -56,7 +57,7 @@ public final class StarWishes implements Listener {
         event.viewers().clear();
         var player = event.getPlayer();
         if (current.claimed().add(player.getUniqueId())) {
-            player.sendMessage(messages.get("shooting-star.wish"));
+            player.sendMessage(PaperLanguage.messages(messages, player).get("shooting-star.wish"));
             discovery.accept(player);
         }
     }

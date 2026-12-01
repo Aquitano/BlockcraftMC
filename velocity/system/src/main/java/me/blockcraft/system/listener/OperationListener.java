@@ -2,6 +2,9 @@ package me.blockcraft.system.listener;
 
 import com.google.common.cache.Cache;
 import com.google.common.cache.CacheBuilder;
+import com.google.common.cache.CacheLoader;
+import com.google.common.cache.LoadingCache;
+import com.google.common.util.concurrent.MoreExecutors;
 import com.velocitypowered.api.event.EventTask;
 import com.velocitypowered.api.event.Subscribe;
 import com.velocitypowered.api.event.connection.PluginMessageEvent;
@@ -18,6 +21,9 @@ import org.slf4j.Logger;
 import java.io.IOException;
 import java.time.Duration;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.Executor;
+import java.util.function.Function;
 
 /**
  * Executes the typed requests a backend sends on a player's behalf and answers with the result. A request is
@@ -43,12 +49,14 @@ public final class OperationListener {
             .maximumSize(REMEMBERED_RESULTS)
             .expireAfterWrite(RESULT_MEMORY)
             .build();
-    private final Cache<UUID, Object> playerLocks = CacheBuilder.newBuilder().weakValues().build();
+    private final LoadingCache<UUID, Executor> playerExecutors;
     private final Handler handler;
-    private final Messages messages;
+    private final Function<Player, Messages> messages;
     private final Logger logger;
 
-    public OperationListener(ProxyServer proxy, Handler handler, Messages messages, Logger logger) {
+    public OperationListener(ProxyServer proxy, Handler handler, Function<Player, Messages> messages, Executor executor, Logger logger) {
+        this.playerExecutors = CacheBuilder.newBuilder().weakValues()
+                .build(CacheLoader.from(() -> MoreExecutors.newSequentialExecutor(executor)));
         this.handler = handler;
         this.messages = messages;
         this.logger = logger;
@@ -71,24 +79,25 @@ public final class OperationListener {
             logger.warn("Invalid operation from {}: {}", connection.getServerInfo().getName(), e.getMessage());
             return null;
         }
-        return EventTask.async(() -> {
-            var result = execute(connection, request);
-            if (isCurrent(connection)) {
-                connection.sendPluginMessage(CHANNEL, OperationCodec.encode(new OperationCodec.Reply(request.id(), result)));
+        var executor = playerExecutors.getUnchecked(connection.getPlayer().getUniqueId());
+        synchronized (executor) {
+            if (request.operation() instanceof NetworkRequest.SetLanguage && !isCurrent(connection)) {
+                return null;
             }
-        });
-    }
-
-    private OperationResult execute(ServerConnection connection, OperationCodec.Request request) {
-        var lock = playerLocks.asMap().computeIfAbsent(connection.getPlayer().getUniqueId(), ignored -> new Object());
-        synchronized (lock) {
-            return executeForPlayer(connection, request);
+            return EventTask.resumeWhenComplete(CompletableFuture.runAsync(() -> answer(connection, request), executor));
         }
     }
 
-    private OperationResult executeForPlayer(ServerConnection connection, OperationCodec.Request request) {
+    private void answer(ServerConnection connection, OperationCodec.Request request) {
+        var result = execute(connection, request);
+        if (isCurrent(connection)) {
+            connection.sendPluginMessage(CHANNEL, OperationCodec.encode(new OperationCodec.Reply(request.id(), result)));
+        }
+    }
+
+    private OperationResult execute(ServerConnection connection, OperationCodec.Request request) {
         var player = connection.getPlayer();
-        if (!player.isActive() || !isCurrent(connection)) {
+        if (!player.isActive() || (!(request.operation() instanceof NetworkRequest.SetLanguage) && !isCurrent(connection))) {
             return OperationResult.REJECTED;
         }
         var key = new Key(player.getUniqueId(), request.id());
@@ -101,7 +110,7 @@ public final class OperationListener {
             result = handler.execute(player, request.operation());
         } catch (RuntimeException e) {
             logger.error("Network operation {} for {} failed", request.id(), player.getUniqueId(), e);
-            player.sendMessage(messages.get("request-failed"));
+            player.sendMessage(messages.apply(player).get("request-failed"));
             result = OperationResult.FAILED;
         }
         completed.put(key, result);

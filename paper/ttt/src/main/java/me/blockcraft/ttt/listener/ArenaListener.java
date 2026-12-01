@@ -2,6 +2,7 @@ package me.blockcraft.ttt.listener;
 
 import me.blockcraft.api.game.GamePhase;
 import me.blockcraft.api.item.HotbarItem;
+import me.blockcraft.api.settings.PaperLanguage;
 import me.blockcraft.common.message.Messages;
 import me.blockcraft.ttt.game.Role;
 import me.blockcraft.ttt.game.RoundItem;
@@ -271,7 +272,7 @@ public final class ArenaListener implements Listener {
             return true;
         }
         event.setCancelled(true);
-        attacker.sendMessage(messages.get("shop.golden-sword-wrong"));
+        attacker.sendMessage(PaperLanguage.messages(messages, attacker).get("shop.golden-sword-wrong"));
         game.blameSelf(attacker);
         attacker.damage(LETHAL, DamageSource.builder(DamageType.MAGIC).build());
         return true;

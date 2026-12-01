@@ -5,6 +5,7 @@ import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.tree.LiteralCommandNode;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
 import io.papermc.paper.command.brigadier.Commands;
+import me.blockcraft.api.settings.PaperLanguage;
 import me.blockcraft.common.message.Messages;
 import me.blockcraft.signs.sign.StatusSign;
 import me.blockcraft.signs.sign.StatusSigns;
@@ -22,7 +23,8 @@ public final class CreateSignCommand {
         return Commands.literal("createsign")
                 .requires(source -> source.getSender() instanceof Player player && player.hasPermission("blockcraft.statussigns.create"))
                 .executes(context -> {
-                    context.getSource().getSender().sendMessage(messages.get("createsign.usage"));
+                    var player = context.getSource().getPlayerOrThrow();
+                    player.sendMessage(PaperLanguage.messages(messages, player).get("createsign.usage"));
                     return Command.SINGLE_SUCCESS;
                 })
                 .then(Commands.argument("group", StringArgumentType.word())
@@ -32,14 +34,15 @@ public final class CreateSignCommand {
                         })
                         .executes(context -> {
                             var player = context.getSource().getPlayerOrThrow();
+                            var localized = PaperLanguage.messages(messages, player);
                             var target = player.getTargetBlockExact(TARGET_RANGE);
                             if (target == null || !StatusSign.isSignType(target.getType())) {
-                                player.sendMessage(messages.get("createsign.not-a-sign"));
+                                player.sendMessage(localized.get("createsign.not-a-sign"));
                                 return Command.SINGLE_SUCCESS;
                             }
                             String group = StringArgumentType.getString(context, "group");
                             signs.add(new StatusSign(target.getLocation(), group));
-                            player.sendMessage(messages.get("createsign.created", Placeholder.unparsed("name", group)));
+                            player.sendMessage(localized.get("createsign.created", Placeholder.unparsed("name", group)));
                             return Command.SINGLE_SUCCESS;
                         }))
                 .build();

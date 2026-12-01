@@ -1,5 +1,6 @@
 package me.blockcraft.zombies.game;
 
+import me.blockcraft.common.message.Messages;
 import net.kyori.adventure.text.Component;
 import org.bukkit.entity.Mob;
 import org.bukkit.entity.Player;
@@ -31,7 +32,7 @@ public sealed interface WaveEvent permits BloodMoon, PowerOutage, Bounty, ToxicF
         return false;
     }
 
-    Component goal();
+    Component goal(Messages messages);
 
     /** Undoes what the event changed; the event, the wave or the round is over. */
     default void end() { }

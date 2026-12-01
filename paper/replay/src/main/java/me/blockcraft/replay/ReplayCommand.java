@@ -7,6 +7,7 @@ import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.tree.LiteralCommandNode;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
 import io.papermc.paper.command.brigadier.Commands;
+import me.blockcraft.api.settings.PaperLanguage;
 import me.blockcraft.common.message.Messages;
 
 import java.util.UUID;
@@ -28,7 +29,7 @@ final class ReplayCommand {
                     try {
                         replay = UUID.fromString(StringArgumentType.getString(context, "id"));
                     } catch (IllegalArgumentException error) {
-                        player.sendMessage(messages.get("playback.invalid-id"));
+                        player.sendMessage(PaperLanguage.messages(messages, player).get("playback.invalid-id"));
                         return 0;
                     }
                     service.play(player, replay);

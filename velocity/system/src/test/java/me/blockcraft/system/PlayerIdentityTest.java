@@ -2,6 +2,7 @@ package me.blockcraft.system;
 
 import com.velocitypowered.api.event.connection.DisconnectEvent;
 import me.blockcraft.common.message.Messages;
+import me.blockcraft.common.message.Language;
 import me.blockcraft.common.nick.Nick;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
@@ -23,7 +24,7 @@ public class PlayerIdentityTest {
         var viewer = proxy.join("Viewer");
         var target = proxy.join("Account");
         var visibility = new PlayerVisibility(proxy.server, null, null, null);
-        var lookup = new PlayerLookup(proxy.server, visibility, null, null);
+        var lookup = new PlayerLookup(proxy.server, visibility, null, source -> null);
 
         visibility.setNick(target, Optional.of(new Nick("Nickname", "Notch", "default")));
         assertEquals(List.of("Viewer", "Nickname"), visibility.namesFor(viewer).toList());
@@ -61,13 +62,14 @@ public class PlayerIdentityTest {
         proxy.join("Bob");
         var nicked = proxy.join("Account");
         var visibility = new PlayerVisibility(proxy.server, null, null, null);
-        var messages = Messages.load(Files.createTempDirectory("lookup-messages"), () -> PlayerIdentityTest.class.getResourceAsStream("/messages.yml"));
-        var lookup = new PlayerLookup(proxy.server, visibility, null, messages);
+        var messages = Messages.load(Files.createTempDirectory("lookup-messages"), () -> PlayerIdentityTest.class.getResourceAsStream("/messages.yml"),
+                () -> PlayerIdentityTest.class.getResourceAsStream("/messages.en.yml"));
+        var lookup = new PlayerLookup(proxy.server, visibility, null, source -> messages.forLanguage(Language.ENGLISH));
         visibility.setNick(nicked, Optional.of(new Nick("Bob", "Notch", "default")));
 
         assertTrue(lookup.online(viewer, "Bob", Component.empty()).isEmpty());
         assertTrue(lookup.find(viewer, "Bob", Component.empty()).isEmpty());
-        assertEquals(messages.get("player-ambiguous", Placeholder.unparsed("player", "Bob")), proxy.received(viewer).getFirst());
+        assertEquals(messages.forLanguage(Language.ENGLISH).get("player-ambiguous", Placeholder.unparsed("player", "Bob")), proxy.received(viewer).getFirst());
     }
 
 }

@@ -7,6 +7,7 @@ import me.blockcraft.api.cosmetic.ChatTagChoice;
 import me.blockcraft.api.rank.Ranks;
 import me.blockcraft.api.sound.Sounds;
 import me.blockcraft.api.task.Tasks;
+import me.blockcraft.api.settings.PaperLanguage;
 import me.blockcraft.common.message.Messages;
 import me.blockcraft.common.settings.PlayerSetting;
 import me.blockcraft.core.nick.Nicks;
@@ -34,7 +35,7 @@ import java.util.concurrent.ConcurrentHashMap;
  */
 public final class ChatFormatListener implements Listener {
 
-    private record Line(Component rank, Component name, Component message) { }
+    private record Line(Component rank, Component name, Component message, Messages catalog) { }
 
     private final Plugin plugin;
     private final Messages messages;
@@ -63,14 +64,16 @@ public final class ChatFormatListener implements Listener {
                 .serialize(messages.get("chat.msg-command", Placeholder.unparsed("name", shown))));
         var lines = new ConcurrentHashMap<Line, Component>();
         var colours = new ConcurrentHashMap<Component, Component>();
-        var hovers = new ConcurrentHashMap<Component, HoverEvent<Component>>();
+        var hovers = new ConcurrentHashMap<Messages, ConcurrentHashMap<Component, HoverEvent<Component>>>();
         event.renderer((ChatRenderer) (player, displayName, message, viewer) -> {
             var shownRank = rank.map(prefix -> prefix.shownTo(viewer)).orElse(Component.empty());
             var body = rendered(player, colours.computeIfAbsent(message, text -> colour(player, text)), viewer);
-            var line = new Line(shownRank, name(player, displayName, viewer), body);
+            var localized = viewer instanceof Player watcher ? PaperLanguage.messages(messages, watcher) : messages;
+            var line = new Line(shownRank, name(player, displayName, viewer), body, localized);
             return lines.computeIfAbsent(line, key -> {
-                var hover = hovers.computeIfAbsent(key.rank(), prefix -> hover(prefix, shown, level));
-                return messages.get("chat.format",
+                var hover = hovers.computeIfAbsent(localized, ignored -> new ConcurrentHashMap<>())
+                        .computeIfAbsent(key.rank(), prefix -> hover(localized, prefix, shown, level));
+                return localized.get("chat.format",
                         Placeholder.component("level", levelBadge),
                         Placeholder.component("tag", tag),
                         Placeholder.component("rank", key.rank().hoverEvent(hover).clickEvent(click)),
@@ -80,7 +83,7 @@ public final class ChatFormatListener implements Listener {
         });
     }
 
-    private HoverEvent<Component> hover(Component rank, String shown, int level) {
+    private static HoverEvent<Component> hover(Messages messages, Component rank, String shown, int level) {
         var text = Component.join(JoinConfiguration.newlines(), messages.getLines("chat.hover",
                 Placeholder.component("rank", rank),
                 Placeholder.unparsed("name", shown),

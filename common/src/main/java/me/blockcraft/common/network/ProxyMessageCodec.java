@@ -191,6 +191,7 @@ public final class ProxyMessageCodec {
                 case ProxyMessage.Announcement announcement -> {
                     out.writeByte(ANNOUNCEMENT);
                     out.writeUTF(announcement.noticeJson());
+                    if (!announcement.englishJson().equals(announcement.noticeJson())) out.writeUTF(announcement.englishJson());
                 }
                 case ProxyMessage.Rematch rematch -> {
                     out.writeByte(REMATCH);
@@ -266,7 +267,10 @@ public final class ProxyMessageCodec {
             case SPECTATE -> new ProxyMessage.Spectate(uuid(in));
             case IGNORE -> new ProxyMessage.Ignore(uuid(in), in.readBoolean());
             case WELCOME -> new ProxyMessage.Welcome(in.readUTF());
-            case ANNOUNCEMENT -> new ProxyMessage.Announcement(in.readUTF());
+            case ANNOUNCEMENT -> {
+                var german = in.readUTF();
+                yield new ProxyMessage.Announcement(german, in.available() == 0 ? german : in.readUTF());
+            }
             case REMATCH -> new ProxyMessage.Rematch(uuid(in));
             case NEWCOMER -> new ProxyMessage.Newcomer(uuid(in), in.readUTF(), in.readInt());
             case RANKED_MATCH -> new ProxyMessage.RankedMatch(uuid(in));

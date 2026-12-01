@@ -1,5 +1,6 @@
 package me.blockcraft.bedwars.item;
 
+import me.blockcraft.api.settings.PaperLanguage;
 import me.blockcraft.common.message.Messages;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
@@ -43,18 +44,18 @@ final class Parachute {
     /** False if the player stands or already glides; the item is used up otherwise. */
     boolean use(Player player) {
         if (grounded(player.getLocation())) {
-            player.sendMessage(messages.get("items.parachute.grounded"));
+            player.sendMessage(PaperLanguage.messages(messages, player).get("items.parachute.grounded"));
             return false;
         }
         if (open.containsKey(player.getUniqueId())) {
-            player.sendMessage(messages.get("items.parachute.already"));
+            player.sendMessage(PaperLanguage.messages(messages, player).get("items.parachute.already"));
             return false;
         }
         var chicken = player.getWorld().spawn(player.getEyeLocation(), Chicken.class, spawned -> spawned.setPersistent(false));
         player.addPassenger(chicken);
         player.setVelocity(new Vector());
         var expiry = Bukkit.getScheduler().runTaskLater(plugin, () -> {
-            player.sendMessage(messages.get("items.parachute.broke"));
+            player.sendMessage(PaperLanguage.messages(messages, player).get("items.parachute.broke"));
             close(player);
         }, seconds * 20L);
         open.put(player.getUniqueId(), new Canopy(chicken, expiry));

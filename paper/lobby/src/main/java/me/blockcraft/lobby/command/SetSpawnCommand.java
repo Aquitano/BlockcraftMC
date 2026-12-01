@@ -1,5 +1,6 @@
 package me.blockcraft.lobby.command;
 
+import me.blockcraft.api.settings.PaperLanguage;
 import com.mojang.brigadier.Command;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.tree.LiteralCommandNode;
@@ -40,7 +41,7 @@ public final class SetSpawnCommand {
         return Commands.literal(literal).executes(context -> {
             var player = context.getSource().getPlayerOrThrow();
             locations.set(location, player.getLocation());
-            player.sendMessage(messages.get("setspawn.set"));
+            player.sendMessage(PaperLanguage.messages(messages, player).get("setspawn.set"));
             return Command.SINGLE_SUCCESS;
         });
     }

@@ -1,5 +1,6 @@
 package me.blockcraft.zombies.menu;
 
+import me.blockcraft.common.message.Messages;
 import me.blockcraft.api.BlockcraftApi;
 import me.blockcraft.api.item.Items;
 import me.blockcraft.api.menu.Menu;
@@ -58,6 +59,7 @@ public final class StationMenu extends Menu {
     }
 
     private final ZombiesGame game;
+    private final Messages messages;
     private final ArenaMap.Station station;
     private final Survivor survivor;
     private final List<Offer> offers;
@@ -68,8 +70,9 @@ public final class StationMenu extends Menu {
         var offers = offers(game, player, station);
         var layout = BlockcraftApi.get().resourcePack().applied(player) ? Layout.forOffers(offers.size()) : Optional.<Layout>empty();
         super(layout.map(cards -> cards.rows).orElse(station.kind() == StationKind.ARMORY ? 2 : 1),
-                game.messages().get("shop.title", Placeholder.component("station", game.messages().get(station.nameKey()))));
+                game.messages(player).get("shop.title", Placeholder.component("station", game.messages(player).get(station.nameKey()))));
         this.game = game;
+        this.messages = game.messages(player);
         this.station = station;
         this.survivor = game.survivor(player);
         this.offers = offers;
@@ -81,7 +84,7 @@ public final class StationMenu extends Menu {
     private static List<Offer> offers(ZombiesGame game, Player player, ArenaMap.Station station) {
         var survivor = game.survivor(player);
         var config = game.config();
-        var messages = game.messages();
+        var messages = game.messages(player);
         var offers = new ArrayList<Offer>();
         switch (station.kind()) {
             case ARMORY -> {
@@ -98,7 +101,7 @@ public final class StationMenu extends Menu {
                         () -> game.weapons().held(player).map(weapon -> blockedIf(survivor.weapons().get(weapon).full(), Blocked.FULL))
                                 .orElse(Optional.of(Blocked.NO_GUN)),
                         () -> game.weapons().held(player).ifPresent(weapon -> survivor.weapons().get(weapon).refill()), Optional.empty(),
-                        face(game, Art.AMMO, "ammo")));
+                        face(messages, Art.AMMO, "ammo")));
             }
             case PERKS -> {
                 for (var perk : station.perk().map(List::of).orElse(List.of(Perk.values()))) {
@@ -121,10 +124,10 @@ public final class StationMenu extends Menu {
                                 StationScreen.capitals(messages.get("shop.card.armor.line")))));
             }
             case POWER -> offers.add(new Offer(Items.of(Material.REDSTONE), messages.get("shop.power"), List.of(), config.powerPrice(),
-                    () -> blockedIf(game.powerBought(), Blocked.ON), () -> game.powerOn(station), Optional.empty(), face(game, Art.POWER, "power")));
+                    () -> blockedIf(game.powerBought(), Blocked.ON), () -> game.powerOn(station), Optional.empty(), face(messages, Art.POWER, "power")));
             case UPGRADE -> {
                 var selected = game.weapons().held(player);
-                var face = face(game, Art.UPGRADE, "upgrade");
+                var face = face(messages, Art.UPGRADE, "upgrade");
                 offers.add(new Offer(Items.of(Material.ENCHANTED_BOOK), messages.get("shop.upgrade"), List.of(), config.upgradePrice(),
                         () -> selected.map(weapon -> blockedIf(survivor.weapons().get(weapon).upgraded(), Blocked.UPGRADED))
                                 .orElse(Optional.of(Blocked.NO_GUN)),
@@ -134,10 +137,10 @@ public final class StationMenu extends Menu {
             case MYSTERY -> offers.add(new Offer(Items.of(Material.ENDER_CHEST), messages.get("shop.mystery"),
                     List.of(messages.get("shop.mystery-take", Formatter.number("seconds", config.mystery().takeTicks() / 20))), config.mysteryPrice(),
                     () -> game.mysteryBox().busy(station) ? Optional.of(Blocked.BUSY) : blockedIf(!game.mysteryBox().hasGunFor(player), Blocked.NONE_LEFT),
-                    () -> game.mysteryBox().roll(player, station), Optional.empty(), face(game, Art.MYSTERY, "mystery")));
+                    () -> game.mysteryBox().roll(player, station), Optional.empty(), face(messages, Art.MYSTERY, "mystery")));
             case TEAM_REVIVE -> offers.add(new Offer(Items.of(Material.TOTEM_OF_UNDYING), messages.get("shop.team-revive"), List.of(),
                     config.teamRevivePrice(), () -> blockedIf(!game.needsRevive(), Blocked.NOBODY_DOWN), game::teamRevive, Optional.empty(),
-                    face(game, Art.TEAM_REVIVE, "team-revive")));
+                    face(messages, Art.TEAM_REVIVE, "team-revive")));
         }
         return offers;
     }
@@ -146,9 +149,9 @@ public final class StationMenu extends Menu {
         return blocked ? Optional.of(reason) : Optional.empty();
     }
 
-    private static Face face(ZombiesGame game, Art art, String key) {
-        return new Face(art, StationScreen.capitals(game.messages().get("shop.card." + key + ".name")),
-                StationScreen.capitals(game.messages().get("shop.card." + key + ".line")));
+    private static Face face(Messages messages, Art art, String key) {
+        return new Face(art, StationScreen.capitals(messages.get("shop.card." + key + ".name")),
+                StationScreen.capitals(messages.get("shop.card." + key + ".line")));
     }
 
     private void cards(Layout layout) {
@@ -169,7 +172,7 @@ public final class StationMenu extends Menu {
         if (footer > 0) {
             add(footer + COLUMNS / 2, offers.getLast());
         }
-        info(footer, Items.of(Material.GOLD_INGOT).name(game.messages().get("shop.balance", Formatter.number("gold", survivor.gold()))).build());
+        info(footer, Items.of(Material.GOLD_INGOT).name(messages.get("shop.balance", Formatter.number("gold", survivor.gold()))).build());
     }
 
     /** The slot of offer {@code index} of {@code count}, centred in the first row with a gap between them while four or fewer. */
@@ -185,21 +188,21 @@ public final class StationMenu extends Menu {
     private void add(int slot, Offer offer) {
         slots.put(slot, offer);
         var lore = new ArrayList<>(offer.details());
-        lore.add(game.messages().get("shop.price", Formatter.number("price", offer.price())));
+        lore.add(messages.get("shop.price", Formatter.number("price", offer.price())));
         if (needsPower() && !game.powered()) {
-            lore.add(game.messages().get(game.powerBought() ? "shop.power-out" : "shop.requires-power"));
+            lore.add(messages.get(game.powerBought() ? "shop.power-out" : "shop.requires-power"));
         } else {
-            lore.add(game.messages().get(offer.available() ? "shop.buy" : "shop.owned"));
+            lore.add(messages.get(offer.available() ? "shop.buy" : "shop.owned"));
         }
         if (offer.gun().isPresent() || station.kind() == StationKind.MYSTERY) {
-            lore.addAll(game.messages().getLines(station.kind() == StationKind.ARMORY ? "shop.weapon-hint" : "shop.mystery-hint"));
+            lore.addAll(messages.getLines(station.kind() == StationKind.ARMORY ? "shop.weapon-hint" : "shop.mystery-hint"));
         }
         set(slot, offer.icon().name(offer.name()).lore(lore).hideAttributes().build());
     }
 
     @Override
     protected Optional<Component> screen() {
-        return layout.map(cards -> StationScreen.render(cards, emblem(), StationScreen.capitals(game.messages().get(station.nameKey())),
+        return layout.map(cards -> StationScreen.render(cards, emblem(), StationScreen.capitals(messages.get(station.nameKey())),
                 survivor.gold(), offers.stream().map(this::card).toList()));
     }
 
@@ -233,7 +236,7 @@ public final class StationMenu extends Menu {
     }
 
     private String state(String key) {
-        return StationScreen.capitals(game.messages().get("shop.state." + key));
+        return StationScreen.capitals(messages.get("shop.state." + key));
     }
 
     @Override

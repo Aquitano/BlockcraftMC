@@ -7,6 +7,7 @@ import me.blockcraft.common.message.Messages;
 import me.blockcraft.sternenfront.arena.FrontMap;
 import me.blockcraft.sternenfront.game.Faction;
 import net.kyori.adventure.text.minimessage.tag.resolver.Formatter;
+import me.blockcraft.api.settings.PaperLanguage;
 import org.bukkit.Bukkit;
 import org.bukkit.FireworkEffect;
 import org.bukkit.Location;
@@ -60,7 +61,7 @@ final class MayTheFourth implements Listener {
             return;
         }
         round.summary().coinFactor(factor);
-        Bukkit.broadcast(messages.get("secret.may-the-fourth", Formatter.number("factor", factor)));
+        PaperLanguage.broadcast(language -> messages.forLanguage(language).get("secret.may-the-fourth", Formatter.number("factor", factor)));
         var bursts = bursts();
         for (int i = 0; i < bursts.size(); i++) {
             var burst = bursts.get(i);

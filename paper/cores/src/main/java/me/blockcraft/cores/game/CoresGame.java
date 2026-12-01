@@ -24,6 +24,7 @@ import me.blockcraft.api.item.Items;
 import me.blockcraft.api.pack.MenuIcon;
 import me.blockcraft.api.sound.Sounds;
 import me.blockcraft.api.task.Tasks;
+import me.blockcraft.api.settings.PaperLanguage;
 import me.blockcraft.common.message.Messages;
 import me.blockcraft.cores.arena.CoresMap;
 import me.blockcraft.cores.config.CoresConfig;
@@ -110,8 +111,8 @@ public final class CoresGame implements RoundHost.Game {
         round.backToLobby(this::backToLobby);
         round.playArea(map.world(), map.border().bounds());
         this.countdown = new LobbyCountdown(scope, round, gameConfig, this::start);
-        this.hotbar = new LobbyHotbar(scope, List.of(new LobbyHotbar.Choice(MenuIcon.TEAM, messages.get("item.team"),
-                player -> new TeamMenu(messages, teams, config.playersPerTeam(), this::choose).open(player))),
+        this.hotbar = new LobbyHotbar(scope, List.of(new LobbyHotbar.Choice(MenuIcon.TEAM, player -> PaperLanguage.messages(messages, player).get("item.team"),
+                player -> new TeamMenu(PaperLanguage.messages(messages, player), teams, config.playersPerTeam(), this::choose).open(player))),
                 statsMenus, countdown);
         this.sidebar = new GameSidebar(messages.get("scoreboard.title"), round);
         this.entrance = new LobbyEntrance(round, countdown, hotbar, () -> Optional.of(map.lobbySpawn()),
@@ -243,15 +244,15 @@ public final class CoresGame implements RoundHost.Game {
             return;
         }
         switch (teams.join(player.getUniqueId(), side)) {
-            case ALREADY -> player.sendMessage(messages.get("team.already"));
+            case ALREADY -> player.sendMessage(PaperLanguage.messages(messages, player).get("team.already"));
             case FULL -> {
-                player.sendMessage(messages.get("team.full"));
+                player.sendMessage(PaperLanguage.messages(messages, player).get("team.full"));
                 Sounds.MENU_DENY.play(player);
             }
             case JOINED -> {
                 Sounds.EQUIP.play(player);
                 dress(player, side);
-                player.sendMessage(messages.get("team.joined", teamName(side)));
+                player.sendMessage(PaperLanguage.messages(messages, player).get("team.joined", teamName(PaperLanguage.messages(messages, player), side)));
                 refreshAll();
             }
         }
@@ -262,11 +263,11 @@ public final class CoresGame implements RoundHost.Game {
             var player = Bukkit.getPlayer(id);
             if (player != null) {
                 dress(player, side);
-                player.sendMessage(messages.get("team.assigned", teamName(side)));
+                player.sendMessage(PaperLanguage.messages(messages, player).get("team.assigned", teamName(PaperLanguage.messages(messages, player), side)));
             }
         });
         if (Arrays.stream(Side.values()).anyMatch(side -> teams.size(side) == 0)) {
-            Bukkit.broadcast(messages.get("lobby.no-opponent"));
+            PaperLanguage.broadcast(language -> messages.forLanguage(language).get("lobby.no-opponent"));
             countdown.start();
             return;
         }
@@ -283,9 +284,9 @@ public final class CoresGame implements RoundHost.Game {
         RoundStart.go(round.players());
         for (var side : Side.values()) {
             var names = members(side).stream().map(Player::getName).toList();
-            Bukkit.broadcast(messages.get("round.team", teamName(side), Placeholder.unparsed("players", String.join(", ", names))));
+            PaperLanguage.broadcast(language -> messages.forLanguage(language).get("round.team", teamName(messages.forLanguage(language), side), Placeholder.unparsed("players", String.join(", ", names))));
         }
-        Bukkit.broadcast(messages.get("round.start"));
+        PaperLanguage.broadcast(language -> messages.forLanguage(language).get("round.start"));
         secondsLeft = config.roundSeconds();
         round.clock(new TimerBar(messages, "timer.round", config.roundSeconds()), remaining -> {
             secondsLeft = remaining;
@@ -324,7 +325,7 @@ public final class CoresGame implements RoundHost.Game {
                 }
                 if (enemy.getLocation().distanceSquared(center) <= alarm
                         && core.sound(now, ALARM_HOLD.toNanos(), Duration.ofSeconds(config.alarmSeconds()).toNanos())) {
-                    members(core.side()).forEach(member -> member.sendMessage(messages.get("core.attacked", coreName(core))));
+                    members(core.side()).forEach(member -> member.sendMessage(PaperLanguage.messages(messages, member).get("core.attacked", coreName(PaperLanguage.messages(messages, member), core))));
                 }
             }
             if (ring && core.isUnderAttack(now)) {
@@ -352,7 +353,7 @@ public final class CoresGame implements RoundHost.Game {
         if (side.isEmpty() || side.get() == core.side() || !round.isPlaying(breaker)) {
             event.setCancelled(true);
             if (side.isPresent() && side.get() == core.side()) {
-                breaker.sendMessage(messages.get("core.own"));
+                breaker.sendMessage(PaperLanguage.messages(messages, breaker).get("core.own"));
             }
             return;
         }
@@ -362,10 +363,13 @@ public final class CoresGame implements RoundHost.Game {
         block.getWorld().playEffect(block.getLocation(), Effect.DESTROY_BLOCK, Material.BEACON.createBlockData());
         core.destroy();
         summary.awardCoins(breaker, config.coreCoins());
-        Bukkit.broadcast(messages.get("core.destroyed", coreName(core), Placeholder.component("player", breaker.displayName())));
+        PaperLanguage.broadcast(language -> messages.forLanguage(language).get("core.destroyed", coreName(messages.forLanguage(language), core), Placeholder.component("player", breaker.displayName())));
         Sounds.CORE_DESTROYED.playToAll();
-        var title = Title.title(messages.get("core.title"), messages.get("core.subtitle", coreName(core)), CORE_TITLE);
-        members(core.side()).forEach(member -> BlockcraftApi.get().notifications().important(member, title));
+        members(core.side()).forEach(member -> {
+            var localized = PaperLanguage.messages(messages, member);
+            var title = Title.title(localized.get("core.title"), localized.get("core.subtitle", coreName(localized, core)), CORE_TITLE);
+            BlockcraftApi.get().notifications().important(member, title);
+        });
         if (map.cores().stream().filter(each -> each.side() == core.side()).allMatch(Core::isDestroyed)) {
             endRound(Optional.of(core.side().enemy()));
         }
@@ -381,7 +385,7 @@ public final class CoresGame implements RoundHost.Game {
             return;
         }
         var death = summary.resolveDeath(event);
-        Bukkit.broadcast(death.line());
+        death.broadcast();
         death.killer().ifPresent(killer -> {
             summary.awardKill(killer, victim, Defeat.RESPAWN);
             if (event.getDamageSource().getDirectEntity() instanceof AbstractArrow && config.bowKillArrows() > 0) {
@@ -428,7 +432,11 @@ public final class CoresGame implements RoundHost.Game {
         won.ifPresent(side -> roster.entrySet().stream().filter(entry -> entry.getValue() == side).map(Map.Entry::getKey)
                 .forEach(id -> Optional.ofNullable(Bukkit.getPlayer(id)).ifPresentOrElse(summary::awardWin, () -> summary.awardWin(id))));
         Bukkit.broadcast(Component.empty());
-        Bukkit.broadcast(won.map(side -> messages.get("round.winner", teamName(side))).orElseGet(() -> messages.get("round.draw")));
+        PaperLanguage.broadcast(language -> {
+            var localized = messages.forLanguage(language);
+            return won.map(side -> localized.get("round.winner", teamName(localized, side)))
+                    .orElseGet(() -> localized.get("round.draw"));
+        });
         Bukkit.broadcast(Component.empty());
         for (var player : Bukkit.getOnlinePlayers()) {
             if (!player.isDead()) {
@@ -453,26 +461,27 @@ public final class CoresGame implements RoundHost.Game {
     }
 
     private void show(Player player) {
+        var localized = PaperLanguage.messages(messages, player);
         var icons = GameSidebar.icons(player);
         var mapName = Component.text(map.name());
         switch (phase()) {
             case LOBBY -> sidebar.lobby(player, config.capacity(), mapName, List.of(new GameSidebar.Section(
-                    messages.get("scoreboard.team", icons), GameSidebar.value(teams.of(player.getUniqueId())
-                    .map(side -> side.displayName(messages)).orElseGet(() -> messages.get("scoreboard.no-team"))))));
+                    localized.get("scoreboard.team", icons), GameSidebar.value(teams.of(player.getUniqueId())
+                    .map(side -> side.displayName(localized)).orElseGet(() -> localized.get("scoreboard.no-team"))))));
             case INGAME -> {
                 long now = System.nanoTime();
                 var lines = new ArrayList<Component>();
                 for (var core : map.cores()) {
                     var state = core.isDestroyed() ? "scoreboard.core-destroyed"
                             : core.isUnderAttack(now) ? "scoreboard.core-attacked" : "scoreboard.core-standing";
-                    lines.add(messages.get(state, coreName(core)));
+                    lines.add(localized.get(state, coreName(localized, core)));
                 }
                 sidebar.round(player, config.capacity(), secondsLeft, mapName, List.of(
-                        new GameSidebar.Section(messages.get("scoreboard.cores", icons), lines),
-                        new GameSidebar.Section(messages.get("scoreboard.kills", icons),
+                        new GameSidebar.Section(localized.get("scoreboard.cores", icons), lines),
+                        new GameSidebar.Section(localized.get("scoreboard.kills", icons),
                                 GameSidebar.value(Component.text(summary.kills(player))))));
             }
-            case ENDING -> sidebar.end(player, winner.map(side -> messages.get("scoreboard.winner-team", teamName(side))).stream().toList());
+            case ENDING -> sidebar.end(player, winner.map(side -> localized.get("scoreboard.winner-team", teamName(localized, side))).stream().toList());
         }
     }
 
@@ -482,12 +491,12 @@ public final class CoresGame implements RoundHost.Game {
         inventory.setChestplate(Items.of(Material.LEATHER_CHESTPLATE).color(side.dye()).build());
     }
 
-    private TagResolver teamName(Side side) {
+    private static TagResolver teamName(Messages messages, Side side) {
         return Placeholder.component("team", side.displayName(messages));
     }
 
-    private TagResolver coreName(Core core) {
-        return TagResolver.resolver(teamName(core.side()), Placeholder.component("core", messages.get("core." + core.key())));
+    private static TagResolver coreName(Messages messages, Core core) {
+        return TagResolver.resolver(teamName(messages, core.side()), Placeholder.component("core", messages.get("core." + core.key())));
     }
 
     @Override

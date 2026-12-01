@@ -2,17 +2,14 @@ package me.blockcraft.system.command.player;
 
 import com.velocitypowered.api.command.BrigadierCommand;
 import com.velocitypowered.api.proxy.Player;
-import me.blockcraft.common.message.Messages;
 import me.blockcraft.system.command.CommandSupport;
 
 public final class YouTuberCommand {
 
     private final CommandSupport support;
-    private final Messages messages;
 
-    public YouTuberCommand(CommandSupport support, Messages messages) {
+    public YouTuberCommand(CommandSupport support) {
         this.support = support;
-        this.messages = messages;
     }
 
     public BrigadierCommand create() {
@@ -25,6 +22,6 @@ public final class YouTuberCommand {
     }
 
     private void send(Player player, String key) {
-        messages.getLines(key).forEach(player::sendMessage);
+        support.messages(player).getLines(key).forEach(player::sendMessage);
     }
 }

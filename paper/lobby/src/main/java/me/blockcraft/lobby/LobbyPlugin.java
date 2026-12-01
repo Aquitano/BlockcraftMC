@@ -81,6 +81,7 @@ import me.blockcraft.lobby.listener.MoveListener;
 import me.blockcraft.lobby.listener.PetListener;
 import me.blockcraft.lobby.listener.ProtectionListener;
 import me.blockcraft.lobby.listener.SecretsListener;
+import me.blockcraft.lobby.listener.LocalizedSigns;
 import me.blockcraft.lobby.listener.ShopNpcListener;
 import me.blockcraft.lobby.listener.WorldDownloaderListener;
 import me.blockcraft.lobby.menu.Menus;
@@ -122,7 +123,7 @@ public final class LobbyPlugin extends JavaPlugin {
         activitySettings.putAll(YamlConfiguration.loadConfiguration(api.map().file(this, "activity-settings.yml").toFile()).getValues(false));
         var activities = ActivitiesConfig.from(new StrictConfig(yaml.file(), "activities", activitySettings));
         var profiles = api.profiles();
-        var messages = Messages.load(getDataPath(), () -> getResource("messages.yml"), api.tags());
+        var messages = Messages.load(getDataPath(), () -> getResource("messages.yml"), () -> getResource("messages.en.yml"), api.tags());
         var locations = Locations.load(api.map().file(this, "locations.yml"), LobbyLocation::key);
         var coins = api.coins();
         var luckPerms = LuckPermsProvider.get();
@@ -212,7 +213,7 @@ public final class LobbyPlugin extends JavaPlugin {
         me.blockcraft.api.scenery.FurnitureInteractions.register(this, java.util.Map.of("blockcraft_quest_board", quests::openBoard));
         var daily = new DailyCourier(this, spotEntities, talk, activityLocations, DailyRewards.from(yaml.section("daily-rewards")), messages);
         closables.addAll(List.of(gameNpcs, podiums, ownPlacings, loreNotes, noticeBoards, quests, daily));
-        register(gameNpcs, ownPlacings, loreNotes, noticeBoards, daily);
+        register(holograms, gameNpcs, ownPlacings, loreNotes, noticeBoards, daily);
         LobbyNews.start(this, messages, yaml.section("news")).ifPresent(news -> {
             closables.add(news);
             register(news);
@@ -239,6 +240,14 @@ public final class LobbyPlugin extends JavaPlugin {
         var hud = new LobbyHud(this, messages);
         hud.start(config.hudRefreshSeconds() * 20L);
         closables.add(hud::stop);
+        var activeTeamBoard = api.map().file(this, "team-board.yml");
+        var teamBoardSource = api.map().template()
+                .map(template -> template.directory().resolve("blockcraft").resolve(getName()).resolve("team-board.yml"))
+                .orElse(activeTeamBoard);
+        var teamBoard = new TeamBoard(teamBoardSource, activeTeamBoard, messages);
+        var secretSigns = new SecretsListener(messages, Messages.bundled(() -> getResource("messages.yml"), api.tags()), secrets);
+        var localizedSigns = new LocalizedSigns(this, List.of(teamBoard::render, secretSigns::render));
+        teamBoard.showSigns(localizedSigns::changed);
         register(previews, hud, parkour, quirks, seasons, decor, snowfall, sleigh, throwFight, mapSecrets, stars.wishes(),
                 new PondFishing(activityLocations, activities, messages, secrets, throwFight::item),
                 new DuelZone(this, activityLocations, messages, DuelZone.Settings.from(yaml.section("duel-zone"))),
@@ -248,7 +257,7 @@ public final class LobbyPlugin extends JavaPlugin {
                 new LobbyItemListener(messages, menus, hider),
                 new ProtectionListener(),
                 WorldProtection.during(() -> true, api.buildMode()).withHeldItems(),
-                new SecretsListener(messages, secrets),
+                secretSigns, localizedSigns,
                 new ShopNpcListener(messages, menus, hud, config),
                 new KonamiListener(this, messages, api.unlocks(), secrets, activities.konamiGap()),
                 new PetListener(pets, messages),
@@ -272,11 +281,7 @@ public final class LobbyPlugin extends JavaPlugin {
             commands.register(FlightCommand.create(flights, messages));
             commands.register(SetPropCommand.create(messages, props));
             commands.register(NavigatorCommand.create(menus), "nav", "spiele");
-            var activeTeamBoard = api.map().file(this, "team-board.yml");
-            var teamBoardSource = api.map().template()
-                    .map(template -> template.directory().resolve("blockcraft").resolve(getName()).resolve("team-board.yml"))
-                    .orElse(activeTeamBoard);
-            commands.register(TeamBoardCommand.create(new TeamBoard(teamBoardSource, activeTeamBoard, messages), messages));
+            commands.register(TeamBoardCommand.create(teamBoard, messages));
             commands.register(LobbySetCommand.create(activityLocations, messages, activities, locations,
                     List.copyOf(optionalSpots), List.copyOf(optionalBlocks), () -> {
                         parkour.refresh();

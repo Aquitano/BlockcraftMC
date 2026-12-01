@@ -1,5 +1,6 @@
 package me.blockcraft.core.command;
 
+import me.blockcraft.api.settings.PaperLanguage;
 import com.mojang.brigadier.Command;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.tree.LiteralCommandNode;
@@ -23,12 +24,12 @@ public final class SetHealthCommand {
         return Commands.literal("sethealth")
                 .requires(CorePermission.of("sethealth"))
                 .executes(context -> {
-                    context.getSource().getSender().sendMessage(messages.get("sethealth.usage"));
+                    context.getSource().getSender().sendMessage(PaperLanguage.messages(messages, context.getSource().getSender()).get("sethealth.usage"));
                     return Command.SINGLE_SUCCESS;
                 })
                 .then(Commands.argument("player", ArgumentTypes.player())
                         .executes(context -> {
-                            context.getSource().getSender().sendMessage(messages.get("sethealth.usage"));
+                            context.getSource().getSender().sendMessage(PaperLanguage.messages(messages, context.getSource().getSender()).get("sethealth.usage"));
                             return Command.SINGLE_SUCCESS;
                         })
                         .then(Commands.argument("health", IntegerArgumentType.integer(1, 1024))
@@ -49,7 +50,7 @@ public final class SetHealthCommand {
                                         }
                                     }
                                     target.setHealth(health);
-                                    sender.sendMessage(messages.get("sethealth.done",
+                                    sender.sendMessage(PaperLanguage.messages(messages, sender).get("sethealth.done",
                                             Placeholder.unparsed("player", target.getName()),
                                             Formatter.number("health", health)));
                                     return Command.SINGLE_SUCCESS;

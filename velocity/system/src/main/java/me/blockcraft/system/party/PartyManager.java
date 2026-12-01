@@ -13,7 +13,6 @@ import me.blockcraft.system.PlayerVisibility;
 import me.blockcraft.system.command.CommandSupport;
 import me.blockcraft.system.ignore.IgnoreList;
 import me.blockcraft.system.network.ServerDirectory;
-import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.event.ClickEvent;
 import net.kyori.adventure.text.event.HoverEvent;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
@@ -92,195 +91,195 @@ public final class PartyManager {
 
     public synchronized void create(Player player) {
         if (isInParty(player.getUniqueId())) {
-            player.sendMessage(messages.get("party.already-in-party"));
+            player.sendMessage(localized(player).get("party.already-in-party"));
             return;
         }
         byLeader.put(player.getUniqueId(), new Party(player.getUniqueId()));
-        player.sendMessage(messages.get("party.created"));
+        player.sendMessage(localized(player).get("party.created"));
     }
 
     public synchronized void list(Player player) {
         var party = partyOf(player.getUniqueId());
         if (party.isEmpty()) {
-            player.sendMessage(messages.get("party.not-in-party"));
+            player.sendMessage(localized(player).get("party.not-in-party"));
             return;
         }
         proxy.getPlayer(party.get().leader()).ifPresentOrElse(
-                leader -> player.sendMessage(messages.get("party.list-leader", name(leader), server(leader))),
-                () -> player.sendMessage(messages.get("party.leader-offline")));
-        player.sendMessage(messages.get("party.list-members"));
+                leader -> player.sendMessage(localized(player).get("party.list-leader", name(leader), server(leader))),
+                () -> player.sendMessage(localized(player).get("party.leader-offline")));
+        player.sendMessage(localized(player).get("party.list-members"));
         for (UUID memberId : party.get().members()) {
             proxy.getPlayer(memberId).ifPresent(member ->
-                    player.sendMessage(messages.get("party.list-member", name(member), server(member))));
+                    player.sendMessage(localized(player).get("party.list-member", name(member), server(member))));
         }
     }
 
     public synchronized void leave(Player player) {
         var party = partyOf(player.getUniqueId());
         if (party.isEmpty()) {
-            player.sendMessage(messages.get("party.not-in-party"));
+            player.sendMessage(localized(player).get("party.not-in-party"));
             return;
         }
         if (party.get().leader().equals(player.getUniqueId())) {
-            disband(party.get(), messages.get("party.disbanded-by-leave"));
-            player.sendMessage(messages.get("party.left-and-disbanded"));
+            disband(party.get(), "party.disbanded-by-leave");
+            player.sendMessage(localized(player).get("party.left-and-disbanded"));
             return;
         }
         party.get().members().remove(player.getUniqueId());
         leaderByMember.remove(player.getUniqueId());
-        proxy.getPlayer(party.get().leader()).ifPresent(leader -> leader.sendMessage(messages.get("party.member-left", name(player))));
-        player.sendMessage(messages.get("party.left"));
+        proxy.getPlayer(party.get().leader()).ifPresent(leader -> leader.sendMessage(localized(leader).get("party.member-left", name(player))));
+        player.sendMessage(localized(player).get("party.left"));
     }
 
     public synchronized void invite(Player inviter, Player invitee) {
         if (inviter.getUniqueId().equals(invitee.getUniqueId())) {
-            inviter.sendMessage(messages.pick("party.invite-self"));
+            inviter.sendMessage(localized(inviter).pick("party.invite-self"));
             return;
         }
         if (isInParty(invitee.getUniqueId())) {
-            inviter.sendMessage(messages.get("party.target-in-party"));
+            inviter.sendMessage(localized(inviter).get("party.target-in-party"));
             return;
         }
         var party = byLeader.get(inviter.getUniqueId());
         if (party == null && isInParty(inviter.getUniqueId())) {
-            inviter.sendMessage(messages.get("party.only-leader-invites"));
+            inviter.sendMessage(localized(inviter).get("party.only-leader-invites"));
             return;
         }
         if (party != null && party.members().size() >= MAX_MEMBERS) {
-            inviter.sendMessage(messages.get("party.full"));
+            inviter.sendMessage(localized(inviter).get("party.full"));
             return;
         }
         if (!choices.enabled(invitee, PlayerSetting.PARTY_INVITES) || ignores.ignores(invitee, inviter)) {
-            inviter.sendMessage(messages.get("party.invites-disabled", name(invitee)));
+            inviter.sendMessage(localized(inviter).get("party.invites-disabled", name(invitee)));
             return;
         }
         if (party == null) {
             create(inviter);
         }
         invites.put(invitee.getUniqueId(), new Invite(inviter.getUniqueId(), Instant.now()));
-        inviter.sendMessage(messages.get("party.invited", name(invitee)));
-        invitee.sendMessage(messages.get("party.invite-received", name(inviter)));
+        inviter.sendMessage(localized(inviter).get("party.invited", name(invitee)));
+        invitee.sendMessage(localized(invitee).get("party.invite-received", name(inviter)));
         if (choices.enabled(invitee, PlayerSetting.SOUNDS)) {
             invitee.playSound(FeedbackSound.NOTIFY.sound(NetworkPack.applied(invitee)));
         }
-        invitee.sendMessage(RequestButtons.line(messages, "party.invite-buttons",
-                new RequestButtons.Answer("/party accept", messages.get("party.invite-accept-hover")),
-                new RequestButtons.Answer("/party deny", messages.get("party.invite-deny-hover"))));
+        invitee.sendMessage(RequestButtons.line(localized(invitee), "party.invite-buttons",
+                new RequestButtons.Answer("/party accept", localized(invitee).get("party.invite-accept-hover")),
+                new RequestButtons.Answer("/party deny", localized(invitee).get("party.invite-deny-hover"))));
     }
 
     /** Only the leader can let someone in: the request is a clickable /party invite on the leader's screen. */
     public synchronized void requestInvite(Player player, Player leader) {
         var party = byLeader.get(leader.getUniqueId());
         if (party == null) {
-            player.sendMessage(messages.get("party.target-not-leader"));
+            player.sendMessage(localized(player).get("party.target-not-leader"));
             return;
         }
         if (isInParty(player.getUniqueId())) {
-            player.sendMessage(messages.get("party.already-in-party"));
+            player.sendMessage(localized(player).get("party.already-in-party"));
             return;
         }
         if (party.members().size() >= MAX_MEMBERS) {
-            player.sendMessage(messages.get("party.full"));
+            player.sendMessage(localized(player).get("party.full"));
             return;
         }
         if (ignores.ignores(leader, player)) {
-            player.sendMessage(messages.get("party.join-requests-disabled", name(leader)));
+            player.sendMessage(localized(player).get("party.join-requests-disabled", name(leader)));
             return;
         }
         var last = joinRequests.get(player.getUniqueId());
         if (last != null && Duration.between(last, Instant.now()).compareTo(JOIN_REQUEST_COOLDOWN) < 0) {
-            player.sendMessage(messages.get("party.join-request-cooldown"));
+            player.sendMessage(localized(player).get("party.join-request-cooldown"));
             return;
         }
         joinRequests.put(player.getUniqueId(), Instant.now());
-        player.sendMessage(messages.get("party.join-requested", name(leader)));
-        leader.sendMessage(messages.get("party.join-request", name(player)));
-        leader.sendMessage(messages.get("party.join-request-click", name(player))
+        player.sendMessage(localized(player).get("party.join-requested", name(leader)));
+        leader.sendMessage(localized(leader).get("party.join-request", name(player)));
+        leader.sendMessage(localized(leader).get("party.join-request-click", name(player))
                 .clickEvent(ClickEvent.runCommand("/party invite " + visibility.shownName(player)))
-                .hoverEvent(HoverEvent.showText(messages.get("party.join-request-hover", name(player)))));
+                .hoverEvent(HoverEvent.showText(localized(leader).get("party.join-request-hover", name(player)))));
     }
 
     public synchronized void accept(Player player) {
         if (isInParty(player.getUniqueId())) {
-            player.sendMessage(messages.get("party.already-in-party"));
+            player.sendMessage(localized(player).get("party.already-in-party"));
             return;
         }
         var invite = invites.remove(player.getUniqueId());
         if (invite == null) {
-            player.sendMessage(messages.get("party.not-invited"));
+            player.sendMessage(localized(player).get("party.not-invited"));
             return;
         }
         var leader = proxy.getPlayer(invite.leader());
         var party = byLeader.get(invite.leader());
         if (leader.isEmpty() || party == null) {
-            player.sendMessage(messages.get("party.leader-offline"));
+            player.sendMessage(localized(player).get("party.leader-offline"));
             return;
         }
         if (Duration.between(invite.sentAt(), Instant.now()).compareTo(INVITE_TTL) > 0) {
-            player.sendMessage(messages.get("party.invite-expired"));
+            player.sendMessage(localized(player).get("party.invite-expired"));
             return;
         }
         if (party.members().size() >= MAX_MEMBERS) {
-            player.sendMessage(messages.get("party.full"));
+            player.sendMessage(localized(player).get("party.full"));
             return;
         }
         party.members().add(player.getUniqueId());
         leaderByMember.put(player.getUniqueId(), invite.leader());
-        player.sendMessage(messages.get("party.joined", name(leader.get())));
-        leader.get().sendMessage(messages.get("party.member-joined-leader", name(player)));
-        broadcastToMembers(party, messages.get("party.member-joined", name(player)));
+        player.sendMessage(localized(player).get("party.joined", name(leader.get())));
+        leader.get().sendMessage(localized(leader.get()).get("party.member-joined-leader", name(player)));
+        broadcastToMembers(party, "party.member-joined", name(player));
     }
 
     public synchronized void deny(Player player) {
         var invite = invites.remove(player.getUniqueId());
         if (invite == null) {
-            player.sendMessage(messages.get("party.not-invited"));
+            player.sendMessage(localized(player).get("party.not-invited"));
             return;
         }
-        player.sendMessage(messages.get("party.denied"));
-        proxy.getPlayer(invite.leader()).ifPresent(leader -> leader.sendMessage(messages.get("party.denied-by", name(player))));
+        player.sendMessage(localized(player).get("party.denied"));
+        proxy.getPlayer(invite.leader()).ifPresent(leader -> leader.sendMessage(localized(leader).get("party.denied-by", name(player))));
     }
 
     public synchronized void kick(Player leader, Player member) {
         var party = byLeader.get(leader.getUniqueId());
         if (party == null) {
-            leader.sendMessage(messages.get("party.only-leader-kicks"));
+            leader.sendMessage(localized(leader).get("party.only-leader-kicks"));
             return;
         }
         if (!party.members().remove(member.getUniqueId())) {
-            leader.sendMessage(messages.get("party.not-your-member"));
+            leader.sendMessage(localized(leader).get("party.not-your-member"));
             return;
         }
         leaderByMember.remove(member.getUniqueId());
-        member.sendMessage(messages.get("party.kicked", name(leader)));
-        leader.sendMessage(messages.get("party.kicked-leader", name(member)));
-        broadcastToMembers(party, messages.get("party.kicked-members", name(member)));
+        member.sendMessage(localized(member).get("party.kicked", name(leader)));
+        leader.sendMessage(localized(leader).get("party.kicked-leader", name(member)));
+        broadcastToMembers(party, "party.kicked-members", name(member));
     }
 
     public synchronized void promote(Player leader, Player member) {
         var party = byLeader.get(leader.getUniqueId());
         if (party == null) {
-            leader.sendMessage(messages.get("party.only-leader-promotes"));
+            leader.sendMessage(localized(leader).get("party.only-leader-promotes"));
             return;
         }
         if (member.getUniqueId().equals(leader.getUniqueId())) {
-            leader.sendMessage(messages.get("party.promote-self"));
+            leader.sendMessage(localized(leader).get("party.promote-self"));
             return;
         }
         if (!party.members().contains(member.getUniqueId())) {
-            leader.sendMessage(messages.get("party.not-your-member"));
+            leader.sendMessage(localized(leader).get("party.not-your-member"));
             return;
         }
         var former = party.promote(member.getUniqueId());
         party.members().add(former);
         reindex(party, former);
-        broadcast(party, messages.get("party.promoted", name(member)));
+        broadcast(party, "party.promoted", name(member));
     }
 
     public synchronized void chat(Player player, String message) {
         var party = partyOf(player.getUniqueId());
         if (party.isEmpty()) {
-            player.sendMessage(messages.get("party.not-in-party"));
+            player.sendMessage(localized(player).get("party.not-in-party"));
             return;
         }
         var line = messages.get("party.chat", name(player),
@@ -298,16 +297,16 @@ public final class PartyManager {
         }
         String name = server.getServerInfo().getName();
         var serverName = Placeholder.unparsed("server", name);
-        leader.sendMessage(messages.get("party.leader-moved", serverName));
+        leader.sendMessage(localized(leader).get("party.leader-moved", serverName));
         for (UUID memberId : party.members()) {
             proxy.getPlayer(memberId)
                     .filter(member -> !member.getCurrentServer().map(current -> current.getServer().equals(server)).orElse(false))
                     .ifPresent(member -> {
                         if (!directory.admit(memberId, name)) {
-                            member.sendMessage(messages.get("party.no-room", serverName));
+                            member.sendMessage(localized(member).get("party.no-room", serverName));
                             return;
                         }
-                        member.sendMessage(messages.get("party.following", serverName));
+                        member.sendMessage(localized(member).get("party.following", serverName));
                         directory.send(member, server);
                     });
         }
@@ -322,7 +321,7 @@ public final class PartyManager {
                     .flatMap(memberId -> proxy.getPlayer(memberId).stream())
                     .findFirst()
                     .ifPresentOrElse(next -> handOver(own, next),
-                            () -> disband(own, messages.get("party.disbanded-by-disconnect")));
+                            () -> disband(own, "party.disbanded-by-disconnect"));
             return;
         }
         var leaderId = leaderByMember.remove(player.getUniqueId());
@@ -333,12 +332,12 @@ public final class PartyManager {
         if (party != null) {
             party.members().remove(player.getUniqueId());
         }
-        proxy.getPlayer(leaderId).ifPresent(leader -> leader.sendMessage(messages.get("party.member-left", name(player))));
+        proxy.getPlayer(leaderId).ifPresent(leader -> leader.sendMessage(localized(leader).get("party.member-left", name(player))));
     }
 
     private void handOver(Party party, Player next) {
         reindex(party, party.promote(next.getUniqueId()));
-        broadcast(party, messages.get("party.leader-handed-over", name(next)));
+        broadcast(party, "party.leader-handed-over", name(next));
     }
 
     /** Both maps are keyed by the leader, so a hand-over has to write the new one into every entry. */
@@ -353,24 +352,28 @@ public final class PartyManager {
         }
     }
 
-    private void disband(Party party, Component notice) {
+    private void disband(Party party, String notice) {
         byLeader.remove(party.leader());
         invites.values().removeIf(invite -> invite.leader().equals(party.leader()));
         for (UUID memberId : party.members()) {
             leaderByMember.remove(memberId);
-            proxy.getPlayer(memberId).ifPresent(member -> member.sendMessage(notice));
+            proxy.getPlayer(memberId).ifPresent(member -> member.sendMessage(localized(member).get(notice)));
         }
     }
 
-    private void broadcast(Party party, Component line) {
-        proxy.getPlayer(party.leader()).ifPresent(leader -> leader.sendMessage(line));
-        broadcastToMembers(party, line);
+    private void broadcast(Party party, String key, TagResolver... tags) {
+        proxy.getPlayer(party.leader()).ifPresent(leader -> leader.sendMessage(localized(leader).get(key, tags)));
+        broadcastToMembers(party, key, tags);
     }
 
-    private void broadcastToMembers(Party party, Component line) {
+    private void broadcastToMembers(Party party, String key, TagResolver... tags) {
         for (UUID memberId : party.members()) {
-            proxy.getPlayer(memberId).ifPresent(member -> member.sendMessage(line));
+            proxy.getPlayer(memberId).ifPresent(member -> member.sendMessage(localized(member).get(key, tags)));
         }
+    }
+
+    private Messages localized(Player viewer) {
+        return messages.hasEnglish() ? choices.messages(messages, viewer) : messages;
     }
 
     private TagResolver name(Player player) {

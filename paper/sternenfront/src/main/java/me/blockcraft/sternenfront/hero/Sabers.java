@@ -99,8 +99,9 @@ public final class Sabers {
         var stages = saber(hero).stages();
         var model = stages.get(stage);
         boolean lit = stage == stages.size() - 1;
-        var item = model.item().name(game.messages().get("hero." + hero.key() + ".weapon"))
-                .lore(game.messages().getLines("hero.saber-lore")).hideAttributes().edit(meta -> meta.setUnbreakable(true)).build();
+        var messages = game.messages(owner);
+        var item = model.item().name(messages.get("hero." + hero.key() + ".weapon"))
+                .lore(messages.getLines("hero.saber-lore")).hideAttributes().edit(meta -> meta.setUnbreakable(true)).build();
         if (model.tinted()) {
             tint(item, model, colour(owner, hero));
         }

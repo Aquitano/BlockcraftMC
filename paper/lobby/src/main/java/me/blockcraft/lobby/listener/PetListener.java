@@ -1,5 +1,6 @@
 package me.blockcraft.lobby.listener;
 
+import me.blockcraft.api.settings.PaperLanguage;
 import me.blockcraft.common.message.Messages;
 import me.blockcraft.api.BlockcraftApi;
 import me.blockcraft.api.nick.NickChangeEvent;
@@ -64,7 +65,7 @@ public final class PetListener implements Listener {
             if (pets.isOwner(player, animal)) {
                 event.setCancelled(true);
                 BlockcraftApi.get().settings().clear(player, PlayerSetting.PET);
-                player.sendMessage(messages.get("pets.removed." + type.key()));
+                player.sendMessage(PaperLanguage.messages(messages, player).get("pets.removed." + type.key()));
             }
         });
     }

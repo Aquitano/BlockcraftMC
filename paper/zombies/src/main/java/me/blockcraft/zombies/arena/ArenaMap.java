@@ -1,5 +1,8 @@
 package me.blockcraft.zombies.arena;
 
+import me.blockcraft.api.display.LocalizedText;
+import me.blockcraft.common.message.Language;
+import java.util.function.Function;
 import io.papermc.paper.math.BlockPosition;
 import io.papermc.paper.math.Position;
 import me.blockcraft.api.game.BlockChanges;
@@ -104,7 +107,7 @@ public final class ArenaMap {
     private final List<BlockState> originals = new ArrayList<>();
     private final List<TextDisplay> labels = new ArrayList<>();
     private final Map<Station, TextDisplay> stationLabels = new LinkedHashMap<>();
-    private record DoorLabel(List<TextDisplay> displays, Component opened) { }
+    private record DoorLabel(List<TextDisplay> displays, Function<Language, Component> opened) { }
     private final Map<Door, DoorLabel> doorLabels = new LinkedHashMap<>();
     private Plugin chunkOwner;
     private org.bukkit.block.data.BlockData windowData;
@@ -357,7 +360,7 @@ public final class ArenaMap {
         unlocked.addAll(door.rooms());
         var label = doorLabels.get(door);
         if (label != null) {
-            label.displays().forEach(display -> display.text(label.opened()));
+            label.displays().forEach(display -> LocalizedText.update(display, label.opened()));
         }
         var box = door.box();
         return java.util.stream.IntStream.rangeClosed(box.minY(), box.maxY())
@@ -384,17 +387,24 @@ public final class ArenaMap {
         labels.clear();
         stationLabels.clear();
         for (var station : stations) {
-            stationLabels.put(station, label(station.location().clone().add(0.5, 1.5, 0.5), messages.get("station.label",
-                    Placeholder.component("station", messages.get(station.nameKey())))));
+            stationLabels.put(station, label(station.location().clone().add(0.5, 1.5, 0.5), language -> {
+                var localized = messages.forLanguage(language);
+                return localized.get("station.label", Placeholder.component("station", localized.get(station.nameKey())));
+            }));
         }
         doors.forEach(door -> {
             var box = door.box();
             var centre = new Location(world, (box.minX() + box.maxX() + 1) / 2.0, box.maxY() + 1.0, (box.minZ() + box.maxZ() + 1) / 2.0);
-            var roomName = Placeholder.component("room", door.name(messages));
-            var text = messages.get("room.label", roomName,
-                    net.kyori.adventure.text.minimessage.tag.resolver.Formatter.number("price", door.price()));
+            Function<Language, Component> text = language -> {
+                var localized = messages.forLanguage(language);
+                return localized.get("room.label", Placeholder.component("room", door.name(localized)),
+                        net.kyori.adventure.text.minimessage.tag.resolver.Formatter.number("price", door.price()));
+            };
             var displays = faces(box).stream().map(face -> label(centre.clone().add(face), text)).toList();
-            doorLabels.put(door, new DoorLabel(displays, messages.get("room.open-label", roomName)));
+            doorLabels.put(door, new DoorLabel(displays, language -> {
+                var localized = messages.forLanguage(language);
+                return localized.get("room.open-label", Placeholder.component("room", door.name(localized)));
+            }));
         });
     }
 
@@ -412,10 +422,10 @@ public final class ArenaMap {
     }
 
     /** Tells everyone the stations of this kind have nothing left to sell, as the door labels do for an opened room. */
-    public void relabelStations(StationKind kind, Component text) {
+    public void relabelStations(StationKind kind, Function<Language, Component> text) {
         stationLabels.forEach((station, display) -> {
             if (station.kind() == kind) {
-                display.text(text);
+                LocalizedText.update(display, text);
             }
         });
     }
@@ -424,14 +434,13 @@ public final class ArenaMap {
     public void hideStationLabels(StationKind kind, Player player, Plugin plugin) {
         stationLabels.forEach((station, display) -> {
             if (station.kind() == kind) {
-                player.hideEntity(plugin, display);
+                LocalizedText.configure(display, variant -> player.hideEntity(plugin, variant));
             }
         });
     }
 
-    private TextDisplay label(Location location, Component text) {
-        var display = world.spawn(location, TextDisplay.class, entity -> {
-            entity.text(text);
+    private TextDisplay label(Location location, Function<Language, Component> text) {
+        var display = LocalizedText.spawn(location, text, entity -> {
             entity.setBillboard(Display.Billboard.CENTER);
             entity.setPersistent(false);
             entity.setSeeThrough(false);

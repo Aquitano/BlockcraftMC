@@ -3,6 +3,7 @@ package me.blockcraft.endergames.kit;
 import me.blockcraft.api.item.Items;
 import me.blockcraft.api.kit.UnlockableKit;
 import me.blockcraft.api.pack.PackModel;
+import me.blockcraft.api.settings.PaperLanguage;
 import me.blockcraft.common.message.Messages;
 import org.bukkit.Color;
 import org.bukkit.Material;
@@ -94,7 +95,7 @@ public enum Kit implements UnlockableKit {
     THOR(Material.GOLDEN_AXE) {
         @Override
         public void equip(Player player, Messages messages) {
-            player.getInventory().addItem(Items.of(Material.GOLDEN_AXE).name(messages.get("kit.thor.item")).build());
+            player.getInventory().addItem(Items.of(Material.GOLDEN_AXE).name(PaperLanguage.messages(messages, player).get("kit.thor.item")).build());
         }
     },
     TELEPORTER(Material.ENDER_EYE) {
@@ -127,7 +128,7 @@ public enum Kit implements UnlockableKit {
     TRACKER(Material.COMPASS) {
         @Override
         public void equip(Player player, Messages messages) {
-            player.getInventory().addItem(PackModel.ENDERGAMES_TRACKER.item().name(messages.get("kit.tracker.item")).build());
+            player.getInventory().addItem(PackModel.ENDERGAMES_TRACKER.item().name(PaperLanguage.messages(messages, player).get("kit.tracker.item")).build());
         }
     };
 

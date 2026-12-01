@@ -1,5 +1,6 @@
 package me.blockcraft.api.game;
 
+import me.blockcraft.api.settings.PaperLanguage;
 import me.blockcraft.api.task.Tasks;
 import me.blockcraft.common.message.Messages;
 import net.kyori.adventure.text.minimessage.tag.resolver.Formatter;
@@ -24,16 +25,17 @@ public final class TopList {
 
     public void send(Player player, Stat stat) {
         Tasks.async(plugin, () -> stats.leaders(stat, SIZE), entries -> {
-            player.sendMessage(messages.get("top.separator"));
+            var localized = PaperLanguage.messages(messages, player);
+            player.sendMessage(localized.get("top.separator"));
             int rank = 0;
             for (var entry : entries) {
                 rank++;
-                player.sendMessage(messages.get(rank == 1 ? "top.first" : "top.entry",
+                player.sendMessage(localized.get(rank == 1 ? "top.first" : "top.entry",
                         Formatter.number("rank", rank),
                         Placeholder.unparsed("name", entry.name()),
                         Formatter.number("value", entry.value())));
             }
-            player.sendMessage(messages.get("top.separator"));
+            player.sendMessage(localized.get("top.separator"));
         });
     }
 }

@@ -1,5 +1,6 @@
 package me.blockcraft.api.command;
 
+import me.blockcraft.api.settings.PaperLanguage;
 import com.mojang.brigadier.Command;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
@@ -53,10 +54,11 @@ public final class CoinsCommand {
                     var uuid = player.getUniqueId();
                     Tasks.async(plugin, () -> coins.get(uuid),
                             balance -> {
-                                var line = messages.get("coins.self", Formatter.number("coins", balance));
+                                var localized = PaperLanguage.messages(messages, player);
+                                var line = localized.get("coins.self", Formatter.number("coins", balance));
                                 String aside = "coins.asides." + balance;
-                                if (messages.has(aside)) {
-                                    line = line.append(messages.get(aside));
+                                if (localized.has(aside)) {
+                                    line = line.append(localized.get(aside));
                                 }
                                 player.sendMessage(line);
                             },
@@ -82,7 +84,7 @@ public final class CoinsCommand {
                             var name = Placeholder.unparsed("player", target.getName());
                             var uuid = target.getUniqueId();
                             Tasks.async(plugin, () -> coins.get(uuid),
-                                    balance -> sender.sendMessage(messages.get("coins.other", name, Formatter.number("coins", balance))),
+                                    balance -> sender.sendMessage(PaperLanguage.messages(messages, sender).get("coins.other", name, Formatter.number("coins", balance))),
                                     () -> failed(sender, messages));
                             return Command.SINGLE_SUCCESS;
                         }))
@@ -114,9 +116,10 @@ public final class CoinsCommand {
                                                         "coins." + change.name().toLowerCase(Locale.ROOT),
                                                         PlayerReference.known(done.account().uuid(), done.account().name()),
                                                         String.valueOf(amount)));
+                                                var localized = PaperLanguage.messages(messages, sender);
                                                 sender.sendMessage(outcome
-                                                        .map(done -> describe(messages, change, done, amount))
-                                                        .orElseGet(() -> messages.get("coins.unknown", Placeholder.unparsed("player", name))));
+                                                        .map(done -> describe(localized, change, done, amount))
+                                                        .orElseGet(() -> localized.get("coins.unknown", Placeholder.unparsed("player", name))));
                                             },
                                             () -> failed(sender, messages));
                                     return Command.SINGLE_SUCCESS;
@@ -153,7 +156,8 @@ public final class CoinsCommand {
         };
     }
 
-    private static void sendTop(CommandSender sender, Messages messages, List<CoinsRepository.Balance> top) {
+    private static void sendTop(CommandSender sender, Messages catalog, List<CoinsRepository.Balance> top) {
+        var messages = PaperLanguage.messages(catalog, sender);
         sender.sendMessage(messages.get("coins.top.separator"));
         sender.sendMessage(messages.get("coins.top.title"));
         if (top.isEmpty()) {
@@ -171,6 +175,6 @@ public final class CoinsCommand {
     }
 
     private static void failed(CommandSender sender, Messages messages) {
-        sender.sendMessage(messages.get("operation.failed"));
+        sender.sendMessage(PaperLanguage.messages(messages, sender).get("operation.failed"));
     }
 }

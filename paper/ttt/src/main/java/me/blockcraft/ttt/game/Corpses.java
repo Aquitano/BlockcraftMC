@@ -2,7 +2,9 @@ package me.blockcraft.ttt.game;
 
 import com.destroystokyo.paper.profile.PlayerProfile;
 import io.papermc.paper.datacomponent.item.ResolvableProfile;
+import me.blockcraft.api.display.LocalizedText;
 import me.blockcraft.api.sound.Sounds;
+import me.blockcraft.api.settings.PaperLanguage;
 import me.blockcraft.common.message.Messages;
 import net.kyori.adventure.text.minimessage.tag.resolver.Formatter;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
@@ -72,9 +74,8 @@ public final class Corpses {
             mannequin.setAI(false);
             mannequin.setSilent(true);
             mannequin.setPersistent(false);
-            mannequin.customName(messages.get("corpse.unknown"));
-            mannequin.setCustomNameVisible(true);
         });
+        LocalizedText.follow(figure, language -> messages.forLanguage(language).get("corpse.unknown"), viewer -> true);
         corpses.put(figure.getUniqueId(), corpse);
     }
 
@@ -103,13 +104,14 @@ public final class Corpses {
             return Optional.empty();
         }
         boolean firstFind = corpse.identifiedBy.add(finder.getUniqueId());
+        var localized = PaperLanguage.messages(messages, finder);
         var who = TagResolver.resolver(Placeholder.unparsed("player", corpse.remains.name()),
-                Placeholder.component("role", corpse.remains.role().displayName(messages)));
-        finder.sendMessage(messages.get("corpse.known", who));
+                Placeholder.component("role", corpse.remains.role().displayName(localized)));
+        finder.sendMessage(localized.get("corpse.known", who));
         if (scanner) {
-            finder.sendMessage(messages.get(corpse.foreignDna ? "corpse.foreign-dna" : "corpse.no-killer", who));
+            finder.sendMessage(localized.get(corpse.foreignDna ? "corpse.foreign-dna" : "corpse.no-killer", who));
             int seconds = Math.max(0, Bukkit.getCurrentTick() - corpse.remains.diedAt()) / 20;
-            finder.sendMessage(messages.get("corpse.age", Formatter.number("min", seconds / 15 * 15),
+            finder.sendMessage(localized.get("corpse.age", Formatter.number("min", seconds / 15 * 15),
                     Formatter.number("max", seconds / 15 * 15 + 15)));
             Sounds.NOTE_PLING.play(finder);
         } else if (firstFind) {

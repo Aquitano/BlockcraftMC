@@ -24,6 +24,9 @@ import org.bukkit.entity.ItemDisplay;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.TextDisplay;
+import me.blockcraft.common.message.Language;
+import me.blockcraft.api.settings.PaperLanguage;
+import java.util.EnumMap;
 import net.kyori.adventure.text.minimessage.tag.resolver.Formatter;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import org.bukkit.potion.PotionEffect;
@@ -36,6 +39,7 @@ import org.joml.Vector3f;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -101,7 +105,8 @@ public final class Powers {
         private Location marked;
         private long markedAt;
         private List<Location> impacts = List.of();
-        private TextDisplay warning;
+        private final Map<Language, TextDisplay> warnings = new EnumMap<>(Language.class);
+        private final Map<Player, Language> warningViewers = new IdentityHashMap<>();
         private long warnedSeconds = -1;
 
         private Barrage(Player thrower, Faction faction, Item beacon, long thrownAt) {
@@ -469,13 +474,16 @@ public final class Powers {
                 barrage.markedAt = tick;
                 barrage.impacts = BlastPattern.plan(orbital.blasts(), orbital.radius(), ThreadLocalRandom.current()).stream()
                         .map(impact -> barrage.marked.clone().add(impact.x(), 0.5, impact.z())).toList();
-                barrage.warning = barrage.marked.getWorld().spawn(barrage.marked.clone().add(0, 3, 0), TextDisplay.class, label -> {
-                    label.setPersistent(false);
-                    label.setBillboard(Display.Billboard.CENTER);
-                    label.setSeeThrough(false);
-                    label.setBrightness(Displays.LIT);
-                    label.setShadowed(true);
-                });
+                for (var language : Language.values()) {
+                    barrage.warnings.put(language, barrage.marked.getWorld().spawn(barrage.marked.clone().add(0, 3, 0), TextDisplay.class, label -> {
+                        label.setVisibleByDefault(false);
+                        label.setPersistent(false);
+                        label.setBillboard(Display.Billboard.CENTER);
+                        label.setSeeThrough(false);
+                        label.setBrightness(Displays.LIT);
+                        label.setShadowed(true);
+                    }));
+                }
                 SoundCue.ORBITAL_INCOMING.play(barrage.marked, 3f);
             }
             return false;
@@ -486,10 +494,21 @@ public final class Powers {
             long seconds = (orbital.delayTicks() - since + 19) / 20;
             if (seconds != barrage.warnedSeconds) {
                 barrage.warnedSeconds = seconds;
-                barrage.warning.text(game.messages().get("combat.orbital-warning",
-                        Placeholder.styling("tint", barrage.faction.text()),
-                        Placeholder.component("faction", game.messages().get("faction." + barrage.faction.key() + ".name")),
-                        Formatter.number("seconds", seconds)));
+                barrage.warnings.forEach((language, warning) -> {
+                    var localized = game.messages().forLanguage(language);
+                    warning.text(localized.get("combat.orbital-warning",
+                            Placeholder.styling("tint", barrage.faction.text()),
+                            Placeholder.component("faction", localized.get("faction." + barrage.faction.key() + ".name")),
+                            Formatter.number("seconds", seconds)));
+                });
+            }
+            for (var viewer : at.getWorld().getPlayers()) {
+                var language = PaperLanguage.of(viewer);
+                var previous = barrage.warningViewers.put(viewer, language);
+                if (previous != language) {
+                    if (previous != null) viewer.hideEntity(game.plugin(), barrage.warnings.get(previous));
+                    viewer.showEntity(game.plugin(), barrage.warnings.get(language));
+                }
             }
             if (since % 5 == 0) {
                 var dust = new Particle.DustOptions(BEAM_COLOUR, 1.4f);
@@ -510,7 +529,8 @@ public final class Powers {
             return false;
         }
         long blast = since - orbital.delayTicks();
-        barrage.warning.remove();
+        barrage.warnings.values().forEach(TextDisplay::remove);
+        barrage.warnings.clear();
         if (blast % BLAST_GAP_TICKS == 0 && blast / BLAST_GAP_TICKS < orbital.blasts()) {
             blast(barrage, barrage.impacts.get((int) (blast / BLAST_GAP_TICKS)));
         }
@@ -562,9 +582,7 @@ public final class Powers {
         jetpacks.clear();
         barrages.forEach(barrage -> {
             barrage.beacon.remove();
-            if (barrage.warning != null) {
-                barrage.warning.remove();
-            }
+            barrage.warnings.values().forEach(TextDisplay::remove);
         });
         barrages.clear();
     }

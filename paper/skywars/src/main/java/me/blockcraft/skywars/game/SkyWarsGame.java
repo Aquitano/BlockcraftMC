@@ -25,6 +25,7 @@ import me.blockcraft.api.game.LobbyEntrance;
 import me.blockcraft.api.pack.MenuIcon;
 import me.blockcraft.api.sound.Sounds;
 import me.blockcraft.api.task.Tasks;
+import me.blockcraft.api.settings.PaperLanguage;
 import me.blockcraft.common.message.Messages;
 import me.blockcraft.skywars.config.SkyWarsConfig;
 import me.blockcraft.skywars.kit.Kit;
@@ -93,10 +94,10 @@ public final class SkyWarsGame implements RoundHost.Game {
         this.countdown = new LobbyCountdown(plugin, round, gameConfig, this::start);
         this.vote = new MapVote(messages);
         this.kits = new KitSelection<>(plugin, round, PlayerSetting.SKYWARS_KIT, Kit.STANDARD, config.kits()::free, this::show);
-        var kitShop = new KitShop<>(messages, kits, config.kits(), kit -> messages.getLines("kit." + kit.key() + ".contents"));
+        var kitShop = new KitShop<>(messages, kits, config.kits(), (localized, kit) -> localized.getLines("kit." + kit.key() + ".contents"));
         this.hotbar = new LobbyHotbar(plugin, List.of(
-                new LobbyHotbar.Choice(MenuIcon.SKYWARS, messages.get("item.kits"), kitShop::open),
-                new LobbyHotbar.Choice(MenuIcon.VOTE, messages.get("item.vote"), this::isLobby, this::openVote)),
+                new LobbyHotbar.Choice(MenuIcon.SKYWARS, player -> PaperLanguage.messages(messages, player).get("item.kits"), kitShop::open),
+                new LobbyHotbar.Choice(MenuIcon.VOTE, player -> PaperLanguage.messages(messages, player).get("item.vote"), this::isLobby, this::openVote)),
                 statsMenus, countdown);
         this.sidebar = new GameSidebar(messages.get("scoreboard.title"), round);
         this.entrance = new LobbyEntrance(round, countdown, hotbar, () -> Optional.of(lobbySpawn),
@@ -146,7 +147,7 @@ public final class SkyWarsGame implements RoundHost.Game {
         return world.equals(other);
     }
 
-    private Component kitName(Kit kit) {
+    private static Component kitName(Messages messages, Kit kit) {
         return messages.get("kit." + kit.key() + ".name");
     }
 
@@ -217,16 +218,17 @@ public final class SkyWarsGame implements RoundHost.Game {
             config.combat().apply(player);
             player.teleport(built.spawns().get(slots.get(index)));
             kits.kit(player).equip(player);
-            player.sendMessage(messages.get("round.kit", Placeholder.component("kit", kitName(kits.kit(player)))));
+            var localized = PaperLanguage.messages(messages, player);
+            player.sendMessage(localized.get("round.kit", Placeholder.component("kit", kitName(localized, kits.kit(player)))));
         }
         round.spectators().forEach(spectator -> spectator.teleport(built.spectatorSpawn()));
         frozen = true;
         elapsed = 0;
         refreshAll();
-        round.timer(RoundStart.freeze(plugin, config.countdowns().freeze(), round::players, messages.get("round.subtitle"), () -> {
+        round.timer(RoundStart.freeze(plugin, config.countdowns().freeze(), round::players, viewer -> PaperLanguage.messages(messages, viewer).get("round.subtitle"), () -> {
             frozen = false;
             openCages(built);
-            Bukkit.broadcast(messages.get("round.start"));
+            PaperLanguage.broadcast(language -> messages.forLanguage(language).get("round.start"));
             startClock();
         }));
     }
@@ -242,7 +244,7 @@ public final class SkyWarsGame implements RoundHost.Game {
             elapsed = seconds - remaining;
             int untilRefill = config.countdowns().refillAfter() - elapsed;
             if (REFILL_WARNINGS.contains(untilRefill)) {
-                Bukkit.broadcast(messages.get("refill.soon", Formatter.number("seconds", untilRefill)));
+                PaperLanguage.broadcast(language -> messages.forLanguage(language).get("refill.soon", Formatter.number("seconds", untilRefill)));
             }
             if (untilRefill == 0) {
                 refill();
@@ -253,20 +255,20 @@ public final class SkyWarsGame implements RoundHost.Game {
             round.announceEnd(remaining);
             refreshAll();
         }, () -> {
-            Bukkit.broadcast(messages.get("round.draw"));
+            PaperLanguage.broadcast(language -> messages.forLanguage(language).get("round.draw"));
             endRound();
         });
     }
 
     private void refill() {
         chests.ifPresent(Chests::fill);
-        Bukkit.broadcast(messages.get("refill.done"));
+        PaperLanguage.broadcast(language -> messages.forLanguage(language).get("refill.done"));
         Sounds.NOTIFY.playToAll();
     }
 
     private void shrinkBorder(int remaining) {
         world.getWorldBorder().changeSize(config.arena().finalRadius() * 2.0, remaining * TICKS_PER_SECOND);
-        Bukkit.broadcast(messages.get("border.shrinking", Formatter.number("radius", config.arena().finalRadius())));
+        PaperLanguage.broadcast(language -> messages.forLanguage(language).get("border.shrinking", Formatter.number("radius", config.arena().finalRadius())));
         round.players().forEach(Sounds.NOTIFY::play);
     }
 
@@ -279,7 +281,7 @@ public final class SkyWarsGame implements RoundHost.Game {
             return;
         }
         var death = summary.resolveDeath(event);
-        Bukkit.broadcast(death.line());
+        death.broadcast();
         death.killer().ifPresent(killer -> summary.awardKill(killer, victim, Defeat.OUT));
         summary.death(victim);
         round.eliminate(victim);
@@ -308,9 +310,9 @@ public final class SkyWarsGame implements RoundHost.Game {
         var winners = round.players();
         winners.forEach(summary::awardWin);
         winners.stream().findFirst().ifPresentOrElse(
-                winner -> Bukkit.broadcast(messages.get(opponentLeft ? "round.winner-left" : "round.winner",
+                winner -> PaperLanguage.broadcast(language -> messages.forLanguage(language).get(opponentLeft ? "round.winner-left" : "round.winner",
                         Placeholder.component("player", winner.displayName()))),
-                () -> Bukkit.broadcast(messages.get("round.no-survivor")));
+                () -> PaperLanguage.broadcast(language -> messages.forLanguage(language).get("round.no-survivor")));
         endRound();
     }
 
@@ -326,17 +328,18 @@ public final class SkyWarsGame implements RoundHost.Game {
     }
 
     private void show(Player player) {
+        var localized = PaperLanguage.messages(messages, player);
         var icons = GameSidebar.icons(player);
-        var kit = new GameSidebar.Section(messages.get("scoreboard.kit", icons), GameSidebar.value(kitName(kits.kit(player))));
+        var kit = new GameSidebar.Section(localized.get("scoreboard.kit", icons), GameSidebar.value(kitName(localized, kits.kit(player))));
         switch (phase()) {
-            case LOBBY -> sidebar.lobby(player, config.maxPlayers(), messages.get("scoreboard.map-vote"), List.of(kit));
+            case LOBBY -> sidebar.lobby(player, config.maxPlayers(), localized.get("scoreboard.map-vote"), List.of(kit));
             case INGAME -> {
-                var map = arena.map(built -> vote.name(built.theme())).orElseGet(Component::empty);
+                var map = arena.map(built -> MapVote.name(localized, built.theme())).orElseGet(Component::empty);
                 int untilRefill = config.countdowns().refillAfter() - elapsed;
-                var refill = new GameSidebar.Section(messages.get("scoreboard.refill", icons), GameSidebar.value(untilRefill > 0
-                        ? Component.text(TimerBar.clock(untilRefill)) : messages.get("scoreboard.refilled")));
+                var refill = new GameSidebar.Section(localized.get("scoreboard.refill", icons), GameSidebar.value(untilRefill > 0
+                        ? Component.text(TimerBar.clock(untilRefill)) : localized.get("scoreboard.refilled")));
                 var sections = round.isPlaying(player)
-                        ? List.of(new GameSidebar.Section(messages.get("scoreboard.kills", icons),
+                        ? List.of(new GameSidebar.Section(localized.get("scoreboard.kills", icons),
                         GameSidebar.value(Component.text(summary.kills(player)))), refill)
                         : List.of(refill);
                 sidebar.round(player, config.maxPlayers(), config.countdowns().round() - elapsed, map, sections);

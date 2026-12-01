@@ -3,7 +3,6 @@ package me.blockcraft.system.command.player;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.velocitypowered.api.command.BrigadierCommand;
 import com.velocitypowered.api.command.CommandSource;
-import me.blockcraft.common.message.Messages;
 import me.blockcraft.common.moderation.DurationText;
 import me.blockcraft.common.moderation.PlayerRepository;
 import me.blockcraft.system.PlayerVisibility;
@@ -20,15 +19,11 @@ public final class SeenCommand {
     private final CommandSupport support;
     private final PlayerVisibility visibility;
     private final PlayerRepository players;
-    private final Messages messages;
-    private final DurationText durations;
 
-    public SeenCommand(CommandSupport support, PlayerVisibility visibility, PlayerRepository players, Messages messages) {
+    public SeenCommand(CommandSupport support, PlayerVisibility visibility, PlayerRepository players) {
         this.support = support;
         this.visibility = visibility;
         this.players = players;
-        this.messages = messages;
-        this.durations = new DurationText(messages);
     }
 
     public BrigadierCommand create() {
@@ -40,6 +35,8 @@ public final class SeenCommand {
     }
 
     private void seen(CommandSource source, String name) {
+        var messages = support.messages(source);
+        var durations = new DurationText(messages);
         var online = visibility.matches(source, name);
         if (online.size() > 1) {
             source.sendMessage(messages.get("player-ambiguous", Placeholder.unparsed("player", name)));

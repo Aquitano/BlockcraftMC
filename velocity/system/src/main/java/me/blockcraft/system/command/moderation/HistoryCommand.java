@@ -28,19 +28,13 @@ public final class HistoryCommand {
     private final PlayerLookup lookup;
     private final PunishmentService punishments;
     private final SystemConfig config;
-    private final Messages messages;
-    private final DurationText durations;
-    private final DateTimeFormatter dates;
 
     public HistoryCommand(CommandSupport support, PlayerLookup lookup, PunishmentService punishments,
-                          SystemConfig config, Messages messages) {
+                          SystemConfig config) {
         this.support = support;
         this.lookup = lookup;
         this.punishments = punishments;
         this.config = config;
-        this.messages = messages;
-        this.durations = new DurationText(messages);
-        this.dates = DateTimeFormatter.ofPattern(messages.raw("history.date-format")).withZone(ZoneId.systemDefault());
     }
 
     public BrigadierCommand create() {
@@ -52,6 +46,8 @@ public final class HistoryCommand {
     }
 
     private void history(CommandSource source, String name) {
+        var messages = support.messages(source);
+        var dates = DateTimeFormatter.ofPattern(messages.raw("history.date-format")).withZone(ZoneId.systemDefault());
         var target = lookup.find(source, name, messages.get("player-unknown", Placeholder.unparsed("player", name)));
         if (target.isEmpty()) {
             return;
@@ -66,36 +62,37 @@ public final class HistoryCommand {
         source.sendMessage(messages.get("history.header", player,
                 Formatter.number("bans", history.bans()), Formatter.number("mutes", history.mutes())));
         history.entries().stream().limit(limit)
-                .forEach(entry -> source.sendMessage(messages.get("history.entry", placeholders(entry))));
+                .forEach(entry -> source.sendMessage(messages.get("history.entry", placeholders(messages, dates, entry))));
         source.sendMessage(messages.get("history.count",
                 Formatter.number("shown", Math.min(limit, history.entries().size())),
                 Formatter.number("total", history.entries().size())));
     }
 
-    private TagResolver placeholders(Punishment punishment) {
+    private TagResolver placeholders(Messages messages, DateTimeFormatter dates, Punishment punishment) {
         return TagResolver.resolver(
-                Placeholder.component("type", type(punishment.type())),
+                Placeholder.component("type", type(messages, punishment.type())),
                 Placeholder.unparsed("date", dates.format(punishment.createdAt())),
                 Placeholder.unparsed("issuer", punishment.issuer().name()),
                 Placeholder.unparsed("reason", punishment.reason()),
-                Placeholder.component("duration", duration(punishment)),
-                Placeholder.component("revoked", revoked(punishment)));
+                Placeholder.component("duration", duration(messages, punishment)),
+                Placeholder.component("revoked", revoked(messages, punishment)));
     }
 
-    private Component type(PunishmentType type) {
+    private Component type(Messages messages, PunishmentType type) {
         return switch (type) {
             case BAN -> messages.get("history.type-ban");
             case MUTE -> messages.get("history.type-mute");
         };
     }
 
-    private Component duration(Punishment punishment) {
+    private Component duration(Messages messages, Punishment punishment) {
+        var durations = new DurationText(messages);
         return punishment.expiresAt()
                 .<Component>map(end -> Component.text(durations.format(Duration.between(punishment.createdAt(), end))))
                 .orElseGet(() -> messages.get("duration.permanent"));
     }
 
-    private Component revoked(Punishment punishment) {
+    private Component revoked(Messages messages, Punishment punishment) {
         return punishment.revokedBy()
                 .map(revoker -> messages.get("history.revoked", Placeholder.unparsed("revoker", revoker.name())))
                 .orElseGet(Component::empty);

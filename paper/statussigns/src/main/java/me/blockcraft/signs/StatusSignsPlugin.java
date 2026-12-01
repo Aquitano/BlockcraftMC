@@ -16,7 +16,7 @@ public final class StatusSignsPlugin extends JavaPlugin {
 
     @Override
     public void onEnable() {
-        var messages = Messages.load(getDataPath(), () -> getResource("messages.yml"), BlockcraftApi.get().tags());
+        var messages = Messages.load(getDataPath(), () -> getResource("messages.yml"), () -> getResource("messages.en.yml"), BlockcraftApi.get().tags());
 
         var signs = new StatusSigns(this,
                 new SignStore(BlockcraftApi.get().map().file(this, "signs.yml"), getSLF4JLogger()),
@@ -24,6 +24,7 @@ public final class StatusSignsPlugin extends JavaPlugin {
                 new SignRenderer(messages));
         getSLF4JLogger().info("{} signs loaded", signs.load());
         signs.start();
+        getServer().getPluginManager().registerEvents(signs, this);
 
         getServer().getPluginManager().registerEvents(new SignClickListener(this, signs), this);
         getServer().getPluginManager().registerEvents(new SignBreakListener(signs), this);

@@ -1,5 +1,6 @@
 package me.blockcraft.sternenfront.appearance;
 
+import net.kyori.adventure.text.Component;
 import me.blockcraft.api.BlockcraftApi;
 import me.blockcraft.api.config.BundledDefaults;
 import me.blockcraft.api.game.GamePhase;
@@ -128,6 +129,9 @@ public final class BodyRigs implements Listener, AutoCloseable {
             var rig = rigs.computeIfAbsent(id, ignored -> {
                 var created = new BodyRig(plugin, actor, body, game::isPlaying,
                         () -> game.bots().aim(actor).orElseGet(() -> actor.getEyeLocation().getDirection()), turnDegrees,
+                        language -> actor instanceof Player player ? player.displayName()
+                                : game.bots().label(actor, game.messages().forLanguage(language))
+                                        .orElseGet(() -> Optional.ofNullable(actor.customName()).orElseGet(() -> Component.text(actor.getName()))),
                         hero.isPresent() ? Optional.empty() : body.gait().map(motions::get), insignia,
                         actor instanceof Player player ? () -> game.combat().stance(player) : Optional::empty);
                 byHitBox.put(created.hitBoxId(), created);

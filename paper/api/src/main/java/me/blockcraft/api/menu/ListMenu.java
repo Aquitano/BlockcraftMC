@@ -1,6 +1,6 @@
 package me.blockcraft.api.menu;
 
-import me.blockcraft.api.BlockcraftApi;
+import me.blockcraft.common.message.Messages;
 import me.blockcraft.api.pack.MenuIcon;
 import net.kyori.adventure.text.Component;
 import org.bukkit.entity.Player;
@@ -9,6 +9,7 @@ import org.bukkit.inventory.ItemStack;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.function.Function;
 
 /**
  * Entries page by page between the toolbar, when the menu has one, and the last row, which turns the pages and holds
@@ -18,7 +19,7 @@ import java.util.Optional;
  */
 public abstract class ListMenu<T> extends Menu {
 
-    private record Notice(ItemStack item, boolean retry) {
+    private record Notice(Function<Messages, ItemStack> icon, boolean retry) {
     }
 
     private final int rows;
@@ -51,7 +52,7 @@ public abstract class ListMenu<T> extends Menu {
     }
 
     protected Component empty() {
-        return BlockcraftApi.get().messages().get("menu.empty");
+        return menuMessages().get("menu.empty");
     }
 
     /** Loads the entries again, for the refresh button and the failed notice. */
@@ -67,19 +68,18 @@ public abstract class ListMenu<T> extends Menu {
     }
 
     protected final void loading() {
-        showNotice(new Notice(MenuIcon.LOADING.item()
-                .name(BlockcraftApi.get().messages().get("menu.load.pending")).build(), false));
+        showNotice(new Notice(messages -> MenuIcon.LOADING.item()
+                .name(messages.get("menu.load.pending")).build(), false));
     }
 
     protected final void failed() {
-        var messages = BlockcraftApi.get().messages();
-        showNotice(new Notice(MenuIcon.REFRESH.item()
+        showNotice(new Notice(messages -> MenuIcon.REFRESH.item()
                 .name(messages.get("menu.load.failed")).lore(messages.get("menu.load.retry")).build(), true));
     }
 
     /** The viewer may not see this list; {@code reason} says why. */
     protected final void unavailable(Component reason) {
-        showNotice(new Notice(MenuIcon.EMPTY_LIST.item().name(reason).build(), false));
+        showNotice(new Notice(messages -> MenuIcon.EMPTY_LIST.item().name(reason).build(), false));
     }
 
     /** The same list again, fresh: the viewer stays on their page as far as the list still reaches. */
@@ -113,21 +113,36 @@ public abstract class ListMenu<T> extends Menu {
         } else {
             paginate(layout.pages(entries.size()));
         }
-        var centered = notice.or(() -> entries.isEmpty()
-                ? Optional.of(new Notice(MenuIcon.EMPTY_LIST.item().name(empty()).build(), false))
-                : Optional.empty());
+        var centered = centered();
         for (int slot = layout.firstSlot(); slot < layout.lastRow(); slot++) {
             var entry = entryAt(slot);
             if (slot == layout.center() && centered.isPresent()) {
-                draw(slot, centered.get().item(), centered.get().retry());
+                draw(slot, centered.get().icon().apply(menuMessages()), centered.get().retry());
             } else if (entry.isPresent()) {
                 draw(slot, icon(entry.get()), selectable(entry.get()));
             } else {
                 set(slot, null);
             }
         }
+        drawRefresh(layout);
+    }
+
+    @Override
+    void localizeChrome() {
+        var layout = layout();
+        centered().ifPresent(centered -> draw(layout.center(), centered.icon().apply(menuMessages()), centered.retry()));
+        drawRefresh(layout);
+    }
+
+    private Optional<Notice> centered() {
+        return notice.or(() -> entries.isEmpty()
+                ? Optional.of(new Notice(messages -> MenuIcon.EMPTY_LIST.item().name(empty()).build(), false))
+                : Optional.empty());
+    }
+
+    private void drawRefresh(ListLayout layout) {
         if (refreshable) {
-            draw(layout.lastRow(), MenuIcon.REFRESH.item().name(BlockcraftApi.get().messages().get("menu.refresh")).build(),
+            draw(layout.lastRow(), MenuIcon.REFRESH.item().name(menuMessages().get("menu.refresh")).build(),
                     notice.map(Notice::retry).orElse(true));
         }
     }

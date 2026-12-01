@@ -1,5 +1,7 @@
 package me.blockcraft.ttt.task;
 
+import me.blockcraft.api.settings.LocalizedBossBar;
+import me.blockcraft.api.settings.PaperLanguage;
 import me.blockcraft.api.BlockcraftApi;
 import me.blockcraft.api.game.BlockChanges;
 import me.blockcraft.api.sound.Sounds;
@@ -68,7 +70,7 @@ public final class Sabotage {
     private final Supplier<List<Player>> alive;
     private final Map<Block, BlockData> darkened = new HashMap<>();
     private final Set<Block> locked = new HashSet<>();
-    private final BossBar bar;
+    private final LocalizedBossBar bar;
     private final Runnable changed;
     private Optional<Kind> active = Optional.empty();
     private int length;
@@ -76,7 +78,7 @@ public final class Sabotage {
     private int resting;
 
     Sabotage(TttConfig.Sabotage config, Messages messages, TaskLayout layout, Block testerButton, Channels channels,
-             Predicate<Player> traitor, Supplier<List<Player>> alive, BossBar bar, Runnable changed) {
+             Predicate<Player> traitor, Supplier<List<Player>> alive, LocalizedBossBar bar, Runnable changed) {
         this.config = config;
         this.messages = messages;
         this.layout = layout;
@@ -100,7 +102,7 @@ public final class Sabotage {
     public void trigger(Player saboteur, Kind kind) {
         if (secondsUntilReady() > 0) {
             BlockcraftApi.get().notifications().feedback(saboteur,
-                    messages.get("tasks.sabotage.resting", Formatter.number("seconds", secondsUntilReady())));
+                    PaperLanguage.messages(messages, saboteur).get("tasks.sabotage.resting", Formatter.number("seconds", secondsUntilReady())));
             Sounds.MENU_DENY.play(saboteur);
             return;
         }
@@ -125,10 +127,12 @@ public final class Sabotage {
         }
         length = left;
         showBar();
-        Bukkit.getOnlinePlayers().forEach(player -> player.showBossBar(bar));
-        var title = Title.title(messages.get("tasks.sabotage.started." + kind.key() + ".title"),
-                messages.get("tasks.sabotage.started." + kind.key() + ".hint"));
-        Bukkit.getOnlinePlayers().forEach(player -> BlockcraftApi.get().notifications().important(player, title));
+        bar.showAll();
+        for (var player : Bukkit.getOnlinePlayers()) {
+            var localized = PaperLanguage.messages(messages, player);
+            String key = "tasks.sabotage.started." + kind.key();
+            BlockcraftApi.get().notifications().important(player, Title.title(localized.get(key + ".title"), localized.get(key + ".hint")));
+        }
         Sounds.NOTIFY.playToAll();
         changed.run();
     }
@@ -154,7 +158,7 @@ public final class Sabotage {
             return false;
         }
         if (!channels.busy(player)) {
-            var label = messages.get("tasks.sabotage.mending." + kind.get().key());
+            var label = PaperLanguage.messages(messages, player).get("tasks.sabotage.mending." + kind.get().key());
             channels.start(player, block.getLocation().add(0.5, 0.5, 0.5), config.repairSeconds(), label, () -> {
                 if (active.equals(kind)) {
                     end();
@@ -183,15 +187,17 @@ public final class Sabotage {
     void stop() {
         active.ifPresent(kind -> restore());
         active = Optional.empty();
-        Bukkit.getOnlinePlayers().forEach(player -> player.hideBossBar(bar));
+        bar.hideAll();
     }
 
     private void showBar() {
         var kind = active.orElseThrow();
-        bar.color(BossBar.Color.RED).overlay(BossBar.Overlay.PROGRESS);
-        bar.name(messages.get("tasks.sabotage.bar", Placeholder.component("sabotage",
-                messages.get("tasks.sabotage.started." + kind.key() + ".title")), Formatter.number("seconds", left)));
-        bar.progress(Math.clamp(left / (float) Math.max(1, length), 0f, 1f));
+        bar.style(BossBar.Color.RED, BossBar.Overlay.PROGRESS);
+        bar.update(Math.clamp(left / (float) Math.max(1, length), 0f, 1f), language -> {
+            var localized = messages.forLanguage(language);
+            return localized.get("tasks.sabotage.bar", Placeholder.component("sabotage",
+                    localized.get("tasks.sabotage.started." + kind.key() + ".title")), Formatter.number("seconds", left));
+        });
     }
 
     private void end() {
@@ -199,8 +205,8 @@ public final class Sabotage {
         restore();
         active = Optional.empty();
         resting = config.cooldownSeconds();
-        var ended = messages.get("tasks.sabotage.ended." + kind.key());
-        Bukkit.getOnlinePlayers().forEach(player -> BlockcraftApi.get().notifications().reward(player, ended));
+        Bukkit.getOnlinePlayers().forEach(player -> BlockcraftApi.get().notifications().reward(player,
+                PaperLanguage.messages(messages, player).get("tasks.sabotage.ended." + kind.key())));
         changed.run();
     }
 

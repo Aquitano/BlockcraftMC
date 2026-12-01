@@ -1,5 +1,6 @@
 package me.blockcraft.starwars;
 
+import me.blockcraft.api.settings.PaperLanguage;
 import me.blockcraft.api.scenery.FurnitureSolids;
 import me.blockcraft.api.game.ShotEvent;
 import me.blockcraft.common.message.Messages;
@@ -76,11 +77,12 @@ final class Blasters implements Listener, AutoCloseable {
         var state = heat.computeIfAbsent(player.getUniqueId(), ignored -> new Heat());
         if (now < state.readyAt) return;
         if (state.value + spec.heat() > 100.01) {
-            player.sendActionBar(messages.get("overheated"));
+            player.sendActionBar(PaperLanguage.messages(messages, player).get("overheated"));
             return;
         }
         state.value += spec.heat(); state.firedAt = now; state.readyAt = now + spec.cooldown();
-        player.sendActionBar(messages.get("heat", Placeholder.component("weapon", messages.get("weapons." + spec.id())),
+        var localized = PaperLanguage.messages(messages, player);
+        player.sendActionBar(localized.get("heat", Placeholder.component("weapon", localized.get("weapons." + spec.id())),
                 Placeholder.unparsed("heat", Integer.toString((int) state.value))));
         switch (spec.mode()) {
             case BOLT -> bolt(player, spec, loan);

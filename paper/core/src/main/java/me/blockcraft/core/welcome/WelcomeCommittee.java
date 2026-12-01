@@ -1,5 +1,6 @@
 package me.blockcraft.core.welcome;
 
+import me.blockcraft.api.settings.PaperLanguage;
 import io.papermc.paper.event.player.AsyncChatEvent;
 import me.blockcraft.api.BlockcraftApi;
 import me.blockcraft.api.player.NewcomerEvent;
@@ -91,7 +92,7 @@ public final class WelcomeCommittee implements Listener {
         }
         var api = BlockcraftApi.get();
         var reward = Formatter.number("coins", config.reward());
-        outcome.greetings().forEach(greeting -> greeter.sendMessage(messages.get(greeting.paid() ? "welcome.rewarded" : "welcome.unpaid",
+        outcome.greetings().forEach(greeting -> greeter.sendMessage(PaperLanguage.messages(messages, greeter).get(greeting.paid() ? "welcome.rewarded" : "welcome.unpaid",
                 reward, Placeholder.unparsed("newcomer", greeting.newcomer()))));
         if (outcome.greetings().stream().anyMatch(Greeting::paid)) {
             api.notifications().rewardSound(greeter, Sounds.COINS);

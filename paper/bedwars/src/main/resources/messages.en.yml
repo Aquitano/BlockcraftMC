@@ -1,0 +1,324 @@
+prefix: "<bedwars>BedWars <dark>» <reset>"
+game-name: "<bedwars>BedWars"
+
+commands:
+  start:
+    description: "Shorten the lobby countdown"
+  forcemap:
+    description: "Pick the map for the next round"
+  stats:
+    description: "Show a player's stats"
+  top:
+    description: "Show the top 10 in a category"
+  setup:
+    description: "Set up the BedWars lobby and maps"
+
+join:
+  introduction: "<prefix><muted>Defend your bed, buy gear with bronze, iron, and gold, and destroy the other teams' beds."
+
+# Team names; the colour comes from the team.
+teams:
+  red: "Red"
+  yellow: "Yellow"
+  purple: "Purple"
+  green: "Green"
+  white: "White"
+  light_blue: "Blue"
+  orange: "Orange"
+  black: "Black"
+  magenta: "Magenta"
+  pink: "Pink"
+  gray: "Dark Gray"
+  silver: "Light Gray"
+  cyan: "Light Blue"
+  blue: "Dark Blue"
+  brown: "Brown"
+  lime: "Dark Green"
+
+# Resource names and prices; the colour comes from the resource.
+resources:
+  bronze:
+    name: "Bronze"
+    amount: "<amount> Bronze"
+  iron:
+    name: "Iron"
+    amount: "<amount> iron"
+  gold:
+    name: "Gold"
+    amount: "<amount> Gold"
+
+team:
+  joined: "<prefix><muted>You joined team <team><muted>."
+  assigned: "<prefix><muted>You were assigned to team <team><muted>."
+  moved: "<prefix><muted>Everyone chose the same team, so you were moved to team <team><muted>."
+  already: "<prefix><error>You're already on this team!"
+  full: "<prefix><error>This team is already full!"
+
+teams-list:
+  header: "<white>▆▆▆▆▆▆▆▆▆▆ <accent><bold>Teams</bold> <white>▆▆▆▆▆▆▆▆▆▆"
+  team: "<white>▆ Team <team><white>: <accent><players>"
+  chat: "<prefix><muted>Your messages go to your team. Start a message with <accent>@ <muted>to chat with everyone."
+
+team-chest:
+  title: "<bedwars>Team Inventory"
+  not-yours: "<prefix><error>This chest belongs to another team!"
+  destroyed: "<prefix><error>A team chest was destroyed."
+
+bed:
+  own: "<prefix><error>You can't destroy your own bed."
+  destroyed: "<prefix><muted>Team <team><muted> lost its bed to <player><muted>."
+  title: "<accent><display>Your bed"
+  subtitle: "<accent>was destroyed"
+
+round:
+  team-out: "<prefix><muted>Team <team> <muted>was eliminated."
+  remaining: "<prefix><muted><accent><teams> <muted>teams and <accent><players> <muted>players remain."
+  winner: "<prefix><primary>Team <team> <primary>won the round!"
+  draw: "<prefix><muted>No team won this round."
+
+timer:
+  round: "<bedwars>Time remaining <dark>● <white><time>"
+
+build:
+  outside: "<prefix><error>You can't place blocks here!"
+  spawn: "<prefix><error>You can't place blocks on a spawn point."
+  web-cooldown: "<prefix><error>You can place a cobweb once every <seconds> seconds."
+
+chat:
+  global: "<accent><bold>[GLOBAL]</bold>"
+
+dealer:
+  name: "<accent>Dealer"
+
+shop:
+  title: "<arrow><bedwars>BedWars <dark>· <muted>Shop"
+  not-enough: "<prefix><error>You don't have enough <resource><error>."
+  no-room: "<prefix><error>You don't have enough room in your inventory."
+  categories:
+    blocks: "<arrow><bedwars>Blocks"
+    armor: "<arrow><bedwars>Armor"
+    pickaxes: "<arrow><bedwars>Pickaxes"
+    swords: "<arrow><bedwars>Swords"
+    bows: "<arrow><bedwars>Bows"
+    food: "<arrow><bedwars>Food"
+    chests: "<arrow><bedwars>Chests"
+    potions: "<arrow><bedwars>Potions"
+    extras: "<arrow><bedwars>Extras"
+  items:
+    sandstone: "<muted>Sandstone"
+    end-stone: "<muted>End stone"
+    iron-block: "<muted>Block of iron"
+    glass: "<muted>Glass"
+    glowstone: "<muted>Glowstone"
+    leather-helmet: "<primary>Leather helmet"
+    leather-leggings: "<primary>Leather leggings"
+    leather-boots: "<primary>Leather boots"
+    chestplate-1: "<primary>Chestplate I"
+    chestplate-2: "<primary>Chestplate II"
+    chestplate-3: "<primary>Chestplate III"
+    chestplate-4: "<primary>Chestplate IV"
+    pickaxe-1: "<accent>Pickaxe I"
+    pickaxe-2: "<accent>Pickaxe II"
+    pickaxe-3: "<accent>Pickaxe III"
+    stick: "<error>Knockback stick"
+    sword-1: "<error>Sword I"
+    sword-2: "<error>Sword II"
+    sword-3: "<error>Sword III"
+    sword-4: "<error>Sword IV"
+    bow-1: "<bedwars>Bow I"
+    bow-2: "<bedwars>Bow II"
+    bow-3: "<bedwars>Bow III"
+    arrow: "<bedwars>Arrow"
+    apple: "<success>Apple"
+    steak: "<success>Steak"
+    cake: "<success>Cake"
+    golden-apple: "<success>Golden apple"
+    chest: "<success>Chest"
+    team-chest: "<success>Team chest"
+    healing-1: "<bedwars>Healing I"
+    healing-2: "<bedwars>Healing II"
+    jump-boost: "<bedwars>Jump boost"
+    strength: "<bedwars>Strength"
+    ladder: "<accent>Ladder"
+    teleporter: "<accent>Teleporter"
+    mobile-shop: "<accent>Mobile shop"
+    tnt: "<accent>TNT"
+    parachute: "<accent>Parachute"
+    rescue-platform: "<accent>Rescue platform"
+    ender-pearl: "<accent>Ender pearl"
+    web: "<accent>Cobweb"
+  descriptions:
+    teleporter:
+      - "<muted>Returns you to your team spawn after charging."
+      - "<right>Charge under an open sky"
+      - "<muted>Moving off your block cancels the charge."
+    mobile-shop:
+      - "<muted>Sets up a temporary shop."
+      - "<right>Place on top of a block"
+      - "<muted>The remaining time appears above the merchant."
+    parachute:
+      - "<right>Deploy in midair to glide"
+      - "<muted>Look where you want to go."
+      - "<muted>Ends when you land or the timer runs out."
+      - "<muted>Opponents can shoot down the chicken."
+    rescue-platform:
+      - "<muted>Creates a platform of team-colored glass below you."
+      - "<right>Use in midair"
+
+items:
+  teleporter:
+    already: "<prefix><error>You're already teleporting!"
+    roof: "<prefix><error>You need to be under an open sky!"
+    lost: "<prefix><error>You don't have a teleporter anymore!"
+    cancelled: "<prefix><error>Teleport cancelled!"
+  parachute:
+    grounded: "<prefix><error>You're already on the ground."
+    already: "<prefix><error>You already have a parachute deployed."
+    broke: "<prefix><error>Your parachute broke."
+  rescue-platform:
+    unavailable: "<prefix><error>You can't use a rescue platform here."
+  mobile-shop:
+    ground: "<prefix><error>Place the mobile shop on the ground."
+    left: "<bedwars><seconds> seconds"
+    left-second: "<bedwars>1 second"
+
+item:
+  vote: "Vote"
+  jump-reset: "<arrow><primary>Back to the start"
+  perks: "Perks"
+
+lobby:
+  no-map: "<prefix><error>There are no playable maps. The round can't start."
+  map-failed: "<prefix><error>The map couldn't be loaded. A new vote will start."
+  map-preparing: "<prefix><muted>The map is being prepared. The round will start shortly."
+  team-stand: "<team>"
+  cps:
+    name: "<bedwars>Hit me!"
+    counter: "<accent>CPS: <success><left-clicks> <muted>& <success><right-clicks>"
+  jump-and-run:
+    clock: "<success><time>s"
+    finished: "<prefix><muted>You finished the parkour in <success><time> <muted>seconds!"
+    record: "<prefix><muted>New personal best: <success><time> <muted>seconds."
+  catch:
+    head: "<rainbow>Catch me!"
+    yours: "<prefix><muted>You've got the head. Run!"
+    caught: "<prefix><player> <muted>has the head now. Get them!"
+
+# The map vote; the votes, the chance option and the voter's confirmation are BlockcraftAPI's vote texts.
+vote:
+  title: "<arrow><bedwars>BedWars <dark>· <muted>Vote"
+  title-og: "<arrow><bedwars>BedWars <dark>· <muted>OG-Vote"
+  map: "<arrow><primary><map>"
+  builders: "<bullet><muted>Built by <accent><builders>"
+  chance: "random choice"
+  result: "<prefix><muted>You'll play on <accent><map><muted>."
+
+perks:
+  title: "<arrow><bedwars>BedWars <dark>· <muted>Perks"
+  choose: "<click>Select"
+  selected: "<success><bold>Selected"
+  reset: "<error>Reset"
+  chosen: "<prefix><muted>You selected <success><perk><muted>."
+  was-reset: "<prefix><muted>You reset your <success><group> <muted>perk."
+  groups:
+    stick: "<accent>Knockback stick"
+    bed-sound: "<accent>Bed break sound"
+    kill-sound: "<accent>Kill sound"
+    arrow-trail: "<accent>Arrow particles"
+  stick:
+    bone: "<error>Bone"
+    blaze-rod: "<error>Blaze rod"
+    feather: "<error>Feather"
+    swiss-flag: "<error>Swiss flag"
+    german-flag: "<error>German flag"
+    austrian-flag: "<error>Austrian flag"
+  bed-sound:
+    ender-dragon: "<primary>Ender Dragon roar"
+    wither-spawn: "<primary>Wither spawn"
+    skeleton: "<primary>Skeleton death"
+    wither-death: "<primary>Wither death"
+  kill-sound:
+    piston: "<accent>Piston"
+    firework: "<accent>Firework"
+    ghast: "<accent>Ghast death"
+    level-up: "<accent>Level up"
+    wolf: "<accent>Wolf"
+    skeleton: "<accent>Skeleton"
+    tnt: "<accent>TNT"
+    cure: "<accent>Transformation"
+  arrow-trail:
+    hearts: "<bedwars>Hearts"
+    flames: "<bedwars>Flames"
+    notes: "<bedwars>Notes"
+    sparks: "<bedwars>Sparks"
+    redstone: "<bedwars>Redstone dust"
+    slime: "<bedwars>Slime"
+    lava: "<bedwars>Fire"
+    rainbow: "<bedwars>Rainbow dust"
+
+setup:
+  help:
+    - " "
+    - "<muted>/setup lobby spawn<dark>|<muted>cps-tester<dark>|<muted>jump-start<dark>|<muted>jump-finish"
+    - "<muted>/setup lobby joiner <dark>[<muted>team<dark>]"
+    - "<muted>/setup lobby display <dark>[<muted>team<dark>] [<muted>number<dark>]"
+    - "<muted>/setup map <dark>[<muted>map<dark>] <muted>edit<dark>|<muted>save<dark>|<muted>info"
+    - "<muted>/setup map <dark>[<muted>map<dark>] <muted>name<dark>|<muted>icon<dark>|<muted>spectator<dark>|<muted>shop<dark>|<muted>remove"
+    - "<muted>/setup map <dark>[<muted>map<dark>] <muted>spawn<dark>|<muted>bed <dark>[<muted>team<dark>]"
+    - "<muted>/setup map <dark>[<muted>map<dark>] <muted>spawner <dark>[<muted>bronze<dark>|<muted>iron<dark>|<muted>gold<dark>]"
+    - "<muted>/setup map <dark>[<muted>map<dark>] <muted>border <dark>[<muted>x1<dark>] [<muted>z1<dark>] [<muted>x2<dark>] [<muted>z2<dark>]"
+    - " "
+  lobby-set: "<prefix><muted>Set <white><spot><muted>. Use <white>/map save <muted>to save the change."
+  invalid-key: "<prefix><error>Map names may only contain a-z, 0-9, _, . and -."
+  editing: "<prefix><muted>You're editing <white><map><muted>. Use <white>/setup map <map> save <muted>to save the world."
+  busy: "<prefix><error><white><map> <error>is being copied. Try again shortly."
+  not-loaded: "<prefix><error>This map isn't loaded right now."
+  live: "<prefix><error>The round is using <white><map><error>. Edit it after the round."
+  saved: "<prefix><muted>Saved the world for <white><map><muted>."
+  ready: "<prefix><success><map> is playable."
+  missing: "<prefix><muted><white><map> <muted>still needs: <error><missing>"
+  no-bed: "<prefix><error>Look at a bed."
+  not-in-map: "<prefix><error>You need to be in <white><map> <error>to do this: <white>/setup map <map> edit"
+  changed: "<prefix><muted>Updated <white><map><muted>."
+
+stats:
+  header: "<muted>Stats for <accent><player>"
+  lines:
+    - "<arrow><primary>Wins<dark>: <muted><wins>"
+    - "<arrow><primary>Losses<dark>: <muted><losses>"
+    - "<arrow><primary>Deaths<dark>: <muted><deaths>"
+    - "<arrow><primary>Kills<dark>: <muted><kills>"
+    - "<arrow><primary>Points<dark>: <muted><points>"
+top:
+  separator: "<muted><strikethrough>---------------------------------"
+  first: "<accent><bold>#1 <reset><primary><name><muted> ( <white><value><muted> )"
+  entry: "<reset>#<rank> <primary><name> <muted>( <white><value><muted> )"
+menu:
+  stats:
+    title: "<arrow><bedwars>BedWars <dark>· <muted>Stats"
+    player: "<accent><player>"
+    player-lore:
+      - "<arrow><primary>Wins<dark>: <muted><wins>"
+      - "<arrow><primary>Losses<dark>: <muted><losses>"
+      - "<arrow><primary>Deaths<dark>: <muted><deaths>"
+      - "<arrow><primary>Kills<dark>: <muted><kills>"
+      - "<arrow><primary>Points<dark>: <muted><points>"
+    global: "<arrow><primary>Global Stats"
+  global-stats:
+    title: "<arrow><bedwars>BedWars <dark>· <muted>Global Stats"
+    wins: "<arrow><primary>Wins"
+    deaths: "<arrow><primary>Deaths"
+    kills: "<arrow><primary>Kills"
+    losses: "<arrow><primary>Losses"
+    points: "<arrow><primary>Points"
+
+scoreboard:
+  title: "<bedwars><bold>BedWars"
+  winner-team: "Team <team>"
+  team: "<muted><icon:mode> TEAM"
+  no-team: "<muted>No team"
+  voting: "<muted>Voting in progress"
+  teams: "<muted><icon:mode> TEAMS"
+  team-bed: "<error>❤ <team> <dark>· <white><players>"
+  team-no-bed: "<dark>❤ <team> <dark>· <white><players>"
+  kills: "<muted><icon:kills> KILLS"

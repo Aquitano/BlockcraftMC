@@ -1,6 +1,7 @@
 package me.blockcraft.sternenfront.reinforcement;
 
 import me.blockcraft.api.pack.MenuState;
+import me.blockcraft.api.settings.PaperLanguage;
 import me.blockcraft.common.message.Messages;
 import me.blockcraft.sternenfront.game.Faction;
 import me.blockcraft.sternenfront.game.Loadouts;
@@ -34,6 +35,10 @@ public final class ReinforcementUnits {
     }
 
     public Component name(Reinforcement unit) {
+        return name(unit, messages);
+    }
+
+    public Component name(Reinforcement unit, Messages messages) {
         return messages.get("reinforcement." + unit.key() + ".name");
     }
 
@@ -47,9 +52,9 @@ public final class ReinforcementUnits {
 
     public void equip(Player player, Reinforcement unit) {
         player.getInventory().clear();
-        player.getInventory().setItem(0, loadouts.blaster(unit.blaster()));
+        player.getInventory().setItem(0, loadouts.forViewer(player).blaster(unit.blaster()));
         loadouts.dress(player, unit.faction(), Optional.of(unit.helmet()));
-        player.getInventory().setHelmet(unit.helmet().item().name(name(unit)).build());
+        player.getInventory().setHelmet(unit.helmet().item().name(name(unit, PaperLanguage.messages(messages, player))).build());
         var stats = config.stats(unit);
         Loadouts.fit(player, stats.speed(), 1);
         loadouts.health(player, stats.health());
@@ -57,6 +62,7 @@ public final class ReinforcementUnits {
     }
 
     public ItemStack card(Player viewer, Faction faction, Reinforcement unit, boolean picked, boolean confirmed) {
+        var messages = PaperLanguage.messages(this.messages, viewer);
         var stats = config.stats(unit);
         var lore = new ArrayList<Component>();
         lore.add(messages.get("reinforcement.cost", Formatter.number("cost", stats.cost()),
@@ -66,7 +72,7 @@ public final class ReinforcementUnits {
         var action = messages.get(!roster.open(faction, unit) ? "reinforcement.taken" : !affordable ? "reinforcement.too-few-points"
                 : picked ? confirmed ? "deploy.queued" : "reinforcement.picked" : "reinforcement.pick");
         lore.add(faction == Faction.KOLONIEN ? action.append(messages.get("reinforcement.cycle")) : action);
-        var card = unit.blaster().model().item().name(name(unit)).lore(lore).hideAttributes();
+        var card = unit.blaster().model().item().name(name(unit, messages)).lore(lore).hideAttributes();
         if (!affordable) {
             card.state(MenuState.LOCKED);
         }

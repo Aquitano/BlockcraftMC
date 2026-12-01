@@ -1,5 +1,7 @@
 package me.blockcraft.api.game;
 
+import me.blockcraft.api.settings.PaperLanguage;
+import me.blockcraft.common.message.Language;
 import me.blockcraft.common.message.Messages;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.tag.resolver.Formatter;
@@ -10,11 +12,17 @@ import org.bukkit.event.entity.PlayerDeathEvent;
 
 import java.util.Locale;
 import java.util.Optional;
+import java.util.concurrent.ThreadLocalRandom;
+import java.util.function.Function;
 
 /** The line a round announces a death with: what killed the player, and who, when a recent hit credits someone. */
 public final class DeathLines {
 
-    public record Death(Optional<Player> killer, Component line) { }
+    public record Death(Optional<Player> killer, Function<Language, Component> line) {
+        public void broadcast() {
+            PaperLanguage.broadcast(line);
+        }
+    }
 
     private final Messages messages;
 
@@ -37,17 +45,19 @@ public final class DeathLines {
         };
         var name = Placeholder.unparsed("player", victim.getName());
         var attacker = Placeholder.unparsed("killer", killer.map(Player::getName).orElse(""));
-        var line = messages.pick("death-lines." + key, name, attacker,
-                Formatter.number("distance", hit.map(RoundTracking.Hit::distance).orElse(0)));
-        if (killer.isPresent() && !key.equals("bow") && !key.equals("melee")) {
-            line = line.append(messages.get("death-lines.assisted", attacker));
-        }
-        if (key.equals("melee")) {
-            String weapon = "death-lines.weapons." + hit.orElseThrow().weapon().name().toLowerCase(Locale.ROOT);
-            if (messages.has(weapon)) {
-                line = line.append(messages.get("death-lines.weapon", Placeholder.component("weapon", messages.get(weapon))));
+        var distance = Formatter.number("distance", hit.map(RoundTracking.Hit::distance).orElse(0));
+        int choice = ThreadLocalRandom.current().nextInt();
+        var weapon = key.equals("melee") ? "death-lines.weapons." + hit.orElseThrow().weapon().name().toLowerCase(Locale.ROOT) : "";
+        return new Death(killer, language -> {
+            var localized = messages.forLanguage(language);
+            var line = localized.pick("death-lines." + key, choice, name, attacker, distance);
+            if (killer.isPresent() && !key.equals("bow") && !key.equals("melee")) {
+                line = line.append(localized.get("death-lines.assisted", attacker));
             }
-        }
-        return new Death(killer, line);
+            if (!weapon.isEmpty() && localized.has(weapon)) {
+                line = line.append(localized.get("death-lines.weapon", Placeholder.component("weapon", localized.get(weapon))));
+            }
+            return line;
+        });
     }
 }

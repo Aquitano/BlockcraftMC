@@ -4,6 +4,7 @@ import com.mojang.brigadier.Command;
 import com.mojang.brigadier.tree.LiteralCommandNode;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
 import io.papermc.paper.command.brigadier.Commands;
+import me.blockcraft.api.settings.PaperLanguage;
 import me.blockcraft.common.message.Messages;
 
 /** {@code /rain} and {@code /sun} for the player's world. */
@@ -26,7 +27,7 @@ public final class WeatherCommand {
                 .executes(context -> {
                     var player = context.getSource().getPlayerOrThrow();
                     player.getWorld().setStorm(storm);
-                    player.sendMessage(messages.get(name + ".done"));
+                    player.sendMessage(PaperLanguage.messages(messages, player).get(name + ".done"));
                     return Command.SINGLE_SUCCESS;
                 })
                 .build();

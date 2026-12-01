@@ -1,5 +1,6 @@
 package me.blockcraft.lobby.activity;
 
+import me.blockcraft.api.settings.PaperLanguage;
 import io.papermc.paper.event.player.PrePlayerAttackEntityEvent;
 import me.blockcraft.api.BlockcraftApi;
 import me.blockcraft.api.coins.Coins;
@@ -109,7 +110,7 @@ public final class SantaSleigh implements Listener, AutoCloseable {
         var direction = start.getDirection();
         var root = spawn(start);
         caught.clear();
-        Bukkit.getOnlinePlayers().forEach(player -> player.sendMessage(messages.get("seasonal.sleigh-announce")));
+        Bukkit.getOnlinePlayers().forEach(player -> player.sendMessage(PaperLanguage.messages(messages, player).get("seasonal.sleigh-announce")));
         var drops = new HashSet<Long>();
         for (int i = 1; i <= config.presents(); i++) {
             long tick = Math.round((0.2 + 0.6 * i / (config.presents() + 1)) * config.flightTicks() / STEP_TICKS) * STEP_TICKS;
@@ -229,12 +230,12 @@ public final class SantaSleigh implements Listener, AutoCloseable {
 
     private void take(Player player, Present present) {
         if (!caught.add(player.getUniqueId())) {
-            player.sendMessage(messages.get("seasonal.sleigh-greedy"));
+            player.sendMessage(PaperLanguage.messages(messages, player).get("seasonal.sleigh-greedy"));
             return;
         }
         unwrap(present.target().getUniqueId());
         Coins.award(plugin, player, config.presentCoins());
-        player.sendMessage(messages.get("seasonal.sleigh-present", Formatter.number("coins", config.presentCoins())));
+        player.sendMessage(PaperLanguage.messages(messages, player).get("seasonal.sleigh-present", Formatter.number("coins", config.presentCoins())));
     }
 
     private void unwrap(UUID target) {

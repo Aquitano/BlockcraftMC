@@ -65,15 +65,11 @@ public final class ShopNpc {
                 villager.setSilent(true);
                 villager.setPersistent(false);
             }));
-            spawned.add(ownLine(location.clone().add(0, NAME_OFFSET, 0),
-                    Component.join(JoinConfiguration.newlines(), messages.get("npc.title"), messages.get("npc.subtitle"))));
+            spawned.add(Cards.localized(location.clone().add(0, NAME_OFFSET, 0), language -> {
+                var localized = messages.forLanguage(language);
+                return Component.join(JoinConfiguration.newlines(), localized.get("npc.title"), localized.get("npc.subtitle"));
+            }));
         });
-    }
-
-    private static TextDisplay ownLine(Location location, Component text) {
-        var line = Cards.line(location, text);
-        line.setPersistent(false);
-        return line;
     }
 
     private void purge() {

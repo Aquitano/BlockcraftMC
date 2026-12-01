@@ -4,6 +4,7 @@ import me.blockcraft.api.game.BlockChanges;
 import me.blockcraft.api.game.GamePhase;
 import me.blockcraft.bedwars.config.BedWarsConfig;
 import me.blockcraft.bedwars.game.Game;
+import me.blockcraft.api.settings.PaperLanguage;
 import me.blockcraft.common.message.Messages;
 import net.kyori.adventure.text.minimessage.tag.resolver.Formatter;
 import org.bukkit.Bukkit;
@@ -68,7 +69,7 @@ public final class ArenaListener implements Listener {
         var block = event.getBlockPlaced();
         if (!game.canBuild(block)) {
             event.setCancelled(true);
-            event.getPlayer().sendMessage(messages.get(game.blocksSpawn(block) ? "build.spawn" : "build.outside"));
+            event.getPlayer().sendMessage(PaperLanguage.messages(messages, event.getPlayer()).get(game.blocksSpawn(block) ? "build.spawn" : "build.outside"));
         }
     }
 
@@ -83,7 +84,7 @@ public final class ArenaListener implements Listener {
         long last = lastWeb.getOrDefault(player.getUniqueId(), 0L);
         if (now - last < config.webCooldownSeconds() * 1000L) {
             event.setCancelled(true);
-            player.sendMessage(messages.get("build.web-cooldown", Formatter.number("seconds", config.webCooldownSeconds())));
+            player.sendMessage(PaperLanguage.messages(messages, player).get("build.web-cooldown", Formatter.number("seconds", config.webCooldownSeconds())));
             return;
         }
         lastWeb.put(player.getUniqueId(), now);

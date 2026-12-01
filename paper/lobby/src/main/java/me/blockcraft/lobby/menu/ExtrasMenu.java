@@ -27,9 +27,9 @@ final class ExtrasMenu extends Menu {
     private final Menus menus;
 
     ExtrasMenu(Menus menus, Player viewer) {
-        super(6, menus.messages().get("extras.title"));
+        super(6, menus.messages(viewer).get("extras.title"));
         this.menus = menus;
-        var messages = menus.messages();
+        var messages = menus.messages(viewer);
         closeButton(ToolbarButton.LEFT);
         toolbar(ToolbarButton.MIDDLE, MenuIcon.TOOL_PROFILE.mark(Items.head(viewer.getUniqueId(), BlockcraftApi.get().realName(viewer)))
                 .name(messages.get("extras.profile")).lore(messages.get("extras.profile-lore")).build(), menus::openProfile);
@@ -61,7 +61,7 @@ final class ExtrasMenu extends Menu {
                     menus.openPremium(player);
                 } else {
                     close(player);
-                    menus.messages().getLines("premium.required").forEach(player::sendMessage);
+                    menus.messages(player).getLines("premium.required").forEach(player::sendMessage);
                 }
             }
             case TAGS_SLOT -> menus.openChatTags(player);

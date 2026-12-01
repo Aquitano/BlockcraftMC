@@ -10,6 +10,7 @@ import me.blockcraft.api.world.Point;
 import me.blockcraft.archive.exhibit.ExhibitWorlds;
 import me.blockcraft.archive.note.NoteDialog;
 import me.blockcraft.archive.note.NoteRepository;
+import me.blockcraft.api.settings.PaperLanguage;
 import me.blockcraft.common.message.Messages;
 import me.blockcraft.common.player.PlayerReference;
 import org.bukkit.entity.Player;
@@ -27,7 +28,8 @@ public final class NoteCommand {
         return Commands.literal("archive")
                 .requires(source -> source.getSender() instanceof Player player && player.hasPermission(PERMISSION))
                 .executes(context -> {
-                    context.getSource().getSender().sendMessage(messages.get("note.usage"));
+                    var sender = context.getSource().getSender();
+                    sender.sendMessage(PaperLanguage.messages(messages, sender).get("note.usage"));
                     return Command.SINGLE_SUCCESS;
                 })
                 .then(Commands.literal("note").executes(context -> {
@@ -41,17 +43,17 @@ public final class NoteCommand {
     public static void write(Player player, Messages messages, ExhibitWorlds worlds, NoteRepository notes, int maxLength) {
         var exhibit = worlds.exhibitOf(player.getWorld());
         if (exhibit.isEmpty()) {
-            player.sendMessage(messages.get("note.not-in-exhibit"));
+            player.sendMessage(PaperLanguage.messages(messages, player).get("note.not-in-exhibit"));
             return;
         }
         var key = exhibit.get().key();
         var at = Point.of(player.getLocation());
         var author = PlayerReference.known(player.getUniqueId(), BlockcraftApi.get().realName(player));
-        new NoteDialog(messages, exhibit.get().name(), maxLength, "", (writer, text) ->
+        new NoteDialog(PaperLanguage.messages(messages, player), exhibit.get().name(), maxLength, "", (writer, text) ->
                 BlockcraftApi.get().playerTasks().write(writer, () -> notes.add(key, at, author, text), note -> {
                     worlds.show(note);
                     Sounds.NOTIFY.play(writer);
-                    writer.sendMessage(messages.get("note.left"));
+                    writer.sendMessage(PaperLanguage.messages(messages, writer).get("note.left"));
                 })).open(player);
     }
 }

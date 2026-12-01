@@ -1,5 +1,7 @@
 package me.blockcraft.api.menu;
 
+import me.blockcraft.api.settings.PaperLanguage;
+import me.blockcraft.common.message.Messages;
 import io.papermc.paper.datacomponent.DataComponentTypes;
 import io.papermc.paper.datacomponent.item.TooltipDisplay;
 import me.blockcraft.api.BlockcraftApi;
@@ -110,9 +112,12 @@ public abstract class Menu implements InventoryHolder {
     private Loan<ItemStack> loan;
     private final BitSet fillerSlots = new BitSet();
     private Inventory inventory;
+    private Messages renderedMessages;
     private boolean packApplied;
     private final BitSet informational = new BitSet();
     private Exit exit;
+    private ToolbarButton closeToolbarButton;
+    private boolean pagerVisible;
     private int page;
     private int pages;
 
@@ -230,6 +235,9 @@ public abstract class Menu implements InventoryHolder {
      * ordinary item between panes. A button set again once the menu is open changes in place.
      */
     protected void toolbar(ToolbarButton button, ItemStack icon, Consumer<Player> action) {
+        if (button == closeToolbarButton) {
+            closeToolbarButton = null;
+        }
         toolbar.put(button, new ToolbarEntry(icon, action));
         if (inventory == null) {
             return;
@@ -268,6 +276,7 @@ public abstract class Menu implements InventoryHolder {
     /** Close as one of the wide buttons; top-level menus put it on the left. */
     protected void closeButton(ToolbarButton button) {
         toolbar(button, button(MenuIcon.TOOL_CLOSE, "menu.close"), Menu::close);
+        closeToolbarButton = button;
     }
 
     public void open(Player player) {
@@ -301,9 +310,10 @@ public abstract class Menu implements InventoryHolder {
     }
 
     private void show(Player player) {
+        var localized = PaperLanguage.messages(BlockcraftApi.get().messages(), player);
         boolean wearing = BlockcraftApi.get().resourcePack().applied(player);
-        if (inventory == null || wearing != packApplied) {
-            build(wearing);
+        if (inventory == null || wearing != packApplied || renderedMessages != localized) {
+            build(wearing, localized);
         }
         if (player.getOpenInventory().getTopInventory() != inventory) {
             player.openInventory(inventory);
@@ -335,9 +345,14 @@ public abstract class Menu implements InventoryHolder {
      * calls {@link #pageTurned}, which draws the new page.
      */
     void paginate(int count) {
-        var messages = BlockcraftApi.get().messages();
         pages = Math.max(1, count);
         page = Math.min(page, pages - 1);
+        pagerVisible = true;
+        drawPager();
+    }
+
+    private void drawPager() {
+        var messages = menuMessages();
         set(pagerSlot(-1), page > 0 ? button(MenuIcon.PREVIOUS, "menu.previous") : null);
         info(pagerSlot(0), pages > 1 ? MenuIcon.PAGE.item().name(messages.get("menu.page",
                 Formatter.number("page", page + 1), Formatter.number("pages", pages))).build() : null);
@@ -345,6 +360,7 @@ public abstract class Menu implements InventoryHolder {
     }
 
     void hidePager() {
+        pagerVisible = false;
         set(pagerSlot(-1), null);
         set(pagerSlot(0), null);
         set(pagerSlot(1), null);
@@ -394,7 +410,7 @@ public abstract class Menu implements InventoryHolder {
     @Override
     public final Inventory getInventory() {
         if (inventory == null) {
-            build(false);
+            build(false, BlockcraftApi.get().messages());
         }
         return inventory;
     }
@@ -430,7 +446,8 @@ public abstract class Menu implements InventoryHolder {
         }
     }
 
-    private void build(boolean packApplied) {
+    private void build(boolean packApplied, Messages localized) {
+        this.renderedMessages = localized;
         this.packApplied = packApplied;
         Component shownTitle = title;
         var screen = screen();
@@ -439,15 +456,20 @@ public abstract class Menu implements InventoryHolder {
         } else if (packApplied) {
             shownTitle = UiFont.menuTitle(rows, hasToolbar(), hasToolbar() && !tiles.isEmpty(), Component.empty());
             for (var tile : tiles.values()) {
-                shownTitle = shownTitle.append(UiFont.tile(tile, BlockcraftApi.get().messages().get("tiles." + tile.tile().key())));
+                shownTitle = shownTitle.append(UiFont.tile(tile, localized.get("tiles." + tile.tile().key())));
             }
             shownTitle = shownTitle.append(title);
         }
         inventory = Bukkit.createInventory(this, size(), shownTitle);
         if (exit != null) {
-            items[exitSlot()] = button(exit.icon(), exit.messageKey());
+            items[exitSlot()] = exit.icon().item().name(localized.get(exit.messageKey())).build();
         }
-        toolbar.forEach((button, entry) -> items[button.iconSlot()] = entry.icon());
+        toolbar.forEach((button, entry) -> items[button.iconSlot()] = button == closeToolbarButton
+                ? button(MenuIcon.TOOL_CLOSE, "menu.close") : entry.icon());
+        if (pagerVisible) {
+            drawPager();
+        }
+        localizeChrome();
         for (int slot = 0; slot < size(); slot++) {
             inventory.setItem(slot, renderSlot(slot));
         }
@@ -479,7 +501,8 @@ public abstract class Menu implements InventoryHolder {
         if (packApplied) {
             for (var entry : toolbar.entrySet()) {
                 if (entry.getKey().covers(slot) && slot != entry.getKey().iconSlot()) {
-                    return Items.of(entry.getValue().icon().clone()).model(MenuIcon.EMPTY_MODEL)
+                    var icon = Objects.requireNonNullElse(items[entry.getKey().iconSlot()], entry.getValue().icon());
+                    return Items.of(icon.clone()).model(MenuIcon.EMPTY_MODEL)
                             .tooltipStyle(MenuIcon.TOOLTIP_STYLE).build();
                 }
             }
@@ -488,7 +511,7 @@ public abstract class Menu implements InventoryHolder {
             fillerSlots.set(slot);
             return fillEmptySlots() && !packApplied
                     ? Items.of(Material.GRAY_STAINED_GLASS_PANE)
-                        .name(BlockcraftApi.get().messages().get("menu.filler")).build()
+                        .name(menuMessages().get("menu.filler")).build()
                     : null;
         }
         var rendered = item.clone();
@@ -510,7 +533,7 @@ public abstract class Menu implements InventoryHolder {
      */
     private ItemStack placeholder() {
         if (!packApplied) {
-            return Items.of(Material.GRAY_STAINED_GLASS_PANE).name(BlockcraftApi.get().messages().get("menu.filler")).build();
+            return Items.of(Material.GRAY_STAINED_GLASS_PANE).name(menuMessages().get("menu.filler")).build();
         }
         var item = Items.of(Material.GRAY_STAINED_GLASS_PANE).model(MenuIcon.EMPTY_MODEL).name(Component.empty()).build();
         item.setData(DataComponentTypes.TOOLTIP_DISPLAY, TooltipDisplay.tooltipDisplay().hideTooltip(true).build());
@@ -521,7 +544,14 @@ public abstract class Menu implements InventoryHolder {
         return areas.values().stream().filter(area -> area.covers(slot)).findFirst().orElse(null);
     }
 
-    private static ItemStack button(MenuIcon icon, String messageKey) {
-        return icon.item().name(BlockcraftApi.get().messages().get(messageKey)).build();
+    Messages menuMessages() {
+        return renderedMessages == null ? BlockcraftApi.get().messages() : renderedMessages;
+    }
+
+    void localizeChrome() {
+    }
+
+    private ItemStack button(MenuIcon icon, String messageKey) {
+        return icon.item().name(menuMessages().get(messageKey)).build();
     }
 }

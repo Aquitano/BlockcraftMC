@@ -8,9 +8,12 @@ import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
 
 import java.io.InputStream;
+import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.List;
+import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.function.Supplier;
@@ -27,24 +30,72 @@ public final class Messages {
     private final Map<String, String> messages;
     private final TagResolver globals;
 
-    private Messages(Map<String, String> messages, TagResolver globals) {
+    private final Map<String, String> english;
+    private final Messages prefixSource;
+    private volatile Messages englishView;
+
+    private Messages(Map<String, String> messages, Map<String, String> english, TagResolver globals, Messages prefixSource) {
         this.messages = messages;
         this.globals = globals;
+        this.english = english;
+        this.prefixSource = prefixSource;
+    }
+
+    public static Messages bundled(Supplier<InputStream> resource, TagResolver... globals) {
+        try (var in = resource.get()) {
+            return new Messages(YamlFile.flatten(YamlFile.load(in)), Map.of(), TagResolver.resolver(globals), null);
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
     }
 
     public static Messages load(Path dataDirectory, Supplier<InputStream> bundledDefault, TagResolver... globals) {
+        return load(dataDirectory, bundledDefault, () -> null, globals);
+    }
+
+    public static Messages load(Path dataDirectory, Supplier<InputStream> bundledDefault, Supplier<InputStream> bundledEnglish,
+                                TagResolver... globals) {
         var messages = YamlFile.flatten(YamlFile.loadWithDefaults(dataDirectory.resolve("messages.yml"), bundledDefault));
-        return new Messages(messages, TagResolver.resolver(prefixOf(messages), TagResolver.resolver(globals)));
+        try (var in = bundledEnglish.get()) {
+            var english = in == null ? Map.<String, String>of() : YamlFile.flatten(YamlFile.load(in));
+            return new Messages(messages, english, TagResolver.resolver(globals), null);
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
+    public boolean hasEnglish() {
+        return !english.isEmpty() || prefixSource != null && prefixSource.hasEnglish();
+    }
+
+    public Messages forLanguage(Language language) {
+        if (language == Language.GERMAN || !hasEnglish()) {
+            return this;
+        }
+        var localized = englishView;
+        if (localized == null) {
+            var translated = new HashMap<>(messages);
+            translated.putAll(english);
+            localized = new Messages(translated, Map.of(), TagResolver.resolver(globals, language.paletteCondition()),
+                    prefixSource == null ? null : prefixSource.forLanguage(language));
+            englishView = localized;
+        }
+        return localized;
+    }
+
+    private TagResolver tags(TagResolver... resolvers) {
+        return TagResolver.resolver(prefixOf(prefixSource == null ? messages : prefixSource.messages),
+                globals, TagResolver.resolver(resolvers));
     }
 
     /** The same strings with more global resolvers; used to fold tags built from this very file back into it. */
     public Messages with(TagResolver... extra) {
-        return new Messages(messages, TagResolver.resolver(globals, TagResolver.resolver(extra)));
+        return new Messages(messages, english, TagResolver.resolver(globals, TagResolver.resolver(extra)), prefixSource);
     }
 
     /** The same strings under {@code other}'s {@code <prefix>}: shared texts said in the voice of the module that says them. */
     public Messages prefixedLike(Messages other) {
-        return new Messages(messages, TagResolver.resolver(globals, prefixOf(other.messages)));
+        return new Messages(messages, english, globals, other);
     }
 
     private static TagResolver prefixOf(Map<String, String> messages) {
@@ -52,18 +103,36 @@ public final class Messages {
     }
 
     public Component get(String key, TagResolver... resolvers) {
-        return MINI.deserialize(raw(key), TagResolver.resolver(globals, TagResolver.resolver(resolvers)));
+        return MINI.deserialize(raw(key), tags(resolvers));
+    }
+
+    public Component clientSelected(String key, String separator, TagResolver... resolvers) {
+        var german = get(key, resolvers);
+        var english = forLanguage(Language.ENGLISH).get(key, resolvers);
+        return german.equals(english) ? german : Component.translatable("blockcraft.selected_language")
+                .fallback("%1$s" + separator + "%2$s").arguments(german, english);
+    }
+
+    public Component bilingual(String key, Component separator, TagResolver... resolvers) {
+        var german = get(key, resolvers);
+        var english = forLanguage(Language.ENGLISH).get(key, resolvers);
+        return german.equals(english) ? german : german.append(separator).append(english);
     }
 
     public Component pick(String key, TagResolver... resolvers) {
         String[] choices = raw(key).split("\n", -1);
         return MINI.deserialize(choices[ThreadLocalRandom.current().nextInt(choices.length)],
-                TagResolver.resolver(globals, TagResolver.resolver(resolvers)));
+                tags(resolvers));
+    }
+
+    public Component pick(String key, int index, TagResolver... resolvers) {
+        String[] choices = raw(key).split("\n", -1);
+        return MINI.deserialize(choices[Math.floorMod(index, choices.length)], tags(resolvers));
     }
 
     /** Multi-line messages are written as a YAML list. */
     public List<Component> getLines(String key, TagResolver... resolvers) {
-        TagResolver all = TagResolver.resolver(globals, TagResolver.resolver(resolvers));
+        TagResolver all = tags(resolvers);
         return Arrays.stream(raw(key).split("\n", -1)).map(line -> MINI.deserialize(line, all)).toList();
     }
 

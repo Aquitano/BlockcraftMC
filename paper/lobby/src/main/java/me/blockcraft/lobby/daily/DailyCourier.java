@@ -1,5 +1,6 @@
 package me.blockcraft.lobby.daily;
 
+import me.blockcraft.api.settings.PaperLanguage;
 import io.papermc.paper.datacomponent.item.ResolvableProfile;
 import me.blockcraft.api.BlockcraftApi;
 import me.blockcraft.api.config.Locations;
@@ -61,7 +62,7 @@ public final class DailyCourier implements Listener, AutoCloseable {
         spots.get(SPOT).ifPresent(at -> {
             var skin = rewards.skin().isBlank() ? Mannequin.defaultProfile()
                     : ResolvableProfile.resolvableProfile().name(rewards.skin()).build();
-            courier.add(SPOT, at, Figures.spawn(at, skin, messages.get("daily.name")));
+            courier.add(SPOT, at, Figures.localized(at, skin, language -> messages.forLanguage(language).get("daily.name")));
         });
     }
 
@@ -88,19 +89,20 @@ public final class DailyCourier implements Listener, AutoCloseable {
         var calendar = BlockcraftApi.get().calendar();
         BlockcraftApi.get().playerTasks().latest(player, () -> table.today(id, calendar.today()), today -> {
             var untilNext = Duration.between(calendar.now(), calendar.today().plusDays(1).atStartOfDay(calendar.zone()));
-            lines(messages, today, untilNext, buttons(player, today)).forEach(player::sendMessage);
+            lines(PaperLanguage.messages(messages, player), today, untilNext, buttons(player, today)).forEach(player::sendMessage);
         });
     }
 
     private List<Component> buttons(Player player, DailyRewards.Today today) {
         var reward = TagResolver.resolver(Formatter.number("coins", today.coins()), Formatter.number("streak", today.streak()));
+        var localized = PaperLanguage.messages(messages, player);
         var buttons = new ArrayList<Component>();
         if (!today.claimed()) {
-            buttons.add(talk.once(player, messages.get("daily.take", reward), messages.get("daily.take-hover", reward), this::claim));
+            buttons.add(talk.once(player, localized.get("daily.take", reward), localized.get("daily.take-hover", reward), this::claim));
         }
         if (rewards.previewDays() > 0) {
-            buttons.add(talk.button(player, messages.get("daily.upcoming-button"), messages.get("daily.upcoming-hover"),
-                    viewer -> viewer.sendMessage(upcoming(messages, rewards, today))));
+            buttons.add(talk.button(player, localized.get("daily.upcoming-button"), localized.get("daily.upcoming-hover"),
+                    viewer -> viewer.sendMessage(upcoming(PaperLanguage.messages(messages, viewer), rewards, today))));
         }
         return buttons;
     }
@@ -133,7 +135,7 @@ public final class DailyCourier implements Listener, AutoCloseable {
     private void claim(Player player) {
         pay(player, () -> {
             Sounds.MENU_DENY.play(player);
-            player.sendMessage(messages.get("daily.already-claimed"));
+            player.sendMessage(PaperLanguage.messages(messages, player).get("daily.already-claimed"));
         });
     }
 
@@ -144,7 +146,7 @@ public final class DailyCourier implements Listener, AutoCloseable {
         BlockcraftApi.get().playerTasks().write(player, () -> table.claim(id, name, calendar.today()),
                 paid -> paid.ifPresentOrElse(today -> {
                     BlockcraftApi.get().notifications().rewardSound(player, Sounds.COINS);
-                    player.sendMessage(messages.get("daily.claimed", Formatter.number("coins", today.coins()),
+                    player.sendMessage(PaperLanguage.messages(messages, player).get("daily.claimed", Formatter.number("coins", today.coins()),
                             Formatter.number("streak", today.streak())));
                 }, alreadyPaid));
     }

@@ -35,13 +35,13 @@ public final class RestartCommand {
 
     private void restart(CommandSource source) {
         if (!pending.compareAndSet(false, true)) {
-            source.sendMessage(messages.get("restart.already-pending"));
+            source.sendMessage(support.messages(source).get("restart.already-pending"));
             return;
         }
-        MinuteCountdown.start(plugin, proxy, messages, "restart", () -> {
+        MinuteCountdown.start(plugin, proxy, support, "restart", () -> {
             var screen = messages.get("restart.kick-screen");
             for (Player player : proxy.getAllPlayers()) {
-                player.disconnect(screen);
+                player.disconnect(support.messages(player).get("restart.kick-screen"));
             }
             proxy.getScheduler().buildTask(plugin, () -> proxy.shutdown(screen)).delay(1, TimeUnit.SECONDS).schedule();
         });

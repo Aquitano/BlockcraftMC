@@ -1,5 +1,7 @@
 package me.blockcraft.zombies.game;
 
+import me.blockcraft.api.display.LocalizedText;
+import me.blockcraft.common.message.Messages;
 import io.papermc.paper.datacomponent.DataComponentTypes;
 import io.papermc.paper.datacomponent.item.ItemAttributeModifiers;
 import me.blockcraft.api.game.BlockChanges;
@@ -14,6 +16,7 @@ import org.bukkit.Location;
 import me.blockcraft.zombies.arena.RoomRoutes;
 import org.bukkit.FluidCollisionMode;
 import com.destroystokyo.paper.entity.ai.GoalType;
+import net.kyori.adventure.text.Component;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.Particle;
@@ -149,6 +152,12 @@ public final class Enemies {
         return enemy != null && enemy.breached;
     }
     public boolean applyingDamage() { return applyingDamage; }
+    Component name(Mob mob, Messages messages) {
+        var enemy = enemies.get(mob.getUniqueId());
+        return enemy == null ? Optional.ofNullable(mob.customName()).orElse(Component.empty())
+                : messages.get("enemy." + enemy.kind.key());
+    }
+
     List<Enemy> of(EnemyKind kind) { return enemies.values().stream().filter(enemy -> enemy.kind == kind).toList(); }
     public Abilities abilities() { return abilities; }
     Enemy enemy(Entity entity) { return enemies.get(entity.getUniqueId()); }
@@ -242,7 +251,7 @@ public final class Enemies {
         goals.getAllGoals(mob).stream().filter(goal -> goal.getKey().getNamespacedKey().getKey().contains("random_stroll")).toList()
                 .forEach(goal -> goals.removeGoal(mob, goal));
         mob.setSilent(false);
-        mob.customName(game.messages().get("enemy." + kind.key()));
+        LocalizedText.followOnHover(mob, language -> game.messages().forLanguage(language).get("enemy." + kind.key()));
         if (mob instanceof Zombie zombie) {
             zombie.setAdult();
             zombie.setShouldBurnInDay(false);

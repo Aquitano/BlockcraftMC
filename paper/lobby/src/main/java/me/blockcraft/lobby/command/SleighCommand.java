@@ -1,5 +1,6 @@
 package me.blockcraft.lobby.command;
 
+import me.blockcraft.api.settings.PaperLanguage;
 import com.mojang.brigadier.Command;
 import com.mojang.brigadier.tree.LiteralCommandNode;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
@@ -21,7 +22,7 @@ public final class SleighCommand {
                 .executes(context -> {
                     var player = context.getSource().getPlayerOrThrow();
                     if (!sleigh.launch(player.getLocation())) {
-                        player.sendMessage(messages.get("seasonal.sleigh-busy"));
+                        player.sendMessage(PaperLanguage.messages(messages, player).get("seasonal.sleigh-busy"));
                         return 0;
                     }
                     return Command.SINGLE_SUCCESS;

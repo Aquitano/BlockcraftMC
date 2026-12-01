@@ -98,8 +98,8 @@ public final class AchievementsMenu extends Menu {
     }
 
     private static ItemStack item(Achievements achievements, Messages messages, Achievement achievement, Achievements.Snapshot snapshot) {
-        var name = Placeholder.component("name", achievements.name(achievement));
-        var description = Placeholder.component("description", achievements.description(achievement));
+        var name = Placeholder.component("name", achievements.name(achievement, messages));
+        var description = Placeholder.component("description", achievements.description(achievement, messages));
         if (snapshot.owns(achievement)) {
             return Items.of(Material.LIME_DYE).glow()
                     .name(messages.get("achievements.unlocked-name", name))

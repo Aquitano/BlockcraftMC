@@ -1,5 +1,6 @@
 package me.blockcraft.sternenfront.combat;
 
+import me.blockcraft.common.message.Messages;
 import me.blockcraft.api.BlockcraftApi;
 import me.blockcraft.api.pack.HudPanel.Tint;
 import me.blockcraft.api.pack.UiFont;
@@ -34,8 +35,8 @@ public final class CombatHud {
 
     private final SternenfrontGame game;
     /** Each ability's name as the tiles spell it, parsed once instead of on every redraw. */
-    private final Map<String, String> names = new HashMap<>();
-    private final List<String> strikeKeys;
+    private final Map<Messages, Map<String, String>> names = new HashMap<>();
+    private final Map<Messages, List<String>> strikeKeys = new HashMap<>();
 
     private record Meter(boolean blade, boolean red, String state, int seconds, int cells, Optional<Heat.Window> window) { }
     private record MeterDisplay(Component text, int width) { }
@@ -43,6 +44,7 @@ public final class CombatHud {
 
     private static final class Display {
         Meter meter;
+        Messages messages;
         MeterDisplay meterDisplay;
         Abilities abilities;
         Component abilityDisplay = Component.empty();
@@ -53,8 +55,7 @@ public final class CombatHud {
 
     public CombatHud(SternenfrontGame game) {
         this.game = game;
-        strikeKeys = game.messages().getLines("streak.keys").stream().map(PlainTextComponentSerializer.plainText()::serialize).toList();
-        fixedWidth = UiFont.width(hud(Component.empty(), Component.empty(), Component.empty()))
+        fixedWidth = UiFont.width(hud(game.messages(), Component.empty(), Component.empty(), Component.empty()))
                 + METER_ICON_ADVANCE + METER_ADVANCE;
     }
 
@@ -86,12 +87,14 @@ public final class CombatHud {
                 blade ? cells(guard.level()) : venting ? heat.litCells(tick) : cells(heat.level()),
                 !blade && venting ? heat.window(tick) : Optional.empty());
         var display = displays.computeIfAbsent(player.getUniqueId(), ignored -> new Display());
-        if (!meter.equals(display.meter)) {
-            display.meterDisplay = render(meter);
+        var messages = game.messages(player);
+        if (!meter.equals(display.meter) || display.messages != messages) {
+            display.meterDisplay = render(messages, meter);
+            display.messages = messages;
             display.meter = meter;
         }
         if (BlockcraftApi.get().resourcePack().applied(player)) {
-            var abilities = new Abilities(slots(player, blade), game.factionOf(player).map(Faction::text).map(Tint::of).orElse(Tint.WHITE));
+            var abilities = new Abilities(slots(player, messages, blade), game.factionOf(player).map(Faction::text).map(Tint::of).orElse(Tint.WHITE));
             if (!abilities.equals(display.abilities)) {
                 display.abilityDisplay = AbilityPanel.render(abilities.slots(), abilities.tint());
                 display.abilities = abilities;
@@ -112,51 +115,53 @@ public final class CombatHud {
         displays.clear();
     }
 
-    private MeterDisplay render(Meter meter) {
-        var state = game.messages().get(meter.state(), Formatter.number("seconds", meter.seconds()));
+    private MeterDisplay render(Messages messages, Meter meter) {
+        var state = messages.get(meter.state(), Formatter.number("seconds", meter.seconds()));
         var window = meter.window().map(cells -> IntStream.range(cells.low(), cells.high())
                 .mapToObj(cell -> UiFont.over((char) (FIRST_VENT_CELL + cell), METER_ADVANCE))
                 .reduce(Component.empty(), Component::append)).orElse(Component.empty());
         var bar = meter(meter.cells());
         if (meter.state().equals("combat.venting")) bar = bar.append(window.color(NamedTextColor.AQUA));
         bar = bar.color(meter.red() ? NamedTextColor.RED : NamedTextColor.GOLD);
-        return new MeterDisplay(hud(UiFont.glyph(meter.blade() ? GUARD_ICON : HEAT_ICON), bar,
+        return new MeterDisplay(hud(messages, UiFont.glyph(meter.blade() ? GUARD_ICON : HEAT_ICON), bar,
                 UiFont.leftAligned(state, STATE_WIDTH)), fixedWidth + Math.max(STATE_WIDTH, UiFont.width(state)));
     }
 
-    private Component hud(Component icon, Component bar, Component state) {
-        return game.messages().get("combat.hud", Placeholder.component("meter_icon", icon), Placeholder.component("meter", bar),
+    private static Component hud(Messages messages, Component icon, Component bar, Component state) {
+        return messages.get("combat.hud", Placeholder.component("meter_icon", icon), Placeholder.component("meter", bar),
                 Placeholder.component("state", state));
     }
 
     /** F against the corner and Q above it, then the leap of a bladed hero and a kill streak's strike while it waits. */
-    private List<Slot> slots(Player player, boolean blade) {
+    private List<Slot> slots(Player player, Messages messages, boolean blade) {
         var fighter = game.fighter(player);
         var slots = new ArrayList<Slot>();
         fighter.hero().ifPresentOrElse(hero -> hero.abilities().stream().limit(2).forEach(ability -> {
             int total = game.heroes().config().cooldownTicks(ability);
-            slots.add(new Slot(BINDINGS.get(slots.size()), ability.icon(), name("hero.ability." + ability.key() + ".name"), List.of(),
+            slots.add(new Slot(BINDINGS.get(slots.size()), ability.icon(), name(messages, "hero.ability." + ability.key() + ".name"), List.of(),
                     cooling(player.getCooldown(ability.material()), total), Charges.ONE));
         }), () -> game.factionOf(player).ifPresent(side -> fighter.abilities(side).stream().limit(2).forEach(ability -> {
             var charges = fighter.charges(ability);
             int stored = charges.stored(game.tick());
             var state = stored > 0 ? new State.Ready() : cooling(player.getCooldown(ability.material()), game.config().cooldownTicks(ability));
-            slots.add(new Slot(BINDINGS.get(slots.size()), ability.icon(), name(ability.messageKey(side) + ".name"), List.of(), state,
+            slots.add(new Slot(BINDINGS.get(slots.size()), ability.icon(), name(messages, ability.messageKey(side) + ".name"), List.of(), state,
                     new Charges(stored, charges.capacity())));
         })));
         if (blade) {
-            slots.add(new Slot(Binding.DOUBLE_JUMP, AbilityIcon.LEAP, name("hero.leap.name"), List.of(name("hero.leap.keys")),
+            slots.add(new Slot(Binding.DOUBLE_JUMP, AbilityIcon.LEAP, name(messages, "hero.leap.name"), List.of(name(messages, "hero.leap.keys")),
                     cooling(game.combat().leapCooldown(player), game.combat().leapTicks(player)), Charges.ONE));
         }
         if (game.strikeReady(player)) {
-            slots.add(new Slot(Binding.SHIFT_F, AbilityIcon.ORBITAL_STRIKE, name("hero.ability.orbital-strike.name"), strikeKeys, new State.Armed(),
+            slots.add(new Slot(Binding.SHIFT_F, AbilityIcon.ORBITAL_STRIKE, name(messages, "hero.ability.orbital-strike.name"), strikeKeys.computeIfAbsent(messages, catalog -> catalog.getLines("streak.keys").stream()
+                    .map(PlainTextComponentSerializer.plainText()::serialize).toList()), new State.Armed(),
                     Charges.ONE));
         }
         return slots;
     }
 
-    private String name(String key) {
-        return names.computeIfAbsent(key, ignored -> PlainTextComponentSerializer.plainText().serialize(game.messages().get(key)));
+    private String name(Messages messages, String key) {
+        return names.computeIfAbsent(messages, ignored -> new HashMap<>())
+                .computeIfAbsent(key, ignored -> PlainTextComponentSerializer.plainText().serialize(messages.get(key)));
     }
 
     private static State cooling(int ticks, int total) {

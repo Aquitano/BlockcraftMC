@@ -1,5 +1,6 @@
 package me.blockcraft.lobby.listener;
 
+import me.blockcraft.api.settings.PaperLanguage;
 import me.blockcraft.common.message.Messages;
 import me.blockcraft.lobby.LobbyPermissions;
 import org.bukkit.entity.Player;
@@ -19,7 +20,7 @@ public final class WorldDownloaderListener implements PluginMessageListener {
     @Override
     public void onPluginMessageReceived(String channel, Player player, byte[] message) {
         if (channel.equals(INIT_CHANNEL) && !player.hasPermission(LobbyPermissions.WDL_BYPASS)) {
-            player.kick(messages.get("wdl.kick"));
+            player.kick(PaperLanguage.messages(messages, player).get("wdl.kick"));
         }
     }
 }

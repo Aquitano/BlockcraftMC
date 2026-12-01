@@ -3,10 +3,10 @@ package me.blockcraft.api.game;
 import me.blockcraft.api.menu.Menu;
 import me.blockcraft.api.pack.MenuIcon;
 import me.blockcraft.api.sound.Sounds;
+import me.blockcraft.api.settings.PaperLanguage;
 import me.blockcraft.common.message.Messages;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
-import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
@@ -58,7 +58,7 @@ public final class MapVote {
 
     /** The lobby hotbar's item for the vote, there while {@code lobby} holds and the vote is open. */
     public LobbyHotbar.Choice hotbarChoice(BooleanSupplier lobby) {
-        return new LobbyHotbar.Choice(MenuIcon.VOTE, messages.get("vote.item"), () -> lobby.getAsBoolean() && open(), this::show);
+        return new LobbyHotbar.Choice(MenuIcon.VOTE, viewer -> PaperLanguage.messages(messages, viewer).get("vote.item"), () -> lobby.getAsBoolean() && open(), this::show);
     }
 
     public void show(Player player) {
@@ -66,10 +66,11 @@ public final class MapVote {
             VoteMenu.closed(player, messages);
             return;
         }
+        var localized = PaperLanguage.messages(messages, player);
         var options = choices.stream().map(choice -> new VoteMenu.Option(Optional.of(choice.key()),
-                messages.get("vote.map", Placeholder.unparsed("map", choice.name())), ItemStack.of(icon),
-                builders(choice), ballot.votes(Optional.of(choice.key())))).toList();
-        new VoteMenu(messages.get("vote.title"), options, Optional.of(ballot.votes(Optional.empty())),
+                localized.get("vote.map", Placeholder.unparsed("map", choice.name())), ItemStack.of(icon),
+                builders(localized, choice), ballot.votes(Optional.of(choice.key())))).toList();
+        new VoteMenu(player, localized.get("vote.title"), options, Optional.of(ballot.votes(Optional.empty())),
                 ballot.choiceOf(player.getUniqueId()), Optional.empty(), this::vote).open(player);
     }
 
@@ -112,7 +113,7 @@ public final class MapVote {
             var choice = forced.or(() -> ballot.winner(keys(), random).flatMap(this::choice)).orElseThrow();
             decided = Optional.of(choice);
             if (offered()) {
-                messages.getLines("vote.result", Placeholder.unparsed("map", choice.name())).forEach(Bukkit::broadcast);
+                PaperLanguage.broadcast(language -> messages.forLanguage(language).getJoined("vote.result", Placeholder.unparsed("map", choice.name())));
                 Sounds.NOTIFY.playToAll();
             }
         }
@@ -141,7 +142,7 @@ public final class MapVote {
             VoteMenu.closed(player, messages);
             return false;
         }
-        var option = choice.<Component>map(chosen -> Component.text(chosen.name())).orElseGet(() -> messages.get("vote.chance"));
+        var option = choice.<Component>map(chosen -> Component.text(chosen.name())).orElseGet(() -> PaperLanguage.messages(messages, player).get("vote.chance"));
         boolean changed = ballot.cast(player.getUniqueId(), choice.map(Choice::key)).isPresent();
         VoteMenu.confirm(player, messages, option, changed);
         return true;
@@ -151,7 +152,7 @@ public final class MapVote {
         return choices.stream().filter(choice -> choice.key().equalsIgnoreCase(key)).findFirst();
     }
 
-    private List<Component> builders(Choice choice) {
+    private static List<Component> builders(Messages messages, Choice choice) {
         return choice.builders().isEmpty()
                 ? List.of()
                 : List.of(messages.get("vote.builders", Placeholder.unparsed("builders", String.join(", ", choice.builders()))));

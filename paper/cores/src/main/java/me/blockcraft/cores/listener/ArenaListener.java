@@ -1,6 +1,7 @@
 package me.blockcraft.cores.listener;
 
 import me.blockcraft.api.game.GamePhase;
+import me.blockcraft.api.settings.PaperLanguage;
 import me.blockcraft.common.message.Messages;
 import me.blockcraft.cores.game.CoresGame;
 import org.bukkit.block.Block;
@@ -55,7 +56,7 @@ public final class ArenaListener implements Listener {
     public void onPlace(BlockPlaceEvent event) {
         if (inRound() && !game.map().mayBuild(event.getBlockPlaced(), game.buildHeight())) {
             event.setCancelled(true);
-            event.getPlayer().sendMessage(messages.get("build.outside"));
+            event.getPlayer().sendMessage(PaperLanguage.messages(messages, event.getPlayer()).get("build.outside"));
         }
     }
 
@@ -63,7 +64,7 @@ public final class ArenaListener implements Listener {
     public void onBucket(PlayerBucketEmptyEvent event) {
         if (inRound() && !game.map().mayBuild(event.getBlock(), game.buildHeight())) {
             event.setCancelled(true);
-            event.getPlayer().sendMessage(messages.get("build.outside"));
+            event.getPlayer().sendMessage(PaperLanguage.messages(messages, event.getPlayer()).get("build.outside"));
         }
     }
 

@@ -3,6 +3,7 @@ package me.blockcraft.ttt.shop;
 import me.blockcraft.api.BlockcraftApi;
 import me.blockcraft.api.game.BlockChanges;
 import me.blockcraft.api.sound.Sounds;
+import me.blockcraft.api.settings.PaperLanguage;
 import me.blockcraft.common.message.Messages;
 import me.blockcraft.ttt.config.TttConfig;
 import net.kyori.adventure.text.minimessage.tag.resolver.Formatter;
@@ -97,7 +98,7 @@ final class Traps {
     /** A bear trap or time bomb set down into {@code space}; false if there is no room. */
     boolean set(Player owner, ShopItem item, Block space) {
         if (!Gadgets.fits(space) || bearTraps.containsKey(space) || bombs.values().stream().anyMatch(bomb -> bomb.space.equals(space))) {
-            BlockcraftApi.get().notifications().feedback(owner, messages.get("shop.no-room"));
+            BlockcraftApi.get().notifications().feedback(owner, PaperLanguage.messages(messages, owner).get("shop.no-room"));
             Sounds.MENU_DENY.play(owner);
             return false;
         }
@@ -105,7 +106,7 @@ final class Traps {
         var display = gadgets.show(space, yaw, look.apply(item));
         if (item == ShopItem.BEAR_TRAP) {
             bearTraps.put(space, new BearTrap(owner.getUniqueId(), display));
-            BlockcraftApi.get().notifications().feedback(owner, messages.get("shop.bear-trap.set"));
+            BlockcraftApi.get().notifications().feedback(owner, PaperLanguage.messages(messages, owner).get("shop.bear-trap.set"));
             return true;
         }
         var wires = DefuseMenu.Wire.first(config.timeBomb().wires());
@@ -114,8 +115,8 @@ final class Traps {
         var hitbox = gadgets.hitbox(space, 0.8f, 0.6f);
         var timer = gadgets.label(space, 0.9, messages.get("shop.time-bomb.timer", Formatter.number("seconds", seconds)));
         bombs.put(hitbox.getUniqueId(), new Bomb(owner.getUniqueId(), space, display, hitbox, timer, wire, seconds));
-        owner.sendMessage(messages.get("shop.time-bomb.armed", Formatter.number("seconds", seconds),
-                Placeholder.component("wire", messages.get("shop.time-bomb.wires." + wire.key()))));
+        owner.sendMessage(PaperLanguage.messages(messages, owner).get("shop.time-bomb.armed", Formatter.number("seconds", seconds),
+                Placeholder.component("wire", PaperLanguage.messages(messages, owner).get("shop.time-bomb.wires." + wire.key()))));
         space.getWorld().playSound(space.getLocation(), Sound.BLOCK_TRIPWIRE_ATTACH, 0.8f, 1.2f);
         return true;
     }
@@ -137,7 +138,7 @@ final class Traps {
             return false;
         }
         if (spared.test(player)) {
-            BlockcraftApi.get().notifications().feedback(player, messages.get("shop.fake-chest-own"));
+            BlockcraftApi.get().notifications().feedback(player, PaperLanguage.messages(messages, player).get("shop.fake-chest-own"));
             return true;
         }
         fakeChests.remove(block);
@@ -158,7 +159,7 @@ final class Traps {
         holds.hold(player, ticks);
         player.getWorld().playSound(to.getLocation(), Sound.BLOCK_IRON_TRAPDOOR_CLOSE, 1.6f, 0.6f);
         player.getWorld().playSound(to.getLocation(), Sound.BLOCK_ANVIL_LAND, 0.6f, 1.6f);
-        BlockcraftApi.get().notifications().feedback(player, messages.get("shop.bear-trap.caught"));
+        BlockcraftApi.get().notifications().feedback(player, PaperLanguage.messages(messages, player).get("shop.bear-trap.caught"));
         culprits.hurt(player, config.bearTrap().damage(), trap.owner());
     }
 
@@ -169,7 +170,7 @@ final class Traps {
         if (bomb == null) {
             return false;
         }
-        new DefuseMenu(messages, DefuseMenu.Wire.first(config.timeBomb().wires()), (cutter, wire) -> cut(cutter, id, wire))
+        new DefuseMenu(PaperLanguage.messages(messages, player), DefuseMenu.Wire.first(config.timeBomb().wires()), (cutter, wire) -> cut(cutter, id, wire))
                 .open(player, () -> bombs.containsKey(id) && alive.getAsBoolean());
         return true;
     }
@@ -181,12 +182,12 @@ final class Traps {
         }
         gadgets.remove(bomb.display, bomb.hitbox, bomb.timer);
         if (wire == bomb.wire) {
-            BlockcraftApi.get().notifications().feedback(cutter, messages.get("shop.time-bomb.defused"));
+            BlockcraftApi.get().notifications().feedback(cutter, PaperLanguage.messages(messages, cutter).get("shop.time-bomb.defused"));
             Sounds.NOTE_PLING.play(cutter);
             bomb.space.getWorld().playSound(bomb.space.getLocation(), Sound.ENTITY_SHEEP_SHEAR, 1f, 1f);
             return;
         }
-        BlockcraftApi.get().notifications().feedback(cutter, messages.get("shop.time-bomb.wrong"));
+        BlockcraftApi.get().notifications().feedback(cutter, PaperLanguage.messages(messages, cutter).get("shop.time-bomb.wrong"));
         culprits.explode(bomb.space.getLocation().add(0.5, 0.2, 0.5), bomb.owner, config.timeBomb().power());
     }
 

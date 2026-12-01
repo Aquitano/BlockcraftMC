@@ -71,7 +71,7 @@ public final class Story {
         var worlds = new ChapterWorlds(plugin, world, templates);
         var game = new StoryGame(plugin, gameConfig, services.messages(), worlds, services.stats(), services.menus(),
                 chapter -> new Campaigns(api.database(), chapter), new SeenScenes(plugin, api.database(), mission), loadout);
-        game.connect(Quests.register(plugin, game.mission(), game, game.trace(), game::members, game.npcs(), game.dialogue(), game.voices()));
+        game.connect(Quests.register(plugin, game.mission(), game, game.trace(), game::members, game.npcs(), game.dialogue(), game.voices(), services.messages()));
         var board = new DebugBoard(plugin, game);
         api.presence().maxPlayers(config.getInt("players.max"));
         services.listen(

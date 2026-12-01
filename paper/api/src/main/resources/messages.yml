@@ -39,6 +39,8 @@ game-status:
   offline: "<muted>Gerade offline"
 
 commands:
+  language:
+    description: "Öffnet die Sprachauswahl"
   presentation:
     description: "Testet Dialoge, Hologramme, Textanimationen und Bildschirmeffekte"
   coins:
@@ -277,6 +279,14 @@ summary:
   again: "<arrow><success>Nochmal spielen"
   lobby: "<arrow><primary>Zur Lobby"
   streak: "<prefix><accent><player> <muted>hat eine Serie von <accent><streak> Kills<muted>!"
+
+language:
+  plaque: "Sprache"
+  title: "<arrow><primary>Sprache"
+  de: "Deutsch"
+  en: "English"
+  de-active: "Deutsch <green>✓"
+  en-active: "English <green>✓"
 
 settings:
   duel-invites: "Duelleinladungen erhalten"

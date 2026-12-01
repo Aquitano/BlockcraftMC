@@ -1,5 +1,6 @@
 package me.blockcraft.lobby.cosmetic;
 
+import me.blockcraft.api.settings.PaperLanguage;
 import io.papermc.paper.datacomponent.item.ResolvableProfile;
 import me.blockcraft.api.BlockcraftApi;
 import me.blockcraft.api.display.Figures;
@@ -89,7 +90,7 @@ public final class CosmeticPreviews implements Listener {
     private void startEntity(Player player, boolean premium, Consumer<Preview> create, Consumer<Player> back) {
         var location = entityLocation(player);
         if (location.isEmpty()) {
-            BlockcraftApi.get().notifications().feedback(player, messages.get("cosmetics.preview-unavailable"));
+            BlockcraftApi.get().notifications().feedback(player, PaperLanguage.messages(messages, player).get("cosmetics.preview-unavailable"));
             return;
         }
         start(player, premium, create, back, location);
@@ -102,7 +103,7 @@ public final class CosmeticPreviews implements Listener {
     private void start(Player player, boolean premium, Consumer<Preview> create, Consumer<Player> back,
                        Optional<Location> entityLocation) {
         if (!allowed(player, premium)) {
-            BlockcraftApi.get().notifications().feedback(player, messages.get("cosmetics.preview-disabled"));
+            BlockcraftApi.get().notifications().feedback(player, PaperLanguage.messages(messages, player).get("cosmetics.preview-disabled"));
             return;
         }
         cancel(player);
@@ -112,7 +113,7 @@ public final class CosmeticPreviews implements Listener {
             }
             var location = entityLocation.orElseGet(() -> position(viewer, 2.5));
             if (viewer.getWorld() != location.getWorld() || entityLocation.isPresent() && !hasSpace(location)) {
-                BlockcraftApi.get().notifications().feedback(viewer, messages.get("cosmetics.preview-unavailable"));
+                BlockcraftApi.get().notifications().feedback(viewer, PaperLanguage.messages(messages, viewer).get("cosmetics.preview-unavailable"));
                 back.accept(viewer);
                 return;
             }
@@ -121,11 +122,11 @@ public final class CosmeticPreviews implements Listener {
             try {
                 create.accept(preview);
                 preview.task = plugin.getServer().getScheduler().runTaskTimer(plugin, preview::tick, 1L, 1L);
-                BlockcraftApi.get().notifications().feedback(viewer, messages.get("cosmetics.preview-active"));
+                BlockcraftApi.get().notifications().feedback(viewer, PaperLanguage.messages(messages, viewer).get("cosmetics.preview-active"));
             } catch (RuntimeException failure) {
                 cancel(viewer);
                 plugin.getSLF4JLogger().warn("Could not show cosmetic preview", failure);
-                BlockcraftApi.get().notifications().feedback(viewer, messages.get("cosmetics.preview-failed"));
+                BlockcraftApi.get().notifications().feedback(viewer, PaperLanguage.messages(messages, viewer).get("cosmetics.preview-failed"));
                 back.accept(viewer);
             }
         });

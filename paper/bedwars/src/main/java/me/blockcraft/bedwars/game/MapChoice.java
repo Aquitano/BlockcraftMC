@@ -9,6 +9,7 @@ import me.blockcraft.bedwars.map.ArenaMap;
 import me.blockcraft.bedwars.map.Era;
 import me.blockcraft.bedwars.map.MapPool;
 import me.blockcraft.common.calendar.NetworkCalendar;
+import me.blockcraft.api.settings.PaperLanguage;
 import me.blockcraft.common.message.Messages;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
@@ -75,12 +76,13 @@ final class MapChoice {
             return;
         }
         followEra();
+        var localized = PaperLanguage.messages(messages, player);
         var options = choices.stream().filter(arenas::free)
                 .map(map -> new VoteMenu.Option(Optional.of(map.key()),
-                        messages.get("vote.map", Placeholder.unparsed("map", map.name())), new ItemStack(map.icon()),
-                        builders(map), ballot.votes(Optional.of(map.key())))).toList();
+                        localized.get("vote.map", Placeholder.unparsed("map", map.name())), new ItemStack(map.icon()),
+                        builders(localized, map), ballot.votes(Optional.of(map.key())))).toList();
         var title = drawnFor == Era.OG ? "vote.title-og" : "vote.title";
-        new VoteMenu(messages.get(title), options, Optional.of(ballot.votes(Optional.empty())),
+        new VoteMenu(player, localized.get(title), options, Optional.of(ballot.votes(Optional.empty())),
                 ballot.choiceOf(player.getUniqueId()), Optional.empty(), this::vote).open(player);
     }
 
@@ -151,7 +153,7 @@ final class MapChoice {
             return;
         }
         var option = key.flatMap(this::choice).<Component>map(map -> Component.text(map.name()))
-                .orElseGet(() -> messages.get("vote.chance"));
+                .orElseGet(() -> PaperLanguage.messages(messages, player).get("vote.chance"));
         boolean changed = ballot.cast(player.getUniqueId(), key).isPresent();
         VoteMenu.confirm(player, messages, option, changed);
     }
@@ -164,7 +166,7 @@ final class MapChoice {
         return pool.playable(config.teams()).stream().filter(arenas::free).toList();
     }
 
-    private List<Component> builders(ArenaMap map) {
+    private static List<Component> builders(Messages messages, ArenaMap map) {
         return map.builders().isEmpty()
                 ? List.of()
                 : List.of(messages.get("vote.builders", Placeholder.unparsed("builders", String.join(", ", map.builders()))));
@@ -176,7 +178,7 @@ final class MapChoice {
         }
         chosen = Optional.of(map);
         forced = forcedChoice;
-        messages.getLines("vote.result", Placeholder.unparsed("map", map.name())).forEach(Bukkit::broadcast);
+        PaperLanguage.broadcast(language -> messages.forLanguage(language).get("vote.result", Placeholder.unparsed("map", map.name())));
         Sounds.NOTIFY.playToAll();
         arenas.prepare(map);
     }

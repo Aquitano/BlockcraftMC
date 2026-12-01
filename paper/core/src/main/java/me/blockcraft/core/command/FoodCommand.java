@@ -1,5 +1,6 @@
 package me.blockcraft.core.command;
 
+import me.blockcraft.api.settings.PaperLanguage;
 import com.mojang.brigadier.tree.LiteralCommandNode;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
 import io.papermc.paper.command.brigadier.Commands;
@@ -15,7 +16,7 @@ public final class FoodCommand {
         return new SelfOrOthers("food", messages)
                 .executes(Commands.literal("food").requires(CorePermission.of("food")), (sender, target) -> {
                     target.setFoodLevel(20);
-                    target.sendMessage(messages.pick("food.done"));
+                    target.sendMessage(PaperLanguage.messages(messages, target).pick("food.done"));
                     return SelfOrOthers.Outcome.told("food.other").audited(audit, "food");
                 })
                 .build();

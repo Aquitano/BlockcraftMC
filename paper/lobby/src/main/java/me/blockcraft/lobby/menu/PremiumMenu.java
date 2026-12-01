@@ -15,10 +15,10 @@ final class PremiumMenu extends Menu {
 
     private final Menus menus;
 
-    PremiumMenu(Menus menus) {
-        super(1, menus.messages().get("premium-menu.title"));
+    PremiumMenu(Menus menus, Player viewer) {
+        super(1, menus.messages(viewer).get("premium-menu.title"));
         this.menus = menus;
-        var messages = menus.messages();
+        var messages = menus.messages(viewer);
         set(TRAILS_SLOT, MenuIcon.TRAILS.item().name(messages.get("premium-menu.trails")).lore(messages.get("premium-menu.trails-lore")).build());
         set(AREA_SLOT, MenuIcon.PREMIUM_AREA.item().name(messages.get("premium-menu.area")).lore(messages.get("premium-menu.area-lore")).build());
         set(PETS_SLOT, MenuIcon.PETS.item().name(messages.get("premium-menu.pets")).lore(messages.get("premium-menu.pets-lore")).build());

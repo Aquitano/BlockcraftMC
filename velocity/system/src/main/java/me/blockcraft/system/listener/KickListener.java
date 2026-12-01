@@ -5,6 +5,7 @@ import com.velocitypowered.api.event.connection.DisconnectEvent;
 import com.velocitypowered.api.event.player.KickedFromServerEvent;
 import com.velocitypowered.api.event.player.KickedFromServerEvent.RedirectPlayer;
 import com.velocitypowered.api.event.player.ServerPostConnectEvent;
+import com.velocitypowered.api.proxy.Player;
 import me.blockcraft.common.message.Messages;
 import me.blockcraft.system.LiveSession;
 import me.blockcraft.system.LobbyConnector;
@@ -16,6 +17,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Function;
 
 /**
  * A player kicked from a server lands in a lobby with the reason instead of losing the connection; a lobby that
@@ -27,10 +29,10 @@ import java.util.concurrent.ConcurrentHashMap;
 public final class KickListener {
 
     private final LobbyConnector lobby;
-    private final Messages messages;
+    private final Function<Player, Messages> messages;
     private final Map<UUID, Set<String>> refused = new ConcurrentHashMap<>();
 
-    public KickListener(LobbyConnector lobby, Messages messages) {
+    public KickListener(LobbyConnector lobby, Function<Player, Messages> messages) {
         this.lobby = lobby;
         this.messages = messages;
     }
@@ -48,11 +50,12 @@ public final class KickListener {
     }
 
     private Component notice(KickedFromServerEvent event) {
-        var game = lobby.gameOn(event.getServer());
+        var localized = messages.apply(event.getPlayer());
+        var game = lobby.gameOn(event.getServer(), localized);
         return event.getServerKickReason()
                 .filter(reason -> !PlainTextComponentSerializer.plainText().serialize(reason).isBlank())
-                .map(reason -> messages.get("kicked-to-lobby", game, Placeholder.component("reason", reason)))
-                .orElseGet(() -> messages.get("kicked-to-lobby-no-reason", game));
+                .map(reason -> localized.get("kicked-to-lobby", game, Placeholder.component("reason", reason)))
+                .orElseGet(() -> localized.get("kicked-to-lobby-no-reason", game));
     }
 
     @Subscribe

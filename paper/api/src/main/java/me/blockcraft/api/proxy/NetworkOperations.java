@@ -1,5 +1,6 @@
 package me.blockcraft.api.proxy;
 
+import me.blockcraft.api.settings.PaperLanguage;
 import me.blockcraft.common.message.Messages;
 import me.blockcraft.common.network.operation.NetworkRequest;
 import me.blockcraft.common.network.operation.OperationCodec;
@@ -55,7 +56,7 @@ public final class NetworkOperations implements PluginMessageListener, Listener 
             return;
         }
         if (pending.containsKey(player.getUniqueId())) {
-            player.sendMessage(messages.get("operation.pending"));
+            player.sendMessage(PaperLanguage.messages(messages, player).get("operation.pending"));
             completion.accept(OperationResult.REJECTED);
             return;
         }
@@ -100,7 +101,7 @@ public final class NetworkOperations implements PluginMessageListener, Listener 
             return;
         }
         if (result == OperationResult.TIMED_OUT) {
-            player.sendMessage(messages.get("operation.unconfirmed"));
+            player.sendMessage(PaperLanguage.messages(messages, player).get("operation.unconfirmed"));
         }
         operation.completion().accept(result);
     }

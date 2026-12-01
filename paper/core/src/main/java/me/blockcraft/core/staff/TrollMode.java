@@ -1,5 +1,6 @@
 package me.blockcraft.core.staff;
 
+import me.blockcraft.api.settings.PaperLanguage;
 import me.blockcraft.common.message.Messages;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import org.bukkit.Location;
@@ -132,7 +133,7 @@ public final class TrollMode implements Listener, AutoCloseable {
                     target.spawnParticle(Particle.ELDER_GUARDIAN, at, 1);
                     target.playSound(at, Sound.ENTITY_ELDER_GUARDIAN_CURSE, 0.5f, 1);
                 }
-                case FAKEOP, FAKEDEOP -> target.sendMessage(messages.get("troll.effects." + trick.key() + ".message",
+                case FAKEOP, FAKEDEOP -> target.sendMessage(PaperLanguage.messages(messages, target).get("troll.effects." + trick.key() + ".message",
                         Placeholder.unparsed("player", target.getName())));
                 case LAG -> {
                     stop(target);

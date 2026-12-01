@@ -1,5 +1,6 @@
 package me.blockcraft.system.pack;
 
+import me.blockcraft.common.message.Language;
 import com.velocitypowered.api.event.Continuation;
 import com.velocitypowered.api.event.EventTask;
 import com.velocitypowered.api.event.connection.DisconnectEvent;
@@ -79,6 +80,116 @@ public class NetworkPackTest {
         case "disconnect" -> { disconnected.complete((Component) args[0]); yield null; }
         default -> throw new AssertionError(method);
     });
+
+    @Test
+    public void savedLanguageSelectsOneRealLayerAndSwitchingKeepsTheBasePack() throws Exception {
+        var artifacts = java.nio.file.Path.of(System.getProperty("blockcraft.test.pack-directory"));
+        stageLanguagePacks(artifacts);
+        var saved = new java.util.concurrent.atomic.AtomicReference<>("en");
+        var otherOffers = new ArrayList<UUID>();
+        var other = proxy(Player.class, (self, method, args) -> switch (method) {
+            case "getUniqueId" -> new UUID(0, 2);
+            case "getCurrentServer" -> Optional.empty();
+            case "sendResourcePackOffer" -> { otherOffers.add(((ResourcePackInfo) args[0]).getId()); yield null; }
+            default -> throw new AssertionError(method);
+        });
+        var pack = start(new SystemConfig.ResourcePack(java.net.URI.create("http://localhost/"), 0, 60, 1, Map.of()),
+                viewer -> viewer == player ? Language.resolve(Optional.of(saved.get()), java.util.Locale.GERMAN)
+                        : Language.resolve(Optional.of("de"), java.util.Locale.ENGLISH));
+        var en = addon("language-en");
+        var de = addon("language-de");
+        var otherJoin = resumed(pack.onConfiguration(new PlayerConfigurationEvent(other, connection("lobby"))));
+        assertEquals(List.of(PACK, de), otherOffers);
+        pack.onStatus(new PlayerResourcePackStatusEvent(other, PACK, Status.SUCCESSFUL, null));
+        pack.onStatus(new PlayerResourcePackStatusEvent(other, de, Status.SUCCESSFUL, null));
+        assertTrue(otherJoin.get());
+        var joined = configure(pack, "lobby");
+        assertEquals(List.of(PACK, en), offered);
+        var englishFile = artifacts.resolve("blockcraft-language-en.zip");
+        assertArrayEquals(java.security.MessageDigest.getInstance("SHA-1").digest(Files.readAllBytes(englishFile)),
+                offeredPacks.get(en).getHash());
+        try (var zip = new java.util.zip.ZipFile(englishFile.toFile())) {
+            var language = zip.getEntry("assets/blockcraft/lang/en_us.json");
+            assertTrue(new String(zip.getInputStream(language).readAllBytes(), StandardCharsets.UTF_8).contains("%2$s"));
+        }
+        success(pack, PACK);
+        assertFalse(joined.get());
+        success(pack, en);
+        assertTrue(joined.get());
+        arrive(pack, "lobby");
+
+        saved.set("de");
+        pack.languageChanged(player);
+        assertEquals(List.of(PACK, en, de), offered);
+        pack.onStatus(new PlayerResourcePackStatusEvent(player, de, Status.FAILED_DOWNLOAD, null));
+        assertEquals(List.of(PACK, en, de, de), offered);
+        success(pack, de);
+        assertEquals(List.of(en), removed);
+        pack.languageChanged(player);
+        assertEquals(List.of(PACK, en, de, de), offered);
+
+        saved.set("en");
+        pack.languageChanged(player);
+        assertEquals(List.of(PACK, en, de, de, en), offered);
+        pack.onStatus(new PlayerResourcePackStatusEvent(player, en, Status.DISCARDED, null));
+        assertFalse(disconnected.isDone());
+        success(pack, en);
+        assertEquals(List.of(en, de), removed);
+        assertTrue(configure(pack, "lobby-2").get());
+        assertEquals(List.of(PACK, en, de, de, en), offered);
+    }
+
+    @Test
+    public void reselectingALanguageWhoseDownloadFailedWhileUnusedOffersItAgain() throws Exception {
+        stageLanguagePacks(java.nio.file.Path.of(System.getProperty("blockcraft.test.pack-directory")));
+        var selected = new java.util.concurrent.atomic.AtomicReference<>(Language.ENGLISH);
+        var pack = start(new SystemConfig.ResourcePack(java.net.URI.create("http://localhost/"), 0, 60, 1, Map.of()),
+                viewer -> selected.get());
+        var english = addon("language-en");
+        var german = addon("language-de");
+        var joined = configure(pack, "lobby");
+        success(pack, PACK);
+        selected.set(Language.GERMAN);
+        pack.languageChanged(player);
+        pack.onStatus(new PlayerResourcePackStatusEvent(player, english, Status.FAILED_DOWNLOAD, null));
+
+        selected.set(Language.ENGLISH);
+        pack.languageChanged(player);
+        assertEquals(List.of(PACK, english, german, english), offered);
+        success(pack, english);
+        assertTrue(joined.get());
+        assertFalse(disconnected.isDone());
+    }
+
+    private void stageLanguagePacks(java.nio.file.Path artifacts) throws Exception {
+        for (var name : List.of("base", "language-de", "language-en")) {
+            var file = "blockcraft-" + name + ".zip";
+            Files.copy(artifacts.resolve(file), folder.getRoot().toPath().resolve(file));
+        }
+    }
+
+    @Test
+    public void twoViewersGetTheirOwnPromptForTheSamePack() throws Exception {
+        var pack = pack(60);
+        var englishOffer = new CompletableFuture<ResourcePackInfo>();
+        var english = proxy(Player.class, (self, method, args) -> switch (method) {
+            case "getUniqueId" -> new UUID(0, 1);
+            case "getCurrentServer" -> Optional.empty();
+            case "sendResourcePackOffer" -> { englishOffer.complete((ResourcePackInfo) args[0]); yield null; }
+            default -> throw new AssertionError(method);
+        });
+
+        pack.retry(player);
+        pack.retry(english);
+
+        var german = offeredPacks.get(PACK);
+        var offeredInEnglish = englishOffer.join();
+        var catalog = Messages.load(folder.getRoot().toPath(), () -> getClass().getResourceAsStream("/messages.yml"),
+                () -> getClass().getResourceAsStream("/messages.en.yml"));
+        assertEquals(german.getId(), offeredInEnglish.getId());
+        assertEquals(catalog.get("resource-pack.prompt"), german.getPrompt());
+        assertEquals(catalog.forLanguage(Language.ENGLISH).get("resource-pack.prompt"), offeredInEnglish.getPrompt());
+    }
 
     @Test
     public void aJoiningPlayerWaitsUntilTheirClientHasLoadedEveryPack() throws Exception {
@@ -462,6 +573,10 @@ public class NetworkPackTest {
     }
 
     private NetworkPack start(SystemConfig.ResourcePack config) {
+        return start(config, null);
+    }
+
+    private NetworkPack start(SystemConfig.ResourcePack config, java.util.function.Function<Player, Language> languages) {
         var server = proxy(ProxyServer.class, (self, method, args) -> {
             if (!method.equals("createResourcePackBuilder")) throw new AssertionError(method);
             var url = (String) args[0];
@@ -472,6 +587,7 @@ public class NetworkPackTest {
                         case "getUrl" -> url;
                         case "getId" -> values.get("setId");
                         case "getHash" -> values.get("setHash");
+                        case "getPrompt" -> values.get("setPrompt");
                         default -> throw new AssertionError(getter);
                     });
                 }
@@ -479,9 +595,15 @@ public class NetworkPackTest {
                 return builder;
             });
         });
-        return NetworkPack.start(server, config, folder.getRoot().toPath(),
-                Messages.load(folder.getRoot().toPath(), () -> getClass().getResourceAsStream("/messages.yml")),
-                LoggerFactory.getLogger(NetworkPackTest.class), name -> Optional.of(name.equals("sternenfront-2") ? "sternenfront" : name));
+        var catalog = Messages.load(folder.getRoot().toPath(), () -> getClass().getResourceAsStream("/messages.yml"),
+                () -> getClass().getResourceAsStream("/messages.en.yml"));
+        if (languages != null) {
+            return NetworkPack.start(server, config, folder.getRoot().toPath(), LoggerFactory.getLogger(NetworkPackTest.class),
+                    Optional::of, viewer -> catalog.forLanguage(languages.apply(viewer)), languages);
+        }
+        return NetworkPack.start(server, config, folder.getRoot().toPath(), catalog,
+                LoggerFactory.getLogger(NetworkPackTest.class), name -> Optional.of(name.equals("sternenfront-2") ? "sternenfront" : name),
+                viewer -> viewer == player ? catalog : catalog.forLanguage(Language.ENGLISH));
     }
 
     private static AtomicBoolean resumed(EventTask task) {

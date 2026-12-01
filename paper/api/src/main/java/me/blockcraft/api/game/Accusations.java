@@ -2,6 +2,7 @@ package me.blockcraft.api.game;
 
 import io.papermc.paper.event.player.AsyncChatEvent;
 import me.blockcraft.api.task.Tasks;
+import me.blockcraft.api.settings.PaperLanguage;
 import me.blockcraft.common.message.Messages;
 import net.kyori.adventure.text.event.ClickEvent;
 import net.kyori.adventure.text.event.HoverEvent;
@@ -77,8 +78,9 @@ final class Accusations implements Listener {
             return;
         }
         var name = Placeholder.unparsed("killer", killer.getName());
-        writer.sendMessage(messages.get("hacker.report", name)
-                .hoverEvent(HoverEvent.showText(messages.get("hacker.report-hover", name)))
+        var localized = PaperLanguage.messages(messages, writer);
+        writer.sendMessage(localized.get("hacker.report", name)
+                .hoverEvent(HoverEvent.showText(localized.get("hacker.report-hover", name)))
                 .clickEvent(ClickEvent.runCommand("/report " + killer.getName())));
     }
 }

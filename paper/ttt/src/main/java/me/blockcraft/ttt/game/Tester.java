@@ -4,6 +4,7 @@ import me.blockcraft.api.BlockcraftApi;
 import me.blockcraft.api.game.BlockChanges;
 import me.blockcraft.api.sound.Sounds;
 import me.blockcraft.api.task.Tasks;
+import me.blockcraft.api.settings.PaperLanguage;
 import me.blockcraft.common.message.Messages;
 import me.blockcraft.ttt.arena.TesterRoom;
 import me.blockcraft.ttt.config.TttConfig;
@@ -139,19 +140,19 @@ public final class Tester {
 
     public void press(Player presser) {
         if (!room.zone().contains(presser.getLocation())) {
-            BlockcraftApi.get().notifications().feedback(presser, messages.get("tester.outside"));
+            BlockcraftApi.get().notifications().feedback(presser, PaperLanguage.messages(messages, presser).get("tester.outside"));
             return;
         }
         long now = System.nanoTime();
         if (running || now - readyAt < 0) {
             long seconds = Math.max(1, Duration.ofNanos(readyAt - now).toSeconds());
-            BlockcraftApi.get().notifications().feedback(presser, messages.get("tester.cooldown", Formatter.number("seconds", seconds)));
+            BlockcraftApi.get().notifications().feedback(presser, PaperLanguage.messages(messages, presser).get("tester.cooldown", Formatter.number("seconds", seconds)));
             Sounds.MENU_DENY.play(presser);
             return;
         }
         running = true;
         readyAt = now + Duration.ofSeconds(config.cooldownSeconds()).toNanos();
-        Bukkit.broadcast(messages.get("tester.entered", Placeholder.unparsed("player", presser.getName())));
+        PaperLanguage.broadcast(language -> messages.forLanguage(language).get("tester.entered", Placeholder.unparsed("player", presser.getName())));
         BlockChanges.set(room.entrance(), Material.GLASS);
         Tasks.later(plugin, config.delaySeconds() * 20L, this::reveal);
         Tasks.later(plugin, (config.delaySeconds() + config.showSeconds()) * 20L, this::reset);

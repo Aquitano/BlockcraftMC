@@ -1,5 +1,6 @@
 package me.blockcraft.sternenfront.secret;
 
+import me.blockcraft.api.settings.PaperLanguage;
 import me.blockcraft.api.BlockcraftApi;
 import me.blockcraft.api.pack.PackModel;
 import me.blockcraft.common.message.Messages;
@@ -104,7 +105,7 @@ final class SandBeast {
 
     private void rumble(Player player, long stood, long tick) {
         if (stood - rumbleTicks < CHECK_TICKS) {
-            BlockcraftApi.get().notifications().feedback(player, messages.get("secret.rumble"));
+            BlockcraftApi.get().notifications().feedback(player, PaperLanguage.messages(messages, player).get("secret.rumble"));
         }
         boolean strong = stood * 3 > stillTicks * 2;
         if (strong || tick % 10 == 0) {

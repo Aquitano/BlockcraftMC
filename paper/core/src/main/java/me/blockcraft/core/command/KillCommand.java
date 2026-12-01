@@ -6,6 +6,7 @@ import io.papermc.paper.command.brigadier.CommandSourceStack;
 import io.papermc.paper.command.brigadier.Commands;
 import io.papermc.paper.command.brigadier.argument.ArgumentTypes;
 import me.blockcraft.api.audit.StaffAudit;
+import me.blockcraft.api.settings.PaperLanguage;
 import me.blockcraft.common.message.Messages;
 import net.kyori.adventure.text.minimessage.tag.resolver.Formatter;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
@@ -23,9 +24,9 @@ public final class KillCommand {
         return Commands.literal("kill")
                 .requires(CorePermission.of("kill"))
                 .executes(context -> {
-                    Players.self(context.getSource(), messages.get("kill.usage")).ifPresent(player -> {
+                    Players.self(context.getSource(), PaperLanguage.messages(messages, context.getSource().getSender()).get("kill.usage")).ifPresent(player -> {
                         kill(player);
-                        player.sendMessage(messages.get("kill.self"));
+                        player.sendMessage(PaperLanguage.messages(messages, player).get("kill.self"));
                     });
                     return Command.SINGLE_SUCCESS;
                 })
@@ -46,9 +47,9 @@ public final class KillCommand {
                                 audit.record(sender, "kill.entities", String.valueOf(others));
                             }
                             if (targets.size() == 1) {
-                                sender.sendMessage(messages.get("kill.done", Placeholder.component("player", targets.getFirst().name())));
+                                sender.sendMessage(PaperLanguage.messages(messages, sender).get("kill.done", Placeholder.component("player", targets.getFirst().name())));
                             } else if (!targets.isEmpty()) {
-                                sender.sendMessage(messages.get("kill.entities", Formatter.number("count", targets.size())));
+                                sender.sendMessage(PaperLanguage.messages(messages, sender).get("kill.entities", Formatter.number("count", targets.size())));
                             }
                             return Command.SINGLE_SUCCESS;
                         }))

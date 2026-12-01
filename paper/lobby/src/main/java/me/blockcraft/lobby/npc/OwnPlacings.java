@@ -1,5 +1,6 @@
 package me.blockcraft.lobby.npc;
 
+import me.blockcraft.api.settings.PaperLanguage;
 import me.blockcraft.api.display.Cards;
 import me.blockcraft.api.game.Placing;
 import me.blockcraft.api.task.Tasks;
@@ -117,7 +118,7 @@ public final class OwnPlacings implements Listener, AutoCloseable {
     }
 
     private void show(Player player, Key key, Location board, Optional<Placing> placing) {
-        var text = line(placing);
+        var text = line(PaperLanguage.messages(messages, player), placing);
         var existing = shown.get(key);
         if (existing != null && existing.isValid()) {
             existing.text(text);
@@ -130,7 +131,7 @@ public final class OwnPlacings implements Listener, AutoCloseable {
         shown.put(key, display);
     }
 
-    private Component line(Optional<Placing> placing) {
+    private Component line(Messages messages, Optional<Placing> placing) {
         return placing.map(place -> messages.get("holo.leaderboard.own",
                         Formatter.number("rank", place.rank()), Formatter.number("value", place.value())))
                 .orElseGet(() -> messages.get("holo.leaderboard.own-none"));

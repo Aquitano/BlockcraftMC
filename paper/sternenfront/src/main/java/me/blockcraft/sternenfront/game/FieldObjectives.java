@@ -144,8 +144,8 @@ public final class FieldObjectives implements Listener {
                     case SHIELD_GENERATOR -> device.enabled = friendly;
                 }
                 channels.remove(player.getUniqueId());
-                game.feedback().notice(player, game.messages().get("field-objectives.complete"));
-            } else game.feedback().notice(player, game.messages().get("field-objectives.progress",
+                game.feedback().notice(player, game.messages(player).get("field-objectives.complete"));
+            } else game.feedback().notice(player, game.messages(player).get("field-objectives.progress",
                     Formatter.number("progress", (tick-channel.started()) * 100 / channelTicks)));
         }
         refresh(tick);
@@ -229,7 +229,7 @@ public final class FieldObjectives implements Listener {
         event.setCancelled(true);
         var player = event.player();
         if (!player.isSneaking()) {
-            game.feedback().notice(player, game.messages().get("field-objectives.hint"));
+            game.feedback().notice(player, game.messages(player).get("field-objectives.hint"));
             return;
         }
         if (channels.values().stream().anyMatch(channel -> channel.device() == device.orElseThrow())) return;

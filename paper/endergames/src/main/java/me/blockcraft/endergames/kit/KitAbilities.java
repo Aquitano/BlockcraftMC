@@ -3,6 +3,7 @@ package me.blockcraft.endergames.kit;
 import me.blockcraft.api.BlockcraftApi;
 import me.blockcraft.api.game.BlockChanges;
 import me.blockcraft.api.sound.Sounds;
+import me.blockcraft.api.settings.PaperLanguage;
 import me.blockcraft.common.message.Messages;
 import me.blockcraft.endergames.config.EnderGamesConfig.Abilities;
 import net.kyori.adventure.text.minimessage.tag.resolver.Formatter;
@@ -83,27 +84,28 @@ public final class KitAbilities implements Listener {
         player.setHealth(player.getAttribute(Attribute.MAX_HEALTH).getValue());
         player.setFoodLevel(20);
         invulnerableUntil.put(player.getUniqueId(), System.nanoTime() + numbers.teleporterInvulnerableSeconds() * 1_000_000_000L);
-        BlockcraftApi.get().notifications().feedback(player, messages.get("ability.teleporter",
+        BlockcraftApi.get().notifications().feedback(player, PaperLanguage.messages(messages, player).get("ability.teleporter",
                 Formatter.number("seconds", numbers.teleporterInvulnerableSeconds())));
         Sounds.HEAL.play(player);
     }
 
     /** The Tracker's compass names the nearest player and their kit, however far away. */
     public void track(Player tracker) {
+        var localized = PaperLanguage.messages(messages, tracker);
         var origin = tracker.getLocation();
         players.fighting().stream()
                 .filter(other -> !other.equals(tracker) && other.getWorld().equals(origin.getWorld()) && tracker.canSee(other))
                 .min(Comparator.comparingDouble(other -> origin.distanceSquared(other.getLocation())))
                 .ifPresentOrElse(target -> {
                     tracker.setCompassTarget(target.getLocation());
-                    var kit = players.activeKit(target).map(each -> messages.get("kit." + each.key() + ".name"))
-                            .orElseGet(() -> messages.get("kit.none"));
-                    BlockcraftApi.get().notifications().feedback(tracker, messages.get("tracker.kit-found",
+                    var kit = players.activeKit(target).map(each -> localized.get("kit." + each.key() + ".name"))
+                            .orElseGet(() -> localized.get("kit.none"));
+                    BlockcraftApi.get().notifications().feedback(tracker, localized.get("tracker.kit-found",
                             Placeholder.unparsed("player", target.getName()), Placeholder.component("kit", kit),
                             Formatter.number("distance", (int) origin.distance(target.getLocation()))));
                     Sounds.NOTIFY.play(tracker);
                 }, () -> {
-                    BlockcraftApi.get().notifications().feedback(tracker, messages.get("tracker.empty"));
+                    BlockcraftApi.get().notifications().feedback(tracker, localized.get("tracker.empty"));
                     Sounds.MENU_DENY.play(tracker);
                 });
     }
@@ -169,7 +171,7 @@ public final class KitAbilities implements Listener {
             }
             if (has(shooter, Kit.BOGENSCHUETZE) && victim instanceof Player target && headshot(arrow, target)) {
                 event.setDamage(event.getDamage() * numbers.headshotMultiplier());
-                BlockcraftApi.get().notifications().feedback(shooter, messages.get("ability.headshot",
+                BlockcraftApi.get().notifications().feedback(shooter, PaperLanguage.messages(messages, shooter).get("ability.headshot",
                         Placeholder.unparsed("player", target.getName())));
                 Sounds.KILL.play(shooter);
             }
@@ -255,7 +257,7 @@ public final class KitAbilities implements Listener {
         event.setCancelled(true);
         player.setFlying(false);
         if (player.getHealth() < numbers.kangarooMinHealth()) {
-            BlockcraftApi.get().notifications().feedback(player, messages.get("ability.kangaroo-weak"));
+            BlockcraftApi.get().notifications().feedback(player, PaperLanguage.messages(messages, player).get("ability.kangaroo-weak"));
             return;
         }
         player.setAllowFlight(false);
@@ -307,7 +309,7 @@ public final class KitAbilities implements Listener {
             bolt.setCausingPlayer(thor);
             thor.setCooldown(hammer, numbers.thorCooldownSeconds() * TICKS);
         }, () -> {
-            BlockcraftApi.get().notifications().feedback(thor, messages.get("ability.thor-no-target"));
+            BlockcraftApi.get().notifications().feedback(thor, PaperLanguage.messages(messages, thor).get("ability.thor-no-target"));
             Sounds.MENU_DENY.play(thor);
         });
     }

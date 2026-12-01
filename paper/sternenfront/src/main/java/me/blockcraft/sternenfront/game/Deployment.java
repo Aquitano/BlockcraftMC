@@ -1,5 +1,6 @@
 package me.blockcraft.sternenfront.game;
 
+import me.blockcraft.api.settings.PaperLanguage;
 import me.blockcraft.api.BlockcraftApi;
 import me.blockcraft.api.game.GamePhase;
 import me.blockcraft.api.game.PlayerReset;
@@ -7,6 +8,7 @@ import me.blockcraft.api.menu.Menu;
 import me.blockcraft.api.pack.UiFont;
 import me.blockcraft.api.sound.Sounds;
 import me.blockcraft.api.task.Tasks;
+import me.blockcraft.common.message.Messages;
 import me.blockcraft.sternenfront.config.FeelConfig;
 import me.blockcraft.sternenfront.hero.Hero;
 import me.blockcraft.sternenfront.reinforcement.Reinforcement;
@@ -77,11 +79,11 @@ public final class Deployment {
     /** Who has boarded for a deployment this round, whose next landing is no longer their first. */
     private final Set<UUID> boarded = new HashSet<>();
     /** Why the player's last click was refused, until their next click. */
-    private final Map<UUID, Component> refusals = new HashMap<>();
+    private final Map<UUID, java.util.function.Function<Messages, Component>> refusals = new HashMap<>();
     /** Whose confirmed paid unit got another spawn, by their click or the game's, which the screen says until their next click. */
     private final Set<UUID> retargeted = new HashSet<>();
     /** Who put each dead player on the deploy screen, for its header, until they land. */
-    private final Map<UUID, Component> killerNames = new HashMap<>();
+    private final Map<UUID, java.util.function.Function<Messages, Component>> killerNames = new HashMap<>();
 
     /** Why a spawn is closed to a side: a post it does not hold or where enemies are near, or the dropship outside its assault. */
     public enum Lock {
@@ -111,7 +113,7 @@ public final class Deployment {
 
     /** Who killed the player now choosing, if anyone did. */
     public Optional<Component> killer(Player player) {
-        return Optional.ofNullable(killerNames.get(player.getUniqueId()));
+        return Optional.ofNullable(killerNames.get(player.getUniqueId())).map(render -> render.apply(game.messages(player)));
     }
 
     /**
@@ -248,7 +250,7 @@ public final class Deployment {
         player.setInvulnerable(true);
         player.addPotionEffect(new PotionEffect(PotionEffectType.INVISIBILITY, PotionEffect.INFINITE_DURATION, 0, false, false, false));
         Bukkit.getOnlinePlayers().stream().filter(other -> !other.equals(player)).forEach(other -> other.hidePlayer(game.plugin(), player));
-        player.getInventory().setItem(DEPLOY_SLOT, game.loadouts().deployItem());
+        player.getInventory().setItem(DEPLOY_SLOT, game.loadouts().forViewer(player).deployItem());
         player.getInventory().setHeldItemSlot(DEPLOY_SLOT);
     }
 
@@ -297,7 +299,7 @@ public final class Deployment {
         }
         var lock = lock(faction.get(), spawn);
         if (lock.isPresent()) {
-            refusals.put(player.getUniqueId(), refusal(lock.get(), spawn));
+            refusals.put(player.getUniqueId(), messages -> refusal(lock.get(), spawn, messages));
             Sounds.MENU_DENY.play(player);
             refreshMenu(player);
             return;
@@ -341,19 +343,19 @@ public final class Deployment {
     }
 
     /** Why {@code spawn} is closed. The star beside the map names the spawn to take instead. */
-    private Component refusal(Lock lock, Spawn spawn) {
+    private Component refusal(Lock lock, Spawn spawn, Messages messages) {
         return spawn instanceof Spawn.Post post && post.index() >= 0 && post.index() < game.posts().size()
-                ? game.messages().get(lock.messageKey(), game.posts().name(post.index())) : game.messages().get(lock.messageKey());
+                ? messages.get(lock.messageKey(), game.posts().name(post.index(), messages)) : messages.get(lock.messageKey());
     }
 
     /** Why the player's last click was refused, which the deploy screen shows until their next click. */
     public Optional<Component> refusal(Player player) {
-        return Optional.ofNullable(refusals.get(player.getUniqueId()));
+        return Optional.ofNullable(refusals.get(player.getUniqueId())).map(render -> render.apply(game.messages(player)));
     }
 
     /** A unit the player clicked and cannot take: the deploy screen says why, as it does for a spawn. */
     void refuse(Player player, Component reason) {
-        refusals.put(player.getUniqueId(), reason);
+        refusals.put(player.getUniqueId(), messages -> reason);
         Sounds.MENU_DENY.play(player);
         refreshMenu(player);
     }
@@ -411,24 +413,24 @@ public final class Deployment {
     /** {@link #status(Player)} with {@code seconds} in place of the countdown, for the screen that draws it apart. */
     public Component status(Player player, TagResolver seconds) {
         var faction = game.factionOf(player);
-        var unit = faction.map(side -> game.messages().get(game.fighter(player).combatClass().messageKey(side) + ".short"));
-        var target = faction.map(side -> targetName(suggested(player)));
-        return game.messages().get("deploy.status-" + stage(player).name().toLowerCase(Locale.ROOT), seconds,
+        var unit = faction.map(side -> game.messages(player).get(game.fighter(player).combatClass().messageKey(side) + ".short"));
+        var target = faction.map(side -> targetName(suggested(player), game.messages(player)));
+        return game.messages(player).get("deploy.status-" + stage(player).name().toLowerCase(Locale.ROOT), seconds,
                 Placeholder.component("unit", unit.orElse(Component.empty())), Placeholder.component("target", target.orElse(Component.empty())));
     }
 
-    private Component targetName(Spawn spawn) {
+    private Component targetName(Spawn spawn, Messages messages) {
         return switch (spawn) {
-            case Spawn.Headquarters ignored -> game.messages().get("deploy.screen.target.headquarters");
-            case Spawn.Post post -> game.messages().get("deploy.screen.target.post", game.posts().name(post.index()));
-            case Spawn.Dropship ignored -> game.messages().get("deploy.screen.target.dropship", Placeholder.unparsed("letter",
+            case Spawn.Headquarters ignored -> messages.get("deploy.screen.target.headquarters");
+            case Spawn.Post post -> messages.get("deploy.screen.target.post", game.posts().name(post.index(), messages));
+            case Spawn.Dropship ignored -> messages.get("deploy.screen.target.dropship", Placeholder.unparsed("letter",
                     game.front().map(front -> Posts.letter(front.post())).orElse("")));
         };
     }
 
     /** The free class the timer deploys the player as, whatever they picked and did not confirm. */
     public TagResolver fallback(Player player) {
-        var name = game.factionOf(player).map(faction -> game.messages().get(game.fighter(player).combatClass().messageKey(faction) + ".short"));
+        var name = game.factionOf(player).map(faction -> game.messages(player).get(game.fighter(player).combatClass().messageKey(faction) + ".short"));
         return Placeholder.component("class", name.orElse(Component.empty()));
     }
 
@@ -513,8 +515,8 @@ public final class Deployment {
                 retargeted.add(player.getUniqueId());
                 Sounds.MENU_DENY.play(player);
                 if (!menuOpen(player)) {
-                    player.sendMessage(game.messages().get("deploy.rerouted", Placeholder.component("target", targetName(replacement)),
-                            Placeholder.component("unit", paidName(choosing))));
+                    player.sendMessage(game.messages(player).get("deploy.rerouted", Placeholder.component("target", targetName(replacement, game.messages(player))),
+                            Placeholder.component("unit", paidName(choosing, game.messages(player)))));
                 }
                 showChoosing(player);
             } else if (choosing.manualReady(game.tick())) {
@@ -545,7 +547,7 @@ public final class Deployment {
                 || presentation.deploying(player)) {
             return;
         }
-        var closed = game.messages().get("deploy.status-closed", Placeholder.component("status", status(player)));
+        var closed = game.messages(player).get("deploy.status-closed", Placeholder.component("status", status(player)));
         BlockcraftApi.get().notifications().status(player, menu ? status(player) : overWorld(player, closed, UiFont.width(closed)));
         refreshMenu(player);
     }
@@ -607,14 +609,14 @@ public final class Deployment {
         var fighter = game.fighter(player);
         var unpaid = fighter.choosing().filter(choosing -> choosing.confirmed() && choosing.paid());
         fighter.choosing(fighter.choosing().map(choosing -> choosing.reroute(spawn)));
-        player.sendMessage(unpaid.map(choosing -> game.messages().get("deploy.lost-paid", fallback(player),
-                Placeholder.component("unit", paidName(choosing)))).orElseGet(() -> game.messages().get("deploy.lost")));
+        player.sendMessage(unpaid.map(choosing -> game.messages(player).get("deploy.lost-paid", fallback(player),
+                Placeholder.component("unit", paidName(choosing, game.messages(player))))).orElseGet(() -> game.messages(player).get("deploy.lost")));
         return spawn;
     }
 
-    private Component paidName(Fighter.Choosing choosing) {
-        return choosing.hero().map(game.heroes()::name)
-                .or(() -> choosing.reinforcement().map(game.reinforcementUnits()::name)).orElse(Component.empty());
+    private Component paidName(Fighter.Choosing choosing, Messages messages) {
+        return choosing.hero().map(hero -> game.heroes().name(hero, messages))
+                .or(() -> choosing.reinforcement().map(unit -> game.reinforcementUnits().name(unit, messages))).orElse(Component.empty());
     }
 
     private boolean deployable(Player player) {
@@ -634,7 +636,7 @@ public final class Deployment {
         if (faction.isEmpty() || !deployable(player)) {
             return;
         }
-        var messages = game.messages();
+        var messages = game.messages(player);
         game.combat().forget(player);
         player.leaveVehicle();
         var spawn = stillOpen(player, faction.get(), wanted);
@@ -647,8 +649,9 @@ public final class Deployment {
             var unit = picked.get();
             var result = game.reinforcementUnits().roster().deploy(player.getUniqueId(), faction.get(), unit,
                     () -> enter(player, faction.get(), spot, spawn, picked));
+            var localized = game.messages(player);
             if (result == ReinforcementRoster.Deployment.DEPLOYED) {
-                var entered = messages.get("reinforcement.entered", Placeholder.component("unit", game.reinforcementUnits().name(unit)));
+                var entered = localized.get("reinforcement.entered", Placeholder.component("unit", game.reinforcementUnits().name(unit, localized)));
                 if (!game.brief(player, List.of(Minimap.Line.of(entered)))) player.sendMessage(entered);
                 return;
             }
@@ -656,7 +659,7 @@ public final class Deployment {
                 deploymentFailed(player);
                 return;
             }
-            player.sendMessage(messages.get("reinforcement.missed", Placeholder.component("unit", game.reinforcementUnits().name(unit))));
+            player.sendMessage(localized.get("reinforcement.missed", Placeholder.component("unit", game.reinforcementUnits().name(unit, localized))));
         }
         if (!enter(player, faction.get(), spot, spawn, Optional.empty())) {
             deploymentFailed(player);
@@ -668,7 +671,7 @@ public final class Deployment {
         var fighter = game.fighter(player);
         fighter.choosing(Optional.of(fighter.choosing().orElseGet(this::newChoosing)
                 .retry(game.tick() + game.config().respawn().autoSeconds() * TICKS_PER_SECOND)));
-        player.sendMessage(game.messages().get("reinforcement.deployment-failed"));
+        player.sendMessage(game.messages(player).get("reinforcement.deployment-failed"));
         beginChoosing(player);
     }
 
@@ -683,7 +686,7 @@ public final class Deployment {
         var picked = fighter.choosing().flatMap(Fighter.Choosing::confirmedHero);
         var hero = picked.filter(chosen -> heroes.enlist(player, faction, chosen));
         if (picked.isPresent() && hero.isEmpty()) {
-            player.sendMessage(messages.get("hero.missed", Placeholder.component("hero", heroes.name(picked.get()))));
+            player.sendMessage(PaperLanguage.messages(messages, player).get("hero.missed", Placeholder.component("hero", heroes.name(picked.get(), game.messages(player)))));
         }
         if (deployMenus.remove(player.getUniqueId()) != null) {
             Menu.close(player);
@@ -696,9 +699,11 @@ public final class Deployment {
         fighter.hurt(game.tick());
         hero.ifPresentOrElse(chosen -> {
             heroes.equip(player, faction, chosen, game.tick());
-            var entered = messages.get("hero.entered", game.factionName(faction), Placeholder.component("hero", heroes.name(chosen)),
-                    Placeholder.unparsed("player", player.getName()));
-            Bukkit.getOnlinePlayers().stream().filter(other -> !other.equals(player)).forEach(other -> other.sendMessage(entered));
+            Bukkit.getOnlinePlayers().stream().filter(other -> !other.equals(player)).forEach(other -> {
+                var localized = game.messages(other);
+                other.sendMessage(localized.get("hero.entered", SternenfrontGame.factionName(faction, localized),
+                        Placeholder.component("hero", heroes.name(chosen, localized)), Placeholder.unparsed("player", player.getName())));
+            });
             Bukkit.getOnlinePlayers().forEach(Sounds.NOTIFY::play);
         }, () -> unit.ifPresentOrElse(chosen -> game.reinforcementUnits().equip(player, chosen),
                 () -> {
@@ -735,9 +740,10 @@ public final class Deployment {
         if (told.equals(controls.get(id)) || told.equals(briefing.get(id))) return;
         boolean first = !controls.containsKey(id) && !briefing.containsKey(id);
         var defaults = player.locale().getLanguage().equals("de") ? ClickNames.GERMAN : ClickNames.ENGLISH;
-        var bound = controlLines(weapon, keys, first, CONTROL_BINDINGS.stream().<Component>map(Component::keybind).toList(),
+        var localized = game.messages(player);
+        var bound = controlLines(localized, weapon, keys, first, CONTROL_BINDINGS.stream().<Component>map(Component::keybind).toList(),
                 Component.keybind("key.attack"), Component.keybind("key.use"));
-        var assumed = controlLines(weapon, keys, first, CONTROL_KEYS.stream().<Component>map(Component::text).toList(),
+        var assumed = controlLines(localized, weapon, keys, first, CONTROL_KEYS.stream().<Component>map(Component::text).toList(),
                 Component.text(defaults.attack()), Component.text(defaults.use()));
         var lines = new ArrayList<Minimap.Line>();
         for (int index = 0; index < bound.size(); index++) {
@@ -760,9 +766,8 @@ public final class Deployment {
      * mean, a line each. {@code named}, {@code attack} and {@code use} name the keys: the client's own bindings for the
      * line a player reads, and the default ones' names for the width the line is centred by.
      */
-    private List<Component> controlLines(Optional<String> weapon, List<String> keys, boolean first, List<Component> named,
+    private static List<Component> controlLines(Messages messages, Optional<String> weapon, List<String> keys, boolean first, List<Component> named,
                                          Component attack, Component use) {
-        var messages = game.messages();
         var lines = new ArrayList<Component>();
         weapon.ifPresent(key -> lines.add(messages.get(key, Placeholder.component("attack", attack), Placeholder.component("use", use))));
         var abilities = new ArrayList<Component>();

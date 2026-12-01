@@ -206,7 +206,7 @@ tasks.register<Sync>("stagePlugins") {
         into("velocity/luckperms")
     }
     from(project(":resourcepack").tasks.named("packSplit")) {
-        include("blockcraft-base.zip", "blockcraft-starwars.zip")
+        include("blockcraft-base.zip", "blockcraft-starwars.zip", "blockcraft-language-de.zip", "blockcraft-language-en.zip")
         into("velocity/blockcraft-system")
     }
     from(project(":waker").tasks.named("jar")) {

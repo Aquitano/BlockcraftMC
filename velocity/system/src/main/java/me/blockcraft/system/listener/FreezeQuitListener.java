@@ -6,7 +6,7 @@ import com.velocitypowered.api.event.proxy.ProxyPreShutdownEvent;
 import com.velocitypowered.api.proxy.Player;
 import com.velocitypowered.api.proxy.ProxyServer;
 import me.blockcraft.common.db.DatabaseException;
-import me.blockcraft.common.message.Messages;
+import me.blockcraft.system.command.CommandSupport;
 import me.blockcraft.common.moderation.FreezeRepository;
 import me.blockcraft.system.PlayerLookup.Target;
 import me.blockcraft.system.StaffButtons;
@@ -32,13 +32,13 @@ public final class FreezeQuitListener {
     private final PunishmentService punishments;
     private final ModerationActions moderation;
     private final SystemConfig.Freeze config;
-    private final Messages messages;
+    private final CommandSupport support;
     private final StaffButtons buttons;
     private final Logger logger;
     private volatile boolean shuttingDown;
 
     public FreezeQuitListener(Object plugin, ProxyServer proxy, FreezeRepository frozen, PunishmentService punishments,
-                              ModerationActions moderation, SystemConfig.Freeze config, Messages messages, StaffButtons buttons,
+                              ModerationActions moderation, SystemConfig.Freeze config, CommandSupport support, StaffButtons buttons,
                               Logger logger) {
         this.plugin = plugin;
         this.proxy = proxy;
@@ -46,7 +46,7 @@ public final class FreezeQuitListener {
         this.punishments = punishments;
         this.moderation = moderation;
         this.config = config;
-        this.messages = messages;
+        this.support = support;
         this.buttons = buttons;
         this.logger = logger;
     }
@@ -82,9 +82,9 @@ public final class FreezeQuitListener {
                         name, config.quitPunishment());
                 return;
             }
-            var notice = messages.get("freeze.quit-punished", Placeholder.unparsed("player", name));
             for (Player staff : proxy.getAllPlayers()) {
                 if (staff.hasPermission(SystemPermissions.TEAM)) {
+                    var notice = support.messages(staff).get("freeze.quit-punished", Placeholder.unparsed("player", name));
                     staff.sendMessage(notice.append(buttons.of(staff, name, StaffButtons.Button.WHOIS)));
                 }
             }

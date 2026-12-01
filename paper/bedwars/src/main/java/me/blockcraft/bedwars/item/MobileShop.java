@@ -1,6 +1,7 @@
 package me.blockcraft.bedwars.item;
 
 import me.blockcraft.bedwars.shop.Dealers;
+import me.blockcraft.api.settings.PaperLanguage;
 import me.blockcraft.common.message.Messages;
 import net.kyori.adventure.text.minimessage.tag.resolver.Formatter;
 import org.bukkit.Bukkit;
@@ -42,7 +43,7 @@ final class MobileShop {
     /** False unless the player clicked the top of a block; the item is used up otherwise. */
     boolean use(Player player, Block clicked, BlockFace face) {
         if (clicked == null || face != BlockFace.UP) {
-            player.sendMessage(messages.get("items.mobile-shop.ground"));
+            player.sendMessage(PaperLanguage.messages(messages, player).get("items.mobile-shop.ground"));
             return false;
         }
         var spot = clicked.getLocation().add(0.5, 1.0, 0.5);

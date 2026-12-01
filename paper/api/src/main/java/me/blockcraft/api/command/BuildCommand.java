@@ -1,5 +1,6 @@
 package me.blockcraft.api.command;
 
+import me.blockcraft.api.settings.PaperLanguage;
 import com.mojang.brigadier.Command;
 import com.mojang.brigadier.tree.LiteralCommandNode;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
@@ -21,7 +22,7 @@ public final class BuildCommand {
                     var player = context.getSource().getPlayerOrThrow();
                     boolean building = buildMode.toggle(player);
                     audit.record(player, building ? "build.on" : "build.off");
-                    player.sendMessage(messages.get(building ? "build.enabled" : "build.disabled"));
+                    player.sendMessage(PaperLanguage.messages(messages, player).get(building ? "build.enabled" : "build.disabled"));
                     return Command.SINGLE_SUCCESS;
                 })
                 .build();

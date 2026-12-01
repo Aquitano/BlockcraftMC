@@ -20,6 +20,7 @@ import me.blockcraft.bedwars.map.Border;
 import me.blockcraft.bedwars.map.MapPool;
 import me.blockcraft.bedwars.resource.Resource;
 import me.blockcraft.bedwars.team.TeamColor;
+import me.blockcraft.api.settings.PaperLanguage;
 import me.blockcraft.common.message.Messages;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import org.bukkit.Location;
@@ -147,17 +148,17 @@ public final class BedWarsSetup {
 
     private int setLobby(Player player, String key) {
         layout.set(key, player.getLocation());
-        player.sendMessage(messages.get("setup.lobby-set", Placeholder.unparsed("spot", key)));
+        player.sendMessage(PaperLanguage.messages(messages, player).get("setup.lobby-set", Placeholder.unparsed("spot", key)));
         return Command.SINGLE_SUCCESS;
     }
 
     private int edit(Player player, String key) {
         if (!TemplateDimensions.isValidName(key)) {
-            player.sendMessage(messages.get("setup.invalid-key"));
+            player.sendMessage(PaperLanguage.messages(messages, player).get("setup.invalid-key"));
             return Command.SINGLE_SUCCESS;
         }
         if (live.test(key)) {
-            player.sendMessage(messages.get("setup.live", Placeholder.unparsed("map", key)));
+            player.sendMessage(PaperLanguage.messages(messages, player).get("setup.live", Placeholder.unparsed("map", key)));
             return Command.SINGLE_SUCCESS;
         }
         var map = pool.map(key).orElseGet(() -> {
@@ -172,39 +173,39 @@ public final class BedWarsSetup {
             }
             world = arenas.load(key);
         } catch (IllegalStateException busy) {
-            player.sendMessage(messages.get("setup.busy", Placeholder.unparsed("map", key)));
+            player.sendMessage(PaperLanguage.messages(messages, player).get("setup.busy", Placeholder.unparsed("map", key)));
             return Command.SINGLE_SUCCESS;
         }
         player.teleport(map.spectator().orElse(NEW_MAP_START).in(world));
-        player.sendMessage(messages.get("setup.editing", Placeholder.unparsed("map", key)));
+        player.sendMessage(PaperLanguage.messages(messages, player).get("setup.editing", Placeholder.unparsed("map", key)));
         return Command.SINGLE_SUCCESS;
     }
 
     private int save(Player player, String key) {
         if (live.test(key)) {
-            player.sendMessage(messages.get("setup.live", Placeholder.unparsed("map", key)));
+            player.sendMessage(PaperLanguage.messages(messages, player).get("setup.live", Placeholder.unparsed("map", key)));
             return Command.SINGLE_SUCCESS;
         }
         var world = arenas.loaded(key);
         if (world.isEmpty()) {
-            player.sendMessage(messages.get("setup.not-loaded"));
+            player.sendMessage(PaperLanguage.messages(messages, player).get("setup.not-loaded"));
             return Command.SINGLE_SUCCESS;
         }
         try {
             arenas.publish(world.get(), pool.world(key));
         } catch (IllegalStateException busy) {
-            player.sendMessage(messages.get("setup.busy", Placeholder.unparsed("map", key)));
+            player.sendMessage(PaperLanguage.messages(messages, player).get("setup.busy", Placeholder.unparsed("map", key)));
             return Command.SINGLE_SUCCESS;
         }
-        player.sendMessage(messages.get("setup.saved", Placeholder.unparsed("map", key)));
+        player.sendMessage(PaperLanguage.messages(messages, player).get("setup.saved", Placeholder.unparsed("map", key)));
         return Command.SINGLE_SUCCESS;
     }
 
     private int info(Player player, String key) {
         var missing = pool.map(key).map(map -> map.missing(teams)).orElse(List.of("map.yml"));
         player.sendMessage(missing.isEmpty()
-                ? messages.get("setup.ready", Placeholder.unparsed("map", key))
-                : messages.get("setup.missing", Placeholder.unparsed("map", key), Placeholder.unparsed("missing", String.join(", ", missing))));
+                ? PaperLanguage.messages(messages, player).get("setup.ready", Placeholder.unparsed("map", key))
+                : PaperLanguage.messages(messages, player).get("setup.missing", Placeholder.unparsed("map", key), Placeholder.unparsed("missing", String.join(", ", missing))));
         return Command.SINGLE_SUCCESS;
     }
 
@@ -212,7 +213,7 @@ public final class BedWarsSetup {
         var player = player(context);
         var block = player.getTargetBlockExact(BED_REACH);
         if (block == null || !(block.getBlockData() instanceof Bed bed)) {
-            player.sendMessage(messages.get("setup.no-bed"));
+            player.sendMessage(PaperLanguage.messages(messages, player).get("setup.no-bed"));
             return Command.SINGLE_SUCCESS;
         }
         var foot = bed.getPart() == Bed.Part.FOOT ? block : block.getRelative(bed.getFacing().getOppositeFace());
@@ -236,17 +237,17 @@ public final class BedWarsSetup {
         var player = player(context);
         var key = map(context);
         if (!player.getWorld().getKey().equals(arenas.key(key))) {
-            player.sendMessage(messages.get("setup.not-in-map", Placeholder.unparsed("map", key)));
+            player.sendMessage(PaperLanguage.messages(messages, player).get("setup.not-in-map", Placeholder.unparsed("map", key)));
             return Command.SINGLE_SUCCESS;
         }
         var changed = edit.apply(pool.map(key).orElseGet(() -> ArenaMap.empty(key)), player);
         pool.save(changed);
-        player.sendMessage(messages.get("setup.changed", Placeholder.unparsed("map", key)));
+        player.sendMessage(PaperLanguage.messages(messages, player).get("setup.changed", Placeholder.unparsed("map", key)));
         return Command.SINGLE_SUCCESS;
     }
 
     private int help(Player player) {
-        messages.getLines("setup.help").forEach(player::sendMessage);
+        PaperLanguage.messages(messages, player).getLines("setup.help").forEach(player::sendMessage);
         return Command.SINGLE_SUCCESS;
     }
 

@@ -1,0 +1,881 @@
+navigator:
+  plaque: LOBBY
+  duels-plaque: 1VS1
+  online: <dark>  ·  <#d4e5e0><online> online
+  qsg: <quicksg><bold>QuickSG
+  rush: <emeraldrush><bold>EmeraldRush
+  bedwars: <bedwars><bold>BedWars
+  mlgrush: <mlgrush><bold>MLG Rush
+  knockbackffa: <knockbackffa><bold>Knockback FFA
+  zombies: <zombies><bold>Zombies
+  cores: <cores><bold>Cores
+  sternenfront: <sternenfront><bold>Clone Wars
+  endergames: <endergames><bold>EnderGames
+  ttt: <ttt><bold>TTT
+  ttt2: <ttt><bold>TTT 2
+  skywars: <skywars><bold>SkyWars
+  tests-plaque: "TEST GAMES"
+  duels-title: "<arrow><primary>1v1 Modes"
+  duels: "<duell><bold>1v1 Modes"
+  duels-lore: "<click>Choose Duel or MLG Rush"
+  tests: "<arrow><primary>Test Games"
+  tests-lore: "<click>Open Clone Wars and TTT 2"
+  title: "<arrow><primary>Play"
+  lore: "<click>Visit"
+  play: "<left>Join"
+  retry: "<left>Check again"
+  visit: "<right>Visit area"
+  unavailable: "<prefix><muted>This game is currently unavailable."
+  teleport-failed: "<prefix><error>Couldn't teleport. Please try again."
+  place-unavailable: "<prefix><muted>This lobby area isn't set up yet."
+  duell: "<duell><bold>Duel"
+  archive: "<archive><bold>Time Capsule"
+  shop: "<accent>Lobby Shop"
+  shop-lore: "<click>Open shop"
+  spawn: "<primary>Back to spawn"
+  spawn-lore: "<click>Teleport"
+  jump: "<primary>Parkour"
+  status:
+    available: "<#91e4bf>Open"
+    full: "<#e8c984>Full"
+    ingame: "<#e8c984>Round in progress"
+    restart: "<#e8c984>Restarting"
+    sleeping: "<#91e4bf>Starts when you join"
+    starting: "<#e8c984>Starting"
+    offline: "<#c2afba>Offline"
+  tags:
+    qsg: [SOLO, SURVIVAL]
+    cores: [2 TEAMS, CORES]
+    endergames: [SURVIVAL, KITS]
+    rush: ["ORES", "DEATHMATCH"]
+    duell: ["1V1", "DUELS"]
+    mlgrush: ["1V1", "BEDS"]
+    knockbackffa: ["FFA", "KNOCKBACK"]
+    bedwars: ["4 TEAMS", "2 PER TEAM"]
+    skywars: ["SOLO", "ISLANDS"]
+    ttt: ["ROLES", "DEDUCTION"]
+    zombies: ["CO-OP", "WAVES"]
+    sternenfront: ["2 FACTIONS", "OUTPOSTS"]
+    ttt2: ["ROLES", "TASKS"]
+    archive: ["ARCHIVE", "EXPLORATION"]
+  description:
+    qsg:
+      - "<#d4e3df>Pick a kit, gather loot,"
+      - "<#d4e3df>and be the last one alive."
+    rush:
+      - "<#d4e3df>Mine ores and trade with"
+      - "<#d4e3df>villagers. Gear up for"
+      - "<#d4e3df>the deathmatch."
+    duell:
+      - "<#d4e3df>Challenge an opponent."
+      - "<#d4e3df>Use /ranked to play"
+      - "<#d4e3df>for rating points."
+    mlgrush:
+      - "<#d4e3df>Knock your opponent off the"
+      - "<#d4e3df>bridge and break their bed."
+      - "<#d4e3df>First to five points wins."
+    knockbackffa:
+      - "<#d4e3df>Knock opponents off the island."
+      - "<#d4e3df>If you fall, you respawn"
+      - "<#d4e3df>right away."
+    bedwars:
+      - "<#d4e3df>Defend your team's bed."
+      - "<#d4e3df>Once it breaks, each teammate"
+      - "<#d4e3df>has one life left."
+    skywars:
+      - "<#d4e3df>Loot your starting island"
+      - "<#d4e3df>and build bridges. Last player"
+      - "<#d4e3df>standing wins."
+    ttt:
+      - "<#d4e3df>Expose the traitors, or"
+      - "<#d4e3df>deceive the group as"
+      - "<#d4e3df>one of them."
+    cores:
+      - "<#d4e3df>Defend your team's two cores."
+      - "<#d4e3df>Mine the enemy's cores."
+    endergames:
+      - "<#d4e3df>Fight with your kit in"
+      - "<#d4e3df>a random world. Ender chests"
+      - "<#d4e3df>move around."
+    zombies:
+      - "<#d4e3df>Survive the waves."
+      - "<#d4e3df>Buy weapons and revive"
+      - "<#d4e3df>fallen teammates."
+    sternenfront:
+      - "<#d4e3df>Hold three outposts with"
+      - "<#d4e3df>your unit for the Republic"
+      - "<#d4e3df>or the Separatists."
+    ttt2:
+      - "<#d4e3df>Complete tasks in the village"
+      - "<#d4e3df>and collect loot. Traitors"
+      - "<#d4e3df>can sabotage your work."
+    archive:
+      - "<#d4e3df>Fly through Blockcraft maps"
+      - "<#d4e3df>from 2015 and 2016."
+holo:
+  leaderboard:
+    title: "<dark>● <accent><bold>TOP 10</bold> <dark>● <game> <dark>· <muted><stat> <dark>●"
+    first: "<face> <accent><bold>#1 <reset><primary><name> <muted>( <white><value><muted> )"
+    entry: "<face> <muted>#<rank> <primary><name> <muted>( <white><value><muted> )"
+    empty: "<muted>No entries yet"
+    podium: "<accent><bold>#1</bold> <primary><name> <dark>· <white><value>"
+    own: "<muted>Your place<dark>: <accent>#<rank> <dark>· <white><value>"
+    own-none: "<muted>You aren't on this board yet. Play a round!"
+    stat:
+      kills: Kills
+      deaths: Deaths
+      wins: Wins
+      loses: Losses
+      points: Points
+  quicksg:
+    - "<dark>● <quicksg><bold>QUICKSG</bold> <dark>●"
+    - "<dark>- <muted>Pick a kit, grab loot, survive. <dark>-"
+    - "<success>Play now <dark>· <primary>/play quicksg"
+  emeraldrush:
+    - "<dark>● <emeraldrush><bold>EMERALDRUSH</bold> <dark>●"
+    - "<dark>- <muted>Mine ores, trade, then fight to the finish. <dark>-"
+    - "<success>Play now <dark>· <primary>/play emeraldrush"
+  duell:
+    - "<dark>● <duell><bold>DUEL</bold> <dark>●"
+    - "<dark>- <muted>1v1, Survival Games or SuperJump. <dark>-"
+    - "<success>Play now <dark>· <primary>/play duell"
+npc:
+  title: "<arrow><primary>Lobby Shop"
+  subtitle: "<muted>Heads, colors and other good ideas."
+  talk:
+    - "<muted>Just restocked. The price tags are still on."
+    - "<muted>There's always room for another head on the shelf."
+    - "<muted>Everything here fits in your inventory. Almost everything."
+    - "<muted>Hrrm. I have a doctorate in applied headwear."
+    - "<muted>The pond has my receipts. I have its secrets."
+    - "<muted>Keep the TNT head away from the radiator, please."
+    - "<muted>I used to offer a discount. It's in the pond now."
+  window-shopping:
+    - "<muted>Just browsing? Fair enough."
+    - "<muted>Secrets pay out coins. I'll be here."
+    - "<muted>It costs nothing to look. I have that in writing."
+    - "<muted>Find secrets, earn coins, come back. I'm not going anywhere."
+  hurt:
+    - "<error>Ow. <muted>That costs extra."
+    - "<error>Ow. <muted>This is a shop. Duels are over there."
+    - "<error>Ow. <muted>Right-click to file a complaint."
+    - "<error>Ow. <muted>So you're taking negotiation tips from the golem."
+game-npcs:
+  online: "<muted><online> playing now"
+  play: "<left>Play now"
+  retry: "<left>Check availability"
+  unavailable: "<muted>Currently unavailable"
+boards:
+  board-changelog: "<accent><bold>Updates</bold><newline><click>Read"
+  board-rules: "<accent><bold>Rules</bold><newline><click>Read"
+changelog:
+  title: "<bullet><primary>UPDATES <dark>· <muted><version> <dark>●"
+  entries:
+    - "<arrow><accent>New games<dark>: <muted>EnderGames, TTT and SkyWars are here."
+    - "<arrow><accent>EnderGames<dark>: <muted>eight hand-picked worlds."
+    - "<arrow><accent>Lobby<dark>: <muted>meet the hosts, find hidden notes and take on quests."
+    - "<arrow><accent>Leaderboards<dark>: <muted>now with player heads, first-place podiums and your own ranking."
+news:
+  lines:
+    - "<accent>New<dark>: <muted>EnderGames, TTT and SkyWars <dark>· <muted>in the navigator"
+    - "<muted>Find the missing <accent>notes <muted>in the lobby"
+    - "<muted>People in the lobby have <accent>quests <muted>for you"
+    - "<muted>Learn more at <accent><website>"
+sidebar:
+  title: "<dark>✕ <primary><bold><ip></bold> <dark>✕"
+  no-rank: "<muted>Player"
+  lines:
+    - "<accent>LOBBY"
+    - ""
+    - "<primary><icon:profile> Profile"
+    - "<bullet><muted>Rank: <rank>"
+    - "<accent><icon:coins> <muted>Coins: <accent><coins>"
+    - "<primary><icon:level> <muted>Level: <accent><level>"
+    - ""
+    - "<primary><icon:chat> Discord"
+    - "<accent><discord>"
+item:
+  lore: "<right>Use"
+  navigator: "<arrow><primary>Navigator <dark>● <muted>Right-click"
+  hider-on: "<arrow><primary>Players <dark>● <success>ON"
+  hider-off: "<arrow><primary>Players <dark>● <error>OFF"
+  profile: "<arrow><primary>Profile <dark>● <muted>Right-click"
+  friends: "<arrow><primary>Friends <dark>● <muted>Right-click"
+hider:
+  wait: "<muted>Wait a moment before toggling player visibility again."
+  hidden: "<muted>Other players are hidden."
+  visible: "<success>Other players are visible."
+lobbies:
+  empty: "<muted>No lobbies are available. Refresh to try again."
+  title: "<arrow><primary>Switch Lobby"
+  entry: "<arrow><primary><server>"
+  join-lore:
+    - "<bullet><muted><online>/<max> players"
+    - "<bullet><click>Switch"
+  unavailable-lore:
+    - "<bullet><muted><online>/<max> players <dark>● <status>"
+    - "<muted>Refresh to check again."
+  current-lore: "<bullet><muted><online>/<max> players <dark>● <success>You are here"
+  connecting: "<prefix><muted>Connecting to <primary><server><muted>…"
+quests:
+  board-title: "<prefix><primary>Quest Board"
+  board-line: "<prefix><name><dark>: <muted><task> <dark>· <status>"
+  task-line: "<prefix><accent>Task<dark>: <muted><task>"
+  status-line: "<prefix><status>"
+  status-open: "<muted>Progress<dark>: <white><have><dark>/<white><need>"
+  status-done: "<success>Done! <claim>"
+  status-claimed: "<muted>Completed"
+  claim: "<success>[Claim reward (<coins> coins)]"
+  claim-hover: "<muted>Claim <accent><coins> coins <muted>for this task."
+  thanks: "Thanks again! I don't have anything else for you right now."
+  claimed: "<prefix><success>Quest complete! <muted>+<accent><coins> coins"
+  claim-failed: "<prefix><error>That didn't work. Have you finished the task?"
+  archivarin:
+    name: "<accent>The Archivist"
+    talk:
+      - "Oh, you again. Or have we met?"
+      - "Some of my notes flew off. They're lying somewhere around the lobby."
+    task: "Find 3 notes in the lobby."
+  laeuferin:
+    name: "<accent>The Runner"
+    talk:
+      - "I run the parkour course every morning. Twice."
+      - "Can you finish it once?"
+    task: "Complete the parkour course."
+  kundschafter:
+    name: "<accent>The Scout"
+    talk:
+      - "Have you heard of SkyWars? Islands in the void with nothing below."
+      - "Play a round and tell me how it went."
+    task: "Play a round of SkyWars."
+daily:
+  name: "<accent>The Mail Carrier"
+  offer: "Mail for you! It's day <accent><streak> <muted>of your streak. That earns you <accent><coins> coins<muted>."
+  done: "That's all for today. You're on day <accent><streak> <muted>of your streak. Your next delivery is in <white><hours> h <minutes> min."
+  upcoming: "<days>. Miss a day and your streak starts again at day 1."
+  upcoming-day: "Day <white><day><muted>: <accent><coins> coins<muted>"
+  actions: "<prefix><buttons>"
+  take: "<success>[Collect (<coins> coins)]"
+  take-hover: "<muted>Collect <accent><coins> coins <muted>for day <accent><streak> <muted>of your streak."
+  upcoming-button: "<primary>[Upcoming Rewards]"
+  upcoming-hover: "<muted>See your rewards for the next few days of your streak."
+  claimed: "<prefix><success>Daily reward claimed! <muted>+<accent><coins> coins <dark>· <muted>Day <accent><streak> <muted>of your streak"
+  already-claimed: "<prefix><error>You've already claimed today's reward."
+talk: "<prefix><speaker><dark>: <muted><line>"
+lore:
+  heading: "<arrow><primary>Notes"
+  found: "<prefix><success>Note found: <accent><note><muted>! <dark>(<white><found><dark>/<white><total><dark>) <muted>+<accent><coins> coins"
+  menu-found: "<click>Read again"
+  menu-unknown: "<muted>Lost Note"
+  menu-unknown-lore: "<dark>It's still out there somewhere in the lobby."
+  gruendung:
+    title: "Founding Charter"
+    author: "The Founders"
+    pages:
+      - "<dark>Founding Charter<newline><newline>In 2018, a network was founded on a small server. A few games, one lobby and a lot of coffee."
+      - "The rules were simple:<newline><newline>1. Have fun.<newline>2. No teaming.<newline>3. Whoever crashes the server buys a round."
+      - "In 2026, the network moved from Spigot 1.8 to a new era. The lobby stayed. Some say the cookies did too."
+  baumeister:
+    title: "Builder's Notebook"
+    author: "A Builder"
+    pages:
+      - "Day 1. The castle is up. Too crooked, says the boss. I say it's medieval."
+      - "Day 4. Someone put a cake in the archive. I'll leave it there. Maybe someone who needs it more will find it."
+      - "Day 9. There's a prisoner in the dungeon now. Says he's innocent. They all say that."
+  zettel:
+    title: "Crumpled Note"
+    author: "Unknown"
+    pages:
+      - "If you read this, take a closer look at night. Sometimes someone with white eyes stands at the edge of the woods.<newline><newline>Don't tell him I told you."
+  bahnhof:
+    title: "Train Schedule"
+    author: "Lobby Station"
+    pages:
+      - "<dark>Departures<newline><newline>BedWars: now<newline>SkyWars: now<newline>TTT: when everyone's ready<newline>Zombies: night shift<newline>Beta: missing"
+  tagebuch:
+    title: "New Player's Diary"
+    author: "Player #1"
+    pages:
+      - "First day here. Someone said hi in chat. I accidentally ate the compass. Can you eat it?"
+      - "Later. You can't eat it. You can go anywhere with it, though. Tomorrow I'll try EnderGames. Apparently you can end up somewhere else just like that."
+cosmetics:
+  earned-locked: <muted>Unlocked during a special event.
+  level-locked: <error>Locked <dark>· <muted>Reward at level <accent><level>
+  earned-only: <muted>Earn with XP. No coins needed.
+  fitting-lore: <right>Preview on a mannequin
+  preview-lore: <right>Preview
+  preview-disabled: <muted>Previews are disabled. Enable cosmetic effects in Settings.
+  preview-active: <muted>Previewing. Your menu will reopen shortly.
+  preview-unavailable: <muted>There isn't enough room to preview this here. Move to an open spot and try again.
+  preview-failed: <error>Could not show the preview.
+  remove-lore: <click>Unequip
+  empty-remove: <muted>You don't have anything equipped here.
+  equipped: <success>Equipped
+  owned: <left>Equip for free
+  locked: <left>Unlock for <accent><coins> coins <muted>
+  remove: <error>Unequip
+  removed: <muted>Cosmetic unequipped.
+  selected: <success>Cosmetic equipped.
+shop:
+  premium-activating: <muted>Activating Premium…
+  title: <arrow><primary>Coin Shop
+  profile: <arrow><primary>Profile
+  profile-lore: <click>Level, coins and stats
+  cosmetics: <arrow><primary>Your Cosmetics
+  cosmetics-lore: <click>Equip effects, gadgets and tags
+  heads: <arrow><primary>Heads
+  heads-lore: <click>Browse heads you can buy with coins
+  hats: <arrow><primary>Hats
+  hats-lore: <click>Browse hats you can buy with coins
+  shirts: <arrow><primary>Shirts
+  shirts-lore: <click>Browse shirts you can buy with coins
+  kill-effects: <arrow><primary>Kill Effects
+  win-effects: <arrow><primary>Win Effects
+  effects-lore: <click>Browse coin effects and level rewards
+  level: <arrow><primary>Earn with XP
+  level-lore:
+  - <muted>Level rewards unlock automatically.
+  - <muted>They cost neither coins nor Premium.
+  - <click>View your milestones
+  premium: <arrow><premium>Premium
+  premium-lore: <muted>Trails, pets and Premium areas
+  premium-grant-failed: <prefix><error>Premium could not be activated yet. Your purchase is saved. Click Premium again to retry activation for free.
+  premium-retry: <click>Retry activation for free
+  premium-owned: <success>Premium is unlocked.
+  balance: <prefix><muted>Balance <dark>· <accent><coins> coins
+  balance-title: <accent><coins> coins <dark>· <muted>Your balance
+  balance-lore:
+  - <muted>Spend coins and keep your level.
+  - <muted>You can confirm each purchase first.
+  price-lore: <left>Unlock for <accent><coins> coins <muted>
+heads:
+  title: <arrow><primary>Heads
+  equipped: <prefix><muted>You put on a head!
+  name:
+    capam: <primary>Captain America Head
+    crump: <primary>Grumpy Cat Head
+    hamburger: <primary>Hamburger Head
+    chest: <primary>Chest Head
+    piston: <primary>Piston Head
+    command-block: <primary>Command Block Head
+    dispenser: <primary>Dispenser Head
+    rubber: <primary>Rubber Head
+    tnt: <primary>TNT Head
+    foot: <primary>Football Head
+    foots: <primary>Ender Head
+    marios: <primary>Super Mario Head
+    yoshi: <primary>Yoshi Head
+    yoshis: <primary>Bowser Head
+    trooper: <primary>Stormtrooper Head
+    boba: <primary>Boba Fett Head
+    chief: <primary>Master Chief Head
+    iron: <primary>Iron Man Head
+hats:
+  title: <arrow><primary>Hats
+  equipped: <prefix><muted>You put on a hat!
+  lore: <muted>Displayed in 3D with the resource pack
+  name:
+    crown: <primary>Crown
+    top-hat: <primary>Top Hat
+    witch-hat: <primary>Witch Hat
+shirts:
+  title: <arrow><primary>Shirts
+  equipped: <prefix><muted>You put on a shirt!
+  name:
+    red: <primary>Red Shirt
+    green: <primary>Green Shirt
+    blue: <primary>Blue Shirt
+    purple: <primary>Purple Shirt
+    orange: <primary>Orange Shirt
+    turquoise: <primary>Turquoise Shirt
+premium-menu:
+  title: <arrow><premium>Premium
+  trails: <arrow><primary>Trails
+  trails-lore: <bullet><muted>Leave a trail as you walk!
+  area: <arrow><premium>Visit the Premium Area
+  area-lore: <bullet><muted>Teleport to the Premium area!
+  pets: <arrow><primary>Pets
+  pets-lore: <bullet><muted>Spawn your own pet!
+pets:
+  title: <arrow><primary>Pets
+  entity-name: <player>'s Pet
+  name:
+    wolf: <primary>Wolf
+    chicken: <primary>Chicken
+    pig: <primary>Pig
+    rabbit: <primary>Rabbit
+  lore:
+    wolf: <bullet><muted>Spawn your wolf
+    chicken: <bullet><muted>Spawn your chicken
+    pig: <bullet><muted>Spawn your pig
+    rabbit: <bullet><muted>Spawn your rabbit
+  chosen:
+    wolf: <prefix><muted>You chose the <white>wolf <muted>as your pet.
+    chicken: <prefix><muted>You chose the <white>chicken <muted>as your pet.
+    pig: <prefix><muted>You chose the <white>pig <muted>as your pet.
+    rabbit: <prefix><muted>You chose the <white>rabbit <muted>as your pet.
+  removed:
+    wolf: <prefix><muted>Your pet <white>wolf <muted>was removed.
+    chicken: <prefix><muted>Your pet <white>chicken <muted>was removed.
+    pig: <prefix><muted>Your pet <white>pig <muted>was removed.
+    rabbit: <prefix><muted>Your pet <white>rabbit <muted>was removed.
+recap:
+  empty: <prefix><muted>There is no recent round for this session.
+  available: <prefix><muted>Last Round <dark>· <details>
+  details: <primary>[Details]
+  details-hover: <muted>View results and rewards from the last round.
+  title: <arrow><primary>Round Over <dark>· <game>
+  winner: '<muted>Winner<dark>: <white><winner>'
+  winner-none: <muted>No one won.
+  kills: '<muted>Kills<dark>: <white><kills>'
+  deaths: '<muted>Deaths<dark>: <white><deaths>'
+  streak: '<muted>Best streak<dark>: <white><streak> kills'
+  coins: '<muted>Coins<dark>: <accent>+<coins>'
+  xp: '<muted>XP<dark>: <success>+<xp>'
+  again: <success>Play again
+  close: <muted>Close
+  result:
+    win: <success><bold>Win
+    lose: <error><bold>Loss
+    draw: <accent><bold>Draw
+extras:
+  title: <arrow><primary>Extras
+  profile: <arrow><primary>Profile
+  profile-lore: <bullet><muted>Rank, level and stats
+  shop: <arrow><accent>Lobby Shop
+  shop-lore: <bullet><muted>Heads, shirts and Premium
+  gadgets: <arrow><primary>Gadgets
+  gadgets-lore: <bullet><muted>Grappling hook, TNT jump and more!
+  kill-effects: <arrow><primary>Kill Effects
+  kill-effects-lore: <bullet><muted>Effects for your kills!
+  win-effects: <arrow><primary>Win Effects
+  win-effects-lore: <bullet><muted>Effects for your wins!
+  premium: <arrow><premium>Premium
+  premium-lore: <bullet><muted>Trails, pets and the Premium area
+  tags: <arrow><primary>Chat Tags
+  tags-lore: <bullet><muted>Buy or earn a tag for your name
+  lobbies: <arrow><primary>Switch Lobby
+  lobbies-lore: <bullet><muted>Switch to another lobby!
+  weapons: <arrow><primary>Knockback Stick Skin
+  weapons-lore: <bullet><click>One skin for BedWars, MLG Rush and Knockback FFA
+weapons:
+  title: <arrow><primary>Knockback Stick Skin
+  lore:
+  - <muted>For BedWars, MLG Rush and Knockback FFA.
+  - <muted>Damage and knockback stay the same.
+  - <muted>The default stick appears without the resource pack.
+  selected: <prefix><success>Your knockback stick skin now applies in all supported games.
+  reset: <prefix><muted>Your knockback stick is back to its default appearance.
+  name:
+    stick: <primary>Knockback Stick
+    bone: <primary>Bone
+    blaze-rod: <primary>Blaze Rod
+    feather: <primary>Feather
+    swiss-flag: <primary>Swiss Flag
+    german-flag: <primary>German Flag
+    austrian-flag: <primary>Austrian Flag
+effects:
+  preview-lore: <right>Particle preview
+  reset-done: <prefix><muted>Your effect was removed.
+  chosen: <prefix><muted>You selected <white><effect><muted>.
+  kill:
+    title: <arrow><primary>Kill Effects
+    name:
+      blood: <red>Blood
+      lightning: <accent>Lightning
+      explosion: <gold>Explosion
+      flames: <gold>Flames
+      hearts: <light_purple>Hearts
+      soul: <aqua>Souls
+      stardust: <primary>Stardust
+  win:
+    title: <arrow><primary>Win Effects
+    name:
+      fireworks: <red>Fireworks
+      storm: <accent>Storm
+      totem: <gold>Totem
+      dragon: <dark_purple>Dragon
+      notes: <success>Notes
+      confetti: <accent>Confetti Champion
+      aurora: <success>Northern Lights
+tags:
+  title: <arrow><primary>Chat Tags
+  earned-lore: <bullet><accent>Earned through play
+  removed: <prefix><muted>Your chat tag was removed.
+  chosen: <prefix><muted>Your chat tag is now <tag><muted>.
+gadgets:
+  title: <arrow><primary>Gadgets
+  held-lore: <bullet><right>Use
+  cooldown: <prefix><error>Wait <white><seconds> <error>more seconds!
+  cooldown-second: <prefix><error>Wait <white>1 <error>more second!
+  name:
+    grappling-hook: <arrow><primary>Grappling Hook
+    tnt-jump: <arrow><primary>TNT Jump
+    birthday-cake: <accent>Birthday Cake
+    paint-gun: <arrow><primary>Paint Gun
+  lore:
+    birthday-cake: <muted>A gift for your first anniversary. Right-click to celebrate.
+    grappling-hook: <bullet><muted>Cast the hook and pull yourself toward it!
+    tnt-jump: <bullet><right>Jump into the air
+    paint-gun: <bullet><muted>Give the lobby a splash of color!
+trails:
+  title: <arrow><primary>Trails
+  name:
+    snow: <primary>Snow Trail
+    witch: <arrow><primary>Magic
+    note: <arrow><primary>Music
+    flame: <arrow><primary>Fire
+    firework: <arrow><primary>Fireworks
+  lore:
+    snow: <muted>The gift behind door 24.
+    witch: <bullet><muted>Leave a trail of magic!
+    note: <bullet><muted>Leave music in your wake!
+    flame: <bullet><muted>Walk on fire!
+    firework: <bullet><muted>Party!
+  selected:
+    snow: <muted>You now leave a trail of snowflakes.
+    witch: <prefix><muted>You selected the <white>magic <muted>trail.
+    note: <prefix><muted>You selected the <white>music <muted>trail.
+    flame: <prefix><muted>You selected the <white>fire <muted>trail.
+    firework: <prefix><muted>You selected the <white>firework <muted>trail.
+premium:
+  required:
+  - <prefix><muted>You need <premium>Premium<muted> for that!
+  - '<prefix><muted>Learn more: <click:run_command:''/premium''><hover:show_text:''<muted>Click to run /premium.''><accent>/premium</hover></click>'
+  entered: <prefix><muted>You are entering the <premium>Premium <muted>area.
+parkour:
+  unavailable: "<prefix><muted>This parkour course isn't ready yet."
+  retry-button: "<accent>[Return to checkpoint]"
+  not-running: "<prefix><muted>Start a run on the parkour pressure plate first."
+  retried: "<prefix><accent>Back at the checkpoint. <muted>The timer keeps running."
+  retry-failed: "<prefix><error>Could not return you to the checkpoint. Your run is still active."
+  start: "<prefix><accent>The timer is running. <muted>Every checkpoint counts."
+  status: "<accent>Checkpoint <checkpoint>/<total> <dark>· <primary><time>"
+  finish: "<prefix><success>Finished in <accent><time><muted>. Your best: <accent><best><muted>."
+  finish-sign: ["<primary>JumpAndRun", "<success>FINISH", "<muted>Time & achievement", "<accent>/erfolge"]
+  cancelled: "<prefix><muted>Run ended. Try again at the start plate."
+  top: "<primary><bold>JumpAndRun <dark>· <accent>Top 10"
+  top-empty: "<muted>No best time recorded. Yours could be here."
+  entry: "<accent>#<rank> <primary><player> <dark>· <muted><time>"
+fishing:
+  rod: "<primary>Pond Fishing Rod"
+  rod-lore: "<muted>For fish, lost property and unlikely stories."
+  arrived: "<prefix><muted>There's a rod in slot 4. The pond can't keep its secrets forever."
+  caught: "<prefix><muted>Caught: <accent><catch>"
+  catches:
+    - "Kevos' lost shovel. Still covered in sand."
+    - "A 1.8 sword. The blade has clocked out."
+    - "A letter to Notch. Unopened."
+    - "A soggy boot. The other one has been missing since 2018."
+    - "A map of the pond. You are here."
+    - "A receipt for 42 coins. Item: one answer. Question missing."
+    - "A patch note: Herobrine removed. The back says: again."
+    - "A discount voucher from the villager. It expired yesterday."
+    - "A compass that points down. Technically correct."
+    - "An ender pearl with a return label. Sender unknown."
+    - "A wooden sword with Sharpness 0. An honest description."
+    - "A floppy disk marked 1UP. Please keep it out of the jukebox slot."
+    - "A message in a bottle: turn over. There's more water inside."
+    - "A cake recipe. Final ingredient: trust."
+    - "A sock. The chicken denies all involvement."
+prisoner:
+  name: "<accent>Prisoner"
+  talk:
+    - "I only broke one bed! One! Next thing I knew, it was trespassing."
+    - "I've been here since 2016. Do people still play BedWars?"
+    - "Have you got a spoon? I've been digging for years. Just dirt so far."
+    - "Tell the guard those cobwebs were there when I arrived."
+    - "I just wanted to rescue the princess. Wrong castle, they said."
+    - "That ladder up there? It's not mine. I'm not allowed on it."
+    - "Psst. If you look into the distance at night… don't look for too long."
+  hurt:
+    - "Ow! Prisoners have rights too. I think."
+    - "I'll tell the guard. If he ever comes around."
+    - "Hit the wall instead. It's the one keeping me here."
+quirks:
+  sleep: "<muted>z <primary>Z <muted>z"
+  sleep-warning: "<muted>Please don't wake them"
+  sleep-hours: "<dark>Asleep for <amount> h"
+  egg: "<muted>Freshly laid"
+  egg-collected:
+    - "<muted>Egg collected. The chicken has proof of delivery."
+    - "<muted>Egg collected. Breakfast with a traceable source."
+    - "<muted>Egg collected. The chicken is requesting a break."
+  golden-egg: "<accent>Golden Egg"
+  golden-laid: "<prefix><accent>Your chicken laid a golden egg. <muted>Go grab it!"
+throw:
+  snowball: "<arrow><primary>Snowball <dark>· <muted>Throw"
+  pumpkin: "<arrow><accent>Pumpkin <dark>· <muted>Throw"
+  egg: "<arrow><success>Easter Egg <dark>· <muted>Throw"
+  hit: "<success>Direct hit! <muted><player> <dark>· <accent><hits> hits"
+  hit-by: "<player> <muted>got you!"
+shooting-star:
+  announce: "<prefix><accent>A shooting star! <muted>Type '<phrase> …' in the next <seconds> seconds. Your wish stays private."
+  wish: "<prefix><muted>Wish recorded. We won't tell anyone."
+friends:
+  since: "<bullet><muted>Friends for <accent><days> <muted>days"
+  since-one: "<bullet><muted>Friends for <accent>one day"
+  title: "<arrow><primary>Friends"
+  online: "<arrow><success><player>"
+  online-lore:
+    - "<bullet><muted>On <accent><server>"
+    - "<bullet><left>Join <accent><player> <muted>"
+    - "<bullet><right>Invite to party"
+  watching-lore:
+    - "<bullet><muted>Playing on <accent><server>"
+    - "<bullet><left>Spectate"
+    - "<bullet><right>Invite to party"
+  offline: "<arrow><muted><player>"
+  offline-lore:
+    - "<bullet><muted>Currently offline"
+  request: "<arrow><accent><player>"
+  request-lore:
+    - "<bullet><muted>Wants to be your friend."
+    - "<bullet><left>Accept"
+    - "<bullet><right>Decline"
+  empty: "<arrow><muted>No friends yet"
+  note: "<arrow><primary>Add Friends"
+  note-lore:
+    - "<bullet><click>Add in chat"
+  list-tab: "<primary>Friends <muted>· <count>"
+  requests-tab: "<accent>Requests <muted>· <count>"
+  forbidden: "<error>You cannot use the friends menu."
+  no-requests: "<muted>No pending requests"
+  add-hint: "<prefix><muted>Add a friend: <accent>/friend add [name]"
+  add-hover: "<muted>Click to put the command in chat"
+duel-zone:
+  sword: "<duell>Challenge Sword"
+  sword-lore: "<muted>Hit a player to challenge them to a duel. Hit someone back to accept their challenge."
+  arrived: "<duell>Duel Zone <muted>· Hit someone with the sword to challenge them."
+duel-challenge:
+  title: "<arrow><primary>Duel against <player>"
+  opponent: "<primary>Opponent: <accent><player>"
+  cancel: "<error>Cancel"
+  toggle: "<click>Change"
+  legacy-only: "<muted>MLG Rush always uses 1.8 PvP."
+  mode: "<primary>Game mode: <mode>"
+  series: "<primary>Best of <games>"
+  legacy: "<primary>Combat: <accent>1.8 PvP"
+  modern: "<primary>Combat: <accent>Modern PvP"
+  send: "<success>Send Challenge"
+  modes:
+    vs: "<duell>1v1"
+    sg: "<duell>Survival Games"
+    superjump: "<duell>SuperJump"
+    sumo: "<duell>Sumo"
+    mlgrush: "<duell>MLG Rush"
+seasonal:
+  new-year: "<prefix><success>Welcome to <year>! <muted>Here's to new rounds and old friends."
+  countdown: "<accent><seconds> seconds until <year>"
+  tag: "<prefix><muted>Earned: <tag><muted>. Find your tag under Extras."
+  egg: "<prefix><muted>Easter egg <accent><found>/<total> <muted>found. The bunny was here."
+  egg-hint: "<prefix><muted>The Easter Bunny hid <accent><total> eggs <muted>in the lobby. Can you find them all?"
+  pumpkin: "<prefix><muted>Pumpkin <accent><found>/<total> <muted>found. It's grinning at you."
+  pumpkin-hint: "<prefix><muted>There are <accent><total> glowing pumpkins <muted>in the lobby. Find them all to earn the Pumpkin tag."
+  already: "<prefix><muted>You've already collected today's gift."
+  sweet: "<prefix><success>Treat! <accent>+<coins> coins<muted>. No crumbs in the keyboard."
+  trick: "<prefix><accent>Trick! <muted>That pumpkin suits you. It'll be gone in <seconds> seconds."
+  trick-bats: "<prefix><accent>Trick! <muted>Someone's been in the bell tower. The bats like you."
+  trick-ghost: "<prefix><accent>Trick! <muted>Something cold brushes your neck. Best not turn around."
+  halloween-hint: "<prefix><accent>It's spooky season! <muted>Type <primary><phrase> <muted>in chat once a day. The pumpkin decides trick or treat."
+  advent-hint: "<prefix><muted>Door <accent><day> <muted>is waiting in your profile's <primary>Advent calendar<muted>."
+  christmas-hint: "<prefix><success>Merry Christmas! <muted><primary>Santa <muted>is in the lobby with a gift for you."
+  santa-name: "<accent>Santa"
+  santa-gift: "<success>Ho ho ho! <muted>For you: <accent>+<coins> coins<muted>. You've been good almost all year."
+  santa-talk:
+    - "Ho ho ho! You've had your gift. I keep lists, you know."
+    - "Another one? The reindeer go on strike if I deliver twice."
+    - "There's only coal left in the sack. You don't want that."
+    - "Merry Christmas! Say hi to the elves in the other games."
+  sleigh-announce: "<prefix><accent>Ho ho ho! <muted><primary>Santa <muted>and his reindeer are flying over the lobby. Catch a gift!"
+  sleigh-present: "<prefix><success>Caught it! <accent>+<coins> coins<muted>, fresh from the sleigh."
+  sleigh-greedy: "<prefix><muted>One gift per flight. Rudolph is counting."
+  sleigh-busy: "<prefix><error>The sleigh is already out."
+  santa-hurt:
+    - "Ho ho… no. That goes on the other list."
+    - "I survived the chimney in 2019. You won't take me down."
+    - "Rudolph saw that."
+  advent-title: "<arrow><primary>Advent Calendar"
+  advent-open: "<success>Open today"
+  advent-closed: "<muted>Each door opens only on its day in December."
+  advent-claimed: "<muted>Already unwrapped"
+  advent-reward: "<prefix><success>Door opened: <accent>+<coins> coins<muted>."
+  door: "<accent>Door <day>"
+  snow: "<prefix><muted>Your <primary>Snow Trail <muted>is waiting in Trails. Merry Christmas!"
+prefix: "<primary><ip> <dark>» <reset>"
+commands:
+  parkour:
+    description: "Return to the last parkour checkpoint while the timer keeps running"
+  daily:
+    description: "Show your daily reward and streak"
+  navigator:
+    description: "Open the navigator with all games"
+  schlitten:
+    description: "Send Santa's sleigh flying over you"
+  ueberflug:
+    description: "Send an airship or flock of birds flying over you"
+  teamboard:
+    description: "Check and update the staff wall using the map's staff list"
+  lobbyset:
+    description: "Set fishing, parkour and seasonal locations"
+  setspawn:
+    description: "Set lobby teleport destinations"
+  setholo:
+    description: "Create holograms"
+  setprop:
+    description: "Place an animated decoration"
+  cc:
+    description: "Clear chat"
+teamboard:
+  ready: "<prefix><success>Staff wall checked: <members> members, <slots> slots."
+  applied: "<prefix><success>Staff wall updated with <members> members. Save it with /map save."
+  invalid: "<prefix><error>Staff wall unchanged. Invalid or missing: <fields>"
+  sign:
+    title: ["<dark>-*-", "<primary><ip>", "<accent>Staff", "<dark>-*-"]
+    member: ["<dark>-*-", "<primary><role>", "<accent><name>", "<dark>-*-"]
+    empty: ["<dark>-*-", "<muted>Empty Slot", "", "<dark>-*-"]
+join:
+  title: "<ip>"
+wdl:
+  kick: "<error>World Downloader is not allowed."
+chat:
+  cleared: "<prefix><muted>Chat was cleared by <error><player><muted>."
+setspawn:
+  set: "<prefix><muted>Spawn set."
+flights:
+  usage: '<prefix><error>Usage: <accent>/ueberflug \<model> <muted>(<models>)'
+  busy: "<prefix><error>Something is already in the air."
+setprop:
+  usage: '<prefix><error>Usage: <accent>/setprop \<name>'
+  set: "<prefix><muted>Placed <accent><prop><muted>. Use <accent>/map save <muted>to keep it."
+setholo:
+  usage: '<prefix><error>Usage: <accent>/setholo \<type>'
+  set: "<prefix><muted>Hologram placed."
+  shop-set: "<prefix><muted>Shop NPC placed."
+cookies:
+  title: "<arrow><primary>CookieClicker Upgrades"
+  block-label:
+    - "<accent>CookieClicker"
+    - "<left>Bake cookies"
+    - "<right>Upgrades"
+  status: "<accent><cookies> cookies <dark>| <muted><amount> per click <dark>| <muted>Right-click: upgrades"
+  balance: "<accent><cookies> cookies"
+  balance-lore:
+    - "<muted><amount> cookies per click at the lobby shop cookie."
+    - "<muted>Room for <limit> cookies."
+    - "<dark>Cookies are separate game points, not coins."
+  upgrade: "<primary>Oven Level <level>"
+  upgrade-lore:
+    - "<muted>Price: <accent><cost> cookies"
+    - "<muted>After upgrade: <accent><amount> cookies per click"
+    - "<click>Upgrade oven"
+  complete: "<success>The oven is fully upgraded."
+  save-failed: "<prefix><error>Couldn't save your cookies. We'll try again."
+  conflict: "<prefix><muted>Your cookies changed in another lobby. That balance was loaded in place of your latest changes here."
+activities:
+  setup-sign-target: "<prefix><error>Look at the sign at the parkour finish."
+  setup-block-target: "<prefix><error>Look at the block you want to use."
+  firework-wait: "<muted>The next firework is being prepared."
+  location-set: "<prefix><success><location> <muted>saved."
+  setup-missing: "<prefix><error><location> is missing or its world isn't loaded."
+  setup-plate: "<prefix><error>There's no pressure plate at <location>."
+  setup-duplicate: "<prefix><error><location> shares a block with another parkour checkpoint."
+  setup-world: "<prefix><error><location> is in a different world from the starting plate."
+  setup-jump: "<prefix><error>The navigator destination is missing. Set it with /setspawn jump."
+  setup-eggs: "<prefix><error>Only <found> different Easter egg hiding spots were set. You need <required>."
+  setup-egg-duplicate: "<prefix><error><location> shares a block with another Easter egg hiding spot."
+  setup-ready: "<prefix><success>Activity locations are set. Test the pond and parkour in game, then save the map with /map save."
+  setup-problems: "<prefix><error>Found <count> setup errors."
+konami:
+  key:
+    up: "↑"
+    down: "↓"
+    left: "←"
+    right: "→"
+    b: "<key:key.sneak> (B)"
+    a: "<key:key.jump> (A)"
+  bar: "<keys>"
+  lit: "<success><key>"
+  missed: "<error><key>"
+  complete: "<accent><bold><key>"
+  todo: "<dark><key>"
+  title: "<success><bold>1UP"
+  subtitle: "<muted>Ten buttons. One old secret."
+  tag: "<prefix><muted>Your <tag> <muted>tag is waiting in Extras."
+  known: "<prefix><muted>Muscle memory from another era."
+secrets:
+  heading: <arrow><primary>Secrets
+  heading-lore: <bullet><muted><found><dark>/<muted><total> found
+  unknown: <error>???
+  unknown-lore: <bullet><muted>Still undiscovered!
+  riddle-lore: <bullet><muted><italic><riddle>
+  found-item: <success><name>
+  found-lore: <bullet><muted>Found!
+  name:
+    zimmer: The Room
+    wagen: On the Cart
+    nacht: Good Night!
+    abwasser: Down the Drain?
+    abfall: Rubbish
+    hinrichtung: The Execution Site
+    statue: The Statue
+    ruhe: Take a Break!
+    abgelegen: Out of the Way
+    prinzessin: The Princess
+    kerker: Castle Dungeon
+    quelle: At the Source
+    rumhaengen: Hanging Around
+    beta: Beta Server
+    kuchen: The Cake
+    enderauge: The Fourth Eye
+    retro: Retro
+    karpfen: Golden Carp
+    goldenesei: Golden Egg
+    sternschnuppe: Shooting Star
+    herobrine: Herobrine
+  riddle:
+    zimmer: Every house has a room nobody goes into.
+    wagen: Before you can ride along, you have to climb aboard.
+    nacht: Where you lie down when it gets dark.
+    abwasser: Where the water goes when no one is looking.
+    abfall: What others throw away is yours to find.
+    hinrichtung: A place where sentences were once carried out.
+    statue: It has stood still since the lobby was built.
+    ruhe: Anyone who walks long enough eventually needs a bench.
+    abgelegen: At the edge of the lobby, where almost nobody goes.
+    prinzessin: Someone is waiting at the top of the pink tower. Hopefully in the right castle.
+    kerker: Chains rattle beneath the castle. A ladder leads down.
+    quelle: Water is clearest where it starts.
+    rumhaengen: Sometimes you just need to hang around.
+    beta: High above everything stands what came before it all.
+    kuchen: Say good night and you might get a slice. Might.
+    enderauge: Three eyes see the whole lobby. The fourth is missing from a hut.
+    retro: Up, up, down, down… you know the rest.
+    karpfen: Be patient by the water and you might pull out gold.
+    goldenesei: Some chickens lay more than breakfast.
+    sternschnuppe: Between ten at night and two in the morning, the sky sometimes grants a wish.
+    herobrine: He doesn't exist. Yet someone sometimes stands in the distance at night. Get there before he goes.
+  sign:
+    border: <dark><strikethrough>-----------
+    tag: <muted>[SECRET]
+    name: <primary><name>
+  already-found: <prefix><error>You've already found this secret!
+  cake:
+  - <prefix><muted>The cake is a lie.
+  - <prefix><muted>You reach for the cake. It is made of cardboard.
+  - <prefix><muted>This cake is for looking at. Like any good cake.
+  eye-taken: <prefix><muted>You found an <accent>Eye of Ender <dark>(<accent><found><dark>/<accent><total><dark>)<muted>. It looks back.
+  eye-last: <prefix><muted>The last <accent>Eye of Ender <muted>(<accent><found><dark>/<accent><total><muted>). One is missing from a hut somewhere.
+  eye-known: <prefix><muted>You already carry this eye.
+  eye-missing: <prefix><muted>An eye is missing here. You have <accent><found><dark>/<accent><total><muted>.
+  eye-filled: <prefix><accent>The fourth eye lights up. <muted>Hold on tight.
+  found-title: <muted>Secret found!
+  found-subtitle: <accent>+<coins> coins
+  found:
+  - <primary>Secrets <dark>● <muted>You found the <white>secret <muted>called <dark><white><secret><dark>!
+  - <primary>Secrets <dark>● <muted>You have found <accent><found> <muted>of <accent><total> <muted>secrets.
+  - <accent>+<coins> coins
+  first-finder: <primary>Secrets <dark>● <accent><player> <muted>found the secret <white><secret><muted>. <accent>First to find it!
+  explorer:
+  - <primary>Secrets <dark>● <success>All regular secrets found!
+  - <primary>Secrets <dark>● <muted>Your <tag> <muted>tag is waiting under Extras, then Chat Tags.

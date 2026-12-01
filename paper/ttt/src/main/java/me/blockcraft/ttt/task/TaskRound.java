@@ -4,6 +4,8 @@ import me.blockcraft.api.BlockcraftApi;
 import me.blockcraft.api.game.BlockChanges;
 import me.blockcraft.api.item.Items;
 import me.blockcraft.api.sound.Sounds;
+import me.blockcraft.api.settings.LocalizedBossBar;
+import me.blockcraft.api.settings.PaperLanguage;
 import me.blockcraft.common.message.Messages;
 import me.blockcraft.ttt.arena.Chore;
 import me.blockcraft.ttt.arena.TaskLayout;
@@ -37,7 +39,6 @@ import org.bukkit.scheduler.BukkitTask;
 
 import java.util.ArrayList;
 import java.util.Comparator;
-import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
@@ -71,7 +72,7 @@ public final class TaskRound {
     private final Map<UUID, ChoreGame> games = new HashMap<>();
     private final Map<UUID, Chore> selected = new HashMap<>();
     private final Sabotage sabotage;
-    private final BossBar bar;
+    private final LocalizedBossBar bar;
     private enum Mark {
         CHORE, DELIVER, REPAIR, DOOR, TRAP;
 
@@ -86,8 +87,6 @@ public final class TaskRound {
     }
 
     private final ChoreMarkers markers;
-    private final Map<Mark, Component> marks = new EnumMap<>(Mark.class);
-    private final Map<Mark, Component> hints = new EnumMap<>(Mark.class);
     private final List<Block> traitorDoors;
     private final Optional<Block> trapButton;
     private final BooleanSupplier trapUsed;
@@ -104,14 +103,9 @@ public final class TaskRound {
         this.alive = alive;
         this.changed = changed;
         this.traitor = player -> roles.apply(player).filter(role -> role == Role.TRAITOR).isPresent();
-        this.bar = BossBar.bossBar(messages.get("tasks.bar", Formatter.number("percent", 0)), 0,
-                BossBar.Color.GREEN, BossBar.Overlay.NOTCHED_10);
+        this.bar = new LocalizedBossBar(BossBar.Color.GREEN, BossBar.Overlay.NOTCHED_10);
         this.sabotage = new Sabotage(config.sabotage(), messages, layout, testerButton, channels, traitor, alive, bar, this::update);
         this.markers = new ChoreMarkers(plugin);
-        for (var mark : Mark.values()) {
-            marks.put(mark, messages.get("tasks.marker." + mark.key()));
-            hints.put(mark, messages.get("tasks.hint." + mark.key()));
-        }
         this.traitorDoors = traitorDoors;
         this.trapButton = trapButton;
         this.trapUsed = trapUsed;
@@ -122,9 +116,10 @@ public final class TaskRound {
                 .map(Map.Entry::getKey).toList();
         board.assign(workers, layout.chores(), config.perPlayer(), this::close, ThreadLocalRandom.current());
         alive.get().forEach(this::giveTasks);
-        Bukkit.getOnlinePlayers().forEach(player -> player.showBossBar(bar));
+        bar.showAll();
         ticker = plugin.getServer().getScheduler().runTaskTimer(plugin, () -> {
             sabotage.tick();
+            bar.showAll();
             Bukkit.getOnlinePlayers().forEach(this::mark);
             markers.sparkle();
         }, SECOND, SECOND);
@@ -140,6 +135,7 @@ public final class TaskRound {
      * locked door. True if the click was theirs, so the world must not answer it.
      */
     public boolean click(Player player, Block block) {
+        var messages = PaperLanguage.messages(this.messages, player);
         if (sabotage.locked(block)) {
             tell(player, messages.get("tasks.sabotage.locked"));
             Sounds.MENU_DENY.play(player);
@@ -168,7 +164,7 @@ public final class TaskRound {
         if (duty.isEmpty()) {
             var chore = station.or(() -> destination).orElseThrow();
             boolean done = board.of(id).stream().anyMatch(each -> each.done() && each.chore().equals(chore));
-            tell(player, messages.get(done ? "tasks.already-done" : "tasks.not-yours", names(chore)));
+            tell(player, messages.get(done ? "tasks.already-done" : "tasks.not-yours", names(messages, chore)));
             return true;
         }
         var chore = duty.get().chore();
@@ -200,6 +196,7 @@ public final class TaskRound {
     }
 
     public List<Component> duties(Player player) {
+        var messages = PaperLanguage.messages(this.messages, player);
         if (!board.assigned()) {
             return List.of();
         }
@@ -223,6 +220,7 @@ public final class TaskRound {
     }
 
     public void giveTasks(Player player) {
+        var messages = PaperLanguage.messages(this.messages, player);
         if (!board.assigned()) {
             return;
         }
@@ -235,6 +233,7 @@ public final class TaskRound {
     }
 
     public void openTasks(Player player) {
+        var messages = PaperLanguage.messages(this.messages, player);
         if (!board.assigned() || !alive.get().contains(player)) {
             return;
         }
@@ -269,15 +268,16 @@ public final class TaskRound {
     /** Shows the bar to someone who came to watch after the chores were handed out. */
     public void show(Player player) {
         if (board.assigned()) {
-            player.showBossBar(bar);
+            bar.show(player);
             mark(player);
         }
     }
 
     public void update() {
         if (sabotage.active().isEmpty()) {
-            bar.color(BossBar.Color.GREEN).overlay(BossBar.Overlay.NOTCHED_10).progress(board.progress());
-            bar.name(messages.get("tasks.bar", Formatter.number("percent", Math.round(board.progress() * 100))));
+            bar.style(BossBar.Color.GREEN, BossBar.Overlay.NOTCHED_10);
+            bar.update(board.progress(), language -> messages.forLanguage(language).get("tasks.bar",
+                    Formatter.number("percent", Math.round(board.progress() * 100))));
         }
         for (var chore : layout.chores()) {
             if (chore instanceof Chore.Fetch fetch && board.remaining(chore) == 0) {
@@ -296,15 +296,16 @@ public final class TaskRound {
         markers.clear();
         games.clear();
         selected.clear();
-        Bukkit.getOnlinePlayers().forEach(player -> player.hideBossBar(bar));
+        bar.hideAll();
         board.clear();
     }
 
     private void carry(Player player, Chore.Fetch fetch, Block clicked) {
+        var messages = PaperLanguage.messages(this.messages, player);
         boolean carrying = carrying(player, fetch);
         if (clicked.equals(fetch.destination())) {
             if (!carrying) {
-                tell(player, messages.get("tasks.cargo-missing", names(fetch)));
+                tell(player, messages.get("tasks.cargo-missing", names(messages, fetch)));
                 Sounds.MENU_DENY.play(player);
                 return;
             }
@@ -313,20 +314,21 @@ public final class TaskRound {
             return;
         }
         if (carrying) {
-            tell(player, messages.get("tasks.cargo-carrying", names(fetch)));
+            tell(player, messages.get("tasks.cargo-carrying", names(messages, fetch)));
             return;
         }
         var cargo = TaskItem.CARGO.forChore(Items.of(fetch.cargo())
                 .name(messages.get("tasks.chores." + fetch.key() + ".cargo")).lore(messages.get("tasks.chores." + fetch.key() + ".name"))
                 .build(), fetch.key());
         give(player, cargo);
-        tell(player, messages.get("tasks.cargo-taken", names(fetch)));
+        tell(player, messages.get("tasks.cargo-taken", names(messages, fetch)));
         Sounds.EQUIP.play(player);
         selected.put(player.getUniqueId(), fetch);
         mark(player);
     }
 
     private void finish(Player player, Chore chore) {
+        var messages = PaperLanguage.messages(this.messages, player);
         if (!alive.get().contains(player)) {
             return;
         }
@@ -337,7 +339,7 @@ public final class TaskRound {
         selected.remove(player.getUniqueId(), chore);
         Sounds.ACHIEVEMENT.play(player);
         ChestLoot.pick(config.loot(), ThreadLocalRandom.current()).map(ChestLoot::item).ifPresent(item -> give(player, item));
-        BlockcraftApi.get().notifications().reward(player, messages.get("tasks.done", names(chore)));
+        BlockcraftApi.get().notifications().reward(player, messages.get("tasks.done", names(messages, chore)));
         if (chore.visible()) {
             show(chore.station());
         }
@@ -358,6 +360,7 @@ public final class TaskRound {
     }
 
     private void mark(Player player) {
+        var messages = PaperLanguage.messages(this.messages, player);
         if (!board.assigned() || !alive.get().contains(player)) {
             markers.hide(player.getUniqueId());
             return;
@@ -373,7 +376,7 @@ public final class TaskRound {
         var focus = focus(player);
         focus.ifPresent(objective -> spots.put(objective.block(), objective.mark()));
         var shown = new HashMap<Block, ChoreMarkers.Marker>();
-        spots.forEach((spot, mark) -> shown.put(spot, new ChoreMarkers.Marker(marks.get(mark), false)));
+        spots.forEach((spot, mark) -> shown.put(spot, new ChoreMarkers.Marker(messages.get("tasks.marker." + mark.key()), false)));
         focus.ifPresent(objective -> shown.put(objective.block(), new ChoreMarkers.Marker(messages.get("tasks.focus",
                 Placeholder.component("name", objective.name()), Placeholder.component("navigation", navigation(player, objective))), true)));
         markers.show(player, shown);
@@ -393,12 +396,13 @@ public final class TaskRound {
                         .filter(objective -> objective.block().equals(target)).map(Objective::mark).findFirst().orElse(null);
             }
             if (hint != null && !(traitor.test(player) && (hint == Mark.CHORE || hint == Mark.DELIVER))) {
-                BlockcraftApi.get().notifications().status(player, hints.get(hint));
+                BlockcraftApi.get().notifications().status(player, messages.get("tasks.hint." + hint.key()));
             }
         }
     }
 
     private Optional<Objective> focus(Player player) {
+        var messages = PaperLanguage.messages(this.messages, player);
         var id = player.getUniqueId();
         if (!board.assigned() || !alive.get().contains(player)) {
             return Optional.empty();
@@ -431,6 +435,7 @@ public final class TaskRound {
     }
 
     private Objective objective(Player player, Chore chore) {
+        var messages = PaperLanguage.messages(this.messages, player);
         var key = "tasks.chores." + chore.key();
         if (chore instanceof Chore.Fetch fetch && carrying(player, fetch)) {
             return new Objective(fetch.destination(), Mark.DELIVER, messages.get(key + ".name"), messages.get(key + ".destination"));
@@ -439,6 +444,7 @@ public final class TaskRound {
     }
 
     private Component navigation(Player player, Objective objective) {
+        var messages = PaperLanguage.messages(this.messages, player);
         var target = center(objective.block());
         double height = target.getY() - player.getLocation().getY();
         var vertical = messages.get("tasks.navigation." + (height > 3 ? "above" : height < -3 ? "below" : "level"));
@@ -473,7 +479,7 @@ public final class TaskRound {
         BlockcraftApi.get().notifications().feedback(player, message);
     }
 
-    private TagResolver names(Chore chore) {
+    private TagResolver names(Messages messages, Chore chore) {
         return TagResolver.resolver(Placeholder.component("chore", messages.get("tasks.chores." + chore.key() + ".name")),
                 Placeholder.component("where", messages.get("tasks.chores." + chore.key() + ".where")),
                 Placeholder.component("destination", chore instanceof Chore.Fetch

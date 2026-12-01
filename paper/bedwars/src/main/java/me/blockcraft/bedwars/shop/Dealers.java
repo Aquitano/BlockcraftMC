@@ -1,5 +1,6 @@
 package me.blockcraft.bedwars.shop;
 
+import net.kyori.adventure.text.Component;
 import com.destroystokyo.paper.profile.ProfileProperty;
 import io.papermc.paper.datacomponent.item.ResolvableProfile;
 import io.papermc.paper.event.player.PrePlayerAttackEntityEvent;
@@ -42,7 +43,7 @@ public final class Dealers implements Listener {
     }
 
     public Mannequin spawn(Location location) {
-        var dealer = Figures.spawn(location, SKIN, messages.get("dealer.name"));
+        var dealer = Figures.localized(location, SKIN, language -> messages.forLanguage(language).get("dealer.name"));
         dealers.add(dealer.getUniqueId());
         return dealer;
     }

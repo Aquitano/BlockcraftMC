@@ -24,15 +24,11 @@ public final class StrafeCommand {
     private final CommandSupport support;
     private final ModerationActions actions;
     private final SystemConfig config;
-    private final Messages messages;
-    private final DurationText durations;
 
-    public StrafeCommand(CommandSupport support, ModerationActions actions, SystemConfig config, Messages messages) {
+    public StrafeCommand(CommandSupport support, ModerationActions actions, SystemConfig config) {
         this.support = support;
         this.actions = actions;
         this.config = config;
-        this.messages = messages;
-        this.durations = new DurationText(messages);
     }
 
     public BrigadierCommand create() {
@@ -52,13 +48,15 @@ public final class StrafeCommand {
     }
 
     private void list(CommandSource source) {
+        var messages = support.messages(source);
         source.sendMessage(messages.get("strafe.list-header"));
         config.punishments().entrySet().stream()
                 .sorted(Map.Entry.comparingByKey())
-                .forEach(entry -> source.sendMessage(entry(entry.getKey(), entry.getValue())));
+                .forEach(entry -> source.sendMessage(entry(messages, entry.getKey(), entry.getValue())));
     }
 
-    private Component entry(int number, PunishmentPreset preset) {
+    private Component entry(Messages messages, int number, PunishmentPreset preset) {
+        var durations = new DurationText(messages);
         return messages.get("strafe.list-entry",
                 Formatter.number("number", number),
                 Placeholder.component("type", messages.get(preset.type() == PunishmentType.BAN ? "history.type-ban" : "history.type-mute")),

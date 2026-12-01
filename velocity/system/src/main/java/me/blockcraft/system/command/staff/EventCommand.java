@@ -83,7 +83,7 @@ public final class EventCommand {
             for (String word : words) {
                 var occasion = Arrays.stream(Occasion.values()).filter(candidate -> name(candidate).equals(word)).findFirst();
                 if (occasion.isEmpty()) {
-                    source.sendMessage(messages.get("event.unknown", Placeholder.unparsed("occasion", word),
+                    source.sendMessage(support.messages(source).get("event.unknown", Placeholder.unparsed("occasion", word),
                             occasions(EnumSet.allOf(Occasion.class))));
                     return;
                 }
@@ -95,7 +95,7 @@ public final class EventCommand {
             forced.set(chosen);
         } catch (DatabaseException e) {
             logger.warn("Could not force the occasions {}", typed, e);
-            source.sendMessage(messages.get("request-failed"));
+            source.sendMessage(support.messages(source).get("request-failed"));
             return;
         }
         String detail = chosen.map(occasions -> occasions.isEmpty() ? NONE : joined(occasions)).orElse(AUTO);

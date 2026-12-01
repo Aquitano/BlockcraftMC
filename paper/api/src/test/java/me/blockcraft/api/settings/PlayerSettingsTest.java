@@ -62,6 +62,7 @@ public class PlayerSettingsTest {
         var player = fake(Player.class, (proxy, method, args) -> switch (method.getName()) {
             case "getUniqueId" -> id;
             case "isOnline" -> true;
+            case "locale" -> java.util.Locale.GERMAN;
             case "sendMessage" -> null;
             case "sendPluginMessage" -> {
                 sent.add((byte[]) args[2]);
@@ -79,10 +80,14 @@ public class PlayerSettingsTest {
             serverField.set(null, server);
             var messages = Messages.load(temporary.newFolder().toPath(), () -> new ByteArrayInputStream(new byte[0]));
             var operations = new NetworkOperations(plugin, messages);
-            var values = Arrays.stream(BlockcraftApi.class.getRecordComponents())
-                    .map(component -> component.getName().equals("operations") ? operations : null).toArray();
-            apiField.set(null, BlockcraftApi.class.getDeclaredConstructors()[0].newInstance(values));
             var settings = new PlayerSettings(plugin, null, messages);
+            var values = Arrays.stream(BlockcraftApi.class.getRecordComponents())
+                    .map(component -> switch (component.getName()) {
+                        case "operations" -> operations;
+                        case "settings" -> settings;
+                        default -> null;
+                    }).toArray();
+            apiField.set(null, BlockcraftApi.class.getDeclaredConstructors()[0].newInstance(values));
             settings.changedOnProxy(player, PlayerSetting.WEAPON_STYLE, "bone");
             var first = settings.set(player, PlayerSetting.WEAPON_STYLE, "feather");
             assertFalse(first.isDone());

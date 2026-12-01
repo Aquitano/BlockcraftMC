@@ -10,6 +10,7 @@ import me.blockcraft.api.elo.Elo;
 import me.blockcraft.api.task.Tasks;
 import me.blockcraft.common.elo.EloEntry;
 import me.blockcraft.common.elo.EloRating;
+import me.blockcraft.api.settings.PaperLanguage;
 import me.blockcraft.common.message.Messages;
 import net.kyori.adventure.text.minimessage.tag.resolver.Formatter;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
@@ -34,7 +35,7 @@ public final class EloCommand {
                     var player = context.getSource().getPlayerOrThrow();
                     var uuid = player.getUniqueId();
                     Tasks.async(plugin, () -> elo.rating(uuid),
-                            rating -> player.sendMessage(messages.get("elo.self", describe(elo, rating))), () -> failed(player));
+                            rating -> player.sendMessage(PaperLanguage.messages(messages, player).get("elo.self", describe(elo, rating))), () -> failed(player));
                     return Command.SINGLE_SUCCESS;
                 })
                 .then(Commands.literal("top")
@@ -75,20 +76,20 @@ public final class EloCommand {
     }
 
     private static void sendTop(Player player, Elo elo, Messages messages, List<EloEntry> entries) {
-        player.sendMessage(messages.get("elo.top.separator"));
-        player.sendMessage(messages.get("elo.top.title", Placeholder.unparsed("season", elo.season().key())));
+        player.sendMessage(PaperLanguage.messages(messages, player).get("elo.top.separator"));
+        player.sendMessage(PaperLanguage.messages(messages, player).get("elo.top.title", Placeholder.unparsed("season", elo.season().key())));
         if (entries.isEmpty()) {
-            player.sendMessage(messages.get("elo.top.empty"));
+            player.sendMessage(PaperLanguage.messages(messages, player).get("elo.top.empty"));
         }
         int rank = 0;
         for (var entry : entries) {
             rank++;
-            player.sendMessage(messages.get(rank == 1 ? "elo.top.first" : "elo.top.entry",
+            player.sendMessage(PaperLanguage.messages(messages, player).get(rank == 1 ? "elo.top.first" : "elo.top.entry",
                     Formatter.number("rank", rank),
                     Placeholder.unparsed("name", entry.name()),
                     Formatter.number("rating", entry.rating()),
                     Placeholder.component("group", elo.groupName(entry.rating()))));
         }
-        player.sendMessage(messages.get("elo.top.separator"));
+        player.sendMessage(PaperLanguage.messages(messages, player).get("elo.top.separator"));
     }
 }

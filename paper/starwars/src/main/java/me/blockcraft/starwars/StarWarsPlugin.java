@@ -1,5 +1,6 @@
 package me.blockcraft.starwars;
 
+import me.blockcraft.api.settings.PaperLanguage;
 import io.papermc.paper.command.brigadier.Commands;
 import io.papermc.paper.plugin.lifecycle.event.types.LifecycleEvents;
 import me.blockcraft.api.BlockcraftApi;
@@ -42,7 +43,7 @@ public final class StarWarsPlugin extends JavaPlugin implements Listener {
     @Override public void onEnable() {
         BundledDefaults.apply(this);
         settings = StarWarsConfig.from(getConfig());
-        messages = Messages.load(getDataPath(), () -> getResource("messages.yml"), BlockcraftApi.get().tags());
+        messages = Messages.load(getDataPath(), () -> getResource("messages.yml"), () -> getResource("messages.en.yml"), BlockcraftApi.get().tags());
         weapons = WeaponSpec.load(getConfig().getConfigurationSection("weapons"));
         weaponKey = new NamespacedKey(this, "weapon");
         loanKey = new NamespacedKey(this, "loan");
@@ -57,7 +58,8 @@ public final class StarWarsPlugin extends JavaPlugin implements Listener {
         FurnitureInteractions.register(this, racks);
         getLifecycleManager().registerEventHandler(LifecycleEvents.COMMANDS, event -> {
             var root = Commands.literal("arsenal").executes(context -> {
-                context.getSource().getSender().sendMessage(messages.get("usage"));
+                var sender = context.getSource().getSender();
+                sender.sendMessage(PaperLanguage.messages(messages, sender).get("usage"));
                 return 1;
             });
             var test = Commands.literal("test").requires(source -> source.getSender() instanceof Player);
@@ -71,13 +73,15 @@ public final class StarWarsPlugin extends JavaPlugin implements Listener {
             Creatures.PROFILES.keySet().stream().sorted().forEach(kind -> spawn.then(Commands.literal(kind).executes(context -> {
                 var player = context.getSource().getPlayerOrThrow();
                 var result = creatures.spawn(kind, player.getLocation(), false);
-                player.sendMessage(messages.get(result.isPresent() ? "spawned" : "missing-model",
-                        Placeholder.component("creature", messages.get("creatures." + kind))));
+                var localized = PaperLanguage.messages(messages, player);
+                player.sendMessage(localized.get(result.isPresent() ? "spawned" : "missing-model",
+                        Placeholder.component("creature", localized.get("creatures." + kind))));
                 return result.isPresent() ? 1 : 0;
             })));
             root.then(spawn).then(Commands.literal("clear").requires(source -> source.getSender().hasPermission("blockcraft.starwars.admin")).executes(context -> {
                 creatures.close();
-                context.getSource().getSender().sendMessage(messages.get("cleared"));
+                var sender = context.getSource().getSender();
+                sender.sendMessage(PaperLanguage.messages(messages, sender).get("cleared"));
                 return 1;
             }));
             new CommandRegistry(event.registrar(), messages).register(root.build());
@@ -128,25 +132,26 @@ public final class StarWarsPlugin extends JavaPlugin implements Listener {
     }
 
     private int give(Player player, String id, boolean loan) {
+        var localized = PaperLanguage.messages(messages, player);
         if (loan && !inPractice(player.getLocation())) {
-            player.sendMessage(messages.get("practice-only"));
+            player.sendMessage(localized.get("practice-only"));
             return 0;
         }
         var current = player.getInventory().getItem(4);
         if (current != null && !current.isEmpty() && !loan(current)) {
-            player.sendMessage(messages.get("slot-busy"));
+            player.sendMessage(localized.get("slot-busy"));
             return 0;
         }
         var item = new ItemStack(Material.PAPER);
         item.editMeta(meta -> {
-            meta.itemName(messages.get("weapons." + id));
+            meta.itemName(localized.get("weapons." + id));
             meta.setItemModel(NamespacedKey.fromString("blockcraft:props/starwars/" + id));
             meta.getPersistentDataContainer().set(weaponKey, PersistentDataType.STRING, id);
             if (loan) meta.getPersistentDataContainer().set(loanKey, PersistentDataType.BYTE, (byte) 1);
         });
         player.getInventory().setItem(4, item);
         player.getInventory().setHeldItemSlot(4);
-        if (loan) player.sendMessage(messages.get("loan", Placeholder.component("weapon", messages.get("weapons." + id))));
+        if (loan) player.sendMessage(localized.get("loan", Placeholder.component("weapon", localized.get("weapons." + id))));
         return 1;
     }
 

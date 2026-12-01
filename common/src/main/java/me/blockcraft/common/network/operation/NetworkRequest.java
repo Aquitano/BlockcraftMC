@@ -1,5 +1,6 @@
 package me.blockcraft.common.network.operation;
 
+import me.blockcraft.common.message.Language;
 import me.blockcraft.common.moderation.PunishmentType;
 import me.blockcraft.common.player.PlayerReference;
 
@@ -36,6 +37,13 @@ public sealed interface NetworkRequest {
             if (!Set.of("", "stick", "bone", "blaze-rod", "feather", "swiss-flag", "german-flag", "austrian-flag").contains(style)) {
                 throw new IllegalArgumentException("Invalid weapon style");
             }
+        }
+    }
+
+    record SetLanguage(Language language) implements NetworkRequest {
+
+        public SetLanguage {
+            Objects.requireNonNull(language);
         }
     }
 

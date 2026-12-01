@@ -2,7 +2,6 @@ package me.blockcraft.system.command.staff;
 
 import com.velocitypowered.api.command.BrigadierCommand;
 import com.velocitypowered.api.proxy.ServerConnection;
-import me.blockcraft.common.message.Messages;
 import me.blockcraft.system.PlayerVisibility;
 import me.blockcraft.system.command.CommandSupport;
 import net.kyori.adventure.text.minimessage.tag.resolver.Formatter;
@@ -13,12 +12,10 @@ public final class ListCommand {
 
     private final CommandSupport support;
     private final PlayerVisibility visibility;
-    private final Messages messages;
 
-    public ListCommand(CommandSupport support, PlayerVisibility visibility, Messages messages) {
+    public ListCommand(CommandSupport support, PlayerVisibility visibility) {
         this.support = support;
         this.visibility = visibility;
-        this.messages = messages;
     }
 
     public BrigadierCommand create() {
@@ -31,7 +28,7 @@ public final class ListCommand {
                             Placeholder.unparsed("server", CommandSupport.currentServer(player)),
                             Formatter.number("network", visibility.countFor(player)),
                             Formatter.number("count", onServer));
-                    messages.getLines("list.lines", placeholders).forEach(player::sendMessage);
+                    support.messages(player).getLines("list.lines", placeholders).forEach(player::sendMessage);
                 })));
     }
 }

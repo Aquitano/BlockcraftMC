@@ -30,6 +30,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CopyOnWriteArraySet;
 import java.util.function.Consumer;
+import java.util.function.Function;
 import java.util.function.IntConsumer;
 import java.util.function.Supplier;
 
@@ -436,9 +437,13 @@ public final class Round implements Listener {
 
     /** Every player gets {@code tracker}, {@code minutes} into the final phase. */
     public void handOutTrackers(int minutes, ItemStack tracker) {
+        handOutTrackers(minutes, ignored -> tracker.clone());
+    }
+
+    public void handOutTrackers(int minutes, Function<Player, ItemStack> tracker) {
         arena.announceTrackers(minutes);
         for (var player : players()) {
-            player.getInventory().addItem(tracker.clone()).values()
+            player.getInventory().addItem(tracker.apply(player)).values()
                     .forEach(rest -> player.getWorld().dropItem(player.getLocation(), rest));
             Sounds.NOTIFY.play(player);
         }

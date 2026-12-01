@@ -4,6 +4,7 @@ import com.velocitypowered.api.event.Subscribe;
 import com.velocitypowered.api.event.connection.PreLoginEvent;
 import com.velocitypowered.api.network.ProtocolVersion;
 import me.blockcraft.common.message.Messages;
+import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 
 import java.util.Arrays;
@@ -23,8 +24,9 @@ public final class ClientVersionListener {
     @Subscribe
     public void onPreLogin(PreLoginEvent event) {
         if (event.getResult().isAllowed() && event.getConnection().getProtocolVersion().lessThan(minimum)) {
-            event.setResult(PreLoginEvent.PreLoginComponentResult.denied(messages.get("login.version",
-                    Placeholder.unparsed("version", minimum.getVersionIntroducedIn()))));
+            var version = Placeholder.unparsed("version", minimum.getVersionIntroducedIn());
+            var reason = messages.bilingual("login.version", Component.newline(), version);
+            event.setResult(PreLoginEvent.PreLoginComponentResult.denied(reason));
         }
     }
 }

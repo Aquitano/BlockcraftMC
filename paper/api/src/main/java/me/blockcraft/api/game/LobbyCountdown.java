@@ -2,8 +2,13 @@ package me.blockcraft.api.game;
 
 import me.blockcraft.api.BlockcraftApi;
 import me.blockcraft.api.sound.Sounds;
+import me.blockcraft.api.settings.PaperLanguage;
+import me.blockcraft.api.settings.PlayerSettingChangedEvent;
+import me.blockcraft.api.settings.PlayerSettingsLoadedEvent;
 import me.blockcraft.api.task.Countdown;
 import me.blockcraft.api.task.Tasks;
+import me.blockcraft.common.message.Language;
+import me.blockcraft.common.settings.PlayerSetting;
 import net.kyori.adventure.bossbar.BossBar;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.tag.resolver.Formatter;
@@ -12,10 +17,12 @@ import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
+import org.bukkit.event.player.PlayerLocaleChangeEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.plugin.Plugin;
 
 import java.time.Duration;
+import java.util.EnumMap;
 import java.util.Set;
 import java.util.function.IntConsumer;
 
@@ -48,7 +55,7 @@ public final class LobbyCountdown implements Listener {
     private int startMinimum;
     private boolean lastStartForced;
     private int lastStartMinimum;
-    private BossBar bar;
+    private final EnumMap<Language, BossBar> bars = new EnumMap<>(Language.class);
 
     public LobbyCountdown(Plugin plugin, Round round, GameConfig config, Runnable onStart) {
         this(plugin, round, config, remaining -> { }, onStart);
@@ -137,9 +144,28 @@ public final class LobbyCountdown implements Listener {
     /** The round counts the leaver out during the quit; the waiting bar shows the new count a tick later. */
     @EventHandler
     public void onQuit(PlayerQuitEvent event) {
-        if (bar != null && !countdown.isRunning()) {
+        if (!bars.isEmpty() && !countdown.isRunning()) {
             Tasks.sync(plugin, () -> updateBar(seconds));
         }
+    }
+
+    @EventHandler
+    public void onSettingsLoaded(PlayerSettingsLoadedEvent event) {
+        showBar(event.getPlayer(), PaperLanguage.of(event.getPlayer()));
+    }
+
+    @EventHandler
+    public void onLanguageChanged(PlayerSettingChangedEvent event) {
+        if (event.setting() == PlayerSetting.LANGUAGE) {
+            showBar(event.getPlayer(), PaperLanguage.of(event.getPlayer()));
+        }
+    }
+
+    @EventHandler
+    public void onLocaleChanged(PlayerLocaleChangeEvent event) {
+        var player = event.getPlayer();
+        var stored = BlockcraftApi.get().settings().get(player, PlayerSetting.LANGUAGE);
+        showBar(player, Language.resolve(stored, event.locale()));
     }
 
     public boolean isRunning() {
@@ -199,21 +225,31 @@ public final class LobbyCountdown implements Listener {
         var messages = BlockcraftApi.get().messages();
         int missing = Math.max(0, minPlayers - round.playerCount());
         boolean waiting = !forced && missing > 0;
-        var label = waiting
-                ? messages.get("countdown.waiting", Formatter.number("players", missing))
-                : messages.get("countdown.starting", Formatter.number("seconds", remaining));
-        if (bar == null) {
-            bar = BossBar.bossBar(label, 1.0f, BossBar.Color.YELLOW, BossBar.Overlay.PROGRESS);
+        float progress = waiting ? 1.0f : Math.clamp(remaining / (float) Math.max(seconds, 1), 0.0f, 1.0f);
+        for (var language : Language.values()) {
+            var catalog = messages.forLanguage(language);
+            var label = waiting
+                    ? catalog.get("countdown.waiting", Formatter.number("players", missing))
+                    : catalog.get("countdown.starting", Formatter.number("seconds", remaining));
+            bars.computeIfAbsent(language, ignored -> BossBar.bossBar(label, progress, BossBar.Color.YELLOW, BossBar.Overlay.PROGRESS))
+                    .name(label).progress(progress);
         }
-        bar.name(label).progress(waiting ? 1.0f : Math.clamp(remaining / (float) Math.max(seconds, 1), 0.0f, 1.0f));
-        Bukkit.getServer().showBossBar(bar);
+        Bukkit.getOnlinePlayers().forEach(player -> showBar(player, PaperLanguage.of(player)));
+    }
+
+    private void showBar(Player player, Language language) {
+        bars.forEach((current, bar) -> {
+            if (current == language) {
+                player.showBossBar(bar);
+            } else {
+                player.hideBossBar(bar);
+            }
+        });
     }
 
     private void hideBar() {
-        if (bar != null) {
-            Bukkit.getServer().hideBossBar(bar);
-            bar = null;
-        }
+        bars.values().forEach(Bukkit.getServer()::hideBossBar);
+        bars.clear();
     }
 
     /**

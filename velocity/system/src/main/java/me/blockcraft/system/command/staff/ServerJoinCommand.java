@@ -4,7 +4,6 @@ import com.mojang.brigadier.arguments.StringArgumentType;
 import com.velocitypowered.api.command.BrigadierCommand;
 import com.velocitypowered.api.proxy.Player;
 import com.velocitypowered.api.proxy.ProxyServer;
-import me.blockcraft.common.message.Messages;
 import me.blockcraft.system.command.CommandSupport;
 import me.blockcraft.system.command.player.JoinMeCommand;
 import me.blockcraft.system.network.ServerDirectory;
@@ -20,15 +19,12 @@ public final class ServerJoinCommand {
     private final ProxyServer proxy;
     private final ServerDirectory directory;
     private final JoinMeCommand joinMe;
-    private final Messages messages;
 
-    public ServerJoinCommand(CommandSupport support, ProxyServer proxy, ServerDirectory directory, JoinMeCommand joinMe,
-                             Messages messages) {
+    public ServerJoinCommand(CommandSupport support, ProxyServer proxy, ServerDirectory directory, JoinMeCommand joinMe) {
         this.support = support;
         this.proxy = proxy;
         this.directory = directory;
         this.joinMe = joinMe;
-        this.messages = messages;
     }
 
     public BrigadierCommand create() {
@@ -40,15 +36,15 @@ public final class ServerJoinCommand {
     private void join(Player player, String name) {
         var server = proxy.getServer(name);
         if (server.isEmpty()) {
-            player.sendMessage(messages.get("serverjoin.unknown"));
+            player.sendMessage(support.messages(player).get("serverjoin.unknown"));
             return;
         }
         if (!directory.isLobby(name) && !joinMe.isLive(name)) {
-            player.sendMessage(messages.get("serverjoin.denied"));
+            player.sendMessage(support.messages(player).get("serverjoin.denied"));
             return;
         }
         if (directory.enter(player.getUniqueId(), name) == ServerDirectory.Entry.CLOSED) {
-            player.sendMessage(messages.get("serverjoin.closed"));
+            player.sendMessage(support.messages(player).get("serverjoin.closed"));
             return;
         }
         directory.send(player, server.get());

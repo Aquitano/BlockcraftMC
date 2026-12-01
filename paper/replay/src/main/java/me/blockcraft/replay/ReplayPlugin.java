@@ -29,7 +29,7 @@ public final class ReplayPlugin extends JavaPlugin {
     public void onEnable() {
         BundledDefaults.apply(this);
         var config = ReplayConfig.load(getConfig(), getDataPath());
-        var messages = Messages.load(getDataPath(), () -> getResource("messages.yml"), BlockcraftApi.get().tags());
+        var messages = Messages.load(getDataPath(), () -> getResource("messages.yml"), () -> getResource("messages.en.yml"), BlockcraftApi.get().tags());
         store = new ReplayStore(config.directory(), config.limits(), config.maxStoredBytes(), config.minFreeBytes());
         var repository = new ReplayRepository(BlockcraftApi.get().database());
         playback = new PlaybackManager(this, config.limits(), messages);

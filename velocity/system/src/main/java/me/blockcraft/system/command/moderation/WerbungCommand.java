@@ -38,12 +38,12 @@ public final class WerbungCommand {
     private void list(CommandSource source) {
         var entries = adLog.list();
         if (entries.size() > MAX_LISTED) {
-            source.sendMessage(messages.get("werbung.too-many"));
+            source.sendMessage(support.messages(source).get("werbung.too-many"));
             return;
         }
-        source.sendMessage(messages.get("werbung.header", Formatter.number("count", entries.size())));
+        source.sendMessage(support.messages(source).get("werbung.header", Formatter.number("count", entries.size())));
         for (var entry : entries) {
-            source.sendMessage(messages.get("werbung.entry",
+            source.sendMessage(support.messages(source).get("werbung.entry",
                     Placeholder.unparsed("player", lookup.nameOf(entry.player()).orElse(entry.player().toString())),
                     Placeholder.unparsed("server", entry.server()),
                     Placeholder.unparsed("message", entry.message())));
@@ -52,6 +52,6 @@ public final class WerbungCommand {
 
     private void clear(CommandSource source) {
         int cleared = adLog.clear();
-        source.sendMessage(messages.get("werbung.cleared", Formatter.number("count", cleared)));
+        source.sendMessage(support.messages(source).get("werbung.cleared", Formatter.number("count", cleared)));
     }
 }

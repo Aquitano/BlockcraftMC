@@ -8,6 +8,7 @@ import com.velocitypowered.api.proxy.server.RegisteredServer;
 import me.blockcraft.common.db.DatabaseException;
 import me.blockcraft.common.message.Messages;
 import me.blockcraft.common.network.RejoinRepository;
+import me.blockcraft.system.PlayerChoices;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.event.ClickEvent;
 import net.kyori.adventure.text.event.HoverEvent;
@@ -31,15 +32,17 @@ public final class Rejoins {
     private final ServerDirectory directory;
     private final RejoinRepository repository;
     private final Messages messages;
+    private final PlayerChoices choices;
     private final Logger logger;
 
     public Rejoins(Object plugin, ProxyServer proxy, ServerDirectory directory, RejoinRepository repository, Messages messages,
-                   Logger logger) {
+                   Logger logger, PlayerChoices choices) {
         this.plugin = plugin;
         this.proxy = proxy;
         this.directory = directory;
         this.repository = repository;
         this.messages = messages;
+        this.choices = choices;
         this.logger = logger;
     }
 
@@ -57,10 +60,10 @@ public final class Rejoins {
         var server = place(player.getUniqueId()).filter(place -> player.getCurrentServer()
                 .filter(current -> current.getServer().equals(place)).isEmpty());
         if (server.isEmpty()) {
-            player.sendMessage(messages.get("rejoin.none"));
+            player.sendMessage(choices.messages(messages, player).get("rejoin.none"));
             return;
         }
-        player.sendMessage(messages.get("rejoin.returning"));
+        player.sendMessage(choices.messages(messages, player).get("rejoin.returning"));
         directory.send(player, server.get());
     }
 
@@ -72,7 +75,8 @@ public final class Rejoins {
         }
         proxy.getScheduler().buildTask(plugin, () -> {
             if (onLobby(player) && place(player.getUniqueId()).isPresent()) {
-                player.sendMessage(messages.get("rejoin.offer").append(Component.space()).append(button()));
+                var localized = choices.messages(messages, player);
+                player.sendMessage(localized.get("rejoin.offer").append(Component.space()).append(button(localized)));
             }
         }).delay(OFFER_DELAY_SECONDS, TimeUnit.SECONDS).schedule();
     }
@@ -82,7 +86,7 @@ public final class Rejoins {
                 .filter(connection -> directory.isLobby(connection.getServerInfo().getName())).isPresent();
     }
 
-    private Component button() {
+    private Component button(Messages messages) {
         return messages.get("rejoin.button")
                 .clickEvent(ClickEvent.runCommand("/rejoin"))
                 .hoverEvent(HoverEvent.showText(messages.get("rejoin.button-hover")));

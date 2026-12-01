@@ -1,5 +1,6 @@
 package me.blockcraft.core.command;
 
+import me.blockcraft.api.settings.PaperLanguage;
 import com.mojang.brigadier.Command;
 import com.mojang.brigadier.tree.LiteralCommandNode;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
@@ -17,7 +18,7 @@ public final class SpectateCommand {
         return Commands.literal("spec")
                 .requires(CorePermission.player("staff"))
                 .executes(context -> {
-                    context.getSource().getSender().sendMessage(messages.get("staff.spec-usage"));
+                    context.getSource().getSender().sendMessage(PaperLanguage.messages(messages, context.getSource().getSender()).get("staff.spec-usage"));
                     return Command.SINGLE_SUCCESS;
                 })
                 .then(Commands.literal("stop")

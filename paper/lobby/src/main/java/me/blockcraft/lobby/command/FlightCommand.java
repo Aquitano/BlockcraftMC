@@ -1,5 +1,6 @@
 package me.blockcraft.lobby.command;
 
+import me.blockcraft.api.settings.PaperLanguage;
 import com.mojang.brigadier.Command;
 import com.mojang.brigadier.tree.LiteralCommandNode;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
@@ -20,14 +21,14 @@ public final class FlightCommand {
         var root = Commands.literal("ueberflug")
                 .requires(source -> source.getSender() instanceof Player player && player.hasPermission(LobbyPermissions.SET_SPAWN))
                 .executes(context -> {
-                    context.getSource().getSender().sendMessage(messages.get("flights.usage",
+                    context.getSource().getSender().sendMessage(PaperLanguage.messages(messages, context.getSource().getSender()).get("flights.usage",
                             Placeholder.unparsed("models", String.join(", ", flights.models()))));
                     return Command.SINGLE_SUCCESS;
                 });
         flights.models().forEach(model -> root.then(Commands.literal(model).executes(context -> {
             var player = context.getSource().getPlayerOrThrow();
             if (!flights.launch(model, player.getLocation())) {
-                player.sendMessage(messages.get("flights.busy"));
+                player.sendMessage(PaperLanguage.messages(messages, player).get("flights.busy"));
                 return 0;
             }
             return Command.SINGLE_SUCCESS;

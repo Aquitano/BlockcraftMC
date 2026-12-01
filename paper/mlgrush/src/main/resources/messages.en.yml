@@ -1,0 +1,82 @@
+prefix: "<mlgrush>MLG Rush <dark>» <reset>"
+game-name: "<mlgrush>MLG Rush"
+commands:
+  start:
+    description: "Start the match"
+  stats:
+    description: "Show a player's stats"
+  top:
+    description: "Show the top 10 in a category"
+join:
+  introduction: "<prefix><muted>Knock your opponent off the bridge and break their bed. Each bed broken earns a point."
+  next-match: "<prefix><muted>A spot opened up. You'll play in the next match."
+round:
+  map: "<prefix><muted>Map: <accent><map><muted>. Use /hub to return to the lobby, where /navigator opens the game menu."
+  start: "<prefix><muted>Let's go on <accent><map><muted>! First to <accent><target> points <muted>wins."
+  point: "<prefix><accent><player> <muted>scores! <red>Red <red_score> <dark>· <blue>Blue <blue_score>"
+  forfeit: "<prefix><accent><player> <muted>left the match. The opponent wins."
+  result: "<arrow><muted>Beds broken: <accent><score> <dark>· <muted>Target: <accent><target>"
+item:
+  stick: "<primary>Knockback stick"
+  blocks: "<primary>Building blocks"
+  pickaxe: "<primary>Pickaxe"
+  rematch: "Request a rematch"
+  layout: "Customize hotbar"
+layout:
+  title: "<arrow><mlgrush>MLG Rush <dark>· <muted>Hotbar"
+  empty: "<muted>Slot <slot>"
+  select: "<left>Select"
+  selected: "<muted>Selected <dark>· <left>Choose a new slot"
+  place: "<left>Place here"
+  reset: "<primary>Restore defaults"
+rematch:
+  unavailable: "<prefix><error>You can only rematch the same opponent immediately after a match."
+  waiting: "<prefix><muted>You're ready. Waiting for your opponent."
+  request: "<prefix><accent><player> <muted>wants a rematch. <accept>"
+  accept: "<success>[Accept]"
+  accept-hover: "<muted>Click to play another match against <white><player><muted>."
+  starting: "<prefix><muted>Rematch in <accent><seconds> seconds<muted>!"
+vote:
+  item: "<arrow><primary>Vote"
+  title: "<arrow><mlgrush>MLG Rush <dark>· <muted>Vote"
+  map: "<arrow><primary><map>"
+  builders: "<bullet><muted>Built by <accent><builders>"
+  chance: "random choice"
+  result:
+    - "<prefix><muted>You'll play on <accent><map><muted>."
+scoreboard:
+  title: "<mlgrush><bold>MLG Rush"
+  map-vote: "Voting in progress"
+  score: "<muted><icon:kills> POINTS"
+  red: "<arrow><red>Red <dark>· <white><player> <dark>· <white><score>"
+  blue: "<arrow><blue>Blue <dark>· <white><player> <dark>· <white><score>"
+  target: "<muted><icon:mode> TARGET"
+  target-value: "<target> points"
+stats:
+  header: "<muted>MLG Rush stats for <accent><player>"
+  lines:
+    - "<arrow><primary>Wins<dark>: <muted><wins>"
+    - "<arrow><primary>Losses<dark>: <muted><losses>"
+    - "<arrow><primary>Falls<dark>: <muted><deaths>"
+    - "<arrow><primary>Points<dark>: <muted><points>"
+top:
+  separator: "<muted><strikethrough>---------------------------------"
+  first: "<accent><bold>#1 <reset><primary><name><muted> ( <white><value><muted> )"
+  entry: "<reset>#<rank> <primary><name> <muted>( <white><value><muted> )"
+menu:
+  stats:
+    title: "<arrow><mlgrush>MLG Rush <dark>· <muted>Stats"
+    player: "<accent><player>"
+    player-lore:
+      - "<arrow><primary>Wins<dark>: <muted><wins>"
+      - "<arrow><primary>Losses<dark>: <muted><losses>"
+      - "<arrow><primary>Falls<dark>: <muted><deaths>"
+      - "<arrow><primary>Points<dark>: <muted><points>"
+    global: "<arrow><primary>Global Stats"
+  global-stats:
+    title: "<arrow><mlgrush>MLG Rush <dark>· <muted>Global Stats"
+    wins: "<arrow><primary>Wins"
+    deaths: "<arrow><primary>Falls"
+    kills: "<arrow><primary>Kills"
+    losses: "<arrow><primary>Losses"
+    points: "<arrow><primary>Points"

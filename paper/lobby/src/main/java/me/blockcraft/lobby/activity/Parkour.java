@@ -1,5 +1,12 @@
 package me.blockcraft.lobby.activity;
 
+import io.papermc.paper.event.packet.PlayerChunkLoadEvent;
+import me.blockcraft.api.settings.PlayerSettingsLoadedEvent;
+import me.blockcraft.api.settings.PlayerSettingChangedEvent;
+import me.blockcraft.common.settings.PlayerSetting;
+import org.bukkit.event.player.PlayerLocaleChangeEvent;
+import org.bukkit.Chunk;
+import me.blockcraft.api.settings.PaperLanguage;
 import me.blockcraft.api.BlockcraftApi;
 import me.blockcraft.api.config.Locations;
 import me.blockcraft.api.display.Cards;
@@ -99,15 +106,15 @@ public final class Parkour implements Listener, AutoCloseable {
         }
         if (at("parkour-start", event.getTo())) {
             if (!ready()) {
-                player.sendMessage(messages.get("parkour.unavailable"));
+                player.sendMessage(PaperLanguage.messages(messages, player).get("parkour.unavailable"));
                 return;
             }
             if (run == null && !player.isFlying() && !player.isGliding() && !player.isInsideVehicle()) {
                 runs.put(id, new ParkourRun(System.nanoTime()));
                 BlockcraftApi.get().flight().set(player, false);
                 player.setAllowFlight(false);
-                player.sendMessage(messages.get("parkour.start").append(Component.space())
-                        .append(messages.get("parkour.retry-button").clickEvent(ClickEvent.runCommand("/parkour retry"))));
+                player.sendMessage(PaperLanguage.messages(messages, player).get("parkour.start").append(Component.space())
+                        .append(PaperLanguage.messages(messages, player).get("parkour.retry-button").clickEvent(ClickEvent.runCommand("/parkour retry"))));
                 Sounds.COUNTDOWN_GO.play(player);
             }
         } else if (run != null && at("checkpoint-" + (run.checkpoint() + 1), event.getTo())
@@ -132,7 +139,7 @@ public final class Parkour implements Listener, AutoCloseable {
         }, best -> {
             BlockcraftApi.get().achievements().grant(player, "network", "parkour-finish");
             if (player.isOnline()) {
-                player.sendMessage(messages.get("parkour.finish", Placeholder.unparsed("time", ParkourRun.time(time)),
+                player.sendMessage(PaperLanguage.messages(messages, player).get("parkour.finish", Placeholder.unparsed("time", ParkourRun.time(time)),
                         Placeholder.unparsed("best", ParkourRun.time(best))));
                 Sounds.WIN.play(player);
             }
@@ -172,19 +179,19 @@ public final class Parkour implements Listener, AutoCloseable {
     public void retry(Player player) {
         var run = runs.get(player.getUniqueId());
         if (run == null) {
-            player.sendMessage(messages.get("parkour.not-running"));
+            player.sendMessage(PaperLanguage.messages(messages, player).get("parkour.not-running"));
             return;
         }
         var checkpoint = locations.get(run.checkpoint() == 0 ? "parkour-start" : "checkpoint-" + run.checkpoint());
         if (checkpoint.isEmpty()) {
-            player.sendMessage(messages.get("parkour.unavailable"));
+            player.sendMessage(PaperLanguage.messages(messages, player).get("parkour.unavailable"));
             return;
         }
         if (returnTo(player, checkpoint.orElseThrow())) {
             Sounds.TELEPORT.play(player);
-            player.sendMessage(messages.get("parkour.retried"));
+            player.sendMessage(PaperLanguage.messages(messages, player).get("parkour.retried"));
         } else {
-            player.sendMessage(messages.get("parkour.retry-failed"));
+            player.sendMessage(PaperLanguage.messages(messages, player).get("parkour.retry-failed"));
         }
     }
 
@@ -216,7 +223,7 @@ public final class Parkour implements Listener, AutoCloseable {
                 continue;
             }
             var run = runs.get(id);
-            BlockcraftApi.get().notifications().status(player, messages.get("parkour.status",
+            BlockcraftApi.get().notifications().status(player, PaperLanguage.messages(messages, player).get("parkour.status",
                     Formatter.number("checkpoint", run.checkpoint()), Formatter.number("total", config.checkpoints()),
                     Placeholder.unparsed("time", ParkourRun.time(run.millis(System.nanoTime())))));
         }
@@ -243,20 +250,60 @@ public final class Parkour implements Listener, AutoCloseable {
 
     private void cancel(Player player) {
         if (runs.remove(player.getUniqueId()) != null) {
-            player.sendMessage(messages.get("parkour.cancelled"));
+            player.sendMessage(PaperLanguage.messages(messages, player).get("parkour.cancelled"));
+        }
+    }
+
+    @EventHandler
+    public void onChunkSent(PlayerChunkLoadEvent event) {
+        var chunk = event.getChunk();
+        Tasks.sync(plugin, () -> locations.get("parkour-finish-sign")
+                .filter(point -> point.getWorld().equals(chunk.getWorld()) && Chunk.getChunkKey(point) == chunk.getChunkKey())
+                .ifPresent(point -> showFinishSign(event.getPlayer())));
+    }
+
+    @EventHandler
+    public void onSettingsLoaded(PlayerSettingsLoadedEvent event) {
+        showFinishSign(event.getPlayer());
+    }
+
+    @EventHandler
+    public void onLanguageChanged(PlayerSettingChangedEvent event) {
+        if (event.setting() == PlayerSetting.LANGUAGE) {
+            showFinishSign(event.getPlayer());
+        }
+    }
+
+    @EventHandler
+    public void onLocaleChanged(PlayerLocaleChangeEvent event) {
+        Tasks.sync(plugin, () -> showFinishSign(event.getPlayer()));
+    }
+
+    private void showFinishSign(Player player) {
+        locations.get("parkour-finish-sign").ifPresent(point -> {
+            if (player.isOnline() && point.isChunkLoaded() && player.getWorld().equals(point.getWorld())
+                    && player.isChunkSent(Chunk.getChunkKey(point)) && point.getBlock().getState() instanceof Sign sign) {
+                finishLines(sign, PaperLanguage.messages(messages, player));
+                player.sendBlockUpdate(point, sign);
+            }
+        });
+    }
+
+    private static void finishLines(Sign sign, Messages messages) {
+        var lines = messages.getLines("parkour.finish-sign");
+        for (var side : Side.values()) {
+            for (int index = 0; index < 4; index++) {
+                sign.getSide(side).line(index, index < lines.size() ? lines.get(index) : Component.empty());
+            }
         }
     }
 
     public void refresh() {
         locations.get("parkour-finish-sign").ifPresent(point -> {
             if (point.getBlock().getState() instanceof Sign sign) {
-                var lines = messages.getLines("parkour.finish-sign");
-                for (var side : Side.values()) {
-                    for (int index = 0; index < 4; index++) {
-                        sign.getSide(side).line(index, index < lines.size() ? lines.get(index) : Component.empty());
-                    }
-                }
+                finishLines(sign, messages);
                 sign.update(false, false);
+                point.getWorld().getPlayers().forEach(this::showFinishSign);
             }
         });
         var location = locations.get("parkour-top");

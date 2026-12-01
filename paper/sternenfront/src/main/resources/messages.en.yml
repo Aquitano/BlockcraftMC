@@ -1,0 +1,887 @@
+prefix: "<sternenfront>Clone Wars <dark>» <reset>"
+game-name: "<sternenfront>Clone Wars"
+
+death:
+  self-explosion: "<prefix><white><player> <muted>was caught in their own explosion."
+  bot: "<prefix><white><player> <muted>was eliminated by <white><killer><muted>."
+  blaster:
+    - "<prefix><white><player> <muted>was hit by <white><killer> <muted>with <weapon><muted>."
+    - "<prefix><white><killer> <muted>took out <white><player> <muted>with <weapon><muted>."
+
+lobby:
+  no-opponent: "<prefix><error>Both factions need at least one player."
+
+round:
+  music-credit: "<muted>Music: <click:open_url:'https://www.scottbuckley.com.au/library/'><primary>Scott Buckley</click> <muted>· Legionnaire and Juggernaut · CC BY 4.0"
+  faction: "<arrow><faction><dark>: <accent><players>"
+  start:
+    - "<prefix><muted>Capture the command posts and hold them!"
+  winner: "<prefix><primary><faction> <primary>wins with <accent><tickets> <primary>reinforcements left!"
+  draw: "<prefix><muted>Time's up. Both factions have the same number of reinforcements."
+
+timer:
+  round: "<sternenfront>Time remaining <dark>● <white><time>"
+
+chat:
+  global: "<accent><bold>[GLOBAL]</bold>"
+
+stats:
+  header: "<muted>Stats for <accent><player>"
+  lines:
+    - "<arrow><primary>Wins<dark>: <muted><wins>"
+    - "<arrow><primary>Losses<dark>: <muted><losses>"
+    - "<arrow><primary>Deaths<dark>: <muted><deaths>"
+    - "<arrow><primary>Kills<dark>: <muted><kills>"
+    - "<arrow><primary>Points<dark>: <muted><points>"
+top:
+  separator: "<muted><strikethrough>---------------------------------"
+  first: "<accent><bold>#1 <reset><primary><name><muted> ( <white><value><muted> )"
+  entry: "<reset>#<rank> <primary><name> <muted>( <white><value><muted> )"
+menu:
+  stats:
+    title: "<arrow><sternenfront>Your Stats"
+    player: "<accent><player>"
+    player-lore:
+      - "<arrow><primary>Wins<dark>: <muted><wins>"
+      - "<arrow><primary>Losses<dark>: <muted><losses>"
+      - "<arrow><primary>Deaths<dark>: <muted><deaths>"
+      - "<arrow><primary>Kills<dark>: <muted><kills>"
+      - "<arrow><primary>Points<dark>: <muted><points>"
+    global: "<arrow><primary>Leaderboard"
+  global-stats:
+    title: "<arrow><sternenfront>Leaderboard"
+    wins: "<arrow><primary>Wins"
+    deaths: "<arrow><primary>Deaths"
+    kills: "<arrow><primary>Kills"
+    losses: "<arrow><primary>Losses"
+    points: "<arrow><primary>Points"
+
+scoreboard:
+  title: "<sternenfront><bold>Clone Wars"
+  map-vote: "Voting in progress"
+  faction: "<muted><icon:mode> FACTION"
+  no-faction: "<muted>Awaiting assignment"
+  bots: "<muted><icon:opponent> BOT STRENGTH"
+  bots-tie: "<dark> / "
+
+# A card's tooltip opens over the cards' lowest row, so it stays at three lines: the name, the price and the click. The
+recap:
+  battle: "<muted>Battle points <white><points> <dark>· <muted>Posts <white><captures>"
+
+feedback:
+  kill: "<error>Elimination <success>+<points> BP"
+  multikill: "<error><kills>x <success>+<points> BP"
+  headshot: "<error>Headshot <success>+<points> BP"
+  assist: "<aqua>Assist <success>+<points> BP"
+  defence: "<aqua>Defended <success>+<points> BP"
+  healing: "<success>Healed +<points> BP"
+  capture: "<aqua>Captured <success>+<points> BP"
+  neutralise: "<aqua>Neutralized <success>+<points> BP"
+  hero-ready: "<success>Hero ready"
+  elite-ready: "<success>Elite ready"
+  progress: "<muted><kills> K <dark>· <muted><points>/<cost> BP"
+
+awards:
+  title: "<prefix><accent>Battle awards"
+  mvp: "  <accent>MVP <dark>· <white><player> <muted>with <value> BP"
+  sharpshooter: "  <accent>Sharpshooter <dark>· <white><player> <muted>with <value> headshots"
+  conqueror: "  <accent>Conqueror <dark>· <white><player> <muted>with <value> captured posts"
+  comrade: "  <accent>Comrade <dark>· <white><player> <muted>with <value> assists"
+
+career:
+  battle: "<prefix><muted>Your battle: <white><points> BP <dark>· <muted>Eliminations <white><kills> <dark>· <muted>Headshots <white><headshots> <dark>· <muted>Posts <white><captures>"
+  record: "<prefix><accent>New record! <muted>Your previous best was <white><best> BP<muted>."
+  promoted: "<prefix><accent>Promoted! <muted>You are now <white><rank><muted>."
+  standing: "<prefix><muted>Your rank: <accent><rank> <dark>· <white><points>/<next> BP"
+  top: "<prefix><muted>Your rank: <accent><rank> <dark>· <white><points> BP"
+  rank:
+    "0": "Recruit"
+    "1": "Private"
+    "2": "Corporal"
+    "3": "Sergeant"
+    "4": "Staff Sergeant"
+    "5": "Lieutenant"
+    "6": "Captain"
+    "7": "Major"
+    "8": "Colonel"
+    "9": "General"
+
+hud:
+  objective: "<muted>Us <own> <dark>‹ <posts><dark>› <enemy> <dark>│ <white><time>"
+
+# The squad list under the minimap and a bot in it, drawn in the menu tiles' capitals.
+minimap:
+  squad: "Squad"
+  bot:
+    kolonien:
+      soldier: "CT-<number>"
+      heavy: "CT-<number>"
+      scout: "CT-<number>"
+      medic: "CT-<number>"
+    hegemonie:
+      soldier: "B1-<number>"
+      heavy: "B2-<number>"
+      scout: "B1-<number>"
+      medic: "B1-<number>"
+
+# The key's name is the client's own, so the server can only assume how wide it draws: the default binding's name in
+# German, or in English for any other client.
+killcam:
+  watching: "<muted>Eliminated by <white><killer> <dark>· <muted>Open deploy menu: <accent><key>"
+  sneak-key:
+    german: "Linke Umschalttaste"
+    other: "Left Shift"
+
+streak:
+  # Under the strike's name beside its tile, two lines of at most 16 letters, in the words of the unit rows.
+  keys:
+    - "Sneak"
+    - "Swap hands"
+  earned: "<success><kills> kills in a row! <muted>Press <accent><key:key.sneak> + <key:key.swapOffhand> <muted>to call in an <accent>orbital strike<muted>."
+
+combat:
+  # What an ability does, after its key in the landing's chat lines: at most 22 letters, see deploy.controls.
+  hud: "<accent><meter_icon> <meter> <state>"
+  guard: "<muted>Guard"
+  guarding: "<success>BLOCK"
+  broken: "<error>BREAK"
+  guard-broken: "<error>Guard broken! <muted>Give it a moment to recover."
+  heat: "<muted>Heat"
+  hot: "<error>HOT"
+  venting: "<error>Cooling"
+  orbital-warning: "<tint><faction></tint>\n<error>Orbital strike in <seconds>s\n<muted>Leave the marked areas"
+
+speeder:
+  name: "<faction> <dark>· <white>Speeder <dark>· <right>Mount"
+  controls: "<prefix><muted>Speeder: <accent>W <muted>accelerate, <accent>S <muted>brake and reverse, <accent>A/D <muted>steer, <accent>Sprint <muted>Boost, <accent>Click <muted>fire, <accent>Shift <muted>dismount. Ram enemies at high speed."
+  driving: "<accent>Speeder <dark>│ <white><health> HP <dark>│ <white><speed> m/s <dark>│ <muted>Boost <white><boost>%"
+
+support:
+  assist: "<prefix><success>+<points> battle points <muted>for an assist."
+  defence: "<prefix><success>+<points> battle points <muted>for defending a post."
+
+battlefield:
+  label: "<name>\n<state>"
+  activated: "<prefix><name> <muted>activated."
+  cooldown: "<prefix><muted>Ready again in <accent><seconds>s<muted>."
+  blocked: "<prefix><error>The passage is blocked and will stay open."
+  vent:
+    name: "<accent>Steam valve <dark>· <right>Activate"
+  bulkhead:
+    name: "<accent>Wreck bulkhead <dark>· <right>Close"
+  shutters:
+    name: "<accent>Market shutters <dark>· <right>Lower"
+  state:
+    ready: "<success>Ready"
+    warning: "<error>Steam in <seconds>s! Stand clear"
+    active: "<error>Active <dark>· <white><seconds>s"
+    cooldown: "<muted>Cooldown <seconds>s"
+
+intro:
+  title: '<gold><bold><map></bold></gold>'
+  subtitle: '<faction> <gray>· Capture the command posts</gray>'
+  briefing:
+    kolonien: 'For the Republic! Take those posts!'
+    hegemonie: 'Activate all units. Capture the posts.'
+  audio:
+    transcript: '<aqua>Radio <dark>» <white><briefing>'
+  controls: '<gray>Sneak: skip intro · Deploy in <white><seconds></white> s</gray>'
+  waiting: '<gray>Waiting for deployment · <white><seconds></white> s</gray>'
+  rejoining: '<gray>The intro is still playing. You''ll deploy with the other players.</gray>'
+  lobby-only: '<red>You can preview the intro in the lobby when no scene is playing.</red>'
+  pack-required: '<red>The resource pack must finish loading before you can preview the intro.</red>'
+  invalid: '<red>The intro camera path is invalid. Check the server console.</red>'
+
+field-objectives:
+  hint: '<yellow>Sneak and right-click. Keep sneaking until the action completes.</yellow>'
+  progress: '<aqua>Accessing system · <white><progress></white> %</aqua>'
+  complete: '<green>System state updated.</green>'
+commands:
+  sfdebug:
+    description: "Record a bot's movement, aim and appearance for diagnostics"
+  start:
+    description: "Shorten the lobby countdown"
+  stats:
+    description: "Show a player's stats"
+  top:
+    description: "Show the top 10 in a category"
+join:
+  introduction: "<prefix><muted>Republic versus Separatists. Hold more posts than the enemy and drain their reinforcements to zero. Choose your unit when you deploy."
+item:
+  faction: Choose faction
+  units: Browse units
+faction:
+  title: "<arrow><sternenfront>Clone Wars <dark>· <muted>Faction"
+  size: "<bullet><muted><players><dark>/<muted><max> players"
+  member: "<bullet><primary><player>"
+  join: "<click>Join"
+  screen:
+    choose: Choose your faction
+    unchosen: We will assign you a side if you skip this
+  joined: "<prefix><muted>You now fight for <faction><muted>."
+  assigned: "<prefix><muted>You are fighting for <faction><muted>."
+  already: "<prefix><error>You already fight for this faction!"
+  full: "<prefix><error>This faction is full!"
+  kolonien:
+    name: Galactic Republic
+    helmet: "<white>Phase II Clone Helmet"
+    lore:
+      - "<muted>Clone troopers and Jedi defend"
+      - "<muted>the Galactic Republic."
+  hegemonie:
+    name: Separatists
+    helmet: "<white>B1 Droid Head"
+    lore:
+      - "<muted>The droid army of the Confederacy"
+      - "<muted>of Independent Systems advances."
+class:
+  weapon-cycle: "<click>Switch weapons for this round"
+  weapon-cycle-deploy: "<right>Switch weapon"
+  title: "<arrow><sternenfront>Unit Preview"
+  select: "<click>Select"
+  selected: "<success>✔ Selected"
+  show: "<click>Preview"
+  shown: "<success>✔ Previewing"
+  start:
+    make: "<accent>Set starting class"
+    make-lore:
+      - "<muted>Your first deployment this round"
+      - "<muted>will be as <white><class><muted>."
+      - "<click>Set starting class"
+    set: "<success>✔ Starting Class"
+    set-lore:
+      - "<muted>Your first deployment this round"
+      - "<muted>will be as <white><class><muted>."
+  chosen: "<muted>Next deployment as <accent><class>"
+  noted: "<muted>Starting class set to <accent><class>"
+  blaster: "<bullet><muted>Blaster <white><blaster> <dark>· <accent><damage> <icon:damage> <muted>per shot"
+  range: "<bullet><muted>Range <accent><range> m <icon:range>"
+  health: "<bullet><muted>Health <accent><hearts> <icon:health>"
+  speed: "<bullet><muted>Speed <accent><percent>% <icon:speed>"
+  size: "<bullet><muted>Size <accent><percent>%"
+  stats: "<white>Stats"
+  first-key: "<muted>Ability key: <accent><key:key.swapOffhand>"
+  second-key: "<muted>Ability key: <accent><key:key.drop>"
+  screen:
+    weapon: Weapon
+    weapon-cycle: Click to switch weapon
+    start-make:
+      - Set starting
+      - class
+    start-set:
+      - Starting
+      - class set
+    later: "Preview only · Starting class: <class>"
+  faction: "<faction>"
+  faction-chosen:
+    - "<muted>Your faction. See how its units fight."
+  faction-likely:
+    - "<muted>You haven't chosen a faction yet."
+    - "<muted>This is the side you would join right now."
+  kolonien:
+    soldier:
+      name: "<white>Clone Trooper"
+      short: Trooper
+      lore:
+        - "<muted>Reliable at any range."
+        - "<muted>Thermal detonator and adrenaline rush."
+    heavy:
+      name: "<white>Heavy Clone Trooper"
+      short: Heavy
+      lore:
+        - "<muted>High health and plenty of firepower."
+        - "<muted>Energy shield and explosive charge."
+        - "<muted>More vulnerable while firing."
+    scout:
+      name: "<white>Clone Scout"
+      short: Scout
+      lore:
+        - "<muted>Low health and high mobility."
+        - "<muted>Headshots and a jump pack."
+    medic:
+      name: "<white>Clone Medic"
+      short: Medic
+      lore:
+        - "<muted>Keeps clone troopers alive."
+        - "<muted>Healing station and rapid fire."
+  hegemonie:
+    soldier:
+      name: "<white>B1 Battle Droid"
+      short: B1 Droid
+      lore:
+        - "<muted>Standard frontline model."
+        - "<muted>Ion grenade and overdrive."
+    heavy:
+      name: "<white>B2 Super Battle Droid"
+      short: B2 Droid
+      lore:
+        - "<muted>Heavy armor and slow movement."
+        - "<muted>Siege mode and a shield wall."
+        - "<muted>More vulnerable while firing."
+    scout:
+      name: "<white>B1 Sniper"
+      short: Sniper
+      lore:
+        - "<muted>Dark markings and an E-5s."
+        - "<muted>Headshots and thrusters."
+    medic:
+      name: "<white>B1 Repair Droid"
+      short: Repair Droid
+      lore:
+        - "<muted>Repairs droids in the middle of battle."
+        - "<muted>Repair field and rapid fire."
+vote:
+  item: Vote for bot difficulty and map
+  title: "<arrow><sternenfront>Vote"
+  screen:
+    rule: for both factions
+    bots: Bot difficulty · one vote
+    maps: Map · one vote · no votes picks random
+    map: Map
+    chance: Random
+    votes: "<votes> votes"
+    vote: "<votes> vote"
+    own: "Your vote: <option>"
+    none: You haven't voted yet
+    default-line: "Without votes: <option>"
+    settled-line: "Selected: <option>"
+    legend: "leading · ties pick at random"
+    label:
+      sternenfront: Tessar
+  map: "<arrow><primary><map>"
+  builders: "<bullet><muted>Built by <accent><builders>"
+  chance: a random map
+  choose: "<click>Vote"
+  preparing: "<prefix><muted>Preparing the map. The round will start shortly."
+  result:
+    - "<prefix><muted>The battle will take place on <accent><map><muted>."
+bot:
+  name: <tint><role> <number></tint>
+  voice:
+    kolonien:
+      contact: Contact! Droids ahead!
+      contact-2: Here they come!
+      contact-3: Tin cans incoming!
+      contact-4: Enemy spotted!
+      cover: Take cover!
+      cover-2: Get down, get down!
+      cover-3: They've got us in their sights!
+      cover-4: We're pinned! Take cover!
+      advance: Move up! Go, go!
+      advance-2: For the Republic! Move!
+      advance-3: Move up! I'll cover you!
+      advance-4: Keep moving! Don't stop!
+      heal: Hang on, I'm here!
+      heal-2: Hold still, brother.
+      heal-3: I'll patch you up.
+      heal-4: You'll be fine. Back in the fight.
+    hegemonie:
+      contact: Clones! Over there!
+      contact-2: Target acquired. Roger, roger.
+      contact-3: Uh, there are a lot of them.
+      contact-4: Enemy spotted!
+      cover: They're shooting at us!
+      cover-2: Find cover! Find cover!
+      cover-3: Oh no. Oh no, no!
+      cover-4: Take cover. Roger, roger.
+      advance: Advance. Roger, roger.
+      advance-2: Attack! Attack!
+      advance-3: We outnumber them. Forward!
+      advance-4: Order confirmed. Go!
+      heal: Repair in progress.
+      heal-2: I'll tighten those screws.
+      heal-3: Spare parts incoming!
+      heal-4: Unit undergoing repair.
+  difficulty:
+    selected: "<prefix><muted>Bot difficulty this round: <difficulty><muted>."
+    easy:
+      name: "<success>Easy"
+      lore:
+        - "<muted>For practice"
+    normal:
+      name: "<accent>Normal"
+      lore:
+        - "<muted>Balanced"
+    veteran:
+      name: "<error>Veteran"
+      lore:
+        - "<muted>For experienced players"
+deploy:
+  location: "<location>"
+  objective:
+    take: "<muted><location> <dark>· <accent>Capture post <letter>"
+    hold: "<muted><location> <dark>· <accent>Hold post <letter>"
+  dropship-plain: "<white>Dropship"
+  controls: "<accent><key> <dark>· <white><ability>"
+  controls-gap: "   "
+  saber-controls: "<success><attack> <dark>· <white>Strike   <accent>Hold <use> <dark>· <white>Block"
+  blaster-controls: "<success><attack> <dark>· <white>Fire   <accent>Hold <use> <dark>· <white>Aim"
+  automatic-controls: "<success>Hold <attack> <dark>· <white>Auto fire   <accent>Hold <use> <dark>· <white>Aim"
+  scope-controls: "<success><attack> <dark>· <white>Fire   <accent>Hold <use> <dark>· <white>Scope"
+  target: "<accent>Yellow corners <white>mark your objective"
+  title: "<arrow><sternenfront>Clone Wars <dark>· <muted>Deploy"
+  item: "<right><white>Open deployment planner"
+  lost: "<prefix><error>Your deployment is unsafe. You'll land at a safe fallback point."
+  rerouted: "<prefix><error>Deployment point closed. <white>New target: <target><white>. <accent>Confirm the cost for <unit> <accent>again."
+  lost-paid: "<prefix><error>Your deployment is unsafe. You won't be charged for <unit><error>. You'll deploy as <accent><class> <error>at a safe fallback point."
+  status-waiting: "<white>Ready in <accent><seconds> <white>s <dark>· <white>Choose a spawn"
+  status-ready: "<white>Deploy in <accent><seconds> <white>s: <unit> <dark>· <white><target>"
+  status-closed: "<status> <dark>· <accent>Right-click the planner <dark>· <white>Open menu"
+  status-queued: "<success>Deployment queued <dark>· <success><accent><seconds> <success>s left"
+  landing: "<white>Approaching <dark>· <muted>Doors open shortly"
+  dropping: "<white>Deploying"
+  close: "<white>Close"
+  close-lore:
+    - "<muted>The countdown keeps running."
+    - "<muted>Use the planner to reopen this menu."
+  to-map: "<accent>Change Spawn"
+  to-map-lore:
+    - "<muted>Current: <target>"
+    - "<click>Open map"
+  to-units: "<accent>Switch Unit"
+  to-units-lore:
+    - "<muted>Current: <unit>"
+    - "<click>Browse units"
+  target-headquarters: "<white>Headquarters"
+  target-post: "<white>Post <accent><letter>"
+  target-dropship: "<white>Landing at <accent><letter>"
+  as: "<muted>As <white><unit> <dark>· <cost>"
+  cost: "<accent><cost> <muted>battle points"
+  free: "<muted>free"
+  paid-unavailable: "<error>This unit is unavailable right now."
+  click-queue: "<click>Queue deployment"
+  click-deploy: "<click>Deploy now"
+  click-paid: "<click>Confirm deployment and cost"
+  queued: "<success>✔ Queued"
+  recommended: "<success>Recommended: <reason>"
+  reason:
+    attacked: under attack
+    taken: just captured
+    remembered: last selected
+    priority: priority objective
+    forward: forwardmost post
+    nearest: near post <letter>
+    no-safe-post: no open posts
+  post-own: "<success>Your faction holds this post."
+  headquarters: "<white>Headquarters"
+  post: "<white>Post <accent><letter> <white><post>"
+  choose-queue: "<click>Queue deployment here"
+  choose-deploy: "<click>Deploy here"
+  choose-aim: "<click>Set as target"
+  aimed: "<success>✔ Target set"
+  aim-confirm: "<muted>Use the yellow button to confirm the cost."
+  refused:
+    enemy-post: The enemy holds post <letter>
+    neutral-post: Post <letter> is neutral
+    threatened-post: Enemies are too close to post <letter>
+    no-assault: Landing only for the trailing faction
+    points: "<unit>: need <missing> more BP"
+    taken: "<unit>: no free slots right now"
+  locked: "<error>✖ Locked"
+  pending: "<click>Click again to confirm"
+  post-neutral: "<muted>No one holds this post yet."
+  post-enemy: "<error>The enemy holds this post."
+  post-contested: "<error>Fighting is underway here."
+  dropship: "<white>Dropship <dark>· <accent><letter> <white><post>"
+  dropship-locked: "<error>Only for the trailing faction."
+  screen:
+    loadout: Loadout
+    weapon: Weapon
+    abilities: Abilities
+    ability-actions:
+      - Swap hands
+      - Drop
+    points: BP
+    points-value: "<points> BP"
+    cost: Cost
+    balance: Your battle points
+    units: Your unit
+    spawns: Your spawn
+    unit: Switch unit
+    map: Change spawn
+    killed: Eliminated by
+    summary:
+      recommended: "Suggested · <count> open"
+      chosen: "Selected · <count> open"
+      unit: "<kind> · <cost>"
+      to-map: Change
+      to-units: Switch
+    points-title: Battle points
+    points-for: Elites and heroes
+    points-earned:
+      - Earn points from kills,
+      - captures and assists.
+    button:
+      waiting:
+        headquarters: "Queue at headquarters"
+        post: "Queue at post <letter>"
+        dropship: "Queue landing at <letter>"
+      ready:
+        headquarters: "Deploy at headquarters"
+        post: "Deploy at post <letter>"
+        dropship: "Land at <letter>"
+      queued:
+        headquarters: "Queued: headquarters"
+        post: "Queued: post <letter>"
+        dropship: "Queued: landing at <letter>"
+      paid:
+        waiting: "Queue <unit> for <cost> BP"
+        ready: "Deploy <unit> for <cost> BP"
+    order: "<unit> · <target> · <cost>"
+    target:
+      headquarters: Headquarters
+      post: Post <letter>
+      dropship: Landing at <letter>
+    free: Free
+    places: Spawn points
+    post: "<post>"
+    dropship: Landing at <letter>
+    hint: Click a card to switch units
+    fallback: "Without confirmation: free <class>"
+    retargeted: "New target · confirm cost again"
+    recommended: "<target> recommended"
+    help:
+      ready:
+        - Click a map marker
+        - to land there
+        - immediately.
+      waiting:
+        - Click a map marker
+        - to queue deployment
+        - at that point.
+      paid:
+        - Click a marker to aim.
+        - Use the yellow button
+        - to confirm the cost.
+    orientation: "North up · East right"
+    kind:
+      class: Class
+      hero: Hero
+      reinforcement: Elite
+    stat:
+      health: Health
+      speed: Speed
+      damage: Damage
+      range: Range
+    value:
+      hearts: "<value:'en-US':'0.#'>"
+      percent: "<value>%"
+      metres: "<value> m"
+      none: "-"
+blaster:
+  a280:
+    name: <white>A280 Blaster Rifle
+    lore:
+    - <muted>Three precise bolts per trigger pull.
+    - <left>Fire <dark>· <right>Aim
+  e11d:
+    name: <white>E-11D Blaster Rifle
+    lore:
+    - <muted>Accurate automatic fire at medium range.
+  dc17m:
+    name: <white>DC-17m Commando Blaster
+    lore:
+    - <muted>Automatic rifle used by clone commandos.
+  carbine:
+    name: <white>EE-3 Blaster Carbine
+    lore:
+    - <muted>Consistent bolts, shot after shot.
+  repeater:
+    name: <white>Z-6 Rotary Blaster
+    lore:
+    - <muted>Three bolts per shot with a wide spread.
+  long-rifle:
+    name: <white>DC-15x Sniper Rifle
+    lore:
+    - <muted>Slow, heavy and long-ranged.
+    - <muted>Headshots deal nearly double damage.
+    - <muted>Hold right-click to use the scope. Left-click to fire.
+  pistol:
+    name: <white>DL-44 Blaster Pistol
+    lore:
+    - <muted>Quick, light bolts.
+  twin-pistol:
+    name: <white>Dual DC-17 Blaster Pistols
+    lore:
+    - <muted>Two quick bolts per shot with very little spread.
+  heavy-rifle:
+    name: <white>DC-15A Blaster Rifle
+    lore:
+    - <muted>Heavy bolts in quick succession.
+  e5:
+    name: <white>E-5 Blaster Rifle
+    lore:
+    - <muted>The standard blaster for B1 battle droids.
+  wrist-blaster:
+    name: <white>B2 Wrist Blaster
+    lore:
+    - <muted>Three bolts from the super battle droid's arm.
+  e5s:
+    name: <white>E-5s Sniper Rifle
+    lore:
+    - <muted>Accurate shots at long range.
+    - <muted>Hold right-click to use the scope. Left-click to fire.
+  se14:
+    name: <white>SE-14 Blaster Pistol
+    lore:
+    - <muted>A light sidearm for the droid army.
+  westar-pistols:
+    name: <white>Dual WESTAR-34s
+    lore:
+    - <muted>Jango Fett's silver blaster pistols.
+  arc-repeater:
+    name: <white>ARC Support Blaster
+    lore:
+    - <muted>Three-shot bursts with low heat buildup.
+    - <muted>Keeps enemies pinned at medium range.
+  commando-carbine:
+    name: <white>BX Assault Carbine
+    lore:
+    - <muted>Hard-hitting at close range.
+    - <muted>High heat and short range.
+  speeder-cannon:
+    name: <white>Speeder Cannon
+  stats:
+  - <bullet><muted>Damage <accent><damage> <icon:damage> <muted>per shot
+  - <bullet><muted>Range <accent><range> m <icon:range>
+  venting: <error>Blaster cooling…
+  overheated: <error>Overheated! <muted>Pull the trigger in the marked zone to cool instantly.
+  vent-hit: <success>Emergency cooling! <muted>Your blaster is ready.
+  vent-miss: <error>Missed! <muted>Cooling will take longer.
+ability:
+  cooldown: <error><ability> <muted>will be ready in <accent><seconds> s<muted>.
+  no-room: <error>There is no room here.
+  kolonien:
+    grenade:
+      name: <white>Thermal Detonator
+      lore:
+      - <muted>Detonates after a short delay
+      - <muted>and hits enemies within line of sight.
+      - <error>The blast can hurt you too.
+    adrenaline:
+      name: <white>Adrenaline Rush
+      lore:
+      - <muted>Move faster and recover health for a short time.
+    shield-wall:
+      name: <white>Energy Shield
+      lore:
+      - <muted>Deploy a wall of energy
+      - <muted>that stops bolts for a few seconds.
+    mining-charge:
+      name: <white>Explosive Charge
+      lore:
+      - <muted>A charge with a long fuse.
+      - <muted>It packs a bigger punch than a grenade.
+      - <error>The blast can hurt you too.
+    jump-pack:
+      name: <white>Jump Pack
+      lore:
+      - <muted>Launch yourself up and forward.
+      - <muted>Your next landing won't hurt.
+    med-station:
+      name: <white>Healing Station
+      lore:
+      - <muted>Heals nearby allies
+      - <muted>while active.
+  hegemonie:
+    grenade:
+      name: <white>Ion Grenade
+      lore:
+      - <muted>Detonates after a short delay
+      - <muted>and hits enemies within line of sight.
+      - <error>The blast can hurt you too.
+    adrenaline:
+      name: <white>Overdrive
+      lore:
+      - <muted>Push the servos past their limits.
+      - <muted>Move faster and start repairing yourself.
+    shield-wall:
+      name: <white>Shield Wall
+      lore:
+      - <muted>Deploy a wall of energy
+      - <muted>that stops bolts for a few seconds.
+    siege-mode:
+      name: <white>Siege Mode
+      lore:
+      - <muted>Anchor the unit to the ground.
+      - <muted>The repeater fires faster and generates half the heat.
+    jump-pack:
+      name: <white>Thrusters
+      lore:
+      - <muted>Boost yourself up and forward.
+      - <muted>Your next landing won't hurt.
+    med-station:
+      name: <white>Repair Field
+      lore:
+      - <muted>Repairs nearby allies
+      - <muted>while active.
+relic:
+  name: "<white>Darksaber"
+  lore:
+    - "<muted>Mandalore's black lightsaber blade."
+    - "<right>Hold to block <dark>· <muted>Double-jump to Force leap"
+    - "<muted>F grabs an enemy with the Force. Q pulls you along a grappling line."
+  appeared: "<accent>Darksaber <muted>on the battlefield"
+  taken: "<prefix><white><player> <muted>now wields the <accent>Darksaber <muted>for <faction><muted>!"
+  slain: "<prefix><white><killer> <muted>defeated <white><player> <muted>and sent the <accent>Darksaber <muted>back to the ruins!"
+  lost: "<prefix><muted>The <accent>Darksaber <muted>returns to its resting place."
+post:
+  capture-banner: "<accent>Post <letter> <muted>secured"
+  raffinerie: Refinery
+  wrack: Wreck
+  basar: Bazaar
+  trockendock: Dry Dock
+  kranbruecke: Crane Bridge
+  turbinenhalle: Turbine Hall
+  held: "<faction>"
+  neutral: "<white>Neutral"
+  contested: "<error>Contested"
+  label: "<tint><bold><letter></bold> <white><post>\n<state>\n<progress>"
+  bar: "<tint><letter> <dark>· <white><post> <dark>· <state>"
+  bar-priority: "<tint><letter> <dark>· <white><post> <dark>· <state> <dark>· <accent>Priority"
+act:
+  assault:
+    banner: "<accent>LANDING <dark>· <muted>Priority post <accent><letter> <muted>counts ×<accent><weight>"
+    chat: "<prefix><faction> <muted>can now deploy by dropship."
+  last-stand:
+    banner: "<accent>LAST STAND <dark>· <muted>Every post counts ×<accent><weight>"
+    chat: "<prefix><muted>Heroes now cost <faction> <muted>only <accent><cost> BP."
+radio:
+  transcript: "<aqua>Radio <dark>» <white><speech>"
+  transcript-post: "<aqua>Radio <dark>» <accent><letter> <post> <dark>· <white><speech>"
+  kolonien:
+    assault: "Priority marked! All squads to the post!"
+    last-stand: "This is it, troopers! Hold every post!"
+    captured: "Post secured! Dig in and hold!"
+    lost: "Post lost! Take it back!"
+  hegemonie:
+    assault: "Priority objective marked. All units to the post."
+    last-stand: "Final phase. Hold every post at all costs."
+    captured: "Post captured. Begin defensive procedures."
+    lost: "Post lost. Recapture immediately."
+headquarters:
+  warning: "<error>Enemy headquarters! <muted>Get out!"
+debug:
+  enabled: "<prefix><muted>Bot diagnostics on. <right>Click a bot to record the last <history>s and next <seconds>s. <accent>/sfdebug off <muted>disables this mode."
+  disabled: "<prefix><muted>Bot diagnostics off. Active recordings will still be saved."
+  no-bot: "<prefix><muted>Aim at a bot you can see. <right>Record diagnostics"
+  busy: "<prefix><muted>A recording is in progress or still on cooldown."
+  started: "<prefix><muted>Recording bot <accent><number> <muted>for <accent><seconds>s<muted>. Keep playing until the issue occurs."
+  saved: "<prefix><success>Bot diagnostics saved: <white><file>"
+  failed: "<prefix><error>Could not save bot diagnostics: <white><file>"
+reinforcement:
+  cycle: " <dark>· <right>Switch elite"
+  clone-commando:
+    name: "<aqua>Clone Commando"
+    short: Commando
+  arc-trooper:
+    name: "<aqua>ARC Trooper"
+    short: ARC
+  commando-droid:
+    name: "<red>BX Commando Droid"
+    short: BX
+  cost: "<accent><cost> BP <dark>· <muted>you have <accent><points> <dark>· <muted>deployed <accent><active>/<limit>"
+  pick: "<click>Select elite"
+  picked: "<success>✔ Selected <dark>· <muted>Confirm with the yellow button"
+  taken: "<error>All slots are taken."
+  too-few-points: "<error>You need more battle points."
+  chosen: "<success><unit> <muted>selected. Confirm deployment and cost with the yellow button."
+  entered: "<success>You are <unit> <success>until you fall."
+  missed: "<accent><unit> <muted>is no longer available. You'll deploy as your class for free."
+  deployment-failed: "<error>Deployment failed. Your battle points are safe. Select a spawn again."
+hero:
+  head: "<white>Hero Armor"
+  leap:
+    name: "<white>Force Leap"
+    keys: Jump twice
+  saber-lore:
+    - "<left>Hits every enemy in the swing in front of you."
+    - "<right>Hold to block <dark>· <muted>Double-jump to Force leap"
+  jedi:
+    name: "<white>Obi-Wan Kenobi"
+    short: Obi-Wan
+    weapon: "<white>Obi-Wan's Lightsaber"
+  bounty-hunter:
+    name: "<white>Jango Fett"
+    short: Jango
+  sith:
+    name: "<white>Count Dooku"
+    short: Dooku
+    weapon: "<white>Dooku's Lightsaber"
+  commander:
+    name: "<white>Captain Rex"
+    short: Rex
+  champion:
+    name: "<white>Darksaber Wielder"
+  ability:
+    force-push:
+      name: "<white>Force Push"
+    saber-throw:
+      name: "<white>Saber Throw"
+    force-grip:
+      name: "<white>Force Grip"
+    force-lightning:
+      name: "<white>Force Lightning"
+    wrist-rocket:
+      name: "<white>Wrist Rocket"
+      warning: You can hurt yourself
+    jetpack:
+      name: "<white>Jetpack"
+    grapple:
+      name: "<white>Grappling Line"
+    orbital-strike:
+      name: "<white>Orbital Strike"
+    rally:
+      name: "<white>Rally"
+  bar: "<hero> <dark>· <white><player> <dark>· <accent><hearts> ❤"
+  cost: "<accent><cost> BP <dark>· <muted>you have <accent><points>"
+  pick: "<click>Select hero"
+  picked: "<success>✔ Selected <dark>· <muted>Confirm with the yellow button"
+  card-taken: "<error>This hero is already on the field."
+  card-too-few: "<error>You need more battle points."
+  chosen: "<muted><hero> <muted>selected. Confirm deployment and cost with the yellow button."
+  missed: "<prefix><error><hero> <error>has already been taken. You'll deploy as your class."
+  no-target: "<error>No target in sight."
+  entered: "<prefix><faction> <muted>deploys <hero><muted>: <white><player><muted>!"
+  slain: "<prefix><white><killer> <muted>defeated <hero> <white><player><muted>!"
+  fallen: "<prefix><hero> <white><player> <muted>left the battlefield."
+secret:
+  found-banner: "<sternenfront>Secret found! <accent>+<coins> coins"
+  found: "<prefix><success>Secret found: <accent><secret><muted>! <accent>+<coins> coins"
+  known: "<prefix><muted>You already know this secret: <accent><secret>"
+  kyber-count: "<prefix><muted>Kyber crystals: <accent><found><dark>/<white><total>"
+  saber: "<prefix><muted>All five kyber crystals found! The blade wielded by <accent><player> <muted>now glows <white>white<muted>!"
+  name:
+    kyber-1: Kyber crystal in the wreck
+    kyber-2: Kyber crystal in the temple
+    kyber-3: Kyber crystal in the cantina
+    kyber-4: Kyber crystal in the refinery
+    kyber-5: Kyber crystal on the rocky ledge
+    brummi: Brummi Panics
+    sand-beast: The Thing in the Dune
+    cantina: Music in the Cantina
+    kessel: Kessel Run
+    receiver: The Forgotten Shipyard Frequency
+    inspection: Crane Inspection Passed
+  brummi-hit: "<muted>Brummi beeps indignantly."
+  brummi-panic: "<muted>Brummi shrieks and runs away!"
+  rumble: "<muted>The sand beneath you shakes…"
+  music-box: "<muted>The jukebox starts playing."
+  music-box-busy: "<muted>The jukebox is already playing."
+  receiver: "<prefix><muted>Shipyard control: <accent>After-hours channel to the cantina is up!"
+  receiver-busy: "<muted>The receiver is already broadcasting."
+  kessel-running: "<accent>Kessel Run <dark>· <white><time> s <dark>· <muted>Gate <white><gate><dark>/<white><gates>"
+  kessel-finished: "<prefix><muted>Kessel Run complete in <accent><time> s<muted>!"
+  kessel-par: "<prefix><muted>There's more to find if you finish in under <accent><par> s<muted>."
+  kessel-failed: "<prefix><error>Kessel Run canceled."
+  kessel-board-title: "<accent><bold>Kessel Run</bold>\n<muted>Can you finish in under <white><par> s<muted>?"
+  kessel-board-line: "<white><place>. <accent><name> <dark>· <white><time> s"
+  kessel-board-empty: "<muted>No times yet"
+  inspection-running: "<accent>Crane Inspection <dark>· <white><time> s <dark>· <muted>Gate <white><gate><dark>/<white><gates>"
+  inspection-finished: "<prefix><muted>Inspection passed in <accent><time> s<muted>!"
+  inspection-par: "<prefix><muted>Your next goal: under <accent><par> s<muted>."
+  inspection-failed: "<prefix><error>Inspection canceled. Restart at the first gate."
+  inspection-board-title: "<accent><bold>Crane Inspection</bold>\n<muted>Cross the platforms from gate to gate.\n<muted>On foot only. Target <white><par> s<muted>, time limit <white><limit> s\n<muted>Best times this round"
+  inspection-board-line: "<white><place>. <accent><name> <dark>· <white><time> s"
+  inspection-board-empty: "<muted>No one has passed the inspection yet"
+  may-the-fourth: "<prefix><accent>May the Fourth be with you! <muted>Each round awards <accent><factor> times <muted>the coins today."

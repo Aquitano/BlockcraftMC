@@ -4,6 +4,7 @@ import io.papermc.paper.registry.data.dialog.body.DialogBody;
 import me.blockcraft.api.BlockcraftApi;
 import me.blockcraft.api.dialog.Dialogs;
 import me.blockcraft.api.sound.Sounds;
+import me.blockcraft.api.settings.PaperLanguage;
 import me.blockcraft.common.message.Messages;
 import me.blockcraft.common.shop.UnlockRewards;
 import me.blockcraft.zombies.arena.ArenaMap;
@@ -48,11 +49,12 @@ public final class Notes {
     }
 
     public void read(Player player, ArenaMap.Note note, boolean inWave) {
+        var localized = PaperLanguage.messages(messages, player);
         if (inWave) {
-            BlockcraftApi.get().notifications().feedback(player, messages.get("note.filed", Placeholder.component("note", name(note.id()))));
+            BlockcraftApi.get().notifications().feedback(player, localized.get("note.filed", Placeholder.component("note", name(localized, note.id()))));
         } else {
-            Dialogs.show(player, Dialogs.create(title(note.id()), page(note.id()).toList(), List.of(),
-                    Dialogs.actions(List.of(), Dialogs.button(BlockcraftApi.get().messages().get("menu.close")))));
+            Dialogs.show(player, Dialogs.create(title(localized, note.id()), page(localized, note.id()).toList(), List.of(),
+                    Dialogs.actions(List.of(), Dialogs.button(PaperLanguage.messages(BlockcraftApi.get().messages(), player).get("menu.close")))));
         }
         var uuid = player.getUniqueId();
         if (!read.computeIfAbsent(uuid, ignored -> new LinkedHashSet<>()).add(note.id())) {
@@ -71,19 +73,20 @@ public final class Notes {
 
     /** Every note {@code player} has read, in the order found, each under its title. */
     public List<DialogBody> pages(Player player) {
+        var localized = PaperLanguage.messages(messages, player);
         return read.getOrDefault(player.getUniqueId(), Set.of()).stream()
-                .flatMap(id -> Stream.concat(Stream.of(DialogBody.plainMessage(title(id))), page(id))).toList();
+                .flatMap(id -> Stream.concat(Stream.of(DialogBody.plainMessage(title(localized, id))), page(localized, id))).toList();
     }
 
-    private Component name(String id) {
+    private static Component name(Messages messages, String id) {
         return messages.get("note." + id + ".name");
     }
 
-    private Component title(String id) {
-        return messages.get("note.title", Placeholder.component("note", name(id)));
+    private static Component title(Messages messages, String id) {
+        return messages.get("note.title", Placeholder.component("note", name(messages, id)));
     }
 
-    private Stream<DialogBody> page(String id) {
+    private static Stream<DialogBody> page(Messages messages, String id) {
         return messages.getLines("note." + id + ".body").stream().map(DialogBody::plainMessage);
     }
 
@@ -96,11 +99,12 @@ public final class Notes {
     }
 
     private void celebrate(Player player, ArenaMap.Note note, long found) {
+        var localized = PaperLanguage.messages(messages, player);
         var tags = TagResolver.resolver(Formatter.number("coins", coins), Formatter.number("found", found),
                 Formatter.number("total", arena.get().notes().size()),
-                Placeholder.component("note", messages.get("note." + note.id() + ".name")));
+                Placeholder.component("note", localized.get("note." + note.id() + ".name")));
         BlockcraftApi.get().notifications().reward(player,
-                Title.title(messages.get("note.found-title", tags), messages.get("note.found-subtitle", tags), TITLE_TIMES), Sounds.SECRET);
-        player.sendMessage(messages.get("note.found", tags));
+                Title.title(localized.get("note.found-title", tags), localized.get("note.found-subtitle", tags), TITLE_TIMES), Sounds.SECRET);
+        player.sendMessage(localized.get("note.found", tags));
     }
 }

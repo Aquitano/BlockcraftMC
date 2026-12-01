@@ -113,9 +113,9 @@ final class WaveEvents {
         if (running == null) {
             return Optional.empty();
         }
-        var messages = game.messages();
+        var messages = game.messages(viewer);
         return Optional.of(new GameSidebar.Section(messages.get("scoreboard.event", GameSidebar.icons(viewer)),
-                List.of(messages.get("event." + running.kind().key() + ".name"), running.goal())));
+                List.of(messages.get("event." + running.kind().key() + ".name"), running.goal(messages))));
     }
 
     void end() {

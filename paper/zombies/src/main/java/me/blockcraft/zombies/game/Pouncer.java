@@ -158,7 +158,7 @@ final class Pouncer implements Ability {
         mob.teleport(at.clone().setDirection(at.getDirection().setY(0)));
         prey.setVelocity(new Vector(0, Math.min(0, prey.getVelocity().getY()), 0));
         prey.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS, 10, 6, false, false));
-        game.status(prey, game.messages().get("pouncer.pinned"));
+        game.status(prey, game.messages(prey).get("pouncer.pinned"));
         if ((tick - attack.since) % config.pulseTicks() == 0) {
             enemies.play(enemy, "attack");
             game.hurt(prey, enemies.damage(enemy));
@@ -173,7 +173,7 @@ final class Pouncer implements Ability {
             var prey = Bukkit.getPlayer(attack.prey);
             if (prey != null) {
                 BlockcraftApi.get().notifications().feedback(prey,
-                        game.messages().get("pouncer.freed", Placeholder.unparsed("player", shooter.getName())));
+                        game.messages(prey).get("pouncer.freed", Placeholder.unparsed("player", shooter.getName())));
             }
             release(enemy, game.tickNumber());
         }

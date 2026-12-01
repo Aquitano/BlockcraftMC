@@ -12,6 +12,7 @@ import me.blockcraft.sternenfront.bot.Bots;
 import me.blockcraft.sternenfront.game.MinimapLayout.Mark;
 import me.blockcraft.sternenfront.game.MinimapLayout.Member;
 import me.blockcraft.sternenfront.game.MinimapLayout.Role;
+import me.blockcraft.common.message.Messages;
 import net.kyori.adventure.bossbar.BossBar;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.tag.resolver.Formatter;
@@ -88,13 +89,12 @@ final class Minimap implements Listener {
     private final Settings settings;
     private final Map<UUID, Panel> panels = new HashMap<>();
     private final Map<UUID, Long> shots = new HashMap<>();
-    private final Map<Integer, String> botNames = new HashMap<>();
-    private final String squadHeading;
+    private final Map<Messages, Map<Integer, String>> botNames = new HashMap<>();
+    private final Map<Messages, String> squadHeadings = new HashMap<>();
 
     Minimap(SternenfrontGame game, Settings settings) {
         this.game = game;
         this.settings = settings;
-        squadHeading = PlainTextComponentSerializer.plainText().serialize(game.messages().get("minimap.squad"));
         Bukkit.getPluginManager().registerEvents(this, game.plugin());
     }
 
@@ -223,7 +223,10 @@ final class Minimap implements Listener {
         glyphs.addAll(squadDots);
         glyphs.addAll(enemies);
         glyphs.add(MinimapLayout.arrow(here.getYaw()));
-        glyphs.addAll(MinimapLayout.list(squadHeading, members(viewer, side, squadPlayers, squadmates)));
+        var localized = game.messages(viewer);
+        var heading = squadHeadings.computeIfAbsent(localized, catalog ->
+                PlainTextComponentSerializer.plainText().serialize(catalog.get("minimap.squad")));
+        glyphs.addAll(MinimapLayout.list(heading, members(viewer, side, squadPlayers, squadmates, localized)));
         return glyphs;
     }
 
@@ -264,12 +267,12 @@ final class Minimap implements Listener {
         return !(actor instanceof Player player && BlockcraftApi.get().isVanished(player)) && viewer.canSee(game.drawnAs(viewer, actor));
     }
 
-    private List<Member> members(Player viewer, Faction side, List<UUID> squadPlayers, List<Bots.Squadmate> squadmates) {
+    private List<Member> members(Player viewer, Faction side, List<UUID> squadPlayers, List<Bots.Squadmate> squadmates, Messages localized) {
         var members = new ArrayList<Member>();
         members.add(new Member(viewer.getName(), role(viewer), Tint.WHITE, true));
         squadPlayers.stream().map(Bukkit::getPlayer).filter(Objects::nonNull).sorted(Comparator.comparing(Player::getName))
                 .forEach(player -> members.add(new Member(player.getName(), role(player), Tint.GOLD, game.onField(player))));
-        squadmates.forEach(mate -> members.add(new Member(botName(side, mate), Role.of(mate.role()), Tint.GOLD, mate.body().isPresent())));
+        squadmates.forEach(mate -> members.add(new Member(botName(side, mate, localized), Role.of(mate.role()), Tint.GOLD, mate.body().isPresent())));
         return members;
     }
 
@@ -278,8 +281,13 @@ final class Minimap implements Listener {
     }
 
     String botName(Faction side, Bots.Squadmate mate) {
-        return botNames.computeIfAbsent(mate.number(), number -> PlainTextComponentSerializer.plainText().serialize(
-                game.messages().get("minimap.bot." + side.key() + "." + mate.role().key(), Formatter.number("number", number))));
+        return botName(side, mate, game.messages());
+    }
+
+    private String botName(Faction side, Bots.Squadmate mate, Messages messages) {
+        return botNames.computeIfAbsent(messages, ignored -> new HashMap<>())
+                .computeIfAbsent(mate.number(), number -> PlainTextComponentSerializer.plainText().serialize(
+                messages.get("minimap.bot." + side.key() + "." + mate.role().key(), Formatter.number("number", number))));
     }
 
     private void hide(Player player) {

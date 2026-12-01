@@ -36,8 +36,8 @@ final class CosmeticKinds {
     private CosmeticKinds() {
     }
 
-    static CosmeticKind<Shirt> shirts(Menus menus) {
-        var messages = menus.messages();
+    static CosmeticKind<Shirt> shirts(Menus menus, Player viewer) {
+        var messages = menus.messages(viewer);
         return new CosmeticKind<>(PlayerSetting.SHIRT, messages.get("shirts.title"), 1, menus::openShop,
                 List.of(Shirt.values()), Shirt::key, CosmeticKinds::shirt,
                 shirt -> messages.get("shirts.name." + shirt.key()), shirt -> List.of(), false,
@@ -47,8 +47,8 @@ final class CosmeticKinds {
                 Optional.empty(), shirt -> messages.get("shirts.equipped"), messages.get("cosmetics.removed"), Optional.empty());
     }
 
-    static CosmeticKind<Head> heads(Menus menus) {
-        var messages = menus.messages();
+    static CosmeticKind<Head> heads(Menus menus, Player viewer) {
+        var messages = menus.messages(viewer);
         return new CosmeticKind<>(PlayerSetting.HEAD, messages.get("heads.title"), 3, menus::openShop,
                 List.of(Head.values()), Head::storageKey, head -> Items.head(head.owner()).build(),
                 head -> messages.get("heads.name." + head.key()), head -> List.of(), false,
@@ -58,8 +58,8 @@ final class CosmeticKinds {
                 Optional.empty(), head -> messages.get("heads.equipped"), messages.get("cosmetics.removed"), Optional.empty());
     }
 
-    static CosmeticKind<Hat> hats(Menus menus) {
-        var messages = menus.messages();
+    static CosmeticKind<Hat> hats(Menus menus, Player viewer) {
+        var messages = menus.messages(viewer);
         Function<Hat, ItemStack> stack = hat -> hat.stack(messages.get("hats.name." + hat.key()));
         return new CosmeticKind<>(PlayerSetting.HAT, messages.get("hats.title"), 1, menus::openShop,
                 List.of(Hat.values()), Hat::key, stack,
@@ -70,8 +70,8 @@ final class CosmeticKinds {
                 Optional.empty(), hat -> messages.get("hats.equipped"), messages.get("cosmetics.removed"), Optional.empty());
     }
 
-    static CosmeticKind<Trail> trails(Menus menus) {
-        var messages = menus.messages();
+    static CosmeticKind<Trail> trails(Menus menus, Player viewer) {
+        var messages = menus.messages(viewer);
         return new CosmeticKind<>(PlayerSetting.TRAIL, messages.get("trails.title"), 1, menus::openExtras,
                 List.of(Trail.values()), Trail::key, trail -> ItemStack.of(trail.icon()),
                 trail -> messages.get("trails.name." + trail.key()),
@@ -81,8 +81,8 @@ final class CosmeticKinds {
                 Optional.of(new CosmeticKind.Unlock<>(Trail.ITEM_PREFIX, trail -> trail.premium() ? Optional.empty() : Optional.of(trail.item()))));
     }
 
-    static CosmeticKind<PetType> pets(Menus menus) {
-        var messages = menus.messages();
+    static CosmeticKind<PetType> pets(Menus menus, Player viewer) {
+        var messages = menus.messages(viewer);
         var pets = menus.pets();
         return new CosmeticKind<>(PlayerSetting.PET, messages.get("pets.title"), 1, menus::openPremium,
                 List.of(PetType.values()), PetType::key, pet -> ItemStack.of(pet.icon()),
@@ -96,8 +96,8 @@ final class CosmeticKinds {
                 pet -> messages.get("pets.chosen." + pet.key()), messages.get("cosmetics.removed"), Optional.empty());
     }
 
-    static CosmeticKind<Gadget> gadgets(Menus menus) {
-        var messages = menus.messages();
+    static CosmeticKind<Gadget> gadgets(Menus menus, Player viewer) {
+        var messages = menus.messages(viewer);
         return new CosmeticKind<>(PlayerSetting.GADGET, messages.get("gadgets.title"), 1, menus::openExtras,
                 List.of(Gadget.values()), Gadget::key, gadget -> gadget.item().build(),
                 gadget -> messages.get("gadgets.name." + gadget.key()),
@@ -107,9 +107,9 @@ final class CosmeticKinds {
     }
 
     /** {@code choices} are the tags the viewer may wear, which their rank and their earned unlocks decide. */
-    static CosmeticKind<ChatTagChoice> chatTags(Menus menus, List<ChatTagChoice> choices) {
-        var messages = menus.messages();
-        var tags = menus.apiMessages();
+    static CosmeticKind<ChatTagChoice> chatTags(Menus menus, Player viewer, List<ChatTagChoice> choices) {
+        var messages = menus.messages(viewer);
+        var tags = menus.apiMessages(viewer);
         return new CosmeticKind<>(PlayerSetting.CHAT_TAG, messages.get("tags.title"), 3, menus::openExtras,
                 choices, ChatTagChoice::value,
                 choice -> ItemStack.of(choice.tag().earned() ? Material.GOLDEN_HELMET : Material.NAME_TAG),
@@ -120,20 +120,20 @@ final class CosmeticKinds {
                 messages.get("tags.removed"), Optional.empty());
     }
 
-    static CosmeticKind<KillEffect> killEffects(Menus menus, Consumer<Player> back) {
-        return effects(menus, back, PlayerSetting.KILL_EFFECT, "effects.kill", List.of(KillEffect.values()), KillEffect::key,
+    static CosmeticKind<KillEffect> killEffects(Menus menus, Player viewer, Consumer<Player> back) {
+        return effects(menus, viewer, back, PlayerSetting.KILL_EFFECT, "effects.kill", List.of(KillEffect.values()), KillEffect::key,
                 KillEffect::icon, new Price<>(menus.config().killEffectPrice(), "effect.kill.", KillEffect::item),
                 KillEffect::earned, EffectPreviews::kill);
     }
 
-    static CosmeticKind<WinEffect> winEffects(Menus menus, Consumer<Player> back) {
-        return effects(menus, back, PlayerSetting.WIN_EFFECT, "effects.win", List.of(WinEffect.values()), WinEffect::key,
+    static CosmeticKind<WinEffect> winEffects(Menus menus, Player viewer, Consumer<Player> back) {
+        return effects(menus, viewer, back, PlayerSetting.WIN_EFFECT, "effects.win", List.of(WinEffect.values()), WinEffect::key,
                 WinEffect::icon, new Price<>(menus.config().winEffectPrice(), "effect.win.", WinEffect::item),
                 WinEffect::earned, EffectPreviews::win);
     }
 
-    static CosmeticKind<WeaponStyle> weapons(Menus menus) {
-        var messages = menus.messages();
+    static CosmeticKind<WeaponStyle> weapons(Menus menus, Player viewer) {
+        var messages = menus.messages(viewer);
         return new CosmeticKind<>(PlayerSetting.WEAPON_STYLE, messages.get("weapons.title"), 1, menus::openExtras,
                 List.of(WeaponStyle.values()), WeaponStyle::key, WeaponStyle::icon,
                 style -> messages.get("weapons.name." + style.key()),
@@ -141,17 +141,17 @@ final class CosmeticKinds {
                 style -> messages.get("weapons.selected"), messages.get("weapons.reset"), Optional.empty());
     }
 
-    private static <E> CosmeticKind<E> effects(Menus menus, Consumer<Player> back, PlayerSetting setting, String prefix, List<E> effects,
+    private static <E> CosmeticKind<E> effects(Menus menus, Player viewer, Consumer<Player> back, PlayerSetting setting, String prefix, List<E> effects,
                                                Function<E, String> key,
                                                Function<E, Material> icon, Price<E> price,
                                                Predicate<E> earned, BiConsumer<Player, E> preview) {
-        var messages = menus.messages();
+        var messages = menus.messages(viewer);
         return new CosmeticKind<>(setting, messages.get(prefix + ".title"), 1, back,
                 effects, key, effect -> ItemStack.of(icon.apply(effect)),
                 effect -> messages.get(prefix + ".name." + key.apply(effect)), effect -> List.of(), false,
                 Optional.of(price),
                 Optional.of(new Preview<>("effects.preview-lore", (player, effect, returnTo) ->
-                        menus.previews().effect(player, viewer -> preview.accept(viewer, effect), returnTo))),
+                        menus.previews().effect(player, recipient -> preview.accept(recipient, effect), returnTo))),
                 Optional.empty(),
                 effect -> messages.get("effects.chosen", Placeholder.component("effect", messages.get(prefix + ".name." + key.apply(effect)))),
                 messages.get("effects.reset-done"),

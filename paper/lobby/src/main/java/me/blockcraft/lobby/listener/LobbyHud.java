@@ -1,5 +1,6 @@
 package me.blockcraft.lobby.listener;
 
+import me.blockcraft.api.settings.PaperLanguage;
 import me.blockcraft.api.BlockcraftApi;
 import me.blockcraft.api.rank.Ranks;
 import me.blockcraft.api.scoreboard.Sidebar;
@@ -112,10 +113,11 @@ public final class LobbyHud implements Listener {
         var progress = api.xp().levels().progress(api.xp().total(player));
         player.setLevel(progress.level());
         player.setExp(Math.clamp(progress.into() / (float) progress.needed(), 0.0f, 1.0f));
-        sidebar.show(player, messages.getLines("sidebar.lines",
+        var localized = PaperLanguage.messages(messages, player);
+        sidebar.show(player, localized.getLines("sidebar.lines",
                 api.resourcePack().icons(player),
                 Placeholder.component("rank",
-                        Ranks.prefix(player).map(rank -> rank.shownTo(player)).orElse(messages.get("sidebar.no-rank"))),
+                        Ranks.prefix(player).map(rank -> rank.shownTo(player)).orElse(localized.get("sidebar.no-rank"))),
                 Formatter.number("coins", coins),
                 Formatter.number("level", progress.level())));
     }

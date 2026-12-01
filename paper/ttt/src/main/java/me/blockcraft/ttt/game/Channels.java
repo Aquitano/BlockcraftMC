@@ -2,6 +2,7 @@ package me.blockcraft.ttt.game;
 
 import me.blockcraft.api.BlockcraftApi;
 import me.blockcraft.api.sound.Sounds;
+import me.blockcraft.api.settings.PaperLanguage;
 import me.blockcraft.common.message.Messages;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
@@ -73,7 +74,7 @@ public final class Channels {
     public void interrupt(Player player) {
         var channel = channels.remove(player.getUniqueId());
         if (channel != null) {
-            BlockcraftApi.get().notifications().feedback(player, messages.get("channel.interrupted", Placeholder.component("work", channel.label)));
+            BlockcraftApi.get().notifications().feedback(player, PaperLanguage.messages(messages, player).get("channel.interrupted", Placeholder.component("work", channel.label)));
             Sounds.MENU_DENY.play(player);
         }
     }
@@ -96,13 +97,13 @@ public final class Channels {
             }
             if (!player.getWorld().equals(channel.anchor.getWorld())
                     || player.getEyeLocation().distance(channel.anchor) > reach + CENTER_TO_CORNER) {
-                BlockcraftApi.get().notifications().feedback(player, messages.get("channel.left", Placeholder.component("work", channel.label)));
+                BlockcraftApi.get().notifications().feedback(player, PaperLanguage.messages(messages, player).get("channel.left", Placeholder.component("work", channel.label)));
                 Sounds.MENU_DENY.play(player);
                 return true;
             }
             channel.done++;
             int filled = Math.min(CELLS, channel.done * CELLS / channel.total);
-            BlockcraftApi.get().notifications().status(player, messages.get("channel.progress",
+            BlockcraftApi.get().notifications().status(player, PaperLanguage.messages(messages, player).get("channel.progress",
                     Placeholder.component("work", channel.label),
                     Placeholder.unparsed("done", "|".repeat(filled)),
                     Placeholder.unparsed("rest", "|".repeat(CELLS - filled))));

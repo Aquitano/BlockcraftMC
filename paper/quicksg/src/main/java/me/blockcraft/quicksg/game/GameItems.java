@@ -1,8 +1,10 @@
 package me.blockcraft.quicksg.game;
 
 import me.blockcraft.api.item.Items;
+import me.blockcraft.api.settings.PaperLanguage;
 import me.blockcraft.common.message.Messages;
 import org.bukkit.Material;
+import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 
 public final class GameItems {
@@ -13,8 +15,10 @@ public final class GameItems {
         this.messages = messages;
     }
 
-    public ItemStack tracker() {
-        return named(Material.COMPASS, 1, "item.tracker");
+    public ItemStack tracker(Player viewer) {
+        var localized = PaperLanguage.messages(messages, viewer);
+        return Items.of(Material.COMPASS).name(localized.get("item.tracker.name"))
+                .lore(localized.get("item.tracker.lore")).build();
     }
 
     /** Chest loot: the consumable items carry a name and a hint, everything else is a plain stack. */
@@ -30,8 +34,8 @@ public final class GameItems {
 
     private ItemStack named(Material material, int amount, String key) {
         return Items.of(material, amount)
-                .name(messages.get(key + ".name"))
-                .lore(messages.get(key + ".lore"))
+                .name(messages.clientSelected(key + ".name", " / "))
+                .lore(messages.clientSelected(key + ".lore", " / "))
                 .build();
     }
 }

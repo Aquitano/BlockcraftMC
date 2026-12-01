@@ -1,5 +1,6 @@
 package me.blockcraft.sternenfront.debug;
 
+import me.blockcraft.api.settings.PaperLanguage;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.mojang.brigadier.Command;
@@ -100,14 +101,14 @@ public final class BotDebug implements Listener, AutoCloseable {
                     if (!observers.remove(player.getUniqueId())) {
                         observers.add(player.getUniqueId());
                     }
-                    player.sendMessage(messages.get(enabled(player) ? "debug.enabled" : "debug.disabled",
+                    player.sendMessage(PaperLanguage.messages(messages, player).get(enabled(player) ? "debug.enabled" : "debug.disabled",
                             Formatter.number("history", historyTicks / 20), Formatter.number("seconds", (captureTicks + 19) / 20)));
                     return Command.SINGLE_SUCCESS;
                 })
                 .then(Commands.literal("off").executes(context -> {
                     var player = context.getSource().getPlayerOrThrow();
                     observers.remove(player.getUniqueId());
-                    player.sendMessage(messages.get("debug.disabled"));
+                    player.sendMessage(PaperLanguage.messages(messages, player).get("debug.disabled"));
                     return Command.SINGLE_SUCCESS;
                 }))
                 .then(Commands.literal("capture").executes(context -> {
@@ -156,13 +157,13 @@ public final class BotDebug implements Listener, AutoCloseable {
 
     private void inspect(Player player, Optional<LivingEntity> selected) {
         if (selected.isEmpty()) {
-            player.sendMessage(messages.get("debug.no-bot"));
+            player.sendMessage(PaperLanguage.messages(messages, player).get("debug.no-bot"));
             return;
         }
         var body = selected.get();
         if (!body.getWorld().equals(player.getWorld()) || player.getEyeLocation().distanceSquared(body.getEyeLocation()) > REACH * REACH
                 || !player.hasLineOfSight(body)) {
-            player.sendMessage(messages.get("debug.no-bot"));
+            player.sendMessage(PaperLanguage.messages(messages, player).get("debug.no-bot"));
             return;
         }
         if (requests.containsKey(body.getUniqueId())) {
@@ -170,7 +171,7 @@ public final class BotDebug implements Listener, AutoCloseable {
         }
         long tick = Bukkit.getCurrentTick();
         if (requests.size() >= 3 || tick < cooldowns.getOrDefault(player.getUniqueId(), 0L)) {
-            player.sendMessage(messages.get("debug.busy"));
+            player.sendMessage(PaperLanguage.messages(messages, player).get("debug.busy"));
             return;
         }
         var trace = traces.computeIfAbsent(body.getUniqueId(), ignored -> new BotTrace<>(historyTicks, captureTicks));
@@ -183,7 +184,7 @@ public final class BotDebug implements Listener, AutoCloseable {
                 body.getWorld().getKey().asString(), Bukkit.getVersion(), plugin.getPluginMeta().getVersion(),
                 System.getProperty("java.version"), plugin.getConfig().saveToString()));
         cooldowns.put(player.getUniqueId(), tick + cooldownTicks);
-        player.sendMessage(messages.get("debug.started", Formatter.number("number", game.get().bots().snapshot(body).orElseThrow().number()),
+        player.sendMessage(PaperLanguage.messages(messages, player).get("debug.started", Formatter.number("number", game.get().bots().snapshot(body).orElseThrow().number()),
                 Formatter.number("seconds", (captureTicks + 19) / 20)));
     }
 
@@ -268,7 +269,7 @@ public final class BotDebug implements Listener, AutoCloseable {
     private void message(UUID recipient, String key, String file) {
         var player = Bukkit.getPlayer(recipient);
         if (player != null) {
-            player.sendMessage(messages.get(key, Placeholder.unparsed("file", file)));
+            player.sendMessage(PaperLanguage.messages(messages, player).get(key, Placeholder.unparsed("file", file)));
         }
     }
 

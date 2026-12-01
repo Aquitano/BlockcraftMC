@@ -1,5 +1,6 @@
 package me.blockcraft.core.command;
 
+import me.blockcraft.api.settings.PaperLanguage;
 import com.mojang.brigadier.Command;
 import com.mojang.brigadier.tree.LiteralCommandNode;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
@@ -21,7 +22,7 @@ public final class BackCommand {
         return Commands.literal("back")
                 .requires(CorePermission.of("back"))
                 .executes(context -> {
-                    Players.self(context.getSource(), messages.get("back.usage")).ifPresent(player -> send(player, player, back, audit, messages));
+                    Players.self(context.getSource(), PaperLanguage.messages(messages, context.getSource().getSender()).get("back.usage")).ifPresent(player -> send(player, player, back, audit, messages));
                     return Command.SINGLE_SUCCESS;
                 })
                 .then(Commands.argument("player", ArgumentTypes.player())
@@ -41,18 +42,18 @@ public final class BackCommand {
         var player = Placeholder.unparsed("player", target.getName());
         var location = back.of(target);
         if (location.isEmpty()) {
-            sender.sendMessage(messages.get(target.equals(sender) ? "back.none" : "back.none-other", player));
+            sender.sendMessage(PaperLanguage.messages(messages, sender).get(target.equals(sender) ? "back.none" : "back.none-other", player));
             return;
         }
         if (!location.get().isWorldLoaded() || !back.teleport(target, location.get())) {
-            sender.sendMessage(messages.get("teleport.failed", player));
+            sender.sendMessage(PaperLanguage.messages(messages, sender).get("teleport.failed", player));
             return;
         }
-        target.sendMessage(messages.get("back.done"));
+        target.sendMessage(PaperLanguage.messages(messages, target).get("back.done"));
         if (target.equals(sender)) {
             audit.record(sender, "back");
         } else {
-            sender.sendMessage(messages.get("back.other", player));
+            sender.sendMessage(PaperLanguage.messages(messages, sender).get("back.other", player));
             audit.record(sender, "back", target);
         }
     }

@@ -1,6 +1,10 @@
 package me.blockcraft.bedwars.team;
 
+import me.blockcraft.api.settings.PlayerSettingChangedEvent;
+import me.blockcraft.common.settings.PlayerSetting;
+import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
 import me.blockcraft.api.game.BlockChanges;
+import me.blockcraft.api.settings.PaperLanguage;
 import me.blockcraft.common.message.Messages;
 import org.bukkit.Bukkit;
 import org.bukkit.Effect;
@@ -99,13 +103,30 @@ public final class TeamChests implements Listener {
         }
         event.setCancelled(true);
         if (!team.isMember(player)) {
-            player.sendMessage(messages.get("team-chest.not-yours"));
+            player.sendMessage(PaperLanguage.messages(messages, player).get("team-chest.not-yours"));
             return;
         }
         if (viewers.computeIfAbsent(block, ignored -> new HashSet<>()).add(player.getUniqueId())) {
             lid(block, true);
         }
-        player.openInventory(team.chest());
+        var view = player.openInventory(team.chest());
+        if (view != null) title(player, view);
+    }
+
+    @EventHandler
+    public void onLanguageChanged(PlayerSettingChangedEvent event) {
+        var player = event.getPlayer();
+        var view = player.getOpenInventory();
+        if (event.setting() == PlayerSetting.LANGUAGE
+                && teams.of(player).filter(team -> team.chest().equals(view.getTopInventory())).isPresent()) {
+            title(player, view);
+        }
+    }
+
+    @SuppressWarnings("deprecation")
+    private void title(Player player, org.bukkit.inventory.InventoryView view) {
+        view.setTitle(LegacyComponentSerializer.legacySection().serialize(
+                PaperLanguage.messages(messages, player).get("team-chest.title")));
     }
 
     @EventHandler
@@ -127,7 +148,7 @@ public final class TeamChests implements Listener {
         }
         event.setCancelled(true);
         if (!team.isMember(event.getPlayer())) {
-            team.members().forEach(member -> member.sendMessage(messages.get("team-chest.destroyed")));
+            team.members().forEach(member -> member.sendMessage(PaperLanguage.messages(messages, member).get("team-chest.destroyed")));
         }
         destroy(block, team);
     }

@@ -1,5 +1,8 @@
 package me.blockcraft.story.quest;
 
+import me.blockcraft.api.settings.PaperLanguage;
+import me.blockcraft.common.message.Language;
+import me.blockcraft.common.message.Messages;
 import me.blockcraft.story.debug.Trace;
 import me.blockcraft.story.dialogue.DialogueHud;
 import me.blockcraft.story.dialogue.Voices;
@@ -32,19 +35,21 @@ final class HudConversationIO implements ConversationIO {
     private final DialogueHud hud;
     private final Voices voices;
     private final Trace trace;
+    private final Messages messages;
     private final List<String> answers = new ArrayList<>();
     private Component speaker = Component.empty();
     private Component text = Component.empty();
     private Runnable ended;
     private boolean read;
 
-    HudConversationIO(Plugin plugin, Conversation conversation, OnlineProfile profile, DialogueHud hud, Voices voices, Trace trace) {
+    HudConversationIO(Plugin plugin, Conversation conversation, OnlineProfile profile, DialogueHud hud, Voices voices, Trace trace, Messages messages) {
         this.plugin = plugin;
         this.trace = trace;
         this.conversation = conversation;
         this.profile = profile;
         this.hud = hud;
         this.voices = voices;
+        this.messages = messages;
     }
 
     @Override
@@ -71,10 +76,18 @@ final class HudConversationIO implements ConversationIO {
             return;
         }
         read = false;
-        var key = keyOf(line);
-        trace.event("line", key.orElse(conversation.getID().get() + ".?") + " to " + player.getName() + ", " + answers.size() + " answers");
-        var shown = List.copyOf(answers);
-        hud.say(player, new DialogueHud.Line(plain(speaker), line, key.flatMap(voices::of)), shown, new DialogueHud.Reply() {
+        var key = optionKey(line, "NPC_options");
+        trace.event("line", conversation.getID().get() + "." + key.orElse("?") + " to " + player.getName() + ", " + answers.size() + " answers");
+        var originalAnswers = List.copyOf(answers);
+        var answerKeys = originalAnswers.stream().map(answer -> optionKey(answer, "player_options")).toList();
+        var originalSpeaker = plain(speaker);
+        var voice = key.flatMap(option -> voices.of(conversation.getID().get() + "." + option));
+        String conversationKey = "conversation." + conversation.getID().get();
+        var shown = localizedAnswers(player, conversationKey, originalAnswers, answerKeys);
+        hud.say(player, viewer -> new DialogueHud.Line(
+                localized(viewer, "conversation.speaker." + conversation.getID().get(), originalSpeaker),
+                key.map(option -> localized(viewer, conversationKey + ".line." + option, line)).orElse(line), voice),
+                viewer -> localizedAnswers(viewer, conversationKey, originalAnswers, answerKeys), new DialogueHud.Reply() {
             @Override
             public void chosen(int index) {
                 trace.event("answer", player.getName() + " chose " + (index + 1) + ": " + shown.get(index));
@@ -94,14 +107,28 @@ final class HudConversationIO implements ConversationIO {
         });
     }
 
-    /** The NPC option {@code <conversation>.<option>} a line came from, found by its text; its voice has the same key. */
-    private Optional<String> keyOf(String line) {
+    private List<String> localizedAnswers(org.bukkit.entity.Player viewer, String conversationKey, List<String> original,
+                                          List<Optional<String>> keys) {
+        return java.util.stream.IntStream.range(0, original.size()).mapToObj(index -> {
+            String text = original.get(index);
+            return keys.get(index).map(key -> localized(viewer, conversationKey + ".answer." + key, text)).orElse(text);
+        }).toList();
+    }
+
+    private String localized(org.bukkit.entity.Player viewer, String key, String original) {
+        var language = PaperLanguage.of(viewer);
+        var catalog = messages.forLanguage(language);
+        return language == Language.ENGLISH && catalog.has(key) ? plain(catalog.get(key)) : original;
+    }
+
+    /** BetonQuest passes rendered text, while the voice and translation use the option's key. */
+    private Optional<String> optionKey(String line, String section) {
         var name = conversation.getID().get();
-        var options = conversation.getPackage().getConfig().getConfigurationSection("conversations." + name + ".NPC_options");
+        var options = conversation.getPackage().getConfig().getConfigurationSection("conversations." + name + "." + section);
         if (options == null) return Optional.empty();
         return options.getKeys(false).stream()
                 .filter(option -> line.equals(MiniMessage.miniMessage().stripTags(options.getString(option + ".text", "")).trim()))
-                .findFirst().map(option -> name + "." + option);
+                .findFirst();
     }
 
     @Override

@@ -6,6 +6,8 @@ import me.blockcraft.common.message.Messages;
 import me.blockcraft.common.moderation.PunishmentRepository;
 import org.slf4j.Logger;
 
+import java.util.function.Function;
+
 /**
  * Mute enforcement for the chat that never reaches a backend (/msg, /r, /pc, /support); Paper's MuteListener
  * covers public chat. Velocity runs commands off the network threads, so the lookup may block.
@@ -14,10 +16,10 @@ public final class MuteGate {
 
     private final PunishmentRepository punishments;
     private final PunishmentService service;
-    private final Messages messages;
+    private final Function<Player, Messages> messages;
     private final Logger logger;
 
-    public MuteGate(PunishmentRepository punishments, PunishmentService service, Messages messages, Logger logger) {
+    public MuteGate(PunishmentRepository punishments, PunishmentService service, Function<Player, Messages> messages, Logger logger) {
         this.punishments = punishments;
         this.service = service;
         this.messages = messages;
@@ -31,11 +33,11 @@ public final class MuteGate {
             if (mute.isEmpty()) {
                 return true;
             }
-            player.sendMessage(service.muteScreen(mute.get()));
+            player.sendMessage(service.muteScreen(player, mute.get()));
             return false;
         } catch (DatabaseException e) {
             logger.error("Could not check {} for a mute, holding the message back", player.getUsername(), e);
-            player.sendMessage(messages.get("mute.check-failed"));
+            player.sendMessage(messages.apply(player).get("mute.check-failed"));
             return false;
         }
     }

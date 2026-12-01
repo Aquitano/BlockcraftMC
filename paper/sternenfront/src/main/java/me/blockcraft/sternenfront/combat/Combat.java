@@ -189,7 +189,7 @@ public final class Combat {
         if (result == Guard.Result.BROKEN) {
             player.clearActiveItem();
             player.playSound(player.getLocation(), Sound.ITEM_SHIELD_BREAK, 0.8f, 1);
-            game.feedback().notice(player, game.messages().get("combat.guard-broken"));
+            game.feedback().notice(player, game.messages(player).get("combat.guard-broken"));
         } else if (result != Guard.Result.NONE) {
             game.deflected(player, player.getEyeLocation(), contact);
         }

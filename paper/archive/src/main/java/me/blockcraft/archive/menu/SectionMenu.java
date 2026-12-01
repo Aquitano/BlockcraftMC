@@ -1,5 +1,6 @@
 package me.blockcraft.archive.menu;
 
+import me.blockcraft.common.message.Messages;
 import me.blockcraft.api.item.Items;
 import me.blockcraft.api.menu.ListMenu;
 import me.blockcraft.archive.exhibit.Section;
@@ -17,29 +18,30 @@ import java.util.ArrayList;
 final class SectionMenu extends ListMenu<Section> {
 
     private final ArchiveMenus menus;
+    private final Messages messages;
 
-    SectionMenu(ArchiveMenus menus, ExhibitCollection collection) {
-        super(rowsFor(menus.sections(collection).size()), menus.collectionName(collection.origin()));
+    SectionMenu(ArchiveMenus menus, Messages messages, ExhibitCollection collection) {
+        super(rowsFor(menus.sections(collection).size()), ArchiveMenus.collectionName(messages, collection.origin()));
         this.menus = menus;
+        this.messages = messages;
         backButton(menus::openSections);
         show(menus.sections(collection));
     }
 
     @Override
     protected ItemStack icon(Section section) {
-        var messages = menus.messages();
         var lore = new ArrayList<Component>();
         lore.add(messages.get("menu.section.origin", Placeholder.unparsed("origin", section.origin())));
         lore.add(messages.get(section.exhibits().size() == 1 ? "menu.section.one-exhibit" : "menu.section.exhibits",
                 Formatter.number("count", section.exhibits().size())));
         lore.add(messages.get("menu.section.open"));
         var icon = section.exhibits().getFirst().icon();
-        return Items.of(icon.isItem() ? icon : Material.PAPER).name(menus.sectionName(section)).lore(lore).hideAttributes().build();
+        return Items.of(icon.isItem() ? icon : Material.PAPER).name(ArchiveMenus.sectionName(messages, section)).lore(lore).hideAttributes().build();
     }
 
     @Override
     protected Component empty() {
-        return menus.messages().get("menu.sections.empty");
+        return messages.get("menu.sections.empty");
     }
 
     @Override

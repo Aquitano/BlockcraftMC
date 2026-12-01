@@ -2,6 +2,7 @@ package me.blockcraft.bedwars.item;
 
 import me.blockcraft.api.item.HotbarItem;
 import me.blockcraft.api.sound.Sounds;
+import me.blockcraft.api.settings.PaperLanguage;
 import me.blockcraft.common.message.Messages;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
@@ -54,20 +55,20 @@ final class Teleporter {
 
     void use(Player player) {
         if (charging.containsKey(player.getUniqueId())) {
-            player.sendMessage(messages.get("items.teleporter.already"));
+            player.sendMessage(PaperLanguage.messages(messages, player).get("items.teleporter.already"));
             return;
         }
         if (roofed(player.getLocation())) {
-            player.sendMessage(messages.get("items.teleporter.roof"));
+            player.sendMessage(PaperLanguage.messages(messages, player).get("items.teleporter.roof"));
             return;
         }
         int[] left = {seconds};
         charging.put(player.getUniqueId(), Bukkit.getScheduler().runTaskTimer(plugin, () -> {
             if (roofed(player.getLocation())) {
-                player.sendMessage(messages.get("items.teleporter.roof"));
+                player.sendMessage(PaperLanguage.messages(messages, player).get("items.teleporter.roof"));
                 stopCharging(player);
             } else if (!hasTeleporter(player)) {
-                player.sendMessage(messages.get("items.teleporter.lost"));
+                player.sendMessage(PaperLanguage.messages(messages, player).get("items.teleporter.lost"));
                 stopCharging(player);
             } else if (left[0] == 0) {
                 stopCharging(player);
@@ -89,7 +90,7 @@ final class Teleporter {
             return;
         }
         if (charging.containsKey(player.getUniqueId()) && !from.getBlock().equals(to.getBlock())) {
-            player.sendMessage(messages.get("items.teleporter.cancelled"));
+            player.sendMessage(PaperLanguage.messages(messages, player).get("items.teleporter.cancelled"));
             stopCharging(player);
         }
     }

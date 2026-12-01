@@ -3,7 +3,7 @@ package me.blockcraft.system.support;
 import com.velocitypowered.api.event.Subscribe;
 import com.velocitypowered.api.event.connection.DisconnectEvent;
 import com.velocitypowered.api.event.player.ServerPostConnectEvent;
-import me.blockcraft.common.message.Messages;
+import me.blockcraft.system.command.CommandSupport;
 import me.blockcraft.system.LiveSession;
 import me.blockcraft.system.SystemPermissions;
 import net.kyori.adventure.text.event.ClickEvent;
@@ -15,11 +15,11 @@ public final class SupportListener {
     private static final String LIST_COMMAND = "/support list";
 
     private final SupportSessions sessions;
-    private final Messages messages;
+    private final CommandSupport support;
 
-    public SupportListener(SupportSessions sessions, Messages messages) {
+    public SupportListener(SupportSessions sessions, CommandSupport support) {
         this.sessions = sessions;
-        this.messages = messages;
+        this.support = support;
     }
 
     @Subscribe
@@ -38,7 +38,7 @@ public final class SupportListener {
         }
         long waiting = sessions.waitingCount();
         if (waiting > 0) {
-            staff.sendMessage(messages.get("support.waiting-on-join", Formatter.number("count", waiting))
+            staff.sendMessage(support.messages(staff).get("support.waiting-on-join", Formatter.number("count", waiting))
                     .clickEvent(ClickEvent.runCommand(LIST_COMMAND)));
         }
     }

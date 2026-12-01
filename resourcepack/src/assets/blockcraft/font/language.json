@@ -1,0 +1,22 @@
+{
+  "providers": [
+    {
+      "type": "bitmap",
+      "file": "blockcraft:font/language/de.png",
+      "ascent": 23,
+      "height": 160,
+      "chars": [
+        "\ue001"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "blockcraft:font/language/en.png",
+      "ascent": 23,
+      "height": 160,
+      "chars": [
+        "\ue002"
+      ]
+    }
+  ]
+}

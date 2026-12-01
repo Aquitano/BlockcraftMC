@@ -2,6 +2,7 @@ package me.blockcraft.api.game;
 
 import io.papermc.paper.event.player.AsyncChatEvent;
 import me.blockcraft.api.task.Tasks;
+import me.blockcraft.api.settings.PaperLanguage;
 import me.blockcraft.common.message.Messages;
 import net.kyori.adventure.audience.Audience;
 import net.kyori.adventure.text.Component;
@@ -127,7 +128,7 @@ final class Respects implements Listener {
             viewers = audiences.remove(tribute);
         }
         if (viewers != null) {
-            viewers.forEach((viewer, visible) -> visible.line(messages).ifPresent(viewer::sendMessage));
+            viewers.forEach((viewer, visible) -> visible.line(PaperLanguage.messages(messages, viewer)).ifPresent(viewer::sendMessage));
         }
     }
 }

@@ -1,5 +1,6 @@
 package me.blockcraft.zombies.game;
 
+import me.blockcraft.common.message.Messages;
 import me.blockcraft.api.sound.Sounds;
 import me.blockcraft.zombies.config.ZombiesConfig;
 import net.kyori.adventure.text.Component;
@@ -68,8 +69,8 @@ final class BloodMoon implements WaveEvent {
     }
 
     @Override
-    public Component goal() {
-        return game.messages().get("event.blood_moon.goal", Formatter.number("multiplier", config.goldMultiplier()));
+    public Component goal(Messages messages) {
+        return messages.get("event.blood_moon.goal", Formatter.number("multiplier", config.goldMultiplier()));
     }
 
     @Override

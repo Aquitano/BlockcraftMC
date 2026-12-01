@@ -1,5 +1,6 @@
 package me.blockcraft.lobby.gadget;
 
+import me.blockcraft.api.settings.PaperLanguage;
 import me.blockcraft.api.BlockcraftApi;
 import me.blockcraft.api.task.Tasks;
 import me.blockcraft.common.message.Messages;
@@ -41,9 +42,10 @@ public final class Gadgets {
     }
 
     public void select(Player player, Gadget gadget) {
+        var localized = PaperLanguage.messages(messages, player);
         player.getInventory().setItem(LobbyItem.GADGET.slot(), LobbyItem.GADGET.tag(gadget.item()
-                .name(messages.get("gadgets.name." + gadget.key()))
-                .lore(messages.get("gadgets.held-lore"))
+                .name(localized.get("gadgets.name." + gadget.key()))
+                .lore(localized.get("gadgets.held-lore"))
                 .build()));
     }
 
@@ -55,7 +57,7 @@ public final class Gadgets {
         int remaining = player.getCooldown(player.getInventory().getItemInMainHand());
         if (remaining > 0) {
             long seconds = (remaining + 19L) / 20;
-            BlockcraftApi.get().notifications().feedback(player, messages.get(seconds == 1 ? "gadgets.cooldown-second" : "gadgets.cooldown",
+            BlockcraftApi.get().notifications().feedback(player, PaperLanguage.messages(messages, player).get(seconds == 1 ? "gadgets.cooldown-second" : "gadgets.cooldown",
                     Formatter.number("seconds", seconds)));
             return false;
         }

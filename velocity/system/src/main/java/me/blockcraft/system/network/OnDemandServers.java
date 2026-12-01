@@ -8,6 +8,7 @@ import me.blockcraft.common.message.Messages;
 import me.blockcraft.common.network.GroupState;
 import me.blockcraft.common.network.GroupStateRepository;
 import me.blockcraft.system.LobbyConnector;
+import me.blockcraft.system.PlayerChoices;
 import me.blockcraft.system.LiveSession;
 import me.blockcraft.system.network.OnDemand.Effect;
 import me.blockcraft.system.network.OnDemand.Observation;
@@ -35,6 +36,7 @@ public final class OnDemandServers {
     private final ServerDirectory directory;
     private final GroupStatePublisher states;
     private final Messages messages;
+    private final PlayerChoices choices;
     private final InstantSource clock = InstantSource.system();
     /** One writer, so the table never ends on an older state than the last one decided. */
     private final ExecutorService writes = Executors.newSingleThreadExecutor(
@@ -42,13 +44,14 @@ public final class OnDemandServers {
     private volatile LobbyConnector lobby;
 
     public OnDemandServers(ProxyServer proxy, OnDemand onDemand, WakerClient waker, ServerDirectory directory,
-                           GroupStateRepository states, Messages messages, Logger logger) {
+                           GroupStateRepository states, Messages messages, Logger logger, PlayerChoices choices) {
         this.proxy = proxy;
         this.onDemand = onDemand;
         this.waker = waker;
         this.directory = directory;
         this.states = new GroupStatePublisher(onDemand.groups(), states::put, () -> states.retain(onDemand.groups()), writes, logger);
         this.messages = messages;
+        this.choices = choices;
     }
 
     /** The connector that sends players who waited; it is built with this, so it is handed over once both exist. */
@@ -89,7 +92,7 @@ public final class OnDemandServers {
         if (outcome.isEmpty()) {
             return false;
         }
-        player.sendMessage(messages.get(switch (outcome.get().reply()) {
+        player.sendMessage(choices.messages(messages, player).get(switch (outcome.get().reply()) {
             case STARTING -> "play.starting";
             case WAITING -> "play.waiting";
             case BUSY -> "play.start-failed";
@@ -133,8 +136,11 @@ public final class OnDemandServers {
                 case Effect.Admit admit -> admit.players().forEach(id -> onDemand.admit(admit, id, () -> proxy.getPlayer(id)
                         .filter(player -> lobby != null && lobby.isOnLobby(player))
                         .ifPresent(player -> lobby.play(player, admit.group()))));
-                case Effect.Fail fail -> fail.players().forEach(id -> proxy.getPlayer(id).ifPresent(player ->
-                        player.sendMessage(messages.get("play.start-failed", lobby == null ? TagResolver.empty() : lobby.game(fail.group())))));
+                case Effect.Fail fail -> fail.players().forEach(id -> proxy.getPlayer(id).ifPresent(player -> {
+                    var localized = choices.messages(messages, player);
+                    player.sendMessage(localized.get("play.start-failed",
+                            lobby == null ? TagResolver.empty() : lobby.game(fail.group(), localized)));
+                }));
             }
         }
     }

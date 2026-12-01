@@ -1,6 +1,7 @@
 package me.blockcraft.system;
 
 import com.velocitypowered.api.event.player.ServerPostConnectEvent;
+import me.blockcraft.common.message.Language;
 import me.blockcraft.common.network.ProxyMessage;
 import me.blockcraft.common.network.ProxyMessageCodec;
 import me.blockcraft.common.settings.PlayerSetting;
@@ -12,8 +13,23 @@ import java.util.Optional;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
+import static org.junit.Assert.assertThrows;
 
 public class PlayerChoicesTest {
+
+    @Test
+    public void aFailedLanguageSaveDoesNotChangeTheCacheOrSendABackendUpdate() {
+        var proxy = new FakeProxy();
+        var player = proxy.join("Player");
+        var backend = proxy.connect(player, "lobby");
+        var choices = new PlayerChoices(null, LoggerFactory.getLogger(PlayerChoicesTest.class));
+        choices.set(player, PlayerSetting.LANGUAGE, "de");
+
+        assertThrows(RuntimeException.class, () -> choices.save(player, PlayerSetting.LANGUAGE, "en"));
+
+        assertEquals(Language.GERMAN, choices.language(player));
+        assertTrue(proxy.sentTo(backend).isEmpty());
+    }
 
     @Test
     public void thePingLookupUsesTheStoredGreetingUntilLiveChoicesAreAvailable() {

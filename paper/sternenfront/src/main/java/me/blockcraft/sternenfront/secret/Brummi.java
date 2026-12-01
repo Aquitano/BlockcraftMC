@@ -1,5 +1,6 @@
 package me.blockcraft.sternenfront.secret;
 
+import me.blockcraft.api.settings.PaperLanguage;
 import me.blockcraft.api.BlockcraftApi;
 import me.blockcraft.api.game.GamePhase;
 import me.blockcraft.api.game.RoundPhaseChangeEvent;
@@ -190,13 +191,13 @@ final class Brummi implements Listener {
                 shown.setTransformation(pose(0, true));
             });
             SoundCue.BRUMMI_BEEP.play(at, 1f);
-            BlockcraftApi.get().notifications().feedback(shooter, messages.get("secret.brummi-hit"));
+            BlockcraftApi.get().notifications().feedback(shooter, PaperLanguage.messages(messages, shooter).get("secret.brummi-hit"));
             return;
         }
         hits.remove(shooter.getUniqueId());
         fleeUntil = tick + RUN_TICKS;
         SoundCue.BRUMMI_SCARED.play(at, 1.5f);
-        BlockcraftApi.get().notifications().feedback(shooter, messages.get("secret.brummi-panic"));
+        BlockcraftApi.get().notifications().feedback(shooter, PaperLanguage.messages(messages, shooter).get("secret.brummi-panic"));
         discoveries.find(shooter, Secret.BRUMMI);
     }
 

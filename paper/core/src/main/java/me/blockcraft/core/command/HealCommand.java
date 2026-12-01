@@ -1,5 +1,6 @@
 package me.blockcraft.core.command;
 
+import me.blockcraft.api.settings.PaperLanguage;
 import com.mojang.brigadier.tree.LiteralCommandNode;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
 import io.papermc.paper.command.brigadier.Commands;
@@ -17,7 +18,7 @@ public final class HealCommand {
                 .executes(Commands.literal("heal").requires(CorePermission.of("heal")), (sender, target) -> {
                     target.setFoodLevel(20);
                     target.setHealth(target.getAttribute(Attribute.MAX_HEALTH).getValue());
-                    target.sendMessage(messages.get("heal.done"));
+                    target.sendMessage(PaperLanguage.messages(messages, target).get("heal.done"));
                     return SelfOrOthers.Outcome.told("heal.other").audited(audit, "heal");
                 })
                 .build();

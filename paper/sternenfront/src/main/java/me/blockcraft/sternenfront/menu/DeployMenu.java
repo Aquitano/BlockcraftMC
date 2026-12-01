@@ -90,7 +90,7 @@ public final class DeployMenu extends Menu {
     private long unsettledSince;
 
     public DeployMenu(SternenfrontGame game, Player viewer) {
-        super(ROWS, game.messages().get("deploy.title"), true);
+        super(ROWS, game.messages(viewer).get("deploy.title"), true);
         this.game = game;
         this.viewer = viewer;
         this.shown = view();
@@ -107,7 +107,7 @@ public final class DeployMenu extends Menu {
 
     @Override
     protected Optional<Component> screen() {
-        return shown.map(view -> DeployScreen.title(game.messages(), view));
+        return shown.map(view -> DeployScreen.title(game.messages(viewer), view));
     }
 
     /** Shows what changed while the player looks at this menu; a closed one stays closed until they open it again. */
@@ -128,7 +128,7 @@ public final class DeployMenu extends Menu {
             return;
         }
         var faction = view.faction();
-        var messages = game.messages();
+        var messages = game.messages(viewer);
         var deployment = game.deployment();
         var state = view.status().state();
         boolean queued = state == DeployScreen.Status.State.QUEUED;
@@ -181,13 +181,13 @@ public final class DeployMenu extends Menu {
 
     private void cards(DeployScreen.View view, boolean confirmed) {
         var faction = view.faction();
-        var messages = game.messages();
+        var messages = game.messages(viewer);
         var classes = CombatClass.values();
         for (int index = 0; index < classes.length && index < CLASS_CARDS.size(); index++) {
             boolean selected = view.classes().get(index).selected();
             var hint = new ArrayList<>(List.of(messages.get(selected ? "class.selected" : "class.select")));
             if (classes[index].weapons(faction).size() > 1) hint.add(messages.get("class.weapon-cycle-deploy"));
-            set(CLASS_CARDS.get(index), game.loadouts().card(faction, classes[index], selected, hint));
+            set(CLASS_CARDS.get(index), game.loadouts().forViewer(viewer).card(faction, classes[index], selected, hint));
         }
         set(SPECIALS.getFirst(), game.reinforcementUnits().card(viewer, faction, game.fighter(viewer).reinforcementChoice(faction),
                 view.specials().getFirst().selected(), confirmed));
@@ -289,7 +289,7 @@ public final class DeployMenu extends Menu {
         var status = new DeployScreen.Status(around[0].strip(), around[1].strip(), state);
         String stage = state.name().toLowerCase(Locale.ROOT);
         var help = open == Fighter.Choosing.Step.SPAWN && !queued
-                ? game.messages().getLines("deploy.screen.help." + (pick.isPresent() ? "paid" : stage)).stream()
+                ? game.messages(viewer).getLines("deploy.screen.help." + (pick.isPresent() ? "paid" : stage)).stream()
                 .map(line -> PlainTextComponentSerializer.plainText().serialize(line)).toList() : List.<String>of();
         String button = pick.filter(ignored -> !queued).map(special -> plain("deploy.screen.button.paid." + stage,
                         Placeholder.unparsed("unit", special.name()), Formatter.number("cost", special.cost())))
@@ -297,7 +297,7 @@ public final class DeployMenu extends Menu {
         var advice = List.of(plain("deploy.screen.recommended",
                         Placeholder.unparsed("target", spawnText("deploy.screen.target", recommendation.spawn()))),
                 PlainTextComponentSerializer.plainText().serialize(reason(recommendation)));
-        return Optional.of(new DeployScreen.View(side, open, game.messages().get("deploy.title"),
+        return Optional.of(new DeployScreen.View(side, open, game.messages(viewer).get("deploy.title"),
                 deployment.killer(viewer).map(name -> PlainTextComponentSerializer.plainText().serialize(name)),
                 button, order, status, role, cards, specials, places, hint(open, state, pick), advice, help));
     }
@@ -347,7 +347,7 @@ public final class DeployMenu extends Menu {
 
     /** Why a spawn is the recommended one, in a few words. */
     private Component reason(BattlePlan.Recommendation recommendation) {
-        var messages = game.messages();
+        var messages = game.messages(viewer);
         return switch (recommendation.reason()) {
             case BattlePlan.Reason.Attacked ignored -> messages.get("deploy.reason.attacked");
             case BattlePlan.Reason.Taken ignored -> messages.get("deploy.reason.taken");
@@ -370,7 +370,7 @@ public final class DeployMenu extends Menu {
 
     private DeployScreen.Role classRole(Faction faction, CombatClass combatClass, int points) {
         var blaster = game.fighter(viewer).classBlaster(faction, combatClass);
-        var stats = classStats(game.messages(), game.config(), faction, combatClass, blaster);
+        var stats = classStats(game.messages(viewer), game.config(), faction, combatClass, blaster);
         return new DeployScreen.Role(plain("deploy.screen.kind.class"), plain(combatClass.messageKey(faction) + ".name"),
                 DeployScreen.Portrait.of(faction, combatClass), stats, plain("blaster." + blaster.key() + ".name"),
                 abilities(combatClass.abilities(faction).stream().map(ability -> new Named(ability.messageKey(faction), ability.icon())).toList()),
@@ -413,12 +413,12 @@ public final class DeployMenu extends Menu {
     private record Named(String key, AbilityIcon icon) { }
 
     private List<DeployScreen.Ability> abilities(List<Named> named) {
-        var actions = abilityActions(game.messages());
+        var actions = abilityActions(game.messages(viewer));
         var abilities = new ArrayList<DeployScreen.Ability>();
         for (int index = 0; index < named.size() && index < actions.size(); index++) {
             String key = named.get(index).key();
             abilities.add(new DeployScreen.Ability(plain(key + ".name"), actions.get(index), named.get(index).icon(),
-                    Optional.of(key + ".warning").filter(game.messages()::has).map(this::plain)));
+                    Optional.of(key + ".warning").filter(game.messages(viewer)::has).map(this::plain)));
         }
         return abilities;
     }
@@ -429,7 +429,7 @@ public final class DeployMenu extends Menu {
     }
 
     private List<DeployScreen.Stat> blasterStats(Blaster blaster) {
-        return blasterStats(game.messages(), game.config(), blaster);
+        return blasterStats(game.messages(viewer), game.config(), blaster);
     }
 
     /** A class's body and its blaster as the read-out counts them: health, pace, damage and range. */
@@ -449,7 +449,7 @@ public final class DeployMenu extends Menu {
 
     /** Health or damage in hearts, as the game counts both. */
     private DeployScreen.Stat hearts(StatIcon icon, double points) {
-        return hearts(game.messages(), icon, points);
+        return hearts(game.messages(viewer), icon, points);
     }
 
     private static DeployScreen.Stat hearts(Messages messages, StatIcon icon, double points) {
@@ -457,11 +457,11 @@ public final class DeployMenu extends Menu {
     }
 
     private DeployScreen.Stat none(StatIcon icon) {
-        return stat(game.messages(), icon, plain("deploy.screen.value.none"));
+        return stat(game.messages(viewer), icon, plain("deploy.screen.value.none"));
     }
 
     private DeployScreen.Stat percent(double speed) {
-        return percent(game.messages(), speed);
+        return percent(game.messages(viewer), speed);
     }
 
     private static DeployScreen.Stat percent(Messages messages, double speed) {
@@ -480,7 +480,7 @@ public final class DeployMenu extends Menu {
     }
 
     private String plain(String key, TagResolver... resolvers) {
-        return plain(game.messages(), key, resolvers);
+        return plain(game.messages(viewer), key, resolvers);
     }
 
     private static String plain(Messages messages, String key, TagResolver... resolvers) {
@@ -510,7 +510,7 @@ public final class DeployMenu extends Menu {
      */
     private ItemStack marker(Faction faction, DeployScreen.Place place, Spawn suggested, DeployScreen.Status.State state,
                              boolean paid, Component reason) {
-        var messages = game.messages();
+        var messages = game.messages(viewer);
         var deployment = game.deployment();
         var spawn = place.spawn();
         boolean available = place.open();
@@ -564,7 +564,7 @@ public final class DeployMenu extends Menu {
 
     /** Who holds a post and whether it is fought over, or why the dropship is closed; the headquarters is always open. */
     private List<Component> state(Faction faction, Spawn spawn, Optional<Faction> owner, boolean available, boolean embattled) {
-        var messages = game.messages();
+        var messages = game.messages(viewer);
         return switch (spawn) {
             case Spawn.Headquarters ignored -> List.of();
             case Spawn.Post ignored -> {
@@ -579,19 +579,19 @@ public final class DeployMenu extends Menu {
 
     private Component targetName(Spawn spawn) {
         return switch (spawn) {
-            case Spawn.Headquarters ignored -> game.messages().get("deploy.target-headquarters");
-            case Spawn.Post post -> game.messages().get("deploy.target-post", game.posts().name(post.index()));
-            case Spawn.Dropship ignored -> game.front().map(front -> game.messages().get("deploy.target-dropship", game.posts().name(front.post())))
-                    .orElseGet(() -> game.messages().get("deploy.dropship-plain"));
+            case Spawn.Headquarters ignored -> game.messages(viewer).get("deploy.target-headquarters");
+            case Spawn.Post post -> game.messages(viewer).get("deploy.target-post", game.posts().name(post.index()));
+            case Spawn.Dropship ignored -> game.front().map(front -> game.messages(viewer).get("deploy.target-dropship", game.posts().name(front.post())))
+                    .orElseGet(() -> game.messages(viewer).get("deploy.dropship-plain"));
         };
     }
 
     private Component spawnName(Spawn spawn) {
         return switch (spawn) {
-            case Spawn.Headquarters ignored -> game.messages().get("deploy.headquarters");
-            case Spawn.Post post -> game.messages().get("deploy.post", game.posts().name(post.index()));
-            case Spawn.Dropship ignored -> game.front().map(front -> game.messages().get("deploy.dropship", game.posts().name(front.post())))
-                    .orElseGet(() -> game.messages().get("deploy.dropship-plain"));
+            case Spawn.Headquarters ignored -> game.messages(viewer).get("deploy.headquarters");
+            case Spawn.Post post -> game.messages(viewer).get("deploy.post", game.posts().name(post.index()));
+            case Spawn.Dropship ignored -> game.front().map(front -> game.messages(viewer).get("deploy.dropship", game.posts().name(front.post())))
+                    .orElseGet(() -> game.messages(viewer).get("deploy.dropship-plain"));
         };
     }
 

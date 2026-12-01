@@ -91,15 +91,15 @@ public final class RankCommand {
 
     private Optional<Target> target(CommandSource source, CommandContext<CommandSource> context) {
         String name = StringArgumentType.getString(context, "player");
-        return lookup.find(source, name, messages.get("player-unknown", Placeholder.unparsed("player", name)));
+        return lookup.find(source, name, support.messages(source).get("player-unknown", Placeholder.unparsed("player", name)));
     }
 
     private Optional<Duration> length(CommandSource source, String typed) {
         var length = Durations.timed(typed);
         if (length.isEmpty()) {
-            messages.getLines("rank.units").forEach(source::sendMessage);
+            support.messages(source).getLines("rank.units").forEach(source::sendMessage);
         } else if (!Durations.fits(length.get())) {
-            source.sendMessage(messages.get("rank.too-long", Formatter.number("days", Durations.longest().toDays())));
+            source.sendMessage(support.messages(source).get("rank.too-long", Formatter.number("days", Durations.longest().toDays())));
             return Optional.empty();
         }
         return length;
@@ -112,23 +112,23 @@ public final class RankCommand {
             user = luckPerms.getUserManager().loadUser(target.uuid()).join();
         } catch (CompletionException e) {
             logger.warn("Could not load the rank of {}", target.name(), e);
-            source.sendMessage(messages.get("rank.failed", player));
+            source.sendMessage(support.messages(source).get("rank.failed", player));
             return;
         }
         String permanent = permanentRank(user);
         heaviest(parents(user)).filter(Node::hasExpiry).ifPresentOrElse(
-                temporary -> source.sendMessage(messages.get("rank.current-temporary", player,
+                temporary -> source.sendMessage(support.messages(source).get("rank.current-temporary", player,
                         Placeholder.unparsed("rank", temporary.getGroupName()),
                         Placeholder.unparsed("until", dates.format(temporary.getExpiry())),
                         Placeholder.unparsed("fallback", permanent))),
-                () -> source.sendMessage(messages.get("rank.current", player, Placeholder.unparsed("rank", permanent))));
+                () -> source.sendMessage(support.messages(source).get("rank.current", player, Placeholder.unparsed("rank", permanent))));
     }
 
     private void set(CommandSource source, CommandContext<CommandSource> context, Optional<Term> term) {
         String name = StringArgumentType.getString(context, "rank").toLowerCase(Locale.ROOT);
         var group = Optional.ofNullable(luckPerms.getGroupManager().getGroup(name));
         if (group.isEmpty()) {
-            source.sendMessage(messages.get("rank.unknown", Placeholder.unparsed("rank", name)));
+            source.sendMessage(support.messages(source).get("rank.unknown", Placeholder.unparsed("rank", name)));
             return;
         }
         target(source, context).ifPresent(target -> change(source, target, group.get(), term));
@@ -149,7 +149,7 @@ public final class RankCommand {
             if (until.isPresent()) {
                 permanent = permanentRank(user);
                 if (weight(group) <= weight(permanent)) {
-                    source.sendMessage(messages.get("rank.not-above", Placeholder.unparsed("fallback", permanent)));
+                    source.sendMessage(support.messages(source).get("rank.not-above", Placeholder.unparsed("fallback", permanent)));
                     return;
                 }
                 user.data().clear(node -> node instanceof InheritanceNode && node.hasExpiry());
@@ -167,20 +167,20 @@ public final class RankCommand {
             luckPerms.getMessagingService().ifPresent(service -> service.pushUserUpdate(user));
         } catch (CompletionException | DatabaseException e) {
             logger.warn("Could not set the rank of {} to {}", target.name(), group.getName(), e);
-            source.sendMessage(messages.get("rank.failed", player));
+            source.sendMessage(support.messages(source).get("rank.failed", player));
             return;
         }
         if (until.isPresent()) {
             var end = Placeholder.unparsed("until", dates.format(until.get()));
-            source.sendMessage(messages.get("rank.done-temporary", player, rank, end, Placeholder.unparsed("fallback", permanent)));
-            target.online().ifPresent(online -> online.sendMessage(messages.get("rank.received-temporary", rank, end)));
+            source.sendMessage(support.messages(source).get("rank.done-temporary", player, rank, end, Placeholder.unparsed("fallback", permanent)));
+            target.online().ifPresent(online -> online.sendMessage(support.messages(online).get("rank.received-temporary", rank, end)));
         } else {
             var held = Placeholder.unparsed("rank", permanent);
-            source.sendMessage(messages.get("rank.done", player, held));
+            source.sendMessage(support.messages(source).get("rank.done", player, held));
             if (keptPremium) {
-                source.sendMessage(messages.get("rank.premium-kept", player));
+                source.sendMessage(support.messages(source).get("rank.premium-kept", player));
             }
-            target.online().ifPresent(online -> online.sendMessage(messages.get("rank.received", held)));
+            target.online().ifPresent(online -> online.sendMessage(support.messages(online).get("rank.received", held)));
         }
         audit(source, target, group.getName() + term.map(chosen -> " " + chosen.typed()).orElse(""));
     }
@@ -191,15 +191,15 @@ public final class RankCommand {
             return true;
         }
         if (actor.getUniqueId().equals(target.uuid())) {
-            source.sendMessage(messages.get("moderation.self"));
+            source.sendMessage(support.messages(source).get("moderation.self"));
             return false;
         }
         if (!ProxyRanks.outranks(actor, target.uuid())) {
-            source.sendMessage(messages.get("moderation.protected"));
+            source.sendMessage(support.messages(source).get("moderation.protected"));
             return false;
         }
         if (weight(group) >= ProxyRanks.weight(luckPerms.getPlayerAdapter(Player.class).getUser(actor))) {
-            source.sendMessage(messages.get("rank.above-own"));
+            source.sendMessage(support.messages(source).get("rank.above-own"));
             return false;
         }
         return true;

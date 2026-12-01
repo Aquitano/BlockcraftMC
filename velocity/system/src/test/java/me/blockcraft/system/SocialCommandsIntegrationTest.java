@@ -1,5 +1,13 @@
 package me.blockcraft.system;
 
+import com.velocitypowered.api.event.Continuation;
+import com.velocitypowered.api.event.connection.PostLoginEvent;
+import com.velocitypowered.api.event.player.ServerPostConnectEvent;
+import me.blockcraft.common.message.Language;
+import me.blockcraft.common.network.ProxyMessage;
+import me.blockcraft.common.network.ProxyMessageCodec;
+import me.blockcraft.common.settings.PlayerSettingRepository;
+import org.slf4j.LoggerFactory;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.suggestion.Suggestion;
 import com.velocitypowered.api.command.CommandSource;
@@ -87,14 +95,14 @@ public class SocialCommandsIntegrationTest {
         var directory = new ServerDirectory(proxy.server, "lobby", Duration.ofSeconds(15), counts -> { });
         friends = new FriendManager(proxy.server, lookup, visibility, choices, ignores, directory, null, repository, null, config, messages);
         var support = new CommandSupport(visibility, messages);
-        var muteGate = new MuteGate(new PunishmentRepository(db), null, messages, null);
+        var muteGate = new MuteGate(new PunishmentRepository(db), null, player -> messages, null);
         var privateChat = new PrivateChatGate(proxy.server, muteGate, new ChatFilter(List.of(), List.of(), List.of()), null, null,
-                Duration.ZERO, messages, null);
+                Duration.ZERO, support, null);
         var messaging = new MessageCommand(support, proxy.server, visibility, lookup, choices, ignores, new AfkPlayers(), privateChat, messages);
         commands = new CommandDispatcher<>();
         commands.getRoot().addChild(messaging.msg().getNode());
         commands.getRoot().addChild(messaging.reply().getNode());
-        commands.getRoot().addChild(new FriendCommand(support, friends, messages).create().getNode());
+        commands.getRoot().addChild(new FriendCommand(support, friends).create().getNode());
     }
 
     @After
@@ -107,6 +115,35 @@ public class SocialCommandsIntegrationTest {
                 sql.executeUpdate("DROP DATABASE " + schema);
             }
         }
+    }
+
+    @Test
+    public void savedLanguageIsForwardedAndLoadedByANewProxyCache() {
+        var player = proxy.join("Traveler");
+        var first = proxy.connect(player, "lobby");
+        var repository = new PlayerSettingRepository(db);
+        var logger = LoggerFactory.getLogger(SocialCommandsIntegrationTest.class);
+        var beforeReconnect = new PlayerChoices(repository, logger);
+
+        beforeReconnect.save(player, PlayerSetting.LANGUAGE, Language.ENGLISH.key());
+        var next = proxy.connect(player, "quicksg");
+        beforeReconnect.onServerConnected(new ServerPostConnectEvent(player, first.getServer()));
+        var expected = new ProxyMessage.Setting(PlayerSetting.LANGUAGE, "en");
+        assertEquals(expected, ProxyMessageCodec.decode(proxy.sentTo(first).getFirst(), ProxyMessage.ToBackend.class).orElseThrow());
+        assertEquals(expected, ProxyMessageCodec.decode(proxy.sentTo(next).getFirst(), ProxyMessage.ToBackend.class).orElseThrow());
+
+        var afterReconnect = new PlayerChoices(repository, logger);
+        afterReconnect.onPostLogin(new PostLoginEvent(player)).execute(new Continuation() {
+            @Override
+            public void resume() {
+            }
+
+            @Override
+            public void resumeWithException(Throwable exception) {
+                throw new AssertionError(exception);
+            }
+        });
+        assertEquals(Language.ENGLISH, afterReconnect.language(player));
     }
 
     @Test

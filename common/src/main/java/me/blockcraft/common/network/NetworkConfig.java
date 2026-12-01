@@ -4,6 +4,7 @@ import me.blockcraft.common.calendar.NetworkCalendar;
 import me.blockcraft.common.config.StrictConfig;
 import me.blockcraft.common.config.YamlFile;
 import me.blockcraft.common.elo.EloFormula;
+import me.blockcraft.common.message.Language;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
 
@@ -45,7 +46,8 @@ public record NetworkConfig(Map<String, String> addresses, TagResolver tags, Net
                 .toList());
         var strict = StrictConfig.of(FILE, root);
         var calendar = strict.section("calendar");
-        return new NetworkConfig(Collections.unmodifiableMap(addresses), tags, NetworkCalendar.from(calendar),
+        var palette = TagResolver.resolver(Language.GERMAN.paletteCondition(), tags);
+        return new NetworkConfig(Collections.unmodifiableMap(addresses), palette, NetworkCalendar.from(calendar),
                 Math.max(1, calendar.integer("poll-seconds")),
                 new EloFormula(strict.integer("elo.start-rating"), strict.integer("elo.k-factor")));
     }

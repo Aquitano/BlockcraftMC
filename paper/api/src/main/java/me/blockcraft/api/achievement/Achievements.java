@@ -1,5 +1,6 @@
 package me.blockcraft.api.achievement;
 
+import me.blockcraft.api.settings.PaperLanguage;
 import me.blockcraft.api.cosmetic.ChatTagChoice;
 import me.blockcraft.api.cosmetic.CosmeticReward;
 import me.blockcraft.api.game.Stats;
@@ -158,7 +159,8 @@ public final class Achievements implements Listener {
                 .findFirst();
     }
 
-    public Component nextCosmetic(int level) {
+    public Component nextCosmetic(int level, Player viewer) {
+        var messages = PaperLanguage.messages(this.messages, viewer);
         return nextCosmetic(catalog, level).map(achievement -> messages.get("level.next-reward",
                 Formatter.number("level", achievement.threshold()),
                 Placeholder.component("reward", achievement.cosmetic().orElseThrow().name(messages))))
@@ -229,8 +231,8 @@ public final class Achievements implements Listener {
             var sectionOwned = new HashSet<String>();
             shown.ifPresent(extra -> extra.prefixes().forEach(prefix -> sectionOwned.addAll(unlocks.owned(uuid, prefix))));
             return new Loaded(new Snapshot(stats, level, unlocks.owned(uuid, Achievement.ITEM_PREFIX)), sectionOwned);
-        }, loaded -> new AchievementsMenu(this, messages, loaded.snapshot(),
-                shown.map(extra -> extra.rows(loaded.sectionOwned())).orElse(List.of()), back).open(player));
+        }, loaded -> new AchievementsMenu(this, PaperLanguage.messages(messages, player), loaded.snapshot(),
+                shown.map(extra -> extra.rows(player, loaded.sectionOwned())).orElse(List.of()), back).open(player));
     }
 
     private void evaluate(String game, List<Player> players) {
@@ -266,11 +268,12 @@ public final class Achievements implements Listener {
                 celebrate(player, rewards.achievements());
             }
             if (plugin.getServer().getPlayer(player.getUniqueId()) == player) {
+                var localized = PaperLanguage.messages(messages, player);
                 rewards.cosmetics().forEach(reward -> {
                     if (reward instanceof CosmeticReward.Tag(var choice)) {
-                        player.sendMessage(messages.get("achievements.tag-unlocked", Placeholder.component("tag", choice.text(messages))));
+                        player.sendMessage(localized.get("achievements.tag-unlocked", Placeholder.component("tag", choice.text(localized))));
                     } else {
-                        player.sendMessage(messages.get("achievements.cosmetic-unlocked", Placeholder.component("reward", reward.name(messages))));
+                        player.sendMessage(localized.get("achievements.cosmetic-unlocked", Placeholder.component("reward", reward.name(localized))));
                     }
                 });
             }
@@ -279,11 +282,12 @@ public final class Achievements implements Listener {
 
     private void celebrate(Player player, List<Achievement> unlocked) {
         boolean currentSession = plugin.getServer().getPlayer(player.getUniqueId()) == player;
+        var localized = currentSession ? PaperLanguage.messages(messages, player) : messages;
         for (var achievement : unlocked) {
             xp.award(player, achievement.xp());
             if (currentSession) {
-                player.sendMessage(messages.get("achievements.unlocked",
-                        Placeholder.component("name", name(achievement)), Formatter.number("xp", achievement.xp())));
+                player.sendMessage(localized.get("achievements.unlocked",
+                        Placeholder.component("name", name(achievement, localized)), Formatter.number("xp", achievement.xp())));
             }
         }
         if (!currentSession) {
@@ -291,15 +295,15 @@ public final class Achievements implements Listener {
         }
         var last = unlocked.getLast();
         notifications.reward(player,
-                Title.title(messages.get("achievements.title"),
-                        messages.get("achievements.subtitle", Placeholder.component("name", name(last))), TIMES), Sounds.ACHIEVEMENT);
+                Title.title(localized.get("achievements.title"),
+                        localized.get("achievements.subtitle", Placeholder.component("name", name(last, localized))), TIMES), Sounds.ACHIEVEMENT);
     }
 
-    public Component name(Achievement achievement) {
+    public Component name(Achievement achievement, Messages messages) {
         return messages.get("achievements." + achievement.key() + ".name");
     }
 
-    public Component description(Achievement achievement) {
+    public Component description(Achievement achievement, Messages messages) {
         return messages.get("achievements." + achievement.key() + ".description",
                 Formatter.number("level", achievement.threshold()),
                 Placeholder.component("reward", achievement.cosmetic().map(reward -> reward.name(messages)).orElse(Component.empty())),

@@ -1,5 +1,6 @@
 package me.blockcraft.lobby.menu;
 
+import me.blockcraft.api.settings.PaperLanguage;
 import me.blockcraft.api.BlockcraftApi;
 import me.blockcraft.api.config.Locations;
 import me.blockcraft.api.cosmetic.ChatTagChoice;
@@ -56,11 +57,19 @@ public record Menus(
         BlockcraftApi.get().profiles().shop(this::openShop);
     }
 
+    Messages messages(Player player) {
+        return PaperLanguage.messages(messages, player);
+    }
+
+    Messages apiMessages(Player player) {
+        return PaperLanguage.messages(apiMessages, player);
+    }
+
     public void warp(Player player, LobbyLocation target) {
         var destination = locations.get(target);
         if (destination.isEmpty()) {
             Sounds.MENU_DENY.play(player);
-            player.sendMessage(messages.get("navigator.place-unavailable"));
+            player.sendMessage(PaperLanguage.messages(messages, player).get("navigator.place-unavailable"));
             return;
         }
         var teleport = teleports.start(player, destination.get());
@@ -78,7 +87,7 @@ public record Menus(
                 }
                 if (failure != null || !Boolean.TRUE.equals(teleported)) {
                     Sounds.MENU_DENY.play(player);
-                    player.sendMessage(messages.get("navigator.teleport-failed"));
+                    player.sendMessage(PaperLanguage.messages(messages, player).get("navigator.teleport-failed"));
                     return;
                 }
                 Sounds.TELEPORT.play(player);
@@ -90,7 +99,7 @@ public record Menus(
     }
 
     public void openNavigator(Player player) {
-        new NavigatorMenu(this, player.hasPermission(LobbyPermissions.PREVIEW)).open(player);
+        new NavigatorMenu(this, player, player.hasPermission(LobbyPermissions.PREVIEW)).open(player);
     }
 
     public void openShop(Player player) {
@@ -99,31 +108,31 @@ public record Menus(
     }
 
     public void openHeads(Player player) {
-        openCosmetics(player, CosmeticKinds.heads(this));
+        openCosmetics(player, CosmeticKinds.heads(this, player));
     }
 
     public void openHats(Player player) {
-        openCosmetics(player, CosmeticKinds.hats(this));
+        openCosmetics(player, CosmeticKinds.hats(this, player));
     }
 
     public void openShirts(Player player) {
-        openCosmetics(player, CosmeticKinds.shirts(this));
+        openCosmetics(player, CosmeticKinds.shirts(this, player));
     }
 
     public void openPremium(Player player) {
-        new PremiumMenu(this).open(player);
+        new PremiumMenu(this, player).open(player);
     }
 
     public void openPets(Player player) {
-        openCosmetics(player, CosmeticKinds.pets(this));
+        openCosmetics(player, CosmeticKinds.pets(this, player));
     }
 
     public void openTrails(Player player) {
-        openCosmetics(player, CosmeticKinds.trails(this));
+        openCosmetics(player, CosmeticKinds.trails(this, player));
     }
 
     public void openFriends(Player player) {
-        new FriendsMenu(this).open(player);
+        new FriendsMenu(this, player).open(player);
     }
 
     public void openProfile(Player player) {
@@ -135,11 +144,11 @@ public record Menus(
     }
 
     public void openGadgets(Player player) {
-        openCosmetics(player, CosmeticKinds.gadgets(this));
+        openCosmetics(player, CosmeticKinds.gadgets(this, player));
     }
 
     public void openWeapons(Player player) {
-        openCosmetics(player, CosmeticKinds.weapons(this));
+        openCosmetics(player, CosmeticKinds.weapons(this, player));
     }
 
     public void openKillEffects(Player player) {
@@ -147,7 +156,7 @@ public record Menus(
     }
 
     void openKillEffects(Player player, Consumer<Player> back) {
-        openCosmetics(player, CosmeticKinds.killEffects(this, back));
+        openCosmetics(player, CosmeticKinds.killEffects(this, player, back));
     }
 
     public void openWinEffects(Player player) {
@@ -155,7 +164,7 @@ public record Menus(
     }
 
     void openWinEffects(Player player, Consumer<Player> back) {
-        openCosmetics(player, CosmeticKinds.winEffects(this, back));
+        openCosmetics(player, CosmeticKinds.winEffects(this, player, back));
     }
 
     private <C> void openCosmetics(Player player, CosmeticKind<C> kind) {
@@ -173,16 +182,16 @@ public record Menus(
             var choices = ChatTagChoice.available(premium, owned);
             if (choices.isEmpty()) {
                 Menu.close(player);
-                messages.getLines("premium.required").forEach(player::sendMessage);
+                messages(player).getLines("premium.required").forEach(player::sendMessage);
                 return;
             }
-            openCosmetics(player, CosmeticKinds.chatTags(this, choices));
+            openCosmetics(player, CosmeticKinds.chatTags(this, player, choices));
         });
     }
 
     public void openLobbies(Player player) {
         BlockcraftApi.get().playerTasks().latest(player, this::lobbies,
-                lobbies -> new LobbySelectorMenu(this, lobbies).open(player));
+                lobbies -> new LobbySelectorMenu(this, player, lobbies).open(player));
     }
 
     List<ServerRecord> lobbies() {

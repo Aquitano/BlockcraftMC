@@ -1,5 +1,6 @@
 package me.blockcraft.lobby.listener;
 
+import me.blockcraft.api.settings.PaperLanguage;
 import me.blockcraft.api.BlockcraftApi;
 import me.blockcraft.api.sound.Sounds;
 import me.blockcraft.common.message.Messages;
@@ -47,7 +48,7 @@ public final class LobbyItemListener implements Listener {
 
     private void toggleHider(Player player) {
         if (hider.onCooldown(player)) {
-            BlockcraftApi.get().notifications().feedback(player, messages.get("hider.wait"));
+            BlockcraftApi.get().notifications().feedback(player, PaperLanguage.messages(messages, player).get("hider.wait"));
             return;
         }
         if (hider.isHiding(player)) {
@@ -58,6 +59,6 @@ public final class LobbyItemListener implements Listener {
         player.setCooldown(Material.LIME_DYE, hider.cooldownTicks());
         player.setCooldown(Material.GRAY_DYE, hider.cooldownTicks());
         Sounds.MENU_CLICK.play(player);
-        BlockcraftApi.get().notifications().feedback(player, messages.get(hider.isHiding(player) ? "hider.hidden" : "hider.visible"));
+        BlockcraftApi.get().notifications().feedback(player, PaperLanguage.messages(messages, player).get(hider.isHiding(player) ? "hider.hidden" : "hider.visible"));
     }
 }

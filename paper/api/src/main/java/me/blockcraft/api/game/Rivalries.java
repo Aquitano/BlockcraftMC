@@ -2,6 +2,7 @@ package me.blockcraft.api.game;
 
 import me.blockcraft.api.sound.Sounds;
 import me.blockcraft.api.task.Tasks;
+import me.blockcraft.api.settings.PaperLanguage;
 import me.blockcraft.common.message.Messages;
 import net.kyori.adventure.text.minimessage.tag.resolver.Formatter;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
@@ -112,7 +113,7 @@ final class Rivalries {
         if (!player.isOnline() || nemesis == null || masked(player, nemesis)) {
             return;
         }
-        player.sendMessage(messages.get("nemesis.present", Placeholder.unparsed("nemesis", nemesis.getName()),
+        player.sendMessage(PaperLanguage.messages(messages, player).get("nemesis.present", Placeholder.unparsed("nemesis", nemesis.getName()),
                 Formatter.number("won", standing.won()), Formatter.number("lost", standing.lost())));
         Sounds.NOTIFY.play(player);
     }

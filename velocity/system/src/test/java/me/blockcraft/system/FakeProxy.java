@@ -74,6 +74,7 @@ public final class FakeProxy {
                     case "getUsername", "toString" -> name;
                     case "hasPermission" -> granted.contains(args[0]);
                     case "isActive" -> online.containsKey(id);
+                    case "getEffectiveLocale" -> null;
                     case "getCurrentServer" -> Optional.ofNullable(connections.get(id));
                     case "createConnectionRequest" -> request(id, (RegisteredServer) args[0]);
                     case "getAppliedResourcePacks" -> List.of();

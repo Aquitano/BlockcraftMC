@@ -3,6 +3,7 @@ package me.blockcraft.core.listener;
 import io.papermc.paper.event.player.AsyncChatEvent;
 import me.blockcraft.api.proxy.ProxyMessaging;
 import me.blockcraft.common.chat.ChatFilter;
+import me.blockcraft.api.settings.PaperLanguage;
 import me.blockcraft.common.message.Messages;
 import me.blockcraft.common.moderation.AdLogRepository;
 import net.kyori.adventure.text.Component;
@@ -42,12 +43,12 @@ public final class ChatFilterListener implements Listener {
         var player = event.getPlayer();
         String text = PlainTextComponentSerializer.plainText().serialize(event.message());
         if (!player.hasPermission(ChatPermissions.WORDS_BYPASS) && filter.hasBlockedWord(text)) {
-            ChatRefusal.refuse(plugin, event, messages.get("chat.word-filtered"));
+            ChatRefusal.refuse(plugin, event, PaperLanguage.messages(messages, event.getPlayer()).get("chat.word-filtered"));
             notifyStaff(player, text);
             return;
         }
         if (!player.hasPermission(ChatPermissions.ADS_BYPASS) && filter.isAdvertisement(text)) {
-            ChatRefusal.refuse(plugin, event, messages.getLines("chat.ad-filtered"));
+            ChatRefusal.refuse(plugin, event, PaperLanguage.messages(messages, event.getPlayer()).getLines("chat.ad-filtered"));
             notifyStaff(player, text);
             adLog.add(player.getUniqueId(), serverName, text);
         }

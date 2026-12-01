@@ -8,6 +8,7 @@ import com.mojang.brigadier.tree.LiteralCommandNode;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
 import io.papermc.paper.command.brigadier.Commands;
 import me.blockcraft.api.audit.StaffAudit;
+import me.blockcraft.api.settings.PaperLanguage;
 import me.blockcraft.common.message.Messages;
 import me.blockcraft.common.nick.Nick;
 import me.blockcraft.core.nick.Nicks;
@@ -34,7 +35,7 @@ public final class NickCommand {
                     if (removed) {
                         audit.record(player, "nick.off");
                     }
-                    player.sendMessage(messages.get(removed ? "nick.removed" : "nick.none"));
+                    player.sendMessage(PaperLanguage.messages(messages, player).get(removed ? "nick.removed" : "nick.none"));
                     return Command.SINGLE_SUCCESS;
                 }))
                 .then(Commands.argument("rank", StringArgumentType.word())
@@ -45,7 +46,7 @@ public final class NickCommand {
                         .executes(context -> {
                             String rank = StringArgumentType.getString(context, "rank");
                             if (!nicks.ranks().contains(rank)) {
-                                context.getSource().getSender().sendMessage(messages.get("nick.unknown-rank",
+                                context.getSource().getSender().sendMessage(PaperLanguage.messages(messages, context.getSource().getSender()).get("nick.unknown-rank",
                                         Placeholder.unparsed("ranks", String.join(", ", nicks.ranks()))));
                                 return Command.SINGLE_SUCCESS;
                             }
@@ -57,7 +58,7 @@ public final class NickCommand {
     private static int assign(CommandContext<CommandSourceStack> context, Nicks nicks, StaffAudit audit, Messages messages,
                               Optional<String> rank) throws CommandSyntaxException {
         var player = context.getSource().getPlayerOrThrow();
-        player.sendMessage(messages.get("nick.loading"));
+        player.sendMessage(PaperLanguage.messages(messages, player).get("nick.loading"));
         nicks.assign(player, rank, nick -> {
             nick.ifPresent(worn -> audit.record(player, "nick.on", worn.name()));
             player.sendMessage(nick

@@ -1,5 +1,7 @@
 package me.blockcraft.api.game;
 
+import java.util.function.Function;
+import me.blockcraft.api.display.LocalizedText;
 import me.blockcraft.api.BlockcraftApi;
 import me.blockcraft.api.task.Tasks;
 import me.blockcraft.common.message.Messages;
@@ -40,14 +42,16 @@ public final class WaitingBoard {
         api.waitingLobby().flatMap(lobby -> lobby.point("leaderboard")).ifPresent(at -> {
             var messages = api.messages();
             String key = "games." + api.server().group() + ".name";
-            var game = messages.has(key) ? messages.get(key) : Component.text(api.server().group());
+            Function<Messages, Component> game = catalog -> catalog.has(key) ? catalog.get(key) : Component.text(api.server().group());
             at.getChunk().addPluginChunkTicket(plugin);
-            var board = at.getWorld().spawn(at, TextDisplay.class, display -> {
+            var board = LocalizedText.spawn(at, language -> {
+                var catalog = messages.forLanguage(language);
+                return render(catalog, game.apply(catalog), List.of());
+            }, display -> {
                 display.setPersistent(false);
                 display.setBillboard(Display.Billboard.FIXED);
                 display.setLineWidth(LINE_WIDTH);
                 display.setTransformation(new Transformation(new Vector3f(), new Quaternionf(), new Vector3f(SCALE), new Quaternionf()));
-                display.text(render(messages, game, List.of()));
             });
             Bukkit.getScheduler().runTaskTimer(plugin, task -> {
                 if (!board.isValid()) {
@@ -56,7 +60,10 @@ public final class WaitingBoard {
                 }
                 Tasks.async(plugin, () -> stats.leaders(Stat.WINS, PLACES), leaders -> {
                     if (board.isValid()) {
-                        board.text(render(messages, game, leaders));
+                        LocalizedText.update(board, language -> {
+                            var catalog = messages.forLanguage(language);
+                            return render(catalog, game.apply(catalog), leaders);
+                        });
                     }
                 });
             }, 1L, REFRESH_TICKS);

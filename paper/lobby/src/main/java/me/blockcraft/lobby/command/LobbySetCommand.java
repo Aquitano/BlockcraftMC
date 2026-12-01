@@ -1,5 +1,6 @@
 package me.blockcraft.lobby.command;
 
+import me.blockcraft.api.settings.PaperLanguage;
 import com.mojang.brigadier.Command;
 import com.mojang.brigadier.tree.LiteralCommandNode;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
@@ -51,21 +52,21 @@ public final class LobbySetCommand {
                 if (key.equals("parkour-finish-sign")) {
                     var target = player.getTargetBlockExact(10);
                     if (target == null || !(target.getState() instanceof Sign)) {
-                        player.sendMessage(messages.get("activities.setup-sign-target"));
+                        player.sendMessage(PaperLanguage.messages(messages, player).get("activities.setup-sign-target"));
                         return 0;
                     }
                     point = target.getLocation();
                 } else if (MapSecrets.BLOCK_SPOTS.contains(key) || optionalBlocks.contains(key)) {
                     var target = player.getTargetBlockExact(10);
                     if (target == null) {
-                        player.sendMessage(messages.get("activities.setup-block-target"));
+                        player.sendMessage(PaperLanguage.messages(messages, player).get("activities.setup-block-target"));
                         return 0;
                     }
                     point = target.getLocation();
                     point.setYaw(player.getYaw());
                 }
                 locations.set(key, point);
-                player.sendMessage(messages.get("activities.location-set", Placeholder.unparsed("location", key)));
+                player.sendMessage(PaperLanguage.messages(messages, player).get("activities.location-set", Placeholder.unparsed("location", key)));
                 refresh.run();
                 return Command.SINGLE_SUCCESS;
             }));

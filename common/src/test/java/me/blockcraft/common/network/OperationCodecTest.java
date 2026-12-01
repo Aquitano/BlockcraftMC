@@ -1,5 +1,6 @@
 package me.blockcraft.common.network;
 
+import me.blockcraft.common.message.Language;
 import me.blockcraft.common.moderation.PunishmentType;
 import me.blockcraft.common.network.operation.NetworkRequest;
 import me.blockcraft.common.network.operation.OperationCodec;
@@ -24,6 +25,8 @@ public class OperationCodecTest {
                 new NetworkRequest.SubmitReport("Nick", "Werbung"),
                 new NetworkRequest.ClaimReport(17),
                 new NetworkRequest.SetWeaponStyle("swiss-flag"),
+                new NetworkRequest.SetLanguage(Language.ENGLISH),
+                new NetworkRequest.SetLanguage(Language.GERMAN),
                 new NetworkRequest.TimedPunishment(account, PunishmentType.MUTE, 3600, "Spam"),
                 new NetworkRequest.PresetPunishment(PlayerReference.named("Legacy"), 3));
         for (var operation : operations) {

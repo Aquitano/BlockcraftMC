@@ -4,7 +4,6 @@ import com.mojang.brigadier.arguments.StringArgumentType;
 import com.velocitypowered.api.command.BrigadierCommand;
 import com.velocitypowered.api.proxy.Player;
 import me.blockcraft.common.ignore.IgnoreRepository.Ignored;
-import me.blockcraft.common.message.Messages;
 import me.blockcraft.system.PlayerLookup;
 import me.blockcraft.system.PlayerVisibility;
 import me.blockcraft.system.SystemConfig;
@@ -24,16 +23,14 @@ public final class IgnoreCommand {
     private final PlayerVisibility visibility;
     private final IgnoreList ignores;
     private final SystemConfig config;
-    private final Messages messages;
 
     public IgnoreCommand(CommandSupport support, PlayerLookup lookup, PlayerVisibility visibility, IgnoreList ignores,
-                         SystemConfig config, Messages messages) {
+                         SystemConfig config) {
         this.support = support;
         this.lookup = lookup;
         this.visibility = visibility;
         this.ignores = ignores;
         this.config = config;
-        this.messages = messages;
     }
 
     public BrigadierCommand ignore() {
@@ -58,31 +55,31 @@ public final class IgnoreCommand {
     }
 
     private void add(Player player, String name) {
-        var found = lookup.findVisible(player, name, messages.get("ignore.unknown", named(name)));
+        var found = lookup.findVisible(player, name, support.messages(player).get("ignore.unknown", named(name)));
         if (found.isEmpty()) {
             return;
         }
         var target = found.get();
         if (target.uuid().equals(player.getUniqueId())) {
-            player.sendMessage(messages.get("ignore.self"));
+            player.sendMessage(support.messages(player).get("ignore.self"));
             return;
         }
         String shown = target.online().map(online -> visibility.nameFor(player, online)).orElse(target.name());
         if (isUnnickedStaff(target)) {
-            player.sendMessage(messages.get("ignore.staff", named(shown)));
+            player.sendMessage(support.messages(player).get("ignore.staff", named(shown)));
             return;
         }
         var list = ignores.list(player);
         if (list.stream().anyMatch(entry -> entry.uuid().equals(target.uuid()))) {
-            player.sendMessage(messages.get("ignore.already", named(shown)));
+            player.sendMessage(support.messages(player).get("ignore.already", named(shown)));
             return;
         }
         if (list.size() >= config.maxIgnored()) {
-            player.sendMessage(messages.get("ignore.full", Formatter.number("max", config.maxIgnored())));
+            player.sendMessage(support.messages(player).get("ignore.full", Formatter.number("max", config.maxIgnored())));
             return;
         }
         ignores.add(player, new Ignored(target.uuid(), shown));
-        player.sendMessage(messages.get("ignore.added", named(shown)));
+        player.sendMessage(support.messages(player).get("ignore.added", named(shown)));
     }
 
     /** The list keeps the name the player was ignored under, so a nick that is gone by now can still be removed. */
@@ -91,26 +88,26 @@ public final class IgnoreCommand {
                 .filter(entry -> entry.name().equalsIgnoreCase(name))
                 .map(Ignored::uuid)
                 .findFirst()
-                .or(() -> lookup.findVisible(player, name, messages.get("ignore.not-ignored", named(name))).map(PlayerLookup.Target::uuid));
+                .or(() -> lookup.findVisible(player, name, support.messages(player).get("ignore.not-ignored", named(name))).map(PlayerLookup.Target::uuid));
         if (account.isEmpty()) {
             return;
         }
         if (!ignores.remove(player, account.get())) {
-            player.sendMessage(messages.get("ignore.not-ignored", named(name)));
+            player.sendMessage(support.messages(player).get("ignore.not-ignored", named(name)));
             return;
         }
-        player.sendMessage(messages.get("ignore.removed", named(name)));
+        player.sendMessage(support.messages(player).get("ignore.removed", named(name)));
     }
 
     private void list(Player player) {
         var list = ignores.list(player);
         if (list.isEmpty()) {
-            player.sendMessage(messages.get("ignore.list-empty"));
+            player.sendMessage(support.messages(player).get("ignore.list-empty"));
             return;
         }
-        player.sendMessage(messages.get("ignore.list-header", Formatter.number("count", list.size()),
+        player.sendMessage(support.messages(player).get("ignore.list-header", Formatter.number("count", list.size()),
                 Formatter.number("max", config.maxIgnored())));
-        list.forEach(entry -> player.sendMessage(messages.get("ignore.list-entry", named(entry.name()))));
+        list.forEach(entry -> player.sendMessage(support.messages(player).get("ignore.list-entry", named(entry.name()))));
     }
 
     /** A nick hides the rank, so a nicked team member is ignored like anyone else rather than given away. */

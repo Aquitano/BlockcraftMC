@@ -49,11 +49,11 @@ public final class ServerMenu implements Listener {
         registry.register(KEY, builder -> builder
                 .base(DialogBase.builder(messages.get("server-menu.title")).build())
                 .type(DialogType.multiAction(List.of(
-                                entry(messages.get("server-menu.settings"), SETTINGS),
-                                entry(messages.get("server-menu.profile"), PROFILE),
-                                entry(messages.get("server-menu.hub"), HUB)))
+                                entry(messages.clientSelected("server-menu.settings", " / "), SETTINGS),
+                                entry(messages.clientSelected("server-menu.profile", " / "), PROFILE),
+                                entry(messages.clientSelected("server-menu.hub", " / "), HUB)))
                         .columns(COLUMNS)
-                        .exitAction(Dialogs.button(messages.get("menu.close")))
+                        .exitAction(Dialogs.button(messages.clientSelected("menu.close", " / ")))
                         .build()));
     }
 

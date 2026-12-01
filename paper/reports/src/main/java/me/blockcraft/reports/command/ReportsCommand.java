@@ -5,6 +5,7 @@ import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.tree.LiteralCommandNode;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
 import io.papermc.paper.command.brigadier.Commands;
+import me.blockcraft.api.settings.PaperLanguage;
 import me.blockcraft.common.message.Messages;
 import me.blockcraft.reports.ReportsPlugin;
 import me.blockcraft.reports.menu.ReportMenus;
@@ -31,8 +32,8 @@ public final class ReportsCommand {
         if (player.hasPermission(ReportsPlugin.MENU_PERMISSION)) {
             menus.openList(player, reported);
         } else {
-            player.sendMessage(messages.get("no-permission"));
-            player.sendMessage(messages.get("no-permission-hint"));
+            player.sendMessage(PaperLanguage.messages(messages, player).get("no-permission"));
+            player.sendMessage(PaperLanguage.messages(messages, player).get("no-permission-hint"));
         }
         return Command.SINGLE_SUCCESS;
     }

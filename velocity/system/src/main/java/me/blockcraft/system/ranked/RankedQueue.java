@@ -12,6 +12,7 @@ import me.blockcraft.common.message.Messages;
 import me.blockcraft.common.network.ProxyMessage;
 import me.blockcraft.system.LiveSession;
 import me.blockcraft.system.LobbyConnector;
+import me.blockcraft.system.PlayerChoices;
 import me.blockcraft.system.network.OnDemandServers;
 import me.blockcraft.system.network.ProxyChannel;
 import me.blockcraft.system.network.ServerDirectory;
@@ -58,6 +59,7 @@ public final class RankedQueue {
     private final EloRepository elo;
     private final Settings settings;
     private final Messages messages;
+    private final PlayerChoices choices;
     private final Logger logger;
     private final Clock clock;
     private final Map<UUID, Matchmaking.Seeker> seekers = new LinkedHashMap<>();
@@ -65,7 +67,7 @@ public final class RankedQueue {
 
     public RankedQueue(ProxyServer proxy, ServerDirectory directory, LobbyConnector lobby, PartyManager parties,
                        Optional<OnDemandServers> onDemand, EloRepository elo, Settings settings, Messages messages,
-                       Logger logger, Clock clock) {
+                       Logger logger, Clock clock, PlayerChoices choices) {
         this.proxy = proxy;
         this.directory = directory;
         this.lobby = lobby;
@@ -74,6 +76,7 @@ public final class RankedQueue {
         this.elo = elo;
         this.settings = settings;
         this.messages = messages;
+        this.choices = choices;
         this.logger = logger;
         this.clock = clock;
     }
@@ -82,15 +85,15 @@ public final class RankedQueue {
     public void join(Player player) {
         var id = player.getUniqueId();
         if (!lobby.isOnLobby(player)) {
-            player.sendMessage(messages.get("ranked.lobby-only"));
+            player.sendMessage(choices.messages(messages, player).get("ranked.lobby-only"));
             return;
         }
         if (parties.isInParty(id)) {
-            player.sendMessage(messages.get("ranked.party"));
+            player.sendMessage(choices.messages(messages, player).get("ranked.party"));
             return;
         }
         if (isWaiting(id)) {
-            player.sendMessage(messages.get("ranked.already"));
+            player.sendMessage(choices.messages(messages, player).get("ranked.already"));
             return;
         }
         var season = Season.current();
@@ -99,13 +102,13 @@ public final class RankedQueue {
             rating = elo.get(id, season).rating();
         } catch (DatabaseException e) {
             logger.warn("Could not load the Elo of {} for the ranked queue", player.getUsername(), e);
-            player.sendMessage(messages.get("ranked.failed"));
+            player.sendMessage(choices.messages(messages, player).get("ranked.failed"));
             return;
         }
         synchronized (this) {
             seekers.putIfAbsent(id, new Matchmaking.Seeker(id, rating, clock.instant()));
         }
-        player.sendMessage(messages.get("ranked.joined", Formatter.number("rating", rating),
+        player.sendMessage(choices.messages(messages, player).get("ranked.joined", Formatter.number("rating", rating),
                 Placeholder.unparsed("season", season.key())));
     }
 
@@ -114,7 +117,7 @@ public final class RankedQueue {
         synchronized (this) {
             left = seekers.remove(player.getUniqueId()) != null;
         }
-        player.sendMessage(messages.get(left ? "ranked.left" : "ranked.not-queued"));
+        player.sendMessage(choices.messages(messages, player).get(left ? "ranked.left" : "ranked.not-queued"));
     }
 
     public synchronized boolean isWaiting(UUID player) {
@@ -136,7 +139,7 @@ public final class RankedQueue {
             });
             for (var seeker : seekers.values()) {
                 long waited = Duration.between(seeker.since(), now).toSeconds();
-                proxy.getPlayer(seeker.player()).ifPresent(player -> player.sendActionBar(messages.get("ranked.searching",
+                proxy.getPlayer(seeker.player()).ifPresent(player -> player.sendActionBar(choices.messages(messages, player).get("ranked.searching",
                         Placeholder.unparsed("time", "%d:%02d".formatted(waited / SECONDS_PER_MINUTE, waited % SECONDS_PER_MINUTE)),
                         Formatter.number("range", Matchmaking.range(seeker, now, settings)))));
             }
@@ -161,7 +164,7 @@ public final class RankedQueue {
                 synchronized (this) {
                     seekers.remove(player.getUniqueId());
                 }
-                player.sendMessage(messages.get("ranked.party"));
+                player.sendMessage(choices.messages(messages, player).get("ranked.party"));
                 return;
             }
         }
@@ -207,12 +210,12 @@ public final class RankedQueue {
 
     private void found(Player player, Matchmaking.Seeker opponent) {
         var name = proxy.getPlayer(opponent.player()).map(Player::getUsername).orElse("?");
-        player.sendMessage(messages.get("ranked.found", Placeholder.unparsed("opponent", name),
+        player.sendMessage(choices.messages(messages, player).get("ranked.found", Placeholder.unparsed("opponent", name),
                 Formatter.number("rating", opponent.rating())));
     }
 
     private void cancelled(UUID player) {
-        proxy.getPlayer(player).ifPresent(online -> online.sendMessage(messages.get("ranked.cancelled")));
+        proxy.getPlayer(player).ifPresent(online -> online.sendMessage(choices.messages(messages, online).get("ranked.cancelled")));
     }
 
     /**
@@ -247,7 +250,7 @@ public final class RankedQueue {
             }
         }
         if (leftQueue) {
-            player.sendMessage(messages.get("ranked.left"));
+            player.sendMessage(choices.messages(messages, player).get("ranked.left"));
         }
         abandoned.ifPresent(this::abandon);
         together.ifPresent(this::rate);

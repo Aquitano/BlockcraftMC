@@ -4,6 +4,7 @@ import com.mojang.brigadier.Command;
 import com.mojang.brigadier.tree.LiteralCommandNode;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
 import io.papermc.paper.command.brigadier.Commands;
+import me.blockcraft.api.settings.PaperLanguage;
 import me.blockcraft.common.message.Messages;
 import me.blockcraft.rush.game.Game;
 import me.blockcraft.rush.game.GamePhase;
@@ -23,7 +24,7 @@ public final class ChestCommand {
                     var player = context.getSource().getPlayerOrThrow();
                     var current = game.get();
                     if (current.phase() != GamePhase.SHOPPING) {
-                        player.sendMessage(messages.get("command.chest-wrong-phase"));
+                        player.sendMessage(PaperLanguage.messages(messages, player).get("command.chest-wrong-phase"));
                     } else if (current.isAlive(player)) {
                         current.menus().openShop(player);
                     }

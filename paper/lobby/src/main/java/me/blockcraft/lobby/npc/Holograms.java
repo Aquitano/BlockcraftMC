@@ -1,8 +1,10 @@
 package me.blockcraft.lobby.npc;
 
+import me.blockcraft.api.display.LocalizedText;
 import me.blockcraft.api.display.Cards;
 import me.blockcraft.api.pack.MenuIcon;
 import me.blockcraft.api.task.Tasks;
+import me.blockcraft.common.message.Language;
 import me.blockcraft.common.message.Messages;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.JoinConfiguration;
@@ -14,6 +16,9 @@ import org.bukkit.entity.Display;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.ItemDisplay;
 import org.bukkit.entity.TextDisplay;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.Listener;
+import org.bukkit.event.world.EntitiesLoadEvent;
 import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.plugin.Plugin;
 import org.bukkit.scheduler.BukkitTask;
@@ -27,7 +32,7 @@ import java.util.Optional;
  * is a {@link MenuIcon} or a {@link Leaderboards} board. A placed hologram is tagged with its name, so placing it
  * again replaces the old one and every refresh rewrites its lines from messages.yml or from the database.
  */
-public final class Holograms {
+public final class Holograms implements Listener {
 
     private static final NamespacedKey NAME = new NamespacedKey("blockcraft", "hologram");
     private static final Display.Brightness FULL = new Display.Brightness(15, 15);
@@ -71,8 +76,9 @@ public final class Holograms {
 
     public void place(String name, Location base) {
         remove(name, base.getWorld());
-        var text = Cards.line(base.clone().add(0, TEXT_OFFSET, 0), text(name));
+        var text = Cards.line(base.clone().add(0, TEXT_OFFSET, 0), text(name, Language.GERMAN));
         text.getPersistentDataContainer().set(NAME, PersistentDataType.STRING, name);
+        LocalizedText.updatePersistent(text, language -> text(name, language), Cards::style);
         icon(name).ifPresent(icon -> {
             var item = base.getWorld().spawn(base.clone().add(0, iconOffset(name), 0), ItemDisplay.class, display -> {
                 display.setItemStack(icon.item().build());
@@ -89,20 +95,29 @@ public final class Holograms {
      * the map before the pack could draw it on a display picks up the pack's model.
      */
     public void refresh(World world) {
-        for (var display : world.getEntitiesByClass(TextDisplay.class)) {
-            nameOf(display).ifPresent(name -> display.text(text(name)));
-        }
+        world.getEntitiesByClass(TextDisplay.class).forEach(this::refreshText);
         for (var display : world.getEntitiesByClass(ItemDisplay.class)) {
             nameOf(display).flatMap(this::icon).ifPresent(icon -> display.setItemStack(icon.item().build()));
         }
     }
 
-    private Component text(String name) {
-        return Component.join(JoinConfiguration.newlines(), lines(name));
+    @EventHandler
+    public void onEntitiesLoad(EntitiesLoadEvent event) {
+        for (var entity : event.getEntities()) {
+            if (entity instanceof TextDisplay display) refreshText(display);
+        }
     }
 
-    private List<Component> lines(String name) {
-        return leaderboards.lines(name).orElseGet(() -> messages.getLines("holo." + name));
+    private void refreshText(TextDisplay display) {
+        nameOf(display).ifPresent(name -> LocalizedText.updatePersistent(display, language -> text(name, language), Cards::style));
+    }
+
+    private Component text(String name, Language language) {
+        return Component.join(JoinConfiguration.newlines(), lines(name, language));
+    }
+
+    private List<Component> lines(String name, Language language) {
+        return leaderboards.lines(name, language).orElseGet(() -> messages.forLanguage(language).getLines("holo." + name));
     }
 
     private Optional<MenuIcon> icon(String name) {
@@ -111,7 +126,7 @@ public final class Holograms {
 
     /** The text grows around its anchor, so the icon rises with the lines beneath it. */
     private double iconOffset(String name) {
-        int rows = leaderboards.rows(name).orElseGet(() -> lines(name).size());
+        int rows = leaderboards.rows(name).orElseGet(() -> lines(name, Language.GERMAN).size());
         return TEXT_OFFSET + rows * LINE_HEIGHT / 2 + ICON_GAP;
     }
 

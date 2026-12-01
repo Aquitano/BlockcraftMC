@@ -1,5 +1,6 @@
 package me.blockcraft.story.game;
 
+import me.blockcraft.api.display.LocalizedText;
 import me.blockcraft.common.message.Messages;
 import me.blockcraft.story.cutscene.Cutscenes;
 import me.blockcraft.story.dialogue.DialogueHud;
@@ -76,10 +77,12 @@ final class Setting implements AutoCloseable {
             entity.setImmovable(true);
             entity.setInvulnerable(true);
             entity.setGravity(false);
-            entity.customName(messages.get("npc." + id + ".name"));
-            entity.setCustomNameVisible(true);
-            entity.setDescription(messages.get("npc." + id + ".role"));
+            entity.setDescription(null);
         });
+        LocalizedText.follow(npc, language -> {
+            var localized = messages.forLanguage(language);
+            return localized.get("npc." + id + ".name").appendNewline().append(localized.get("npc." + id + ".role"));
+        }, viewer -> true);
         npcs.put(id, npc);
         spawned.add(npc);
         return npc;

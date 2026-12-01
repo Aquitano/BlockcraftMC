@@ -56,3 +56,34 @@ cutscene:
   arrival:
     "1": "Da seid ihr ja. Ich habe schon auf euch gewartet."
     "2": "Kommt her, dann erkläre ich euch, was zu tun ist."
+
+conversation:
+  speaker:
+    mara: Funkerin Mara
+  mara:
+    line:
+      greeting: Gut, dass ihr da seid. Unsere Signalstelle ist ausgefallen, und ohne
+        sie hört uns niemand.
+      task: Geht zur Signalstelle und bleibt dort, bis das Signal steht. Es baut sich
+        nur auf, solange jemand von euch dort ist.
+      go: Dann los. Euer Peilgerät zeigt euch den Weg.
+      underway: Die Signalstelle liegt östlich von hier. Folgt dem Peilgerät.
+      holding: Was macht ihr hier? Das Signal baut sich nicht von allein auf!
+      report: 'Das Signal steht, gute Arbeit. Jetzt müsst ihr entscheiden: Haltet
+        ihr die Stellung, oder rückt ihr ab?'
+      noted: Eure Stimme ist notiert. Sobald der ganze Trupp abgestimmt hat, geht
+        es weiter.
+      waiting: Ich warte, bis der ganze Trupp abgestimmt hat.
+      decidedStay: Dann bleibt ihr. Ich melde es der Ablösung.
+      decidedLeave: Dann rückt ihr ab. Guten Weg.
+      relievedStay: Ihr habt die Stellung gehalten, bis die Ablösung kam. Das vergesse
+        ich euch nicht.
+      relievedLeave: Ihr seid abgerückt, und das Signal lief trotzdem weiter. Die
+        Ablösung übernimmt ab hier.
+      relieved: Die Ablösung ist da. Sie übernimmt die Signalstelle.
+    answer:
+      askTask: Was genau sollen wir tun?
+      ready: Wir sind bereit.
+      chooseStay: Wir halten die Stellung.
+      chooseLeave: Wir rücken ab.
+      dismiss: Verstanden.

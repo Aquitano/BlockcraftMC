@@ -1,5 +1,6 @@
 package me.blockcraft.sternenfront.secret;
 
+import me.blockcraft.api.settings.PaperLanguage;
 import me.blockcraft.api.BlockcraftApi;
 import me.blockcraft.api.sound.Sounds;
 import me.blockcraft.common.message.Messages;
@@ -66,20 +67,20 @@ final class Discoveries implements Listener {
     private void tell(Player player, Secret secret, Found found) {
         var secretName = Placeholder.component("secret", messages.get(secret.messageKey()));
         if (!found.first()) {
-            player.sendMessage(messages.get("secret.known", secretName));
+            player.sendMessage(PaperLanguage.messages(messages, player).get("secret.known", secretName));
             return;
         }
         var coinsTag = Formatter.number("coins", coins);
         game.announce(player, messages.get("secret.found-banner", coinsTag), BANNER_TICKS);
         BlockcraftApi.get().notifications().rewardSound(player, Sounds.SECRET);
-        player.sendMessage(messages.get("secret.found", secretName, coinsTag));
+        player.sendMessage(PaperLanguage.messages(messages, player).get("secret.found", secretName, coinsTag));
         if (secret.crystal()) {
             SoundCue.KYBER_FOUND.playTo(player, 1f);
-            player.sendMessage(messages.get("secret.kyber-count", Formatter.number("found", found.crystals()),
+            player.sendMessage(PaperLanguage.messages(messages, player).get("secret.kyber-count", Formatter.number("found", found.crystals()),
                     Formatter.number("total", Secret.CRYSTALS.size())));
         }
         if (found.saber()) {
-            Bukkit.broadcast(messages.get("secret.saber", Placeholder.unparsed("player", player.getName())));
+            PaperLanguage.broadcast(language -> messages.forLanguage(language).get("secret.saber", Placeholder.unparsed("player", player.getName())));
             Bukkit.getOnlinePlayers().forEach(Sounds.ACHIEVEMENT::play);
         }
     }

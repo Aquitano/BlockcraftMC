@@ -1,6 +1,7 @@
 package me.blockcraft.api.game;
 
 import me.blockcraft.api.BlockcraftApi;
+import me.blockcraft.api.settings.PaperLanguage;
 import me.blockcraft.api.item.HotbarItem;
 import me.blockcraft.api.item.Items;
 import me.blockcraft.api.pack.MenuIcon;
@@ -20,6 +21,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
+import java.util.function.Function;
 
 /**
  * The waiting lobby's hotbar, the same in every game: the game's own choices in the first three slots (kits, perks,
@@ -37,9 +39,17 @@ public final class LobbyHotbar implements Listener {
     private static final int HUB_SLOT = 8;
 
     /** {@code name} says what the choice does, such as "Fraktion wählen"; the hotbar adds how to use it. */
-    public record Choice(MenuIcon icon, Component name, BooleanSupplier available, Consumer<Player> open) {
+    public record Choice(MenuIcon icon, Function<Player, Component> name, BooleanSupplier available, Consumer<Player> open) {
 
         public Choice(MenuIcon icon, Component name, Consumer<Player> open) {
+            this(icon, ignored -> name, () -> true, open);
+        }
+
+        public Choice(MenuIcon icon, Component name, BooleanSupplier available, Consumer<Player> open) {
+            this(icon, ignored -> name, available, open);
+        }
+
+        public Choice(MenuIcon icon, Function<Player, Component> name, Consumer<Player> open) {
             this(icon, name, () -> true, open);
         }
     }
@@ -78,15 +88,15 @@ public final class LobbyHotbar implements Listener {
     }
 
     public void give(Player player) {
-        var messages = BlockcraftApi.get().messages();
+        var messages = PaperLanguage.messages(BlockcraftApi.get().messages(), player);
         var inventory = player.getInventory();
         refreshChoices(player);
         inventory.setItem(STATS_SLOT, LobbyItem.STATS.build(
                 MenuIcon.TOOL_PROFILE.mark(Items.head(player.getUniqueId(), BlockcraftApi.get().realName(player)))
-                        .name(prompt(messages.get("hotbar.stats")))));
-        guide.ifPresent(shown -> inventory.setItem(GUIDE_SLOT, LobbyItem.GUIDE.build(shown.icon().item().name(prompt(shown.name())))));
+                        .name(prompt(player, messages.get("hotbar.stats")))));
+        guide.ifPresent(shown -> inventory.setItem(GUIDE_SLOT, LobbyItem.GUIDE.build(shown.icon().item().name(prompt(player, shown.name().apply(player))))));
         if (player.hasPermission(GamePermissions.START)) {
-            inventory.setItem(START_SLOT, LobbyItem.START.build(MenuIcon.START.item().name(prompt(messages.get("hotbar.start")))));
+            inventory.setItem(START_SLOT, LobbyItem.START.build(MenuIcon.START.item().name(prompt(player, messages.get("hotbar.start")))));
         }
         giveHub(player);
     }
@@ -94,7 +104,7 @@ public final class LobbyHotbar implements Listener {
     /** Only the way back to the hub, for a game whose players wait for the restart in its lobby. */
     public void giveHub(Player player) {
         player.getInventory().setItem(HUB_SLOT, LobbyItem.HUB.build(
-                MenuIcon.TOOL_HOME.item().name(prompt(BlockcraftApi.get().messages().get("hotbar.hub")))));
+                MenuIcon.TOOL_HOME.item().name(prompt(player, PaperLanguage.messages(BlockcraftApi.get().messages(), player).get("hotbar.hub")))));
     }
 
     /** A hotbar item's name: the click that uses it, then {@code action}, what that does. */
@@ -102,12 +112,17 @@ public final class LobbyHotbar implements Listener {
         return BlockcraftApi.get().messages().get("hotbar.prompt", Placeholder.component("action", action));
     }
 
+    public static Component prompt(Player viewer, Component action) {
+        return PaperLanguage.messages(BlockcraftApi.get().messages(), viewer).get("hotbar.prompt",
+                Placeholder.component("action", action));
+    }
+
     /** Puts the choices that are available into their slots and takes the others away. */
     public void refreshChoices(Player player) {
         for (int slot = 0; slot < choices.size(); slot++) {
             var choice = choices.get(slot);
             player.getInventory().setItem(slot, choice.available().getAsBoolean()
-                    ? LobbyItem.values()[slot].build(choice.icon().item().name(prompt(choice.name())))
+                    ? LobbyItem.values()[slot].build(choice.icon().item().name(prompt(player, choice.name().apply(player))))
                     : null);
         }
     }

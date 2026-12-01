@@ -1,5 +1,6 @@
 package me.blockcraft.zombies.game;
 
+import me.blockcraft.api.display.LocalizedText;
 import me.blockcraft.api.BlockcraftApi;
 import me.blockcraft.api.world.WaitingLobby;
 import me.blockcraft.api.game.Arena;
@@ -24,6 +25,8 @@ import me.blockcraft.api.presentation.HitMarker;
 import me.blockcraft.api.presentation.HitMarkers;
 import me.blockcraft.api.sound.Sounds;
 import me.blockcraft.api.task.Countdown;
+import me.blockcraft.api.settings.LocalizedBossBar;
+import me.blockcraft.api.settings.PaperLanguage;
 import me.blockcraft.common.message.Messages;
 import me.blockcraft.zombies.arena.ArenaChoice;
 import me.blockcraft.zombies.arena.ArenaMap;
@@ -128,7 +131,7 @@ public final class ZombiesGame implements RoundHost.Game {
     private Phase phase = Phase.LOBBY;
     private Countdown clock;
     private TimerBar timerBar;
-    private BossBar waveBar;
+    private LocalizedBossBar waveBar;
     private int tick;
     private int wave;
     private int teamSize;
@@ -167,7 +170,7 @@ public final class ZombiesGame implements RoundHost.Game {
         this.notes = new Notes(messages, this::arena, config.noteCoins());
         this.difficultyVote = new DifficultyVote(messages);
         this.lobbyHotbar = new LobbyHotbar(plugin,
-                List.of(new LobbyHotbar.Choice(MenuIcon.ZOMBIES, messages.get("guide.item"), player -> new GuideDialog(messages).show(player, notes.pages(player))),
+                List.of(new LobbyHotbar.Choice(MenuIcon.ZOMBIES, viewer -> PaperLanguage.messages(messages, viewer).get("guide.item"), player -> new GuideDialog(messages).show(player, notes.pages(player))),
                         maps.vote().hotbarChoice(this::isLobby), difficultyVote.hotbarChoice(this::isLobby)),
                 statsMenus, lobbyCountdown);
         this.entrance = new LobbyEntrance(round, lobbyCountdown, lobbyHotbar, () -> Optional.of(lobbySpawn()),
@@ -193,6 +196,10 @@ public final class ZombiesGame implements RoundHost.Game {
     public RunRules rules() { return rules; }
     public Grenades grenades() { return grenades; }
     public Messages messages() { return messages; }
+
+    public Messages messages(Player player) {
+        return PaperLanguage.messages(messages, player);
+    }
     public ArenaMap arena() { return arena; }
     public Location lobbySpawn() {
         return BlockcraftApi.get().waitingLobby().map(WaitingLobby::spawn)
@@ -337,10 +344,13 @@ public final class ZombiesGame implements RoundHost.Game {
         racks.show(tick);
         mysteryBox.showFrames();
         broadcast("game.started", Formatter.number("players", teamSize), Formatter.number("waves", config.waves().total()));
-        var run = TagResolver.resolver(Placeholder.component("difficulty", messages.get("difficulty." + difficulty.key() + ".name")),
-                Placeholder.component("situation", messages.get("situation." + situation + ".name")));
-        messages.getLines("situation.announce", run).forEach(Bukkit::broadcast);
-        messages.getLines("situation." + situation + ".lore").forEach(Bukkit::broadcast);
+        PaperLanguage.broadcast(language -> {
+            var localized = messages.forLanguage(language);
+            var run = TagResolver.resolver(Placeholder.component("difficulty", localized.get("difficulty." + difficulty.key() + ".name")),
+                    Placeholder.component("situation", localized.get("situation." + situation + ".name")));
+            return localized.getJoined("situation.announce", run);
+        });
+        PaperLanguage.broadcast(language -> messages.forLanguage(language).getJoined("situation." + situation + ".lore"));
         intermission();
     }
 
@@ -375,7 +385,7 @@ public final class ZombiesGame implements RoundHost.Game {
             effects.horn(plan.boss());
         }
         Sounds.COUNTDOWN_GO.playToAll();
-        waveBar = BossBar.bossBar(Component.empty(), 1, plan.boss() || events.bloodMoon() ? BossBar.Color.RED : BossBar.Color.GREEN,
+        waveBar = new LocalizedBossBar(plan.boss() || events.bloodMoon() ? BossBar.Color.RED : BossBar.Color.GREEN,
                 BossBar.Overlay.NOTCHED_10);
         timerBar = new TimerBar(messages, "timer.wave", config.waveSeconds());
         clock = round.clock(timerBar, remaining -> {
@@ -550,7 +560,7 @@ public final class ZombiesGame implements RoundHost.Game {
         if (round.playerCount() == 1 && survivor.perks().remove(Perk.QUICK_REVIVE)) {
             player.setHealth(maxHealth(player) / 2);
             protectedUntil.put(player.getUniqueId(), tick + config.protectionTicks());
-            player.sendMessage(messages.get("revive.solo"));
+            player.sendMessage(PaperLanguage.messages(messages, player).get("revive.solo"));
             Sounds.HEAL.play(player);
             presentation.recovered(player);
             return;
@@ -568,7 +578,7 @@ public final class ZombiesGame implements RoundHost.Game {
         var location = player.getLocation();
         downed.put(player.getUniqueId(), location);
         lieDown(player);
-        corpses.put(player.getUniqueId(), arena.world().spawn(location.clone().add(0, 1.2, 0), TextDisplay.class, display -> {
+        corpses.put(player.getUniqueId(), LocalizedText.spawn(location.clone().add(0, 1.2, 0), language -> Component.empty(), display -> {
             display.setBillboard(Display.Billboard.CENTER);
             display.setPersistent(false);
             display.setSeeThrough(true);
@@ -612,9 +622,9 @@ public final class ZombiesGame implements RoundHost.Game {
             presentation.progress(location, (double) survivor.reviveProgress() / config.reviveTicks());
             var corpse = corpses.get(player.getUniqueId());
             if (corpse != null) {
-                corpse.text(messages.get("revive.marker", resolvers));
+                LocalizedText.update(corpse, language -> messages.forLanguage(language).get("revive.marker", resolvers));
             }
-            helper.ifPresent(other -> status(other, messages.get("revive.helping", resolvers)));
+            helper.ifPresent(other -> status(other, PaperLanguage.messages(messages, other).get("revive.helping", resolvers)));
         }
     }
 
@@ -693,7 +703,7 @@ public final class ZombiesGame implements RoundHost.Game {
                     int earned = Math.min(config.repairGold(), Math.max(0, config.repairLimit() - repaired.getOrDefault(player.getUniqueId(), 0)));
                     repaired.merge(player.getUniqueId(), earned, Integer::sum);
                     addGold(player, earned);
-                    BlockcraftApi.get().notifications().feedback(player, messages.get("window.repaired", Formatter.number("gold", earned)));
+                    BlockcraftApi.get().notifications().feedback(player, PaperLanguage.messages(messages, player).get("window.repaired", Formatter.number("gold", earned)));
                     arena.world().playSound(block.getLocation(), Sound.BLOCK_WOOD_PLACE, 0.5f, 1.2f);
                 }
                 break;
@@ -740,8 +750,7 @@ public final class ZombiesGame implements RoundHost.Game {
             case INSTANT_KILL -> Material.SKELETON_SKULL;
             case GRENADES -> Material.FIRE_CHARGE;
         }));
-        item.customName(messages.get("powerup." + kind.key()));
-        item.setCustomNameVisible(true);
+        LocalizedText.follow(item, language -> messages.forLanguage(language).get("powerup." + kind.key()), viewer -> true);
         item.setGlowing(true);
         item.setPersistent(false);
         item.setVelocity(new org.bukkit.util.Vector());
@@ -774,7 +783,11 @@ public final class ZombiesGame implements RoundHost.Game {
                 case INSTANT_KILL -> instantKillUntil = tick + config.powerupTicks();
                 case GRENADES -> fighters().forEach(fighter -> grenades.give(fighter, config.grenades().perDrop()));
             }
-            broadcast("powerup.collected", Placeholder.component("powerup", messages.get("powerup." + drop.kind().key())));
+            PaperLanguage.broadcast(language -> {
+                var localized = messages.forLanguage(language);
+                return localized.get("powerup.collected",
+                        Placeholder.component("powerup", localized.get("powerup." + drop.kind().key())));
+            });
             Sounds.PURCHASE.playToAll();
         }
         return true;
@@ -805,7 +818,7 @@ public final class ZombiesGame implements RoundHost.Game {
         grant.run();
         weapons.render(player);
         Sounds.PURCHASE.play(player);
-        BlockcraftApi.get().notifications().feedback(player, messages.get("shop.bought", Formatter.number("gold", survivor(player).gold())));
+        BlockcraftApi.get().notifications().feedback(player, PaperLanguage.messages(messages, player).get("shop.bought", Formatter.number("gold", survivor(player).gold())));
         refreshSidebar();
         return true;
     }
@@ -867,8 +880,11 @@ public final class ZombiesGame implements RoundHost.Game {
 
     /** The generator's label: bought power reads as on, or as out while an outage waits for its repair. */
     public void powerLabel(boolean out) {
-        arena.relabelStations(StationKind.POWER, messages.get(out ? "station.outage-label" : "station.powered-label",
-                Placeholder.component("station", messages.get("station.power"))));
+        arena.relabelStations(StationKind.POWER, language -> {
+            var localized = messages.forLanguage(language);
+            return localized.get(out ? "station.outage-label" : "station.powered-label",
+                    Placeholder.component("station", localized.get("station.power")));
+        });
     }
 
     public void teamRevive() {
@@ -952,22 +968,23 @@ public final class ZombiesGame implements RoundHost.Game {
                 status(player, Component.empty());
                 continue;
             }
+            var localized = PaperLanguage.messages(messages, player);
             var ammo = survivor(player).weapons().get(held.get());
-            BlockcraftApi.get().notifications().status(player, messages.get(ammo.reloading() ? "hud.reload" : "hud.weapon",
-                    Placeholder.component("weapon", messages.get("weapon." + held.get().key())),
+            BlockcraftApi.get().notifications().status(player, localized.get(ammo.reloading() ? "hud.reload" : "hud.weapon",
+                    Placeholder.component("weapon", localized.get("weapon." + held.get().key())),
                     Formatter.number("clip", ammo.clip()), Formatter.number("reserve", ammo.reserve()),
                     Formatter.number("gold", survivor(player).gold()), Formatter.number("seconds", Math.max(0, ammo.reloadAt() - tick) / 20.0)));
         }
         for (var player : round.players()) {
             if (downed(player)) {
-                status(player, messages.get("hud.downed", Formatter.number("seconds", Math.max(0, survivor(player).bleedAt() - tick) / 20)));
+                status(player, PaperLanguage.messages(messages, player).get("hud.downed", Formatter.number("seconds", Math.max(0, survivor(player).bleedAt() - tick) / 20)));
             }
         }
         if (waveBar != null && inWave()) {
-            waveBar.name(messages.get("wave.bar", Formatter.number("wave", wave), Formatter.number("remaining", enemies.remaining()),
-                            Formatter.number("total", config.waves().total())))
-                    .progress(Math.clamp(enemies.remaining() / (float) waveTotal, 0, 1));
-            Bukkit.getServer().showBossBar(waveBar);
+            var progress = Math.clamp(enemies.remaining() / (float) waveTotal, 0, 1);
+            waveBar.update(progress, language -> messages.forLanguage(language).get("wave.bar", Formatter.number("wave", wave),
+                    Formatter.number("remaining", enemies.remaining()), Formatter.number("total", config.waves().total())));
+            waveBar.showAll();
         }
     }
 
@@ -990,24 +1007,25 @@ public final class ZombiesGame implements RoundHost.Game {
 
     public void refreshSidebar() {
         for (var player : Bukkit.getOnlinePlayers()) {
+            var localized = PaperLanguage.messages(messages, player);
             if (isLobby()) {
                 sidebar.lobby(player, config.maxPlayers(), maps.chosenName().<Component>map(Component::text)
-                        .orElseGet(() -> messages.get("scoreboard.map-vote")), List.of());
+                        .orElseGet(() -> localized.get("scoreboard.map-vote")), List.of());
             } else if (phase == Phase.ENDING) {
                 sidebar.end(player, summary.winnerNames().stream().<Component>map(Component::text).toList());
             } else {
                 var values = new ArrayList<Component>();
-                values.add(messages.get("scoreboard.wave", Formatter.number("wave", wave), Formatter.number("total", config.waves().total())));
-                values.add(messages.get("scoreboard.enemies", Formatter.number("enemies", enemies.remaining())));
-                values.add(messages.get("scoreboard.run", Placeholder.component("difficulty", messages.get("difficulty." + difficulty.key() + ".short")),
-                        Placeholder.component("situation", messages.get("situation." + situation + ".short"))));
+                values.add(localized.get("scoreboard.wave", Formatter.number("wave", wave), Formatter.number("total", config.waves().total())));
+                values.add(localized.get("scoreboard.enemies", Formatter.number("enemies", enemies.remaining())));
+                values.add(localized.get("scoreboard.run", Placeholder.component("difficulty", localized.get("difficulty." + difficulty.key() + ".short")),
+                        Placeholder.component("situation", localized.get("situation." + situation + ".short"))));
                 var survivor = survivor(player);
                 if (survivor != null) {
-                    values.add(messages.get("scoreboard.gold", Formatter.number("gold", survivor.gold())));
-                    values.add(messages.get("scoreboard.state." + survivor.life().name().toLowerCase(java.util.Locale.ROOT)));
+                    values.add(localized.get("scoreboard.gold", Formatter.number("gold", survivor.gold())));
+                    values.add(localized.get("scoreboard.state." + survivor.life().name().toLowerCase(java.util.Locale.ROOT)));
                 }
                 var sections = new ArrayList<GameSidebar.Section>();
-                sections.add(new GameSidebar.Section(messages.get("scoreboard.squad", GameSidebar.icons(player)), values));
+                sections.add(new GameSidebar.Section(localized.get("scoreboard.squad", GameSidebar.icons(player)), values));
                 events.section(player).ifPresent(sections::add);
                 quest.flatMap(each -> each.section(player)).ifPresent(sections::add);
                 sidebar.round(player, config.maxPlayers(), clock == null ? 0 : clock.remaining(), Component.text(arena.name()), sections);
@@ -1016,7 +1034,7 @@ public final class ZombiesGame implements RoundHost.Game {
     }
 
     public void feedback(Player player, String key) {
-        BlockcraftApi.get().notifications().feedback(player, messages.get(key));
+        BlockcraftApi.get().notifications().feedback(player, PaperLanguage.messages(messages, player).get(key));
         Sounds.MENU_DENY.play(player);
     }
 
@@ -1039,8 +1057,8 @@ public final class ZombiesGame implements RoundHost.Game {
             if (!won && survivor(player).life() == Survivor.Life.DOWNED) {
                 summary.death(player);
             }
-            summary.note(player, messages.get("summary.wave", Formatter.number("wave", wave), Formatter.number("total", config.waves().total())));
-            summary.note(player, messages.get("summary.revives", Formatter.number("revives", survivor(player).revives())));
+            summary.note(player, PaperLanguage.messages(messages, player).get("summary.wave", Formatter.number("wave", wave), Formatter.number("total", config.waves().total())));
+            summary.note(player, PaperLanguage.messages(messages, player).get("summary.revives", Formatter.number("revives", survivor(player).revives())));
             if (won) {
                 summary.awardWin(player);
                 summary.awardCoins(player, Math.max(0, coins(config.winCoins()) - config.winCoins()));
@@ -1074,7 +1092,7 @@ public final class ZombiesGame implements RoundHost.Game {
 
     private void hideWaveBar() {
         if (waveBar != null) {
-            Bukkit.getServer().hideBossBar(waveBar);
+            waveBar.hideAll();
             waveBar = null;
         }
     }
@@ -1099,18 +1117,31 @@ public final class ZombiesGame implements RoundHost.Game {
     }
 
     void broadcast(String key, TagResolver... tags) {
-        Bukkit.broadcast(messages.get(key, tags));
+        PaperLanguage.broadcast(language -> messages.forLanguage(language).get(key, tags));
     }
 
     /** Shows {@code key.title} and {@code key.subtitle} with {@code sound} to everyone and writes {@code key.announce} to chat. */
     void announce(String key, Sounds sound, TagResolver... tags) {
         Bukkit.getOnlinePlayers().forEach(player -> BlockcraftApi.get().notifications().important(player,
-                Title.title(messages.get(key + ".title", tags), messages.get(key + ".subtitle", tags), TITLE_TIMES), sound));
+                Title.title(PaperLanguage.messages(messages, player).get(key + ".title", tags), PaperLanguage.messages(messages, player).get(key + ".subtitle", tags), TITLE_TIMES), sound));
         broadcast(key + ".announce", tags);
+    }
+
+    void announce(String key, Sounds sound, java.util.function.Function<Messages, TagResolver> tags) {
+        for (var player : Bukkit.getOnlinePlayers()) {
+            var localized = messages(player);
+            var placeholders = tags.apply(localized);
+            BlockcraftApi.get().notifications().important(player,
+                    Title.title(localized.get(key + ".title", placeholders), localized.get(key + ".subtitle", placeholders), TITLE_TIMES), sound);
+        }
+        PaperLanguage.broadcast(language -> {
+            var localized = messages.forLanguage(language);
+            return localized.get(key + ".announce", tags.apply(localized));
+        });
     }
 
     private void title(String title, String subtitle, TagResolver... tags) {
         Bukkit.getOnlinePlayers().forEach(player -> BlockcraftApi.get().notifications().important(player,
-                Title.title(messages.get(title, tags), messages.get(subtitle, tags), TITLE_TIMES)));
+                Title.title(PaperLanguage.messages(messages, player).get(title, tags), PaperLanguage.messages(messages, player).get(subtitle, tags), TITLE_TIMES)));
     }
 }

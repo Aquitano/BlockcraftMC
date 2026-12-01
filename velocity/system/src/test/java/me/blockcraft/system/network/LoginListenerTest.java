@@ -1,5 +1,6 @@
 package me.blockcraft.system.network;
 
+import me.blockcraft.system.PlayerChoices;
 import com.velocitypowered.api.event.connection.PostLoginEvent;
 import me.blockcraft.common.message.Messages;
 import me.blockcraft.common.network.ServerIdentity;
@@ -39,9 +40,10 @@ public class LoginListenerTest {
         var config = SystemConfig.load(folder.getRoot().toPath().resolve("config.yml"),
                 () -> getClass().getResourceAsStream("/config.yml"));
         var messages = Messages.load(folder.getRoot().toPath(), () -> getClass().getResourceAsStream("/messages.yml"));
-        var lobby = new LobbyConnector(directory, null, config, messages, Optional.empty());
+        var choices = new PlayerChoices(null, LoggerFactory.getLogger(LoginListenerTest.class));
+        var lobby = new LobbyConnector(directory, null, config, messages, Optional.empty(), choices);
         var listener = new LoginListener(this, proxy.server, config, null, null, null, null, lobby,
-                null, new Anniversaries(config.calendar(), null), messages, LoggerFactory.getLogger(LoginListenerTest.class));
+                null, new Anniversaries(config.calendar(), null), messages, LoggerFactory.getLogger(LoginListenerTest.class), choices);
 
         for (var game : List.of("bedwars", "knockbackffa")) {
             listener.onPostLogin(new PostLoginEvent(player));

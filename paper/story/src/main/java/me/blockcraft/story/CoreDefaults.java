@@ -38,12 +38,15 @@ public final class CoreDefaults {
     }
 
     public static Messages underMessages(JavaPlugin game, TagResolver... globals) {
-        return Messages.load(game.getDataPath(), () -> {
-            var merged = yaml(core().getResource("messages.yml"));
-            var own = yaml(game.getResource("messages.yml"));
-            own.getKeys(true).stream().filter(key -> !own.isConfigurationSection(key)).forEach(key -> merged.set(key, own.get(key)));
-            return new ByteArrayInputStream(merged.saveToString().getBytes(StandardCharsets.UTF_8));
-        }, globals);
+        return Messages.load(game.getDataPath(), () -> mergedMessages(game, "messages.yml"),
+                () -> mergedMessages(game, "messages.en.yml"), globals);
+    }
+
+    private static InputStream mergedMessages(JavaPlugin game, String file) {
+        var merged = yaml(core().getResource(file));
+        var own = yaml(game.getResource(file));
+        own.getKeys(true).stream().filter(key -> !own.isConfigurationSection(key)).forEach(key -> merged.set(key, own.get(key)));
+        return new ByteArrayInputStream(merged.saveToString().getBytes(StandardCharsets.UTF_8));
     }
 
     private static JavaPlugin core() {

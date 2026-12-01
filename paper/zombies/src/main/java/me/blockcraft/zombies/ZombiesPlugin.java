@@ -1,5 +1,6 @@
 package me.blockcraft.zombies;
 
+import me.blockcraft.api.settings.PaperLanguage;
 import com.mojang.brigadier.Command;
 import io.papermc.paper.command.brigadier.Commands;
 import me.blockcraft.api.config.BundledDefaults;
@@ -97,7 +98,7 @@ public final class ZombiesPlugin extends JavaPlugin {
             commands.register(ForceMapCommand.create(messages, maps.vote()::keys, () -> host.current().isLobby() && maps.vote().open(),
                     maps.vote()::force));
             var setup = SetupCommand.root().executes(context -> {
-                context.getSource().getSender().sendMessage(messages.get("setup.help"));
+                context.getSource().getSender().sendMessage(PaperLanguage.messages(messages, context.getSource().getSender()).get("setup.help"));
                 return Command.SINGLE_SUCCESS;
             });
             for (String point : List.of("lobby", "spawn", "spectator")) {
@@ -107,17 +108,17 @@ public final class ZombiesPlugin extends JavaPlugin {
                 setup.then(Commands.literal(point).executes(context -> {
                     var player = context.getSource().getPlayerOrThrow();
                     if (!host.current().isLobby() || !player.getWorld().equals(arena.world())) {
-                        player.sendMessage(messages.get("setup.lobby-only"));
+                        player.sendMessage(PaperLanguage.messages(messages, player).get("setup.lobby-only"));
                         return 0;
                     }
                     arena.setPoint(point, player.getLocation());
-                    player.sendMessage(messages.get("setup.saved", Placeholder.unparsed("point", point)));
+                    player.sendMessage(PaperLanguage.messages(messages, player).get("setup.saved", Placeholder.unparsed("point", point)));
                     return Command.SINGLE_SUCCESS;
                 }));
             }
             setup.then(Commands.literal("check").executes(context -> {
                 boolean ready = arena.ready();
-                context.getSource().getSender().sendMessage(messages.get(ready ? "setup.ready" : "setup.invalid"));
+                context.getSource().getSender().sendMessage(PaperLanguage.messages(messages, context.getSource().getSender()).get(ready ? "setup.ready" : "setup.invalid"));
                 return ready ? Command.SINGLE_SUCCESS : 0;
             }));
             commands.register(setup.build());

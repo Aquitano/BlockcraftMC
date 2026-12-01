@@ -1,5 +1,6 @@
 package me.blockcraft.api;
 
+import me.blockcraft.api.display.LocalizedText;
 import io.papermc.paper.plugin.lifecycle.event.types.LifecycleEvents;
 import me.blockcraft.api.achievement.Achievements;
 import me.blockcraft.api.afk.Afk;
@@ -38,6 +39,7 @@ import me.blockcraft.api.player.VanillaProgress;
 import me.blockcraft.api.proxy.NetworkOperations;
 import me.blockcraft.api.rank.TabTeams;
 import me.blockcraft.api.settings.PlayerSettings;
+import me.blockcraft.api.menu.LanguageMenu;
 import me.blockcraft.api.shop.Unlocks;
 import me.blockcraft.api.task.PlayerTasks;
 import me.blockcraft.api.vanish.VanishedPlayers;
@@ -183,6 +185,7 @@ public final class BlockcraftApiPlugin extends JavaPlugin {
                 waiting, buildMode, flight, realNames, nickRanks, nickStats, achievements, elo, afk, ignores, vanished, audit, tabTeams,
                 calendar, RoundConfig.from(config), visuals);
         BlockcraftApi.install(api);
+        getServer().getScheduler().runTaskTimer(this, () -> LocalizedText.tick(this), 1L, 1L);
         var mainWorld = getServer().getWorlds().getFirst();
         startScenery(mainWorld, calendar, self.group(), getServer().getWorldContainer().toPath()
                 .resolve(mainWorld.getName()).resolve("blockcraft/scenery"));
@@ -222,6 +225,7 @@ public final class BlockcraftApiPlugin extends JavaPlugin {
             commands.register(BuildCommand.create(buildMode, audit, messages));
             commands.register(MapCommand.create(this, map, waiting, messages));
             commands.register(AfkCommand.create(afk));
+            commands.register(LanguageMenu.command(), "sprache");
         });
 
         int heartbeatSeconds = config.integer("heartbeat-seconds");
@@ -303,6 +307,7 @@ public final class BlockcraftApiPlugin extends JavaPlugin {
 
     @Override
     public void onDisable() {
+        LocalizedText.close();
         for (var service : scenery.reversed()) {
             try {
                 service.close();

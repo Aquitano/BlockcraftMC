@@ -1,5 +1,6 @@
 package me.blockcraft.story.game;
 
+import me.blockcraft.api.settings.PaperLanguage;
 import me.blockcraft.api.BlockcraftApi;
 import me.blockcraft.api.config.BundledDefaults;
 import me.blockcraft.api.game.Arena;
@@ -334,28 +335,29 @@ public final class StoryGame implements RoundConnections.Seating, Party, Listene
         var id = player.getUniqueId();
         var stores = new LinkedHashMap<>(campaigns);
         Tasks.async(plugin, () -> Progress.of(id, stores), progress -> {
-            progress.open().ifPresentOrElse(open -> player.sendMessage(messages.get("lobby.resume",
-                            Placeholder.component("stage", stageName(open.campaign().stage())))),
+            var localized = PaperLanguage.messages(messages, player);
+            progress.open().ifPresentOrElse(open -> player.sendMessage(localized.get("lobby.resume",
+                            Placeholder.component("stage", stageName(localized, open.campaign().stage())))),
                     () -> {
-                        if (chapters.all().size() > 1) player.sendMessage(messages.get("lobby.chapter",
-                                chapterTags(chapters.next(List.of(progress.finished().keySet())))));
+                        if (chapters.all().size() > 1) player.sendMessage(localized.get("lobby.chapter",
+                                chapterTags(localized, chapters.next(List.of(progress.finished().keySet())))));
                     });
             chapters.all().reversed().stream().map(each -> progress.finished().get(each.name())).filter(Objects::nonNull)
                     .findFirst().map(last -> last.facts().get(DECISION)).ifPresent(earlier ->
-                            player.sendMessage(messages.get("lobby.previous", Placeholder.component("choice", messages.get("choice." + earlier)))));
+                            player.sendMessage(localized.get("lobby.previous", Placeholder.component("choice", localized.get("choice." + earlier)))));
         });
     }
 
-    private Component stageName(String stage) {
+    private static Component stageName(Messages messages, String stage) {
         return messages.has("stage." + stage) ? messages.get("stage." + stage) : Component.text(stage);
     }
 
-    private Component chapterName(Chapters.Chapter named) {
+    private static Component chapterName(Messages messages, Chapters.Chapter named) {
         return messages.has("chapter." + named.name()) ? messages.get("chapter." + named.name()) : Component.text(named.name());
     }
 
-    private TagResolver chapterTags(Chapters.Chapter named) {
-        return TagResolver.resolver(Placeholder.component("chapter", chapterName(named)), Formatter.number("number", chapters.number(named)));
+    private TagResolver chapterTags(Messages messages, Chapters.Chapter named) {
+        return TagResolver.resolver(Placeholder.component("chapter", chapterName(messages, named)), Formatter.number("number", chapters.number(named)));
     }
 
     @Override
@@ -382,10 +384,11 @@ public final class StoryGame implements RoundConnections.Seating, Party, Listene
         held.values().forEach(spot -> spot.completeFor(List.of(player)));
         if (!stage.isEmpty()) quests.runEach(List.of(player), "stage_" + stage, "rejoin");
         trace.event("member", player.getName() + " rejoined at " + stage);
-        if (messages.has("stage." + stage)) {
-            player.sendMessage(messages.get("rejoin.stage", Placeholder.component("stage", messages.get("stage." + stage))));
+        var localized = PaperLanguage.messages(messages, player);
+        if (localized.has("stage." + stage)) {
+            player.sendMessage(localized.get("rejoin.stage", Placeholder.component("stage", localized.get("stage." + stage))));
         }
-        facts.get(DECISION).ifPresent(made -> player.sendMessage(messages.get("rejoin.choice", Placeholder.component("choice", messages.get("choice." + made)))));
+        facts.get(DECISION).ifPresent(made -> player.sendMessage(localized.get("rejoin.choice", Placeholder.component("choice", localized.get("choice." + made)))));
     }
 
     @Override
@@ -446,7 +449,7 @@ public final class StoryGame implements RoundConnections.Seating, Party, Listene
             begin(saved);
         }, () -> {
             starting = false;
-            Bukkit.broadcast(messages.get("campaign.unreadable"));
+            PaperLanguage.broadcast(language -> messages.forLanguage(language).get("campaign.unreadable"));
             countdown.start();
         });
     }
@@ -462,7 +465,7 @@ public final class StoryGame implements RoundConnections.Seating, Party, Listene
         if (resumed.isPresent()) {
             var left = open.get().campaign();
             enterChapter(resumed.get(), left, "resume", () -> {
-                Bukkit.broadcast(messages.get("campaign.resumed"));
+                PaperLanguage.broadcast(language -> messages.forLanguage(language).get("campaign.resumed"));
                 place(stage(left.stage()).orElseThrow(), left.facts(), "resume");
             });
             return;
@@ -471,7 +474,10 @@ public final class StoryGame implements RoundConnections.Seating, Party, Listene
         var carried = chapters.before(next).flatMap(before -> standings.stream().map(standing -> standing.finished().get(before.name()))
                 .filter(Objects::nonNull).findFirst()).map(ended -> carried(next, ended.facts())).orElse(Map.of());
         enterChapter(next, Campaign.fresh(), "start", () -> {
-            if (chapters.all().size() > 1) Bukkit.broadcast(messages.get("campaign.chapter", chapterTags(next)));
+            if (chapters.all().size() > 1) PaperLanguage.broadcast(language -> {
+                var localized = messages.forLanguage(language);
+                return localized.get("campaign.chapter", chapterTags(localized, next));
+            });
             open(next, carried);
         });
     }
@@ -501,7 +507,7 @@ public final class StoryGame implements RoundConnections.Seating, Party, Listene
                 plugin.getSLF4JLogger().warn("Chapter {} could not be loaded", next.name(), failure);
                 trace.event("chapter", next.name() + " could not be loaded: " + (failure == null ? "no world" : failure.getMessage()));
                 loading.clear(round.players());
-                Bukkit.broadcast(messages.get("campaign.unreachable"));
+                PaperLanguage.broadcast(language -> messages.forLanguage(language).get("campaign.unreachable"));
                 if (phase() == GamePhase.INGAME) round.end(); else countdown.start();
                 return;
             }
@@ -610,7 +616,7 @@ public final class StoryGame implements RoundConnections.Seating, Party, Listene
         if (messages.has("stage." + stage.name())) bar.name(messages.get("stage." + stage.name()));
         bar.progress(Math.clamp(stage.progress(), 0, 1));
         bar.color(stage.bar());
-        if (messages.has("stage-start." + stage.name())) Bukkit.broadcast(messages.get("stage-start." + stage.name()));
+        if (messages.has("stage-start." + stage.name())) PaperLanguage.broadcast(language -> messages.forLanguage(language).get("stage-start." + stage.name()));
         var cue = Sound.sound(Key.key("blockcraft", "story." + stage.cue()), Sound.Source.MASTER, 0.8f, 1);
         round.players().forEach(member -> member.playSound(cue, Sound.Emitter.self()));
         stage.music().ifPresent(track -> soundtrack(Soundtrack.Channel.MUSIC, track, "stage " + stage.name()));
@@ -687,9 +693,12 @@ public final class StoryGame implements RoundConnections.Seating, Party, Listene
         var cast = votes.computeIfAbsent(topic, ignored -> new HashMap<>());
         cast.put(voter.getUniqueId(), choice);
         trace.event("vote", voter.getName() + " " + topic + " = " + choice);
-        Bukkit.broadcast(messages.get("vote.cast", Placeholder.unparsed("player", voter.getName()),
-                Placeholder.component("choice", messages.get("choice." + choice)),
-                Formatter.number("votes", cast.size()), Formatter.number("members", round.playerCount())));
+        PaperLanguage.broadcast(language -> {
+            var localized = messages.forLanguage(language);
+            return localized.get("vote.cast", Placeholder.unparsed("player", voter.getName()),
+                    Placeholder.component("choice", localized.get("choice." + choice)),
+                    Formatter.number("votes", cast.size()), Formatter.number("members", round.playerCount()));
+        });
         round.players().forEach(StorySound.VOTE_CAST::play);
         tally(topic);
     }
@@ -709,7 +718,10 @@ public final class StoryGame implements RoundConnections.Seating, Party, Listene
     private void decide(String topic, String decided) {
         votes.remove(topic);
         facts.set(topic, decided, "vote");
-        Bukkit.broadcast(messages.get("vote.decided", Placeholder.component("choice", messages.get("choice." + decided))));
+        PaperLanguage.broadcast(language -> {
+            var localized = messages.forLanguage(language);
+            return localized.get("vote.decided", Placeholder.component("choice", localized.get("choice." + decided)));
+        });
         round.players().forEach(StorySound.VOTE_DECIDED::play);
         quests.runParty("decided_" + topic, "vote " + topic);
     }
@@ -838,16 +850,16 @@ public final class StoryGame implements RoundConnections.Seating, Party, Listene
         ended = true;
         facts.set(Facts.STAGE, DONE, cause);
         timers.clear("end");
-        var title = Title.title(messages.get("ending." + ending + ".title"), messages.get("ending." + ending + ".subtitle"),
-                Title.Times.times(Duration.ofMillis(500), Duration.ofSeconds(4), Duration.ofMillis(800)));
         var sting = Sound.sound(Key.key("blockcraft", "story.ending." + ending.toLowerCase(Locale.ROOT)), Sound.Source.MASTER, 1, 1);
         for (var member : round.players()) {
             member.hideBossBar(bar);
-            member.showTitle(title);
+            var localized = PaperLanguage.messages(messages, member);
+            member.showTitle(Title.title(localized.get("ending." + ending + ".title"), localized.get("ending." + ending + ".subtitle"),
+                    Title.Times.times(Duration.ofMillis(500), Duration.ofSeconds(4), Duration.ofMillis(800))));
             member.playSound(sting, Sound.Emitter.self());
             summary.awardWin(member);
         }
-        Bukkit.broadcast(messages.get("ending." + ending + ".summary"));
+        PaperLanguage.broadcast(language -> messages.forLanguage(language).get("ending." + ending + ".summary"));
         trace.event("mission", "ended: " + ending);
         var saved = new CompletableFuture<Saves.Outcome>();
         endingSaved = saved;
@@ -860,7 +872,7 @@ public final class StoryGame implements RoundConnections.Seating, Party, Listene
                 .thenAccept(outcome -> Tasks.sync(plugin, () -> {
                     // A /story jump in the meantime has started the mission again.
                     if (endingSaved != saved) return;
-                    if (outcome != Saves.Outcome.SAVED) Bukkit.broadcast(messages.get("campaign.unsaved"));
+                    if (outcome != Saves.Outcome.SAVED) PaperLanguage.broadcast(language -> messages.forLanguage(language).get("campaign.unsaved"));
                     if (next.isPresent() && !round.players().isEmpty()) {
                         travel(next.get());
                         return;
@@ -878,7 +890,7 @@ public final class StoryGame implements RoundConnections.Seating, Party, Listene
     private void travel(Chapters.Chapter next) {
         var carried = carried(next, facts.all());
         trace.event("chapter", chapter.name() + " is over, on to " + next.name());
-        loading.cover(round::players, chapterName(next), messages.get("travel.loading", chapterTags(next)), () -> {
+        loading.cover(round::players, chapterName(messages, next), messages.get("travel.loading", chapterTags(messages, next)), () -> {
             halt("travel");
             facts.clearAll("travel");
             enterChapter(next, Campaign.fresh(), "travel", () -> loading.reveal(round::players, () -> open(next, carried)));
@@ -951,7 +963,7 @@ public final class StoryGame implements RoundConnections.Seating, Party, Listene
         event.setCancelled(true);
         PlayerReset.resetHealth(member);
         member.teleport(setting.rally());
-        member.sendMessage(messages.get("fallen"));
+        member.sendMessage(PaperLanguage.messages(messages, member).get("fallen"));
         trace.event("member", member.getName() + " fell and is back at the rally");
     }
 

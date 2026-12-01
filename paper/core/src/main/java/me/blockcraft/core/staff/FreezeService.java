@@ -4,6 +4,7 @@ import me.blockcraft.api.BlockcraftApi;
 import me.blockcraft.api.menu.Menu;
 import me.blockcraft.api.proxy.ProxyMessaging;
 import me.blockcraft.api.task.SerialTasks;
+import me.blockcraft.api.settings.PaperLanguage;
 import me.blockcraft.common.message.Messages;
 import me.blockcraft.common.moderation.FreezeRepository;
 import me.blockcraft.common.player.PlayerReference;
@@ -95,7 +96,7 @@ public final class FreezeService implements Listener {
         var uuid = target.getUniqueId();
         frozen.remove(uuid);
         writes.run(uuid, () -> repository.unfreeze(uuid));
-        target.sendMessage(messages.get("freeze.released"));
+        target.sendMessage(PaperLanguage.messages(messages, target).get("freeze.released"));
     }
 
     private void announce(Player target) {
@@ -173,7 +174,7 @@ public final class FreezeService implements Listener {
         String command = event.getMessage().substring(1).split(" ", 2)[0].toLowerCase(Locale.ROOT);
         if (!ALLOWED_COMMANDS.contains(command)) {
             event.setCancelled(true);
-            event.getPlayer().sendMessage(messages.get("freeze.no-commands"));
+            event.getPlayer().sendMessage(PaperLanguage.messages(messages, event.getPlayer()).get("freeze.no-commands"));
         }
     }
 

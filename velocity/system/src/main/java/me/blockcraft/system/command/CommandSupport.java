@@ -9,6 +9,8 @@ import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import com.velocitypowered.api.command.BrigadierCommand;
 import com.velocitypowered.api.command.CommandSource;
 import com.velocitypowered.api.proxy.Player;
+import com.velocitypowered.api.proxy.ProxyServer;
+import me.blockcraft.common.message.Language;
 import me.blockcraft.common.message.Messages;
 import me.blockcraft.common.player.PlayerReference;
 import me.blockcraft.system.PlayerVisibility;
@@ -21,6 +23,7 @@ import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Consumer;
+import java.util.function.Function;
 import java.util.function.Predicate;
 
 /** Shared Brigadier glue: permission predicates, player-only executors, online-name suggestions. */
@@ -38,10 +41,30 @@ public final class CommandSupport {
 
     private final PlayerVisibility visibility;
     private final Messages messages;
+    private final Function<Player, Language> language;
 
     public CommandSupport(PlayerVisibility visibility, Messages messages) {
+        this(visibility, messages, player -> Language.GERMAN);
+    }
+
+    public CommandSupport(PlayerVisibility visibility, Messages messages, Function<Player, Language> language) {
         this.visibility = visibility;
         this.messages = messages;
+        this.language = language;
+    }
+
+    public Messages messages(CommandSource source) {
+        return messages.hasEnglish() && source instanceof Player player ? messages.forLanguage(language.apply(player)) : messages;
+    }
+
+    public void broadcast(ProxyServer proxy, Function<Messages, Component> render) {
+        proxy.forEachAudience(audience -> {
+            if (audience == proxy) {
+                proxy.getAllPlayers().forEach(player -> player.sendMessage(render.apply(messages(player))));
+            } else {
+                audience.sendMessage(render.apply(audience instanceof CommandSource source ? messages(source) : messages));
+            }
+        });
     }
 
     public static Predicate<CommandSource> permission(String node) {
@@ -50,7 +73,7 @@ public final class CommandSupport {
 
     public Command<CommandSource> usage(String key) {
         return context -> {
-            context.getSource().sendMessage(messages.get(key));
+            context.getSource().sendMessage(messages(context.getSource()).get(key));
             return Command.SINGLE_SUCCESS;
         };
     }
@@ -79,13 +102,13 @@ public final class CommandSupport {
             return true;
         }
         if (actor.getUniqueId().equals(target)) {
-            source.sendMessage(messages.get("moderation.self"));
+            source.sendMessage(messages(source).get("moderation.self"));
             return false;
         }
         if (actor.hasPermission(SystemPermissions.BYPASS_RANK) || ProxyRanks.outranks(actor, target)) {
             return true;
         }
-        source.sendMessage(messages.get("moderation.protected"));
+        source.sendMessage(messages(source).get("moderation.protected"));
         return false;
     }
 
@@ -95,7 +118,7 @@ public final class CommandSupport {
                 || issuer.uuid().filter(id -> ProxyRanks.ranksAbove(id, actor)).isEmpty()) {
             return true;
         }
-        source.sendMessage(messages.get("moderation.issuer-outranks"));
+        source.sendMessage(messages(source).get("moderation.issuer-outranks"));
         return false;
     }
 
@@ -116,7 +139,7 @@ public final class CommandSupport {
         if (PlayerReference.isName(name)) {
             action.accept(PlayerReference.named(name));
         } else {
-            source.sendMessage(messages.get("player-unknown", Placeholder.unparsed("player", name)));
+            source.sendMessage(messages(source).get("player-unknown", Placeholder.unparsed("player", name)));
         }
     }
 

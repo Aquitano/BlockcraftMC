@@ -10,6 +10,7 @@ import me.blockcraft.system.SystemConfig;
 import me.blockcraft.system.SystemPermissions;
 
 import java.util.Locale;
+import java.util.function.Function;
 
 /**
  * Answers /help with the network help and keeps the configured commands from players without the bypass: they are
@@ -21,9 +22,9 @@ public final class CommandListener {
     private static final String HELP = "help";
 
     private final SystemConfig config;
-    private final Messages messages;
+    private final Function<Player, Messages> messages;
 
-    public CommandListener(SystemConfig config, Messages messages) {
+    public CommandListener(SystemConfig config, Function<Player, Messages> messages) {
         this.config = config;
         this.messages = messages;
     }
@@ -34,15 +35,16 @@ public final class CommandListener {
             return;
         }
         String command = event.getCommand().strip().split("\\s+", 2)[0].toLowerCase(Locale.ROOT);
+        var localized = messages.apply(player);
         if (command.equals(HELP)) {
             event.setResult(CommandResult.denied());
-            messages.getLines("help").forEach(player::sendMessage);
+            localized.getLines("help").forEach(player::sendMessage);
             return;
         }
         if (config.isBlockedCommand(command) && !canBypass(player)) {
             event.setResult(CommandResult.denied());
             String reply = "blocked-replies." + command.substring(command.lastIndexOf(':') + 1);
-            player.sendMessage(messages.has(reply) ? messages.pick(reply) : messages.get("command-blocked"));
+            player.sendMessage(localized.has(reply) ? localized.pick(reply) : localized.get("command-blocked"));
         }
     }
 

@@ -8,6 +8,7 @@ import me.blockcraft.api.world.Worlds;
 import me.blockcraft.archive.note.Note;
 import me.blockcraft.archive.note.NoteDisplays;
 import me.blockcraft.archive.note.NoteRepository;
+import me.blockcraft.api.settings.PaperLanguage;
 import me.blockcraft.common.message.Messages;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
@@ -79,12 +80,12 @@ public final class ExhibitWorlds {
     public void travel(Player player, Exhibit exhibit, Function<World, Location> destination, Component arrived) {
         var current = BlockcraftApi.get().playerTasks().currentScreen(player);
         if (dimensions.loaded(exhibit.key()).isEmpty()) {
-            player.sendMessage(messages.get("travel.loading", Placeholder.unparsed("exhibit", exhibit.name())));
+            player.sendMessage(PaperLanguage.messages(messages, player).get("travel.loading", Placeholder.unparsed("exhibit", exhibit.name())));
         }
         Runnable failed = () -> {
             if (current.getAsBoolean()) {
                 Sounds.MENU_DENY.play(player);
-                player.sendMessage(messages.get("travel.failed", Placeholder.unparsed("exhibit", exhibit.name())));
+                player.sendMessage(PaperLanguage.messages(messages, player).get("travel.failed", Placeholder.unparsed("exhibit", exhibit.name())));
             }
         };
         open(exhibit, world -> {

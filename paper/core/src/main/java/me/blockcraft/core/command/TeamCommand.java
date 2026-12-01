@@ -1,5 +1,6 @@
 package me.blockcraft.core.command;
 
+import me.blockcraft.api.settings.PaperLanguage;
 import com.mojang.brigadier.Command;
 import com.mojang.brigadier.tree.LiteralCommandNode;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
@@ -31,7 +32,7 @@ public final class TeamCommand {
         }
         messages.getLines("team.help-header").forEach(sender::sendMessage);
         for (var entry : CommandRegistry.usableBy(source)) {
-            sender.sendMessage(messages.get("team.help-entry",
+            sender.sendMessage(PaperLanguage.messages(messages, sender).get("team.help-entry",
                     Placeholder.unparsed("command", entry.name()), Placeholder.component("description", entry.description())));
         }
         messages.getLines("team.help-footer").forEach(sender::sendMessage);

@@ -1,5 +1,7 @@
 package me.blockcraft.lobby.activity;
 
+import me.blockcraft.api.settings.LocalizedBossBar;
+import me.blockcraft.api.settings.PaperLanguage;
 import io.papermc.paper.event.player.AsyncChatEvent;
 import me.blockcraft.api.BlockcraftApi;
 import me.blockcraft.api.config.Locations;
@@ -113,7 +115,7 @@ public final class SeasonalEvents implements Listener, AutoCloseable {
     private final Set<UUID> claiming = new HashSet<>();
     private LocalDate day;
     private Set<NetworkCalendar.Occasion> occasions;
-    private BossBar countdown;
+    private LocalizedBossBar countdown;
     private Hunt hunt;
 
     public SeasonalEvents(Plugin plugin, SpotEntities entities, Locations<String> locations, ActivitiesConfig config, Messages messages,
@@ -126,7 +128,7 @@ public final class SeasonalEvents implements Listener, AutoCloseable {
         this.rewards = new UnlockRewards(BlockcraftApi.get().database());
         eggSpots = entities.group(this::findEgg, (player, egg) -> { });
         santa = entities.group((player, spot) -> visitSanta(player),
-                (player, spot) -> player.sendMessage(santaSays(messages.pick("seasonal.santa-hurt"))));
+                (player, spot) -> player.sendMessage(santaSays(player, PaperLanguage.messages(messages, player).pick("seasonal.santa-hurt"))));
         this.fireworks = fireworks;
         this.decor = decor;
         day = calendar.today();
@@ -147,7 +149,7 @@ public final class SeasonalEvents implements Listener, AutoCloseable {
             Bukkit.getOnlinePlayers().forEach(this::arrive);
             if (newYear) {
                 fireworks.run();
-                Bukkit.broadcast(messages.get("seasonal.new-year", Formatter.number("year", today.getYear())));
+                PaperLanguage.broadcast(language -> messages.forLanguage(language).get("seasonal.new-year", Formatter.number("year", today.getYear())));
             }
         }
         for (var id : Set.copyOf(hats.keySet())) {
@@ -159,16 +161,16 @@ public final class SeasonalEvents implements Listener, AutoCloseable {
         long left = ChronoUnit.SECONDS.between(now, today.plusDays(1).atStartOfDay(calendar.zone())) + 1;
         if (calendar.is(NEW_YEARS_EVE) && left <= 10) {
             if (countdown == null) {
-                countdown = BossBar.bossBar(Component.empty(), 1, BossBar.Color.YELLOW, BossBar.Overlay.PROGRESS);
+                countdown = new LocalizedBossBar(BossBar.Color.YELLOW, BossBar.Overlay.PROGRESS);
             }
-            countdown.name(messages.get("seasonal.countdown", Formatter.number("seconds", left),
-                    Formatter.number("year", today.getYear() + 1))).progress(Math.clamp(left / 10f, 0, 1));
+            countdown.update(Math.clamp(left / 10f, 0, 1), language -> messages.forLanguage(language).get("seasonal.countdown",
+                    Formatter.number("seconds", left), Formatter.number("year", today.getYear() + 1)));
             Bukkit.getOnlinePlayers().forEach(player -> {
-                player.showBossBar(countdown);
+                countdown.show(player);
                 Sounds.countdownTick(player, (int) left);
             });
         } else if (countdown != null) {
-            Bukkit.getOnlinePlayers().forEach(player -> player.hideBossBar(countdown));
+            countdown.hideAll();
             countdown = null;
         }
     }
@@ -177,7 +179,7 @@ public final class SeasonalEvents implements Listener, AutoCloseable {
         clear();
         decor.refresh();
         if (calendar.is(CHRISTMAS)) {
-            locations.get(SANTA).ifPresent(spot -> santa.add(SANTA, spot, Figures.spawn(spot, Skins.SANTA, messages.get("seasonal.santa-name"))));
+            locations.get(SANTA).ifPresent(spot -> santa.add(SANTA, spot, Figures.localized(spot, Skins.SANTA, language -> messages.forLanguage(language).get("seasonal.santa-name"))));
         }
         hunt = Arrays.stream(Hunt.values()).filter(each -> calendar.is(each.occasion)).findFirst().orElse(null);
         if (hunt == null) {
@@ -230,20 +232,20 @@ public final class SeasonalEvents implements Listener, AutoCloseable {
             var tag = ChatTagChoice.of(ChatTag.NEW_YEAR, calendar.today().getYear());
             Tasks.async(plugin, () -> BlockcraftApi.get().unlocks().unlock(player.getUniqueId(), tag.item()), granted -> {
                 if (granted && player.isOnline()) {
-                    player.sendMessage(messages.get("seasonal.tag", Placeholder.component("tag", tag.text(BlockcraftApi.get().messages()))));
+                    player.sendMessage(PaperLanguage.messages(messages, player).get("seasonal.tag", Placeholder.component("tag", tag.text(BlockcraftApi.get().messages()))));
                 }
             });
         }
         if (calendar.is(HALLOWEEN)) {
-            player.sendMessage(messages.get("seasonal.halloween-hint", Placeholder.unparsed("phrase", config.halloweenPhrase())));
+            player.sendMessage(PaperLanguage.messages(messages, player).get("seasonal.halloween-hint", Placeholder.unparsed("phrase", config.halloweenPhrase())));
         }
         calendar.adventDoor(calendar.today()).ifPresent(door ->
-                player.sendMessage(messages.get("seasonal.advent-hint", Formatter.number("day", door))));
+                player.sendMessage(PaperLanguage.messages(messages, player).get("seasonal.advent-hint", Formatter.number("day", door))));
         if (santa.stands(SANTA)) {
-            player.sendMessage(messages.get("seasonal.christmas-hint"));
+            player.sendMessage(PaperLanguage.messages(messages, player).get("seasonal.christmas-hint"));
         }
         if (hunt != null && !eggs.isEmpty()) {
-            player.sendMessage(messages.get(hunt.hint, Formatter.number("total", eggs.size())));
+            player.sendMessage(PaperLanguage.messages(messages, player).get(hunt.hint, Formatter.number("total", eggs.size())));
         }
         hideFoundEggs(player);
     }
@@ -285,9 +287,9 @@ public final class SeasonalEvents implements Listener, AutoCloseable {
             if (player.isOnline()) {
                 hide(player, egg);
                 current.sound.play(player);
-                player.sendMessage(messages.get(current.found, Formatter.number("found", found), Formatter.number("total", selected.size())));
+                player.sendMessage(PaperLanguage.messages(messages, player).get(current.found, Formatter.number("found", found), Formatter.number("total", selected.size())));
                 if (found >= selected.size()) {
-                    player.sendMessage(messages.get("seasonal.tag", Placeholder.component("tag",
+                    player.sendMessage(PaperLanguage.messages(messages, player).get("seasonal.tag", Placeholder.component("tag",
                             ChatTagChoice.of(current.tag).text(BlockcraftApi.get().messages()))));
                 }
             }
@@ -320,10 +322,10 @@ public final class SeasonalEvents implements Listener, AutoCloseable {
                 return;
             }
             if (!granted) {
-                player.sendMessage(messages.get("seasonal.already"));
+                player.sendMessage(PaperLanguage.messages(messages, player).get("seasonal.already"));
             } else if (sweet) {
                 Sounds.COINS.play(player);
-                player.sendMessage(messages.get("seasonal.sweet", Formatter.number("coins", config.halloweenCoins())));
+                player.sendMessage(PaperLanguage.messages(messages, player).get("seasonal.sweet", Formatter.number("coins", config.halloweenCoins())));
             } else {
                 Sounds.TRICK.play(player);
                 trick(player);
@@ -336,7 +338,7 @@ public final class SeasonalEvents implements Listener, AutoCloseable {
         switch (tricks[ThreadLocalRandom.current().nextInt(tricks.length)]) {
             case PUMPKIN -> {
                 hat(player, Material.CARVED_PUMPKIN, config.pumpkinDuration().toSeconds());
-                player.sendMessage(messages.get("seasonal.trick", Formatter.number("seconds", config.pumpkinDuration().toSeconds())));
+                player.sendMessage(PaperLanguage.messages(messages, player).get("seasonal.trick", Formatter.number("seconds", config.pumpkinDuration().toSeconds())));
             }
             case BATS -> {
                 var around = player.getEyeLocation();
@@ -348,12 +350,12 @@ public final class SeasonalEvents implements Listener, AutoCloseable {
                     }));
                 }
                 Tasks.later(plugin, BAT_TICKS, () -> swarm.forEach(Entity::remove));
-                player.sendMessage(messages.get("seasonal.trick-bats"));
+                player.sendMessage(PaperLanguage.messages(messages, player).get("seasonal.trick-bats"));
             }
             case GHOST -> {
                 player.addPotionEffect(new PotionEffect(PotionEffectType.DARKNESS, GHOST_TICKS, 0, false, false, false));
                 Sounds.SCARE.play(player);
-                player.sendMessage(messages.get("seasonal.trick-ghost"));
+                player.sendMessage(PaperLanguage.messages(messages, player).get("seasonal.trick-ghost"));
             }
         }
     }
@@ -371,15 +373,16 @@ public final class SeasonalEvents implements Listener, AutoCloseable {
             }
             if (granted) {
                 jingle(player);
-                player.sendMessage(santaSays(messages.get("seasonal.santa-gift", Formatter.number("coins", config.christmasCoins()))));
+                player.sendMessage(santaSays(player, PaperLanguage.messages(messages, player).get("seasonal.santa-gift", Formatter.number("coins", config.christmasCoins()))));
             } else {
-                player.sendMessage(santaSays(messages.pick("seasonal.santa-talk")));
+                player.sendMessage(santaSays(player, PaperLanguage.messages(messages, player).pick("seasonal.santa-talk")));
             }
         }, () -> claiming.remove(player.getUniqueId()));
     }
 
-    private Component santaSays(Component line) {
-        return ChatTalk.says(messages, messages.get("seasonal.santa-name"), line);
+    private Component santaSays(Player player, Component line) {
+        var localized = PaperLanguage.messages(messages, player);
+        return ChatTalk.says(localized, localized.get("seasonal.santa-name"), line);
     }
 
     private void jingle(Player player) {
@@ -394,12 +397,12 @@ public final class SeasonalEvents implements Listener, AutoCloseable {
         var date = calendar.today();
         BlockcraftApi.get().playerTasks().latest(player,
                 () -> BlockcraftApi.get().unlocks().owned(player.getUniqueId(), "calendar.advent." + date.getYear() + "."),
-                owned -> new AdventMenu(this, messages, date, owned, back).open(player));
+                owned -> new AdventMenu(this, PaperLanguage.messages(messages, player), date, owned, back).open(player));
     }
 
     void claimAdvent(Player player, LocalDate date, Consumer<Player> back) {
         if (!calendar.today().equals(date) || calendar.adventDoor(date).isEmpty()) {
-            player.sendMessage(messages.get("seasonal.advent-closed"));
+            player.sendMessage(PaperLanguage.messages(messages, player).get("seasonal.advent-closed"));
             return;
         }
         var name = BlockcraftApi.get().realName(player);
@@ -411,11 +414,11 @@ public final class SeasonalEvents implements Listener, AutoCloseable {
             }
             return granted;
         }, granted -> {
-            player.sendMessage(messages.get(granted ? "seasonal.advent-reward" : "seasonal.already", Formatter.number("coins", config.adventCoins())));
+            player.sendMessage(PaperLanguage.messages(messages, player).get(granted ? "seasonal.advent-reward" : "seasonal.already", Formatter.number("coins", config.adventCoins())));
             if (granted) {
                 Sounds.ADVENT_DOOR.play(player);
                 if (date.getDayOfMonth() == 24) {
-                    player.sendMessage(messages.get("seasonal.snow"));
+                    player.sendMessage(PaperLanguage.messages(messages, player).get("seasonal.snow"));
                 }
             }
             if (currentScreen.getAsBoolean()) {
@@ -452,7 +455,7 @@ public final class SeasonalEvents implements Listener, AutoCloseable {
         Bukkit.getOnlinePlayers().forEach(player -> {
             restoreHat(player);
             if (countdown != null) {
-                player.hideBossBar(countdown);
+                countdown.hide(player);
             }
         });
         clear();

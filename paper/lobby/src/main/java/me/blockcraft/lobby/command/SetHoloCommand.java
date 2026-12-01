@@ -1,5 +1,6 @@
 package me.blockcraft.lobby.command;
 
+import me.blockcraft.api.settings.PaperLanguage;
 import com.mojang.brigadier.Command;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.tree.LiteralCommandNode;
@@ -25,7 +26,7 @@ public final class SetHoloCommand {
         var root = Commands.literal("setholo")
                 .requires(source -> source.getSender() instanceof Player player && player.hasPermission(LobbyPermissions.SET_HOLO))
                 .executes(context -> {
-                    context.getSource().getSender().sendMessage(messages.get("setholo.usage"));
+                    context.getSource().getSender().sendMessage(PaperLanguage.messages(messages, context.getSource().getSender()).get("setholo.usage"));
                     return Command.SINGLE_SUCCESS;
                 });
         names.forEach(name -> root.then(hologram(name, holograms, messages)));
@@ -33,7 +34,7 @@ public final class SetHoloCommand {
             var player = context.getSource().getPlayerOrThrow();
             locations.set(LobbyLocation.SHOP_NPC, player.getLocation());
             shopNpc.respawn();
-            player.sendMessage(messages.get("setholo.shop-set"));
+            player.sendMessage(PaperLanguage.messages(messages, player).get("setholo.shop-set"));
             return Command.SINGLE_SUCCESS;
         }));
         return root.build();
@@ -43,7 +44,7 @@ public final class SetHoloCommand {
         return Commands.literal(name).executes(context -> {
             var player = context.getSource().getPlayerOrThrow();
             holograms.place(name, player.getLocation());
-            player.sendMessage(messages.get("setholo.set"));
+            player.sendMessage(PaperLanguage.messages(messages, player).get("setholo.set"));
             return Command.SINGLE_SUCCESS;
         });
     }

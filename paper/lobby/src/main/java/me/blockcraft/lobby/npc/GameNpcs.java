@@ -1,5 +1,8 @@
 package me.blockcraft.lobby.npc;
 
+import me.blockcraft.common.message.Language;
+import me.blockcraft.api.display.LocalizedText;
+import me.blockcraft.api.settings.PaperLanguage;
 import io.papermc.paper.datacomponent.item.ResolvableProfile;
 import me.blockcraft.api.BlockcraftApi;
 import me.blockcraft.api.config.Locations;
@@ -121,7 +124,7 @@ public final class GameNpcs implements Listener, AutoCloseable {
             area.game().ifPresent(icon -> spots.get(spot(area)).ifPresent(base -> {
                 var figure = Figures.spawn(base, skin(area), spawned -> spawned.getEquipment().setItemInMainHand(icon.item().build()));
                 var now = statusOf(area);
-                var card = Cards.line(base.clone().add(0, CARD_HEIGHT, 0), card(area, now));
+                var card = Cards.localized(base.clone().add(0, CARD_HEIGHT, 0), language -> card(area, now, language));
                 labelled.put(area, now);
                 card.setPersistent(false);
                 var npc = new Npc(area, base.clone(), figure, card);
@@ -140,11 +143,12 @@ public final class GameNpcs implements Listener, AutoCloseable {
         return Optional.ofNullable(groups.get(area)).filter(group -> !group.isBlank()).map(status::status);
     }
 
-    private Component card(LobbyLocation area, Optional<GroupStatus> status) {
+    private Component card(LobbyLocation area, Optional<GroupStatus> status, Language language) {
+        var messages = this.messages.forLanguage(language);
         var lines = new ArrayList<Component>();
         lines.add(messages.get("navigator." + area.key()));
         status.ifPresentOrElse(now -> {
-            lines.add(shared.get("game-status." + now.availability().name().toLowerCase(Locale.ROOT)));
+            lines.add(shared.forLanguage(language).get("game-status." + now.availability().name().toLowerCase(Locale.ROOT)));
             lines.add(messages.get("game-npcs.online", Formatter.number("online", now.online())));
             lines.add(messages.get(now.joinable() ? "game-npcs.play" : "game-npcs.retry"));
         }, () -> lines.add(messages.get("game-npcs.unavailable")));
@@ -155,7 +159,7 @@ public final class GameNpcs implements Listener, AutoCloseable {
         for (var npc : npcs) {
             var now = statusOf(npc.area());
             if (!now.equals(labelled.put(npc.area(), now))) {
-                npc.card().text(card(npc.area(), now));
+                LocalizedText.update(npc.card(), language -> card(npc.area(), now, language));
             }
         }
     }
@@ -169,7 +173,7 @@ public final class GameNpcs implements Listener, AutoCloseable {
         }
         var group = groups.get(npc.area());
         if (group == null || group.isBlank()) {
-            player.sendMessage(messages.get("navigator.unavailable"));
+            player.sendMessage(PaperLanguage.messages(messages, player).get("navigator.unavailable"));
             Sounds.MENU_DENY.play(player);
             return;
         }

@@ -1,0 +1,481 @@
+prefix: "<primary><ip> <dark>» <reset>"
+duration:
+  second: second
+  seconds: seconds
+  minute: minute
+  minutes: minutes
+  hour: hour
+  hours: hours
+  day: day
+  days: days
+  week: week
+  weeks: weeks
+  month: month
+  months: months
+  year: year
+  years: years
+  remaining: "<time>"
+  permanent: "<dark_red>Permanent"
+mute:
+  blocked:
+    - "<prefix><muted>You're currently muted!"
+    - "<prefix><muted>Reason: <error><reason>"
+    - "<prefix><muted>Time remaining: <error><remaining>"
+  check-failed: "<prefix><error>Couldn't check your message. Try again shortly."
+login:
+  retry: "<error>Couldn't load your data. <muted>Try again shortly."
+globalmute:
+  blocked: "<prefix><muted>Chat is currently disabled for everyone. <accent>GlobalMute <muted>is active."
+unknown-command:
+  missing: "<icon:error> <error>Unknown command <accent>/<command><error>. <muted>Use <accent>/help <muted>for help."
+  forbidden: "<icon:error> <error>Your rank can't run <accent>/<command><error>."
+  invalid: "<icon:error> <reason>"
+chat:
+  format: "<level><tag><rank><name> <arrow><white><message>"
+  level: "<dark>[<primary><level><dark>] "
+  nick-real: " <dark>(<muted><real><dark>)"
+  mention: "<accent><mention>"
+  hover:
+    - "<rank><name>"
+    - "<muted>Level <accent><level>"
+    - "<dark><ip>"
+    - ""
+    - "<muted>Click to message <accent><name><muted>."
+  msg-command: "/msg <name> "
+  level-asides:
+    42: "<dark>The answer is here. The question sank in the pond."
+    64: "<dark>A whole stack of XP. Please don't split it with right-click."
+    100: "<dark>Triple digits. The villager would like an autograph."
+  spam: "<prefix><error>Wait a moment. That looked like spam!"
+  slow: "<prefix><error>Chat is in slow mode. <muted>You can send one message every <accent><seconds> seconds<muted>."
+  word-filtered: "<prefix><muted>Your message was filtered. <error>Reason: blocked word."
+  filtered-notify: "<prefix><muted><error><player><muted> wrote <error><message> <muted>on <error><server>"
+  actions:
+    goto: "<dark>[<primary>Goto<dark>]"
+    goto-hover: "<muted>Go to <accent><player><muted>'s server"
+    tempmute: "<dark>[<accent>Mute<dark>]"
+    tempmute-hover: "<muted>Suggests <primary>/tempmute <player><muted>. Add the duration and reason."
+    strafe: "<dark>[<error>Punish<dark>]"
+    strafe-hover: "<muted>Suggests <primary>/strafe <player><muted>. Add the preset number."
+  ad-filtered:
+    - "<prefix><muted>Your message was filtered. <error>Reason: possible advertising."
+    - "<prefix><error>Staff will review the message."
+nick:
+  loading: "<prefix><muted>Loading your new nickname…"
+  assigned: "<prefix><muted>You're now playing as <rank><nick><muted>. Staff can still see your real name. Use <primary>/nick off <muted>to remove the nickname."
+  still-active: "<prefix><muted>You're still playing as <rank><nick><muted>. Use <primary>/nick off <muted>to remove the nickname."
+  unknown-rank: "<prefix><error>A nickname can't carry this rank. <muted>Choose from <accent><ranks>"
+  removed: "<prefix><muted>Your nickname was removed."
+  none: "<prefix><muted>You're playing without a nickname."
+  failed: "<prefix><error>Couldn't set the nickname. Try again shortly."
+  auto: "<prefix><muted>Starting the round as <rank><nick><muted>. Use <accent>/nick off <muted>to remove the nickname."
+  auto-off: "<prefix><muted>You're back to using your real name in the lobby."
+report:
+  reason-missing: "<prefix><error>Choose a valid reason or provide details."
+  usage: "<prefix><error>Use /report [Player] [Reason] [Details]"
+  invalid-player: "<prefix><error>That isn't a valid player name."
+  self: "<prefix><muted>Honest of you, but you can't report yourself."
+  too-long: "<prefix><error>The reason and details together must be no more than <max> characters."
+  prompt: "<prefix><muted>Why are you reporting <error><player><muted>? <reasons>"
+  reason-button: "<error>[<reason>]"
+  reason-hover: "<muted>Report <error><player> <muted>for <accent><reason><muted>.<newline><muted>Staff will review your report."
+  details-hint: "<prefix><muted>Include details: <accent>/report <player> [Reason] [Details]"
+  details-only: "<prefix><muted>Describe what happened: <accent>/report <player> [Details]"
+  details-hover: "<muted>Click to put the command in chat"
+welcome:
+  rewarded: "<prefix><accent>+<coins> coins <muted>for welcoming <accent><newcomer><muted>."
+  unpaid: "<prefix><muted>Your greeting to <accent><newcomer> <muted>counts. You can earn greeting coins again tomorrow."
+fly:
+  usage: "<prefix><error>Usage: /fly [player] [on|off]"
+  enabled: "<prefix><muted>You can now fly!"
+  disabled: "<prefix><muted>You can <accent>no longer <muted>fly!"
+  other-enabled: "<prefix><accent><player> <muted>can now fly."
+  other-disabled: "<prefix><accent><player> <muted>can <accent>no longer <muted>fly."
+food:
+  usage: "<prefix><error>Usage: /food [player]"
+  done:
+    - "<prefix><success>Hunger restored. <muted>Enjoy your meal!"
+    - "<prefix><success>Hunger restored. <muted>No dishes to wash."
+    - "<prefix><success>Hunger restored. <muted>The cake really was real."
+  other: "<prefix><accent><player> <muted>is no longer hungry."
+gm:
+  usage: '<prefix><error>Usage: /gm \<0-3, s, c, a, sp> [player]'
+  changed: "<prefix><muted>Your game mode is now <accent><mode><muted>!"
+  changed-other: "<prefix><muted>The game mode for <accent><player> <muted>is now <accent><mode><muted>."
+  mode:
+    survival: Survival
+    creative: Creative
+    adventure: Adventure
+    spectator: Spectator
+heal:
+  usage: "<prefix><error>Usage: /heal [player]"
+  done: "<prefix><muted>You were healed!"
+  other: "<prefix><accent><player> <muted>was healed."
+teleport:
+  failed: "<prefix><error>Could not teleport <player>. The destination is unavailable or the teleport was blocked."
+  failed-many: "<prefix><error>Teleport failed for <count> targets."
+invsee:
+  usage: "<prefix><error>Usage: /invsee [player]"
+  opened: "<prefix><muted>You are viewing the inventory of <white><player>"
+  failed: "<prefix><error>Could not open the inventory of <white><player><error>."
+  read-only: "<prefix><muted>Read only. You do not have permission to edit this inventory."
+  editable: "<prefix><muted>You can edit this inventory. Changes take effect immediately."
+sethealth:
+  usage: "<prefix><error>Usage: /sethealth [name] [health]"
+  done: "<prefix><white><player><muted> now has <white><health><muted> health!"
+skull:
+  usage: "<prefix><muted>Usage: <white>/skull [name]"
+  received: "<prefix><muted>You received the head of <white><player><muted>!"
+speed:
+  usage: '<prefix><error>Usage: /speed \<1-10> [walk|fly] [player]'
+  walk: "<prefix><muted>Your walking speed is now <accent><speed><muted>."
+  fly: "<prefix><muted>Your flying speed is now <accent><speed><muted>."
+  walk-other: "<prefix><muted>The walking speed for <accent><player> <muted>is now <accent><speed><muted>."
+  fly-other: "<prefix><muted>The flying speed for <accent><player> <muted>is now <accent><speed><muted>."
+sudo:
+  usage: '<prefix><error>Usage: /sudo \<name> \<message>'
+  done: "<prefix><muted>Player <white><player> <muted>will now enter <white><message><muted>."
+  protected: "<prefix><error>You cannot use /sudo on this player!"
+kill:
+  usage: "<prefix><error>Usage: /kill [targets]"
+  done: "<prefix><muted>You killed <accent><player><muted>!"
+  self: "<prefix><muted>You killed yourself."
+  entities: "<prefix><muted>You killed <accent><count> <muted>entities!"
+rain:
+  done: "<prefix><muted>You <white>turned on <muted>the rain!"
+sun:
+  done: "<prefix><muted>You <white>turned off <muted>the rain!"
+time:
+  day: "<prefix><muted>You set the time to <accent>day<muted>!"
+  night: "<prefix><muted>You set the time to <accent>night<muted>!"
+tp:
+  usage: '<prefix><error>Usage: /tp [targets] \<player or x y z>'
+  self: "<prefix><muted>You teleported to <accent><to><muted>!"
+  other: "<prefix><muted>You teleported <accent><player><muted> to <accent><to><muted>!"
+  many: "<prefix><muted>You teleported <accent><count> <muted>entities to <accent><to><muted>!"
+tphere:
+  usage: '<prefix><error>Usage: /tphere \<player>'
+  done: "<prefix><muted>You teleported <accent><player><muted> to you."
+  many: "<prefix><muted>You teleported <accent><count> <muted>players to you."
+tpall:
+  usage: '<prefix><error>Usage: /tpall \<player>'
+  done: "<prefix><accent><count> <muted>players teleported to <accent><player><muted>."
+back:
+  usage: '<prefix><error>Usage: /back \<player>'
+  none: "<prefix><error>You have not been moved by a teleport command yet."
+  none-other: "<prefix><error><player> <muted>has not been moved by a teleport command yet."
+  done: "<prefix><muted>You returned to your previous location."
+  other: "<prefix><accent><player> <muted>returned to their previous location."
+near:
+  header: "<prefix><muted>Players within <accent><radius> <muted>blocks: <accent><count>"
+  entry: "<bullet><accent><player> <dark>(<muted><distance> blocks<dark>)"
+  none: "<prefix><muted>There is no one within <accent><radius> <muted>blocks."
+ptime:
+  usage: '<prefix><error>Usage: /ptime \<day|night|noon|midnight|ticks|reset> [player]'
+  day: Day
+  noon: Noon
+  night: Night
+  midnight: Midnight
+  set: "<prefix><muted>Your personal time is now <accent><time><muted>."
+  set-kept: "<prefix><muted>Your personal time is now <accent><time><muted> across all servers."
+  set-other: "<prefix><muted>The personal time for <accent><player> <muted>is now <accent><time><muted>."
+  reset: "<prefix><muted>You are back on world time."
+  reset-other: "<prefix><accent><player> <muted>is back on world time."
+pweather:
+  usage: '<prefix><error>Usage: /pweather \<clear|rain|reset> [player]'
+  clear: Clear
+  rain: Rain
+  set: "<prefix><muted>Your personal weather is now <accent><weather><muted>."
+  set-other: "<prefix><muted>The personal weather for <accent><player> <muted>is now <accent><weather><muted>."
+  reset: "<prefix><muted>You are seeing the world's weather again."
+  reset-other: "<prefix><accent><player> <muted>is seeing the world's weather again."
+xp:
+  usage: '<prefix><error>Usage: /xp \<add|set|query> \<player> \<amount> [points|levels]'
+  added-points: "<prefix><accent><player> <muted>received <accent><amount> <muted>experience points."
+  added-levels: "<prefix><accent><player> <muted>gained <accent><amount> <muted>levels."
+  set-points: "<prefix><muted>The experience points for <accent><player> <muted>are now <accent><amount><muted>."
+  set-levels: "<prefix><muted>The level for <accent><player> <muted>is now <accent><amount><muted>."
+  query-points: "<prefix><accent><player> <muted>has <accent><amount> <muted>experience points at their current level."
+  query-levels: "<prefix><accent><player> <muted>is level <accent><amount><muted>."
+  points-too-high: "<prefix><error><player> <muted>only needs <accent><max> <muted>points to reach the next level."
+enchant:
+  usage: '<prefix><error>Usage: /enchant \<targets> \<enchantment> [level]'
+  level-too-high: "<prefix><error>This enchantment only goes up to level <accent><max><error>."
+  no-item: "<prefix><error><player> <muted>is not holding an item."
+  unsupported: "<prefix><error>The item held by <player> <muted>cannot take this enchantment."
+  conflict: "<prefix><error>The item held by <player> <muted>already has an incompatible enchantment."
+  done: "<prefix><muted>Applied <accent><enchantment><muted> to <accent><count> <muted>item(s)."
+vanish:
+  enabled: "<prefix><muted>You are now invisible!"
+  disabled: "<prefix><muted>You are visible again!"
+freeze:
+  usage: "<prefix><error>Usage: /freeze <Name>"
+  frozen: "<prefix><muted>You froze <white><player><muted>."
+  unfrozen: "<prefix><muted>You unfroze <white><player><muted>."
+  released: "<prefix><success>You have been unfrozen."
+  title: "<error><bold>FROZEN"
+  subtitle: "<muted>Stay where you are and join TeamSpeak!"
+  reminder:
+    - "<prefix><error>A staff member has frozen you!"
+    - "<prefix><muted>Join TeamSpeak now: <primary><teamspeak>"
+    - "<prefix><muted>Disconnecting will result in a ban."
+  no-commands: "<prefix><error>You are frozen. Only /msg and /r are available."
+  left-while-frozen: "<prefix><error><player> <muted>left the server while frozen!"
+staff:
+  entered: "<prefix><success>Staff mode is on. <muted>You are invisible and can fly. Use /staff to return."
+  left: "<prefix><muted>Staff mode is off. Your inventory is back."
+  inventory-restored: "<prefix><muted>Your inventory from staff mode has been restored."
+  nobody-online: "<prefix><error>There are no players online to teleport to."
+  teleported: "<prefix><muted>You are now with <white><player><muted>."
+  teleport-failed: "<prefix><error>Could not teleport you to <white><player><error>."
+  tool-denied: "<prefix><error>You do not have permission to use this tool."
+  no-reports: "<prefix><error>The report list is only available in the lobby."
+  spectating: "<prefix><muted>You are spectating <accent><player><muted>. Sneak to stop."
+  spec-usage: '<prefix><muted>Use /spec \<player> or /spec stop.'
+  spec-requires-staff: "<prefix><error>Enter staff mode first with /staff."
+  spec-unavailable: "<prefix><error>You cannot spectate this player right now."
+  spec-failed: "<prefix><error>Could not start spectating."
+  spec-stopped: "<prefix><muted>Stopped spectating."
+  spec-not-active: "<prefix><muted>You are not spectating anyone."
+  spec-return-failed: "<prefix><error>Could not return you to your starting location."
+  spec-target-left: "<prefix><accent><player> <muted>left the server. Spectating ended."
+  hint:
+    random: "<right>Teleport to a player"
+    freeze: "<right>Freeze or unfreeze a player"
+    invsee: "<right>Open a player's inventory"
+    info: "<right>View rank, reports and penalties"
+    spectate: "<right>Watch from a player's perspective"
+    reports: "<right>Open the report list"
+    leave: "<right>Leave staff mode and restore your inventory"
+  item:
+    random: "<primary>Random Player"
+    freeze: "<primary>Freeze <muted>(right-click a player)"
+    invsee: "<accent>Inspect Inventory <muted>(right-click a player)"
+    info: "<primary>Player Info <muted>(right-click a player)"
+    spectate: "<primary>Spectate <muted>(right-click a player)"
+    reports: "<accent>Reports"
+    leave: "<error>Leave Staff Mode"
+  info:
+    title: "<arrow><primary>Player Info <dark>· <muted><player>"
+    header: "<accent><player> <dark>| <muted>Rank <accent><rank> <dark>| <muted>Ping <accent><ping>ms <dark>| <muted>Client <accent><client>"
+    reports: "<bullet><muted>Open reports: <accent><count>"
+    ban: "<bullet><error>Banned<muted>: <accent><reason> <dark>(<muted><remaining><dark>)"
+    mute: "<bullet><error>Muted<muted>: <accent><reason> <dark>(<muted><remaining><dark>)"
+    clean: "<bullet><success>No active penalty"
+clear:
+  usage: '<prefix><error>Usage: /clear \<player> [item] [count]'
+  done: "<prefix><muted>Removed <accent><count> <muted>items from the inventory of <accent><player><muted>."
+  found: "<prefix><accent><player> <muted>has <accent><count> <muted>matching items."
+connect:
+  usage: "<prefix><error>Usage: /connect [server name]"
+  done: "<prefix><muted>You are joining <white><server>"
+reflash:
+  done: "<prefix><muted>All players should now be visible!"
+team:
+  help-title: "<arrow><primary>Staff Commands"
+  help-body: "<muted>Hover over a command for its description. Click to fill in the chat box, then add any details before sending."
+  help-header:
+    - ""
+    - "<bullet><primary>YOUR COMMANDS ON THIS SERVER <dark>●"
+  help-entry: "  <primary>/<command> <dark>- <muted><description>"
+  help-footer:
+    - ""
+rank:
+  protected: "<prefix><error>This player has a rank equal to or above yours."
+  self: "<prefix><error>You cannot do that to yourself."
+  skipped: "<prefix><error><count> <muted>players were skipped because their rank is equal to or above yours."
+elo:
+  self: "<prefix><muted>Season <accent><season><dark>: <muted>You are <group> <muted>with <accent><rating> <muted>Elo <dark>(<success><wins> <muted>wins, <error><losses> <muted>losses<dark>)"
+  other: "<prefix><muted>Season <accent><season><dark>: <accent><player> <muted>is <group> <muted>with <accent><rating> <muted>Elo <dark>(<success><wins> <muted>wins, <error><losses> <muted>losses<dark>)"
+  unknown: "<prefix><error><player> <muted>has not played a duel this season."
+  top:
+    separator: "<muted><strikethrough>---------------------------------"
+    title: "<arrow><primary>Top 10 <muted>for season <accent><season>"
+    empty: "<muted>No one has played a duel this season."
+    first: "<accent><bold>#1 <reset><primary><name><muted> ( <white><rating><muted> ) <group>"
+    entry: "<reset>#<rank> <primary><name> <muted>( <white><rating><muted> ) <group>"
+lag:
+  lines:
+    - ""
+    - "<prefix><muted>Server: <white><server> <dark>(<muted><group><dark>) <dark>| <accent><state>"
+    - "<prefix><muted>Paper: <white><paper>"
+    - "<prefix><muted>Java: <white><java>"
+    - "<prefix><muted>TPS (1, 5, 15 min): <white><tps1><dark>, <white><tps5><dark>, <white><tps15>"
+    - "<prefix><muted>MSPT: <white><mspt><muted> ms"
+    - "<prefix><muted>Uptime: <white><uptime>"
+    - "<prefix><muted>RAM: <white><used><muted>/<white><max><muted> MB"
+    - "<prefix><muted>Players: <white><online><muted>/<white><slots>"
+    - "<prefix><muted>Plugin versions and dependencies: <white>/serverinfo plugins"
+  world: "<prefix><bullet><white><world><dark>: <white><chunks> <muted>chunks, <white><entities> <muted>entities"
+  plugins:
+    title: "<prefix><muted>Plugins on <white><server><muted>: <white><count>"
+    entry: "<prefix><bullet><white><plugin> <muted><version> <dark>(<status><dark>)"
+    hint: "<click>Show version and dependencies"
+    enabled: "<success>enabled"
+    disabled: "<error>disabled"
+    none: "<muted>none"
+    unknown: "<prefix><error>No loaded plugin named <white><plugin>"
+    details:
+      - "<prefix><white><plugin> <muted><version> <dark>(<status><dark>)"
+      - "<prefix><muted>Requires: <white><required>"
+      - "<prefix><muted>Optional: <white><optional>"
+      - "<prefix><muted>Required directly by: <white><required_by>"
+      - "<prefix><muted>Optional for: <white><optional_for>"
+anticheat:
+  notice: "<prefix><error>Anticheat<dark>: <accent><player> <muted>triggered <error><check> <dark>(<muted>VL <accent><vl><dark>) <muted>on <accent><server>"
+  details: "<muted><description><newline><dark><verbose>"
+  history:
+    usage: "<prefix><muted>Usage: /anticheat history [player|UUID]"
+    header: "<prefix><primary>Anticheat History <dark>· <muted>Latest 20 alerts from the last <accent><days> <muted>days"
+    empty: "<prefix><muted>No saved alerts found."
+    unknown: "<prefix><error>Unknown player. Use the actual name or UUID."
+    entry: "<dark>#<id> <muted><time> <accent><player> <dark>· <muted><server> <dark>· <error><check> <muted>VL <accent><vl>"
+    details: "<muted>UUID: <accent><uuid><newline><muted><description><newline><dark><verbose>"
+    replay: "<primary>[Replay at <seconds>s]"
+    replay-unavailable: "<dark>[Recording at <seconds>s, unavailable here]"
+    replay-details: "<muted>Recording: <accent><replay><newline><muted>Once open, use <primary>/replay seek <seconds><newline><muted>The recording may be incomplete. Review the case before taking action."
+    footer: "<prefix><muted>Only alerts that pass the notification cooldown are saved. Review each alert before treating it as evidence."
+commands:
+  team:
+    description: Staff command help
+  troll:
+    description: Open the prank tools. /troll <spieler> [effect|stop]
+  enchant:
+    description: Open an enchanting table or enchant the held item
+  fly:
+    description: Toggle flight for yourself or another player
+  food:
+    description: Restore hunger for yourself or another player
+  gm:
+    description: Change your game mode or someone else's
+  gms:
+    description: Switch to Survival
+  gmc:
+    description: Switch to Creative
+  gma:
+    description: Switch to Adventure
+  gmsp:
+    description: Switch to Spectator
+  heal:
+    description: Heal yourself or another player
+  invsee:
+    description: Open a player's inventory
+  lag:
+    description: Show server performance and versions. Use /serverinfo plugins for the plugin list
+  sethealth:
+    description: Set a player's health
+  skull:
+    description: Give yourself a player head
+  speed:
+    description: Set walking or flying speed from 1 to 10
+  sudo:
+    description: Make a player enter text
+  kill:
+    description: Kill players or entities
+  rain:
+    description: Turn on rain
+  sun:
+    description: Turn off rain
+  day:
+    description: Set the time to day
+  night:
+    description: Set the time to night
+  tp:
+    description: Teleport to players or coordinates
+  tphere:
+    description: Teleport players to you
+  tpall:
+    description: Teleport everyone to you
+  back:
+    description: Return to your location before the last teleport
+  near:
+    description: Show players near you
+  ptime:
+    description: Set personal time for yourself or another player
+  pweather:
+    description: Set personal weather for yourself or another player
+  xp:
+    description: Manage player experience and levels
+  v:
+    description: Toggle invisibility
+  freeze:
+    description: Freeze a player
+  staff:
+    description: Toggle staff mode
+  spec:
+    description: Spectate a player in staff mode. Use /spec stop to exit
+  clear:
+    description: Clear inventories or remove specific items
+  connect:
+    description: Switch servers
+  reflash:
+    description: Refresh the player list
+  nick:
+    description: Randomize your name, skin and rank. Use /nick <rang> to pick the rank
+  report:
+    description: Report a player
+  erfolge:
+    description: Show your achievements
+  elo:
+    description: Show this season's Elo rating. Use /elo top for the top 10
+  anticheat:
+    description: Show saved network anticheat alerts
+troll:
+  players-title: <arrow><primary>Prank Tools
+  title: <arrow><primary>Pranks <dark>· <primary><player>
+  player: <primary><player>
+  choose: <click> Open tools
+  trigger: <click> Trigger
+  stop: <primary>Stop Effect
+  stop-lore: <click> Stop the active prank
+  denied: <prefix><error>You cannot use the prank tools.
+  offline: <prefix><error>This player is no longer available.
+  cooldown: <prefix><muted>Wait two seconds between pranks on the same player.
+  effect-present: <prefix><muted>This potion effect is already active or was blocked.
+  applied: <prefix><success><effect> <muted>triggered for <primary><player><muted>.
+  stopped: <prefix><success>Stopped the prank on <primary><player><success>.
+  effects:
+    push:
+      name: <primary>Nudge
+      lore: <muted>A little shove backwards.
+    launch:
+      name: <primary>Lift-off
+      lore: <muted>Send the player straight up.
+    creeper:
+      name: <primary>Creeper Behind You
+      lore: <muted>Only the player hears the hiss.
+    explosion:
+      name: <primary>Explosion Effect
+      lore: <muted>Explosion particles and sound for this player only.
+    thunder:
+      name: <primary>Thunderstorm
+      lore: <muted>Sparks and thunder for this player only.
+    confetti:
+      name: <primary>Confetti
+      lore: <muted>A shower of firework particles for this player only.
+    guardian:
+      name: <primary>Guardian Scare
+      lore: <muted>Display the guardian face and play its sound.
+    fakeop:
+      name: <primary>Fake OP
+      lore: <muted>Tell only the player they have been made an operator.
+      message: <muted><italic><lang:chat.type.admin:Server:"<lang:commands.op.success:'<player>'>">
+    fakedeop:
+      name: <primary>Fake De-op
+      lore: <muted>Tell only the player their operator status was removed.
+      message: <muted><italic><lang:chat.type.admin:Server:"<lang:commands.deop.success:'<player>'>">
+    levitate:
+      name: <primary>Levitation
+      lore: <muted>Lift the player slowly for six seconds.
+    slow:
+      name: <primary>Slow Motion
+      lore: <muted>Slow the player's movement for six seconds.
+    blind:
+      name: <primary>Lights Out
+      lore: <muted>Six seconds of blindness.
+    nausea:
+      name: <primary>Seasick
+      lore: <muted>Six seconds of nausea.
+    lag:
+      name: <primary>Lag
+      lore: <muted>Pull the player back repeatedly for six seconds.

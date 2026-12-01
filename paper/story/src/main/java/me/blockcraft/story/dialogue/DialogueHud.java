@@ -108,7 +108,9 @@ public final class DialogueHud implements Listener, AutoCloseable {
         boolean answered;
         boolean sneaking;
         Component drawn;
-        Component drawnForAudience;
+        final Map<Player, Component> drawnForAudience = new HashMap<>();
+        Function<Player, Line> lineFor;
+        Function<Player, List<String>> answersFor;
 
         Showing(Player player) {
             this.player = player;
@@ -160,7 +162,7 @@ public final class DialogueHud implements Listener, AutoCloseable {
     }
 
     /** Shows {@code line} with {@code answers} to choose from once it is read; no answers means it closes when read. */
-    public void say(Player player, Line line, List<String> answers, Reply reply) {
+    public void say(Player player, Function<Player, Line> lineFor, Function<Player, List<String>> answersFor, Reply reply) {
         stopWatching(player);
         var view = showing.get(player.getUniqueId());
         if (view == null) {
@@ -173,9 +175,12 @@ public final class DialogueHud implements Listener, AutoCloseable {
             listeners(view).forEach(listener -> silence(listener, previous));
         }
         gather(view);
+        view.lineFor = lineFor;
+        view.answersFor = answersFor;
+        var line = lineFor.apply(player);
         view.line = line;
         view.pages = DialoguePanel.pages(line.text());
-        view.answers = answers.stream().limit(DialoguePanel.MAX_ANSWERS).toList();
+        view.answers = answersFor.apply(player).stream().limit(DialoguePanel.MAX_ANSWERS).toList();
         view.reply = reply;
         view.page = 0;
         view.revealed = 0;
@@ -230,6 +235,7 @@ public final class DialogueHud implements Listener, AutoCloseable {
 
     private void leave(Showing view, Player member) {
         view.audience.remove(member);
+        view.drawnForAudience.remove(member);
         watching.remove(member.getUniqueId(), view);
         if (!member.isOnline()) return;
         silence(member, view.line);
@@ -294,21 +300,34 @@ public final class DialogueHud implements Listener, AutoCloseable {
             view.player.sendActionBar(panel);
             view.drawn = panel;
         }
-        if (view.audience.isEmpty()) return;
-        var watched = panel(view, view.choosing() ? hints.watching().apply(view.player) : "", false);
-        if (always || !watched.equals(view.drawnForAudience)) {
-            view.audience.forEach(member -> member.sendActionBar(watched));
-            view.drawnForAudience = watched;
+        for (var member : view.audience) {
+            var line = view.lineFor.apply(member);
+            var pages = line.text().equals(view.line.text()) ? view.pages : DialoguePanel.pages(line.text());
+            var page = pages.get(Math.min(view.page, pages.size() - 1));
+            var answers = view.answersFor.apply(member).stream().limit(DialoguePanel.MAX_ANSWERS).toList();
+            double fraction = view.revealed / Math.max(1, DialoguePanel.length(view.current()));
+            int revealed = (int) Math.round(fraction * DialoguePanel.length(page));
+            var watched = panel(view, line.speaker(), page, revealed, answers,
+                    view.choosing() ? hints.watching().apply(view.player) : "", false);
+            var previous = view.drawnForAudience.put(member, watched);
+            if (always || !watched.equals(previous)) {
+                member.sendActionBar(watched);
+            }
         }
     }
 
     private Component panel(Showing view, String hint, boolean more) {
+        return panel(view, view.line.speaker(), view.current(), (int) view.revealed, view.answers, hint, more);
+    }
+
+    private Component panel(Showing view, String speaker, List<String> page, int revealed,
+                            List<String> answers, String hint, boolean more) {
         boolean last = view.page == view.pages.size() - 1;
-        return DialoguePanel.render(new DialoguePanel.View(view.line.speaker(),
-                DialoguePanel.revealed(view.current(), (int) view.revealed), more,
-                view.choosing() || view.answered ? view.answers : List.of(), view.selected, hint,
+        return DialoguePanel.render(new DialoguePanel.View(speaker,
+                DialoguePanel.revealed(page, revealed), more,
+                view.choosing() || view.answered ? answers : List.of(), view.selected, hint,
                 Math.max(0, RISE - view.age * 2), view.age / 8 % 2 == 0),
-                new DialoguePanel.Size(view.current().size(), last ? view.answers.size() : 0, true));
+                new DialoguePanel.Size(page.size(), last ? answers.size() : 0, true));
     }
 
     private void advance(Showing view) {

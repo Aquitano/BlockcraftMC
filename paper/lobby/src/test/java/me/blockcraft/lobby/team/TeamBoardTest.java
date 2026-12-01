@@ -2,6 +2,7 @@ package me.blockcraft.lobby.team;
 
 import io.papermc.paper.datacomponent.item.ResolvableProfile;
 import me.blockcraft.common.message.Messages;
+import me.blockcraft.common.message.Language;
 import net.kyori.adventure.key.Key;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
@@ -90,7 +91,7 @@ public class TeamBoardTest {
         yaml.set("members.first.role", "Owner");
         yaml.save(source.toFile());
         var messages = Messages.load(folder.newFolder("messages").toPath(),
-                () -> getClass().getResourceAsStream("/messages.yml"), Placeholder.unparsed("ip", "example.test"),
+                () -> getClass().getResourceAsStream("/messages.yml"), () -> getClass().getResourceAsStream("/messages.en.yml"), Placeholder.unparsed("ip", "example.test"),
                 Placeholder.parsed("primary", "<blue>"), Placeholder.parsed("accent", "<yellow>"),
                 Placeholder.parsed("dark", "<dark_gray>"), Placeholder.parsed("muted", "<gray>"));
         board = new TeamBoard(source, active, messages, name -> proxy(ResolvableProfile.class,
@@ -124,6 +125,19 @@ public class TeamBoardTest {
         assertEquals("Freier Platz", plain(signs.get(4).get(1)));
         assertEquals(5, updates);
         assertEquals(Files.readString(source), Files.readString(active));
+    }
+
+    @Test
+    public void theEnglishWallKeepsNamesAndRolesAndLeavesTheGermanSignIntact() throws Exception {
+        board.refresh(true);
+        board.showSigns(location -> { });
+        var empty = board.render((Sign) blocks.get(4).getState(), Language.ENGLISH).orElseThrow();
+        var member = board.render((Sign) blocks.get(2).getState(), Language.ENGLISH).orElseThrow();
+
+        assertEquals("Empty Slot", plain(empty.get(1)));
+        assertEquals("Owner", plain(member.get(1)));
+        assertEquals("Aquitano", plain(member.get(2)));
+        assertEquals("Freier Platz", plain(signs.get(4).get(1)));
     }
 
     @Test
@@ -161,6 +175,7 @@ public class TeamBoardTest {
             throw new AssertionError(method);
         });
         var state = proxy(Sign.class, (object, method, args) -> switch (method.getName()) {
+            case "getLocation" -> new Location(world, x, 64, 0);
             case "getSide" -> side;
             case "update" -> { updates++; yield true; }
             default -> throw new AssertionError(method);

@@ -8,6 +8,7 @@ import net.kyori.adventure.text.event.HoverEvent;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 
 import java.util.Locale;
+import java.util.function.Function;
 
 /** The follow-ups staff click on a line about a player; all of them are proxy commands, so a click works on any server. */
 public final class StaffButtons {
@@ -22,16 +23,20 @@ public final class StaffButtons {
         }
     }
 
-    private final Messages messages;
+    private final Function<CommandSource, Messages> messages;
 
     public StaffButtons(Messages messages) {
+        this(source -> messages);
+    }
+
+    public StaffButtons(Function<CommandSource, Messages> messages) {
         this.messages = messages;
     }
 
-    public Component name(String player) {
+    public Component name(CommandSource viewer, String player) {
         return Component.text(player)
                 .clickEvent(ClickEvent.runCommand("/whois " + player))
-                .hoverEvent(HoverEvent.showText(messages.get("staff-buttons.name-hover", Placeholder.unparsed("player", player))));
+                .hoverEvent(HoverEvent.showText(messages.apply(viewer).get("staff-buttons.name-hover", Placeholder.unparsed("player", player))));
     }
 
     /**
@@ -39,6 +44,7 @@ public final class StaffButtons {
      * command they may run.
      */
     public Component of(CommandSource viewer, String player, Button... buttons) {
+        var messages = this.messages.apply(viewer);
         var name = Placeholder.unparsed("player", player);
         var row = Component.text();
         for (var button : buttons) {

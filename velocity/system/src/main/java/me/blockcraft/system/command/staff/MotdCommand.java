@@ -5,7 +5,6 @@ import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.velocitypowered.api.command.BrigadierCommand;
 import com.velocitypowered.api.command.CommandSource;
-import me.blockcraft.common.message.Messages;
 import me.blockcraft.system.SystemConfig;
 import me.blockcraft.system.SystemPermissions;
 import me.blockcraft.system.command.CommandSupport;
@@ -19,12 +18,10 @@ public final class MotdCommand {
 
     private final CommandSupport support;
     private final SystemConfig config;
-    private final Messages messages;
 
-    public MotdCommand(CommandSupport support, SystemConfig config, Messages messages) {
+    public MotdCommand(CommandSupport support, SystemConfig config) {
         this.support = support;
         this.config = config;
-        this.messages = messages;
     }
 
     public BrigadierCommand create() {
@@ -33,14 +30,14 @@ public final class MotdCommand {
                 .executes(support.run((source, context) -> usage(source)))
                 .then(BrigadierCommand.literalArgumentBuilder("list").executes(support.run((source, context) -> list(source))))
                 .then(BrigadierCommand.literalArgumentBuilder("clear").executes(support.run((source, context) ->
-                        source.sendMessage(messages.get("motd.cleared", Formatter.number("count", config.clearRandomMotds()))))))
+                        source.sendMessage(support.messages(source).get("motd.cleared", Formatter.number("count", config.clearRandomMotds()))))))
                 .then(BrigadierCommand.literalArgumentBuilder("setdefault")
                         .executes(support.run((source, context) -> usage(source)))
                         .then(BrigadierCommand.requiredArgumentBuilder("motd", StringArgumentType.greedyString())
                                 .executes(support.run((source, context) -> {
                                     String motd = StringArgumentType.getString(context, "motd");
                                     config.setDefaultMotd(motd);
-                                    source.sendMessage(messages.get("motd.default-set", motd(motd)));
+                                    source.sendMessage(support.messages(source).get("motd.default-set", motd(motd)));
                                 }))))
                 .then(BrigadierCommand.literalArgumentBuilder("add")
                         .executes(support.run((source, context) -> usage(source)))
@@ -48,7 +45,7 @@ public final class MotdCommand {
                                 .executes(support.run((source, context) -> {
                                     String motd = StringArgumentType.getString(context, "motd");
                                     config.addRandomMotd(motd);
-                                    source.sendMessage(messages.get("motd.added", motd(motd)));
+                                    source.sendMessage(support.messages(source).get("motd.added", motd(motd)));
                                 }))))
                 .then(remove("del"))
                 .then(remove("remove")));
@@ -62,26 +59,26 @@ public final class MotdCommand {
                             int number = IntegerArgumentType.getInteger(context, "number");
                             int size = config.randomMotds().size();
                             if (number < 1 || number > size) {
-                                source.sendMessage(messages.get("motd.del-range", Formatter.number("max", size)));
+                                source.sendMessage(support.messages(source).get("motd.del-range", Formatter.number("max", size)));
                                 return;
                             }
-                            source.sendMessage(messages.get("motd.removed", motd(config.removeRandomMotd(number - 1))));
+                            source.sendMessage(support.messages(source).get("motd.removed", motd(config.removeRandomMotd(number - 1))));
                         })));
     }
 
     private void usage(CommandSource source) {
-        messages.getLines("motd.usage").forEach(source::sendMessage);
+        support.messages(source).getLines("motd.usage").forEach(source::sendMessage);
     }
 
     private void list(CommandSource source) {
-        source.sendMessage(messages.get("motd.list-header"));
-        source.sendMessage(messages.get("motd.list-default", motd(config.defaultMotd())));
+        source.sendMessage(support.messages(source).get("motd.list-header"));
+        source.sendMessage(support.messages(source).get("motd.list-default", motd(config.defaultMotd())));
         var random = config.randomMotds();
         if (random.isEmpty()) {
-            source.sendMessage(messages.get("motd.list-empty"));
+            source.sendMessage(support.messages(source).get("motd.list-empty"));
         }
         for (int i = 0; i < random.size(); i++) {
-            source.sendMessage(messages.get("motd.list-entry", Formatter.number("number", i + 1), motd(random.get(i))));
+            source.sendMessage(support.messages(source).get("motd.list-entry", Formatter.number("number", i + 1), motd(random.get(i))));
         }
     }
 

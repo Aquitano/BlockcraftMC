@@ -5,6 +5,7 @@ import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.tree.LiteralCommandNode;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
 import io.papermc.paper.command.brigadier.Commands;
+import me.blockcraft.api.settings.PaperLanguage;
 import me.blockcraft.common.message.Messages;
 import me.blockcraft.ttt.game.TttGame;
 import me.blockcraft.ttt.listener.ChatListener;
@@ -20,14 +21,14 @@ public final class TraitorChatCommand {
         return Commands.literal("tc")
                 .requires(source -> source.getSender() instanceof Player)
                 .executes(context -> {
-                    context.getSource().getSender().sendMessage(messages.get("chat.usage"));
+                    context.getSource().getSender().sendMessage(PaperLanguage.messages(messages, context.getSource().getSender()).get("chat.usage"));
                     return Command.SINGLE_SUCCESS;
                 })
                 .then(Commands.argument("message", StringArgumentType.greedyString())
                         .executes(context -> {
                             var player = (Player) context.getSource().getSender();
                             if (!game.traitorChat().contains(player.getUniqueId())) {
-                                player.sendMessage(messages.get("chat.not-traitor"));
+                                player.sendMessage(PaperLanguage.messages(messages, player).get("chat.not-traitor"));
                                 return Command.SINGLE_SUCCESS;
                             }
                             player.chat(ChatListener.TRAITOR_CHAT + StringArgumentType.getString(context, "message"));

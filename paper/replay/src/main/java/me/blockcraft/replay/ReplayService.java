@@ -6,6 +6,7 @@ import me.blockcraft.api.menu.Menu;
 import me.blockcraft.api.proxy.ProxyMessaging;
 import me.blockcraft.api.task.Tasks;
 import me.blockcraft.api.world.WaitingLobby;
+import me.blockcraft.api.settings.PaperLanguage;
 import me.blockcraft.common.message.Messages;
 import me.blockcraft.common.network.GroupStatus;
 import me.blockcraft.replay.playback.PlaybackManager;
@@ -74,16 +75,16 @@ final class ReplayService implements Listener, AutoCloseable {
     void open(Player player) {
         pendingNavigation.remove(player.getUniqueId());
         if (playback.active(player)) {
-            player.sendMessage(messages.get("playback.busy"));
+            player.sendMessage(PaperLanguage.messages(messages, player).get("playback.busy"));
             return;
         }
         cancelLoading(player);
-        history(player, entries -> new ReplayMenu(this, messages, entries).open(player), () -> { });
+        history(player, entries -> new ReplayMenu(this, PaperLanguage.messages(messages, player), entries).open(player), () -> { });
     }
 
     void history(Player player, Consumer<List<ReplayRepository.Entry>> complete, Runnable failed) {
         if (!ready) {
-            player.sendMessage(messages.get("playback.starting"));
+            player.sendMessage(PaperLanguage.messages(messages, player).get("playback.starting"));
             failed.run();
             return;
         }
@@ -120,19 +121,19 @@ final class ReplayService implements Listener, AutoCloseable {
             }
             return true;
         }, changed -> {
-            player.sendMessage(messages.get(!changed ? "playback.unavailable" : wanted ? "favourite.added" : "favourite.removed"));
+            player.sendMessage(PaperLanguage.messages(messages, player).get(!changed ? "playback.unavailable" : wanted ? "favourite.added" : "favourite.removed"));
             done.run();
-        }, ignored -> player.sendMessage(messages.get("favourite.failed")));
+        }, ignored -> player.sendMessage(PaperLanguage.messages(messages, player).get("favourite.failed")));
     }
 
     void play(Player player, UUID replay) {
         pendingNavigation.remove(player.getUniqueId());
         if (!ready) {
-            player.sendMessage(messages.get("playback.starting"));
+            player.sendMessage(PaperLanguage.messages(messages, player).get("playback.starting"));
             return;
         }
         if (!allowed(player) || loading.containsKey(player.getUniqueId()) || playback.active(player)) {
-            player.sendMessage(messages.get("playback.busy"));
+            player.sendMessage(PaperLanguage.messages(messages, player).get("playback.busy"));
             return;
         }
         if (!playbackBackend) {
@@ -168,11 +169,11 @@ final class ReplayService implements Listener, AutoCloseable {
             }
             if (found.isPresent()) {
                 Menu.close(player);
-                player.sendMessage(messages.get("playback.connecting"));
+                player.sendMessage(PaperLanguage.messages(messages, player).get("playback.connecting"));
                 ProxyMessaging.replay(plugin, player, config.playbackGroup(), found.orElseThrow());
             } else {
                 loading.remove(viewer, token);
-                player.sendMessage(messages.get("playback.unavailable"));
+                player.sendMessage(PaperLanguage.messages(messages, player).get("playback.unavailable"));
             }
         }, ignored -> loading.remove(viewer, token));
     }
@@ -183,14 +184,14 @@ final class ReplayService implements Listener, AutoCloseable {
         }
         long active = Bukkit.getOnlinePlayers().stream().filter(playback::active).count();
         if (active + loading.size() >= config.limits().maxPlaybacks()) {
-            player.sendMessage(messages.get("playback.full"));
+            player.sendMessage(PaperLanguage.messages(messages, player).get("playback.full"));
             return;
         }
         var id = player.getUniqueId();
         var token = new Object();
         loading.put(id, token);
         boolean staff = player.hasPermission(ReplayPlugin.STAFF_PERMISSION);
-        player.sendMessage(messages.get("playback.loading"));
+        player.sendMessage(PaperLanguage.messages(messages, player).get("playback.loading"));
         try {
             reads.execute(() -> {
                 PlaybackTimeline timeline = null;
@@ -217,16 +218,16 @@ final class ReplayService implements Listener, AutoCloseable {
                     boolean owns = loaded != null && loaded.header().participants().stream().anyMatch(p -> p.id().equals(id));
                     if (loaded == null || loaded.empty() || !owns && !player.hasPermission(ReplayPlugin.STAFF_PERMISSION)) {
                         loading.remove(id);
-                        player.sendMessage(messages.get("playback.unavailable"));
+                        player.sendMessage(PaperLanguage.messages(messages, player).get("playback.unavailable"));
                     } else {
                         loading.remove(id);
                         if (!playback.start(player, loaded)) {
-                            player.sendMessage(messages.get("playback.full"));
+                            player.sendMessage(PaperLanguage.messages(messages, player).get("playback.full"));
                             return;
                         }
                         BlockcraftApi.get().resourcePack().profile(player, loaded.header().game(), applied -> {
                             if (player.isOnline() && playback.packReady(player, loaded, applied)) {
-                                player.sendMessage(messages.get("playback.started",
+                                player.sendMessage(PaperLanguage.messages(messages, player).get("playback.started",
                                         Placeholder.unparsed("game", loaded.header().game()),
                                         Placeholder.unparsed("map", loaded.header().map())));
                             }
@@ -236,7 +237,7 @@ final class ReplayService implements Listener, AutoCloseable {
             });
         } catch (RejectedExecutionException error) {
             loading.remove(id, token);
-            player.sendMessage(messages.get("playback.full"));
+            player.sendMessage(PaperLanguage.messages(messages, player).get("playback.full"));
         }
     }
 
@@ -249,18 +250,18 @@ final class ReplayService implements Listener, AutoCloseable {
         pendingNavigation.remove(player.getUniqueId());
         cancelLoading(player);
         if (!playbackBackend) {
-            player.sendMessage(messages.get("playback.stopped"));
+            player.sendMessage(PaperLanguage.messages(messages, player).get("playback.stopped"));
             return;
         }
         playback.leave(player);
-        player.sendMessage(messages.get("playback.returning"));
+        player.sendMessage(PaperLanguage.messages(messages, player).get("playback.returning"));
         Optional.ofNullable(origins.get(player.getUniqueId()))
                 .filter(origin -> BlockcraftApi.get().groups().status(origin).availability() == GroupStatus.Availability.AVAILABLE)
                 .ifPresentOrElse(origin -> ProxyMessaging.play(plugin, player, origin), () -> ProxyMessaging.hub(plugin, player));
         Tasks.later(plugin, RETURN_TIMEOUT_TICKS, () -> {
             if (player.isOnline() && playback.active(player)) {
                 playback.stop(player);
-                player.sendMessage(messages.get("playback.stopped"));
+                player.sendMessage(PaperLanguage.messages(messages, player).get("playback.stopped"));
             }
         });
     }
@@ -277,36 +278,36 @@ final class ReplayService implements Listener, AutoCloseable {
         if (playback.active(player)) {
             playback.toggle(player);
         } else {
-            player.sendMessage(messages.get("playback.not-active"));
+            player.sendMessage(PaperLanguage.messages(messages, player).get("playback.not-active"));
         }
     }
 
     void players(Player player) {
         if (playback.active(player)) {
-            new ReplayPlayersMenu(playback, messages, playback.present(player)).open(player);
+            new ReplayPlayersMenu(playback, PaperLanguage.messages(messages, player), playback.present(player)).open(player);
         }
     }
 
     void speed(Player player, double speed) {
         if (speed != 0.5 && speed != 1 && speed != 2) {
-            player.sendMessage(messages.get("playback.invalid-speed"));
+            player.sendMessage(PaperLanguage.messages(messages, player).get("playback.invalid-speed"));
             return;
         }
         if (!playback.speed(player, speed)) {
-            player.sendMessage(messages.get("playback.not-active"));
+            player.sendMessage(PaperLanguage.messages(messages, player).get("playback.not-active"));
         }
     }
 
     void seek(Player player, int seconds) {
         if (!playback.seek(player, Math.multiplyExact(seconds, 20))) {
-            player.sendMessage(messages.get("playback.seek-failed"));
+            player.sendMessage(PaperLanguage.messages(messages, player).get("playback.seek-failed"));
         }
     }
 
     void step(Player player, int seconds) {
         playback.state(player).ifPresent(state -> {
             if (!playback.seek(player, state.tick() + seconds * 20)) {
-                player.sendMessage(messages.get("playback.seek-failed"));
+                player.sendMessage(PaperLanguage.messages(messages, player).get("playback.seek-failed"));
             }
         });
     }

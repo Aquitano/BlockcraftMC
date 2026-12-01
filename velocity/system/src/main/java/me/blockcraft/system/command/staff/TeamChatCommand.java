@@ -30,15 +30,15 @@ public final class TeamChatCommand {
     }
 
     private void listMembers(Player player) {
-        player.sendMessage(messages.get("tc.online-header"));
+        player.sendMessage(support.messages(player).get("tc.online-header"));
         for (Player member : proxy.getAllPlayers()) {
             if (member.hasPermission(SystemPermissions.TEAM_CHAT)) {
-                player.sendMessage(messages.get("tc.online-entry",
+                player.sendMessage(support.messages(player).get("tc.online-entry",
                         Placeholder.unparsed("player", member.getUsername()),
                         Placeholder.unparsed("server", CommandSupport.currentServer(member))));
             }
         }
-        player.sendMessage(messages.get("tc.usage"));
+        player.sendMessage(support.messages(player).get("tc.usage"));
     }
 
     private void send(Player sender, String message) {

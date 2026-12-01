@@ -1,5 +1,6 @@
 package me.blockcraft.zombies.game;
 
+import me.blockcraft.common.message.Messages;
 import me.blockcraft.api.sound.Sounds;
 import me.blockcraft.zombies.config.ZombiesConfig;
 import net.kyori.adventure.text.Component;
@@ -64,7 +65,7 @@ final class PowerOutage implements WaveEvent {
         }
         var player = holder.get();
         if (progress < config.fixTicks()) {
-            game.status(player, game.messages().get("event.power_outage.fixing", Formatter.number("progress", 100 * progress / config.fixTicks())));
+            game.status(player, game.messages(player).get("event.power_outage.fixing", Formatter.number("progress", 100 * progress / config.fixTicks())));
             return true;
         }
         fixed = true;
@@ -80,8 +81,8 @@ final class PowerOutage implements WaveEvent {
     }
 
     @Override
-    public Component goal() {
-        return game.messages().get("event.power_outage.goal", Formatter.number("progress", 100 * progress / config.fixTicks()));
+    public Component goal(Messages messages) {
+        return messages.get("event.power_outage.goal", Formatter.number("progress", 100 * progress / config.fixTicks()));
     }
 
     @Override

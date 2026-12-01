@@ -1,6 +1,7 @@
 package me.blockcraft.sternenfront.hero;
 
 import me.blockcraft.api.pack.MenuState;
+import me.blockcraft.api.settings.LocalizedBossBar;
 import me.blockcraft.common.message.Messages;
 import me.blockcraft.sternenfront.game.Faction;
 import me.blockcraft.sternenfront.game.Loadouts;
@@ -23,7 +24,6 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
-import java.util.stream.StreamSupport;
 
 /**
  * The round's heroes: the battle points that buy them, the slots each faction has for them, what a hero carries,
@@ -42,7 +42,7 @@ public final class Heroes {
     private final HeroRoster roster;
     private final Sabers sabers;
     private final Powers powers;
-    private final Map<UUID, BossBar> bars = new HashMap<>();
+    private final Map<UUID, LocalizedBossBar> bars = new HashMap<>();
     private Optional<Faction> comeback = Optional.empty();
 
     public Heroes(SternenfrontGame game, Messages messages, Loadouts loadouts, HeroConfig config, BattlePoints points) {
@@ -124,7 +124,7 @@ public final class Heroes {
             switch (hero.weapon()) {
                 case Hero.Weapon.Saber ignored -> sabers.draw(player, hero, tick);
                 case Hero.Weapon.Gun gun -> {
-                    var blaster = loadouts.blaster(gun.blaster());
+                    var blaster = loadouts.forViewer(player).blaster(gun.blaster());
                     inventory.setItem(0, blaster);
                     if (gun.blaster().dual()) {
                         inventory.setItemInOffHand(blaster.clone());
@@ -136,21 +136,22 @@ public final class Heroes {
             loadouts.health(player, config.health(hero));
         }
         player.getInventory().setHeldItemSlot(0);
-        var bar = BossBar.bossBar(Component.empty(), 1, colour(hero, faction), BossBar.Overlay.NOTCHED_10);
-        Optional.ofNullable(bars.put(player.getUniqueId(), bar)).ifPresent(this::hide);
+        var bar = new LocalizedBossBar(colour(hero, faction), BossBar.Overlay.NOTCHED_10);
+        Optional.ofNullable(bars.put(player.getUniqueId(), bar)).ifPresent(LocalizedBossBar::hideAll);
         draw(player, hero, bar);
-        Bukkit.getOnlinePlayers().stream().filter(viewer -> showsBar(viewer, hero, faction)).forEach(viewer -> viewer.showBossBar(bar));
+        Bukkit.getOnlinePlayers().stream().filter(viewer -> showsBar(viewer, hero, faction)).forEach(bar::show);
     }
 
     /** The hero as the deploy menu offers it: their weapon, what they do, and whether the viewer can be them now. */
     public ItemStack card(Player viewer, Faction faction, Hero hero, boolean picked, boolean confirmed) {
+        var messages = game.messages(viewer);
         var lore = new ArrayList<Component>();
         lore.add(messages.get("hero.cost", Formatter.number("cost", cost(faction)), Formatter.number("points", points(viewer))));
         boolean affordable = affordable(viewer, faction, hero);
         lore.add(messages.get(!open(faction, hero) ? "hero.card-taken" : !affordable ? "hero.card-too-few"
                 : picked ? confirmed ? "deploy.queued" : "hero.picked" : "hero.pick"));
         var model = hero.weapon().model();
-        var card = model.item().name(name(hero)).lore(lore).hideAttributes();
+        var card = model.item().name(name(hero, messages)).lore(lore).hideAttributes();
         if (!affordable) {
             card.state(MenuState.LOCKED);
         }
@@ -165,7 +166,7 @@ public final class Heroes {
     }
 
     public Optional<Hero> discharge(Player player) {
-        Optional.ofNullable(bars.remove(player.getUniqueId())).ifPresent(this::hide);
+        Optional.ofNullable(bars.remove(player.getUniqueId())).ifPresent(LocalizedBossBar::hideAll);
         sabers.forget(player);
         powers.forget(player);
         return roster.discharge(player.getUniqueId());
@@ -181,17 +182,17 @@ public final class Heroes {
             var player = Bukkit.getPlayer(id);
             var faction = player == null ? Optional.<Faction>empty() : game.factionOf(player);
             if (hero.isPresent() && faction.isPresent() && showsBar(viewer, hero.get(), faction.get())) {
-                viewer.showBossBar(bar);
+                bar.show(viewer);
             }
         });
     }
 
     /** Shows the hero bars the viewer sees again, below every bar shown before them. */
     public void restack(Player viewer) {
-        bars.values().stream().filter(bar -> StreamSupport.stream(bar.viewers().spliterator(), false).anyMatch(viewer::equals))
+        bars.values().stream().filter(bar -> bar.shownTo(viewer))
                 .forEach(bar -> {
-                    viewer.hideBossBar(bar);
-                    viewer.showBossBar(bar);
+                    bar.hide(viewer);
+                    bar.show(viewer);
                 });
     }
 
@@ -220,16 +221,22 @@ public final class Heroes {
         }
     }
 
-    private void draw(Player player, Hero hero, BossBar bar) {
+    private void draw(Player player, Hero hero, LocalizedBossBar bar) {
         var max = player.getAttribute(Attribute.MAX_HEALTH);
         double ceiling = max == null ? 20 : max.getValue();
         double health = player.isDead() ? 0 : player.getHealth();
-        bar.name(messages.get("hero.bar", Placeholder.component("hero", name(hero)),
-                Placeholder.unparsed("player", player.getName()), Formatter.number("hearts", Math.ceil(health) / TO_HEARTS)));
-        bar.progress((float) Math.clamp(health / ceiling, 0, 1));
+        bar.update((float) Math.clamp(health / ceiling, 0, 1), language -> {
+            var localized = messages.forLanguage(language);
+            return localized.get("hero.bar", Placeholder.component("hero", name(hero, localized)),
+                    Placeholder.unparsed("player", player.getName()), Formatter.number("hearts", Math.ceil(health) / TO_HEARTS));
+        });
     }
 
     public Component name(Hero hero) {
+        return name(hero, messages);
+    }
+
+    public Component name(Hero hero, Messages messages) {
         return messages.get("hero." + hero.key() + ".name");
     }
 
@@ -240,12 +247,8 @@ public final class Heroes {
         return faction == Faction.KOLONIEN ? BossBar.Color.BLUE : BossBar.Color.RED;
     }
 
-    private void hide(BossBar bar) {
-        Bukkit.getOnlinePlayers().forEach(viewer -> viewer.hideBossBar(bar));
-    }
-
     public void clear() {
-        bars.values().forEach(this::hide);
+        bars.values().forEach(LocalizedBossBar::hideAll);
         bars.clear();
         roster.clear();
         comeback = Optional.empty();

@@ -1,5 +1,6 @@
 package me.blockcraft.core.command;
 
+import me.blockcraft.api.settings.PaperLanguage;
 import com.mojang.brigadier.Command;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.builder.RequiredArgumentBuilder;
@@ -32,7 +33,7 @@ public final class XpCommand {
         return Commands.literal("xp")
                 .requires(CorePermission.of("xp"))
                 .executes(context -> {
-                    context.getSource().getSender().sendMessage(messages.get("xp.usage"));
+                    context.getSource().getSender().sendMessage(PaperLanguage.messages(messages, context.getSource().getSender()).get("xp.usage"));
                     return Command.SINGLE_SUCCESS;
                 })
                 .then(Commands.literal("add").then(Commands.argument("targets", ArgumentTypes.players())
@@ -76,18 +77,18 @@ public final class XpCommand {
                 } else {
                     target.giveExp(amount);
                 }
-                sender.sendMessage(messages.get(unit == Unit.LEVELS ? "xp.added-levels" : "xp.added-points", player, number));
+                sender.sendMessage(PaperLanguage.messages(messages, sender).get(unit == Unit.LEVELS ? "xp.added-levels" : "xp.added-points", player, number));
             }
             case SET -> {
                 if (unit == Unit.LEVELS) {
                     target.setLevel(amount);
                 } else if (amount >= target.getExpToLevel()) {
-                    sender.sendMessage(messages.get("xp.points-too-high", player, Formatter.number("max", target.getExpToLevel())));
+                    sender.sendMessage(PaperLanguage.messages(messages, sender).get("xp.points-too-high", player, Formatter.number("max", target.getExpToLevel())));
                     return;
                 } else {
                     target.setExp(amount / (float) target.getExpToLevel());
                 }
-                sender.sendMessage(messages.get(unit == Unit.LEVELS ? "xp.set-levels" : "xp.set-points", player, number));
+                sender.sendMessage(PaperLanguage.messages(messages, sender).get(unit == Unit.LEVELS ? "xp.set-levels" : "xp.set-points", player, number));
             }
         }
     }

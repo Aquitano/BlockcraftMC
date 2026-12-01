@@ -4,7 +4,6 @@ import com.velocitypowered.api.command.BrigadierCommand;
 import com.velocitypowered.api.proxy.Player;
 import com.velocitypowered.api.proxy.ServerConnection;
 import com.velocitypowered.api.proxy.server.RegisteredServer;
-import me.blockcraft.common.message.Messages;
 import me.blockcraft.system.SystemPermissions;
 import me.blockcraft.system.command.CommandSupport;
 import net.kyori.adventure.text.Component;
@@ -18,11 +17,9 @@ public final class ClearChatCommand {
     private static final int BLANK_LINES = 200;
 
     private final CommandSupport support;
-    private final Messages messages;
 
-    public ClearChatCommand(CommandSupport support, Messages messages) {
+    public ClearChatCommand(CommandSupport support) {
         this.support = support;
-        this.messages = messages;
     }
 
     public BrigadierCommand create() {
@@ -38,7 +35,6 @@ public final class ClearChatCommand {
         for (int i = 0; i < BLANK_LINES; i++) {
             audience.forEach(other -> other.sendMessage(blank));
         }
-        var cleared = messages.get("cc.cleared");
-        audience.forEach(other -> other.sendMessage(cleared));
+        audience.forEach(other -> other.sendMessage(support.messages(other).get("cc.cleared")));
     }
 }

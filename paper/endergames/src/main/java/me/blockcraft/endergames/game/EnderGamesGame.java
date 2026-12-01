@@ -28,6 +28,7 @@ import me.blockcraft.api.pack.PackModel;
 import me.blockcraft.api.sound.Sounds;
 import me.blockcraft.api.task.Countdown;
 import me.blockcraft.api.task.Tasks;
+import me.blockcraft.api.settings.PaperLanguage;
 import me.blockcraft.common.message.Messages;
 import me.blockcraft.endergames.config.EnderGamesConfig;
 import me.blockcraft.endergames.kit.Kit;
@@ -114,9 +115,9 @@ public final class EnderGamesGame implements KitPlayers, RoundHost.Game {
         this.round = new Round(plugin, new Arena(messages, Sounds.JOIN), summary, config.maxPlayers(), gameConfig);
         this.countdown = new LobbyCountdown(plugin, round, gameConfig, this::start);
         this.kits = new KitSelection<>(plugin, round, PlayerSetting.ENDERGAMES_KIT, Kit.BARBAR, config.kits()::free, this::show);
-        var kitShop = new KitShop<>(messages, kits, config.kits(), kit -> Stream.of("contents", "ability")
-                .flatMap(part -> messages.getLines("kit." + kit.key() + "." + part).stream()).toList());
-        this.hotbar = new LobbyHotbar(plugin, List.of(new LobbyHotbar.Choice(MenuIcon.ENDERGAMES, messages.get("item.kits"),
+        var kitShop = new KitShop<>(messages, kits, config.kits(), (localized, kit) -> Stream.of("contents", "ability")
+                .flatMap(part -> localized.getLines("kit." + kit.key() + "." + part).stream()).toList());
+        this.hotbar = new LobbyHotbar(plugin, List.of(new LobbyHotbar.Choice(MenuIcon.ENDERGAMES, player -> PaperLanguage.messages(messages, player).get("item.kits"),
                 kitShop::open)), statsMenus, countdown);
         this.sidebar = new GameSidebar(messages.get("scoreboard.title"), round);
         this.abilities = new KitAbilities(this, config.abilities(), messages);
@@ -193,7 +194,7 @@ public final class EnderGamesGame implements KitPlayers, RoundHost.Game {
     private void welcome(Player player) {
         kits.restore(player);
         if (!world.ready()) {
-            player.sendMessage(messages.get("lobby.world-loading"));
+            player.sendMessage(PaperLanguage.messages(messages, player).get("lobby.world-loading"));
         }
     }
 
@@ -227,7 +228,7 @@ public final class EnderGamesGame implements KitPlayers, RoundHost.Game {
      * after /start.
      */
     private void worldReady() {
-        Bukkit.broadcast(messages.get("lobby.world-ready"));
+        PaperLanguage.broadcast(language -> messages.forLanguage(language).get("lobby.world-ready"));
         if (startWhenReady && isLobby() && round.playerCount() >= LobbyCountdown.ROUND_MINIMUM) {
             countdown.shorten(startSeconds);
         }
@@ -237,7 +238,7 @@ public final class EnderGamesGame implements KitPlayers, RoundHost.Game {
 
     private void start() {
         if (!world.ready()) {
-            Bukkit.broadcast(messages.get("lobby.world-loading"));
+            PaperLanguage.broadcast(language -> messages.forLanguage(language).get("lobby.world-loading"));
             startWhenReady = true;
             countdown.start();
             return;
@@ -253,7 +254,8 @@ public final class EnderGamesGame implements KitPlayers, RoundHost.Game {
             config.combat().apply(player);
             player.teleport(spawns.get(i));
             kits.kit(player).equip(player, messages);
-            player.sendMessage(messages.get("round.kit", Placeholder.component("kit", kitName(kits.kit(player)))));
+            var localized = PaperLanguage.messages(messages, player);
+            player.sendMessage(localized.get("round.kit", Placeholder.component("kit", kitName(localized, kits.kit(player)))));
         }
         round.spectators().forEach(spectator -> spectator.teleport(world.spectatorSpawn()));
         enderChests.spawn(config.enderChests().countFor(players.size()));
@@ -261,7 +263,7 @@ public final class EnderGamesGame implements KitPlayers, RoundHost.Game {
         frozen = true;
         protection = true;
         refreshAll();
-        round.timer(RoundStart.freeze(plugin, config.countdowns().freeze(), round::players, messages.get("round.subtitle"), () -> {
+        round.timer(RoundStart.freeze(plugin, config.countdowns().freeze(), round::players, viewer -> PaperLanguage.messages(messages, viewer).get("round.subtitle"), () -> {
             frozen = false;
             startProtection();
         }));
@@ -275,7 +277,7 @@ public final class EnderGamesGame implements KitPlayers, RoundHost.Game {
                 announceProtection(remaining);
             }
             if (remaining == ISLAND_WARNING) {
-                Bukkit.broadcast(messages.get("start-island.warning", Formatter.number("seconds", ISLAND_WARNING)));
+                PaperLanguage.broadcast(language -> messages.forLanguage(language).get("start-island.warning", Formatter.number("seconds", ISLAND_WARNING)));
             }
             if (round.clockOnSidebar()) {
                 refreshAll();
@@ -283,10 +285,10 @@ public final class EnderGamesGame implements KitPlayers, RoundHost.Game {
         }, () -> {
             protection = false;
             crumbleStartIsland();
-            Bukkit.broadcast(messages.get("protection.over"));
+            PaperLanguage.broadcast(language -> messages.forLanguage(language).get("protection.over"));
             round.players().forEach(player -> {
                 Sounds.PVP_ENABLED.play(player);
-                BlockcraftApi.get().notifications().important(player, messages.get("protection.fight"));
+                BlockcraftApi.get().notifications().important(player, PaperLanguage.messages(messages, player).get("protection.fight"));
             });
             startFight();
         });
@@ -298,12 +300,12 @@ public final class EnderGamesGame implements KitPlayers, RoundHost.Game {
                 .filter(player -> island.carries(player.getLocation()))
                 .forEach(player -> {
                     player.addPotionEffect(new PotionEffect(PotionEffectType.SLOW_FALLING, SLOW_FALL_TICKS, 0, false, false, true));
-                    player.sendMessage(messages.get("start-island.floating"));
+                    player.sendMessage(PaperLanguage.messages(messages, player).get("start-island.floating"));
                 }));
         world.crumbleStartIsland();
         startLoot.clear();
         islandEnderLoot.clear();
-        Bukkit.broadcast(messages.get("start-island.crumbled"));
+        PaperLanguage.broadcast(language -> messages.forLanguage(language).get("start-island.crumbled"));
     }
 
     /** The loot of the start chest at {@code block}, rolled the first time anyone opens it. */
@@ -320,7 +322,7 @@ public final class EnderGamesGame implements KitPlayers, RoundHost.Game {
 
     private void announceProtection(int seconds) {
         if (seconds > 0) {
-            Bukkit.broadcast(messages.get(seconds == 1 ? "protection.ends-in-second" : "protection.ends-in",
+            PaperLanguage.broadcast(language -> messages.forLanguage(language).get(seconds == 1 ? "protection.ends-in-second" : "protection.ends-in",
                     Formatter.number("seconds", seconds)));
         }
     }
@@ -331,7 +333,7 @@ public final class EnderGamesGame implements KitPlayers, RoundHost.Game {
         fightTimer = round.clock(new TimerBar(messages, "timer.round", seconds), remaining -> {
             int elapsed = seconds - remaining;
             if (elapsed == config.countdowns().trackerAfter()) {
-                round.handOutTrackers(config.countdowns().trackerAfter() / SECONDS_PER_MINUTE, tracker());
+                round.handOutTrackers(config.countdowns().trackerAfter() / SECONDS_PER_MINUTE, this::tracker);
             }
             if (elapsed == shrinkAfter && shrinkAfter < seconds) {
                 shrinkBorder(remaining);
@@ -342,22 +344,22 @@ public final class EnderGamesGame implements KitPlayers, RoundHost.Game {
                 refreshAll();
             }
         }, () -> {
-            Bukkit.broadcast(messages.get("round.draw"));
+            PaperLanguage.broadcast(language -> messages.forLanguage(language).get("round.draw"));
             endRound();
         });
     }
 
     private void shrinkBorder(int remaining) {
         world.world().getWorldBorder().changeSize(config.world().finalRadius() * 2.0, remaining * TICKS_PER_SECOND);
-        Bukkit.broadcast(messages.get("border.shrinking", Formatter.number("radius", config.world().finalRadius())));
+        PaperLanguage.broadcast(language -> messages.forLanguage(language).get("border.shrinking", Formatter.number("radius", config.world().finalRadius())));
         round.players().forEach(Sounds.NOTIFY::play);
     }
 
     private void announceSwap(SwapPairs<Player> swap) {
-        Bukkit.broadcast(messages.get("swap.broadcast", Placeholder.unparsed("first", swap.first().getName()),
+        PaperLanguage.broadcast(language -> messages.forLanguage(language).get("swap.broadcast", Placeholder.unparsed("first", swap.first().getName()),
                 Placeholder.unparsed("second", swap.second().getName())));
         for (var pair : List.of(List.of(swap.first(), swap.second()), List.of(swap.second(), swap.first()))) {
-            BlockcraftApi.get().notifications().important(pair.getFirst(), messages.get("swap.you",
+            BlockcraftApi.get().notifications().important(pair.getFirst(), PaperLanguage.messages(messages, pair.getFirst()).get("swap.you",
                     Placeholder.unparsed("player", pair.getLast().getName())));
             abilities.swapped(pair.getFirst());
         }
@@ -405,7 +407,7 @@ public final class EnderGamesGame implements KitPlayers, RoundHost.Game {
         }
         event.setDroppedExp(victim.calculateTotalExperiencePoints());
         var death = summary.resolveDeath(event);
-        Bukkit.broadcast(death.line());
+        death.broadcast();
         death.killer().ifPresent(killer -> summary.awardKill(killer, victim, Defeat.OUT));
         summary.death(victim);
         round.eliminate(victim);
@@ -430,9 +432,9 @@ public final class EnderGamesGame implements KitPlayers, RoundHost.Game {
         var winners = round.players();
         winners.forEach(summary::awardWin);
         winners.stream().findFirst().ifPresentOrElse(
-                winner -> Bukkit.broadcast(messages.get(opponentLeft ? "round.winner-left" : "round.winner",
+                winner -> PaperLanguage.broadcast(language -> messages.forLanguage(language).get(opponentLeft ? "round.winner-left" : "round.winner",
                         Placeholder.component("player", winner.displayName()))),
-                () -> Bukkit.broadcast(messages.get("round.no-survivor")));
+                () -> PaperLanguage.broadcast(language -> messages.forLanguage(language).get("round.no-survivor")));
         endRound();
     }
 
@@ -460,15 +462,16 @@ public final class EnderGamesGame implements KitPlayers, RoundHost.Game {
     }
 
     private void show(Player player) {
+        var localized = PaperLanguage.messages(messages, player);
         var icons = GameSidebar.icons(player);
-        var map = messages.get("scoreboard.map");
-        var kitSection = new GameSidebar.Section(messages.get("scoreboard.kit", icons), GameSidebar.value(kitName(kits.kit(player))));
+        var map = localized.get("scoreboard.map");
+        var kitSection = new GameSidebar.Section(localized.get("scoreboard.kit", icons), GameSidebar.value(kitName(localized, kits.kit(player))));
         switch (phase()) {
             case LOBBY -> sidebar.lobby(player, config.maxPlayers(), map, List.of(kitSection,
-                    new GameSidebar.Section(messages.get("scoreboard.world", icons),
-                            GameSidebar.value(messages.get(world.ready() ? "scoreboard.world-ready" : "scoreboard.world-loading")))));
+                    new GameSidebar.Section(localized.get("scoreboard.world", icons),
+                            GameSidebar.value(localized.get(world.ready() ? "scoreboard.world-ready" : "scoreboard.world-loading")))));
             case INGAME -> sidebar.round(player, config.maxPlayers(), secondsLeft(), map, round.isPlaying(player)
-                    ? List.of(kitSection, new GameSidebar.Section(messages.get("scoreboard.kills", icons),
+                    ? List.of(kitSection, new GameSidebar.Section(localized.get("scoreboard.kills", icons),
                             GameSidebar.value(Component.text(summary.kills(player)))))
                     : List.of());
             case ENDING -> sidebar.end(player, summary.winnerNames().stream().<Component>map(Component::text).toList());
@@ -486,12 +489,13 @@ public final class EnderGamesGame implements KitPlayers, RoundHost.Game {
         return config.countdowns().protection();
     }
 
-    private Component kitName(Kit kit) {
+    private static Component kitName(Messages messages, Kit kit) {
         return messages.get("kit." + kit.key() + ".name");
     }
 
-    public ItemStack tracker() {
-        return PackModel.ENDERGAMES_TRACKER.item().name(messages.get("item.tracker.name")).lore(messages.get("item.tracker.lore")).build();
+    private ItemStack tracker(Player player) {
+        var localized = PaperLanguage.messages(messages, player);
+        return PackModel.ENDERGAMES_TRACKER.item().name(localized.get("item.tracker.name")).lore(localized.get("item.tracker.lore")).build();
     }
 
     /** Potions in the ender chests heal when drunk and harm when thrown; everything else is the plain item. */

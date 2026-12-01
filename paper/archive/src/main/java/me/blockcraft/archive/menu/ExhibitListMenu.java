@@ -1,5 +1,6 @@
 package me.blockcraft.archive.menu;
 
+import me.blockcraft.common.message.Messages;
 import me.blockcraft.api.item.Items;
 import me.blockcraft.api.menu.ListMenu;
 import me.blockcraft.archive.exhibit.Exhibit;
@@ -18,17 +19,18 @@ import java.util.function.Consumer;
 final class ExhibitListMenu extends ListMenu<Exhibit> {
 
     private final ArchiveMenus menus;
+    private final Messages messages;
 
-    ExhibitListMenu(ArchiveMenus menus, Component title, List<Exhibit> exhibits, Consumer<Player> back) {
+    ExhibitListMenu(ArchiveMenus menus, Messages messages, Component title, List<Exhibit> exhibits, Consumer<Player> back) {
         super(rowsFor(exhibits.size()), title);
         this.menus = menus;
+        this.messages = messages;
         backButton(back);
         show(exhibits);
     }
 
     @Override
     protected ItemStack icon(Exhibit exhibit) {
-        var messages = menus.messages();
         var lore = new ArrayList<Component>();
         lore.add(messages.get("menu.exhibit.origin", Placeholder.unparsed("origin", exhibit.origin())));
         exhibit.year().ifPresent(year -> lore.add(messages.get("menu.exhibit.year",
@@ -36,7 +38,7 @@ final class ExhibitListMenu extends ListMenu<Exhibit> {
         if (menus.suggested(exhibit)) {
             lore.add(messages.get("menu.suggestions.featured"));
         }
-        lore.addAll(menus.text(exhibit.description()));
+        lore.addAll(ArchiveMenus.text(messages, exhibit.description()));
         lore.add(messages.get(exhibit.checkpoints().size() == 1 ? "menu.exhibit.one-checkpoint" : "menu.exhibit.checkpoints",
                 Formatter.number("count", exhibit.checkpoints().size())));
         lore.add(messages.get("menu.travel"));

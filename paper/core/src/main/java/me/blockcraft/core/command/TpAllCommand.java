@@ -1,5 +1,6 @@
 package me.blockcraft.core.command;
 
+import me.blockcraft.api.settings.PaperLanguage;
 import com.mojang.brigadier.Command;
 import com.mojang.brigadier.tree.LiteralCommandNode;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
@@ -25,7 +26,7 @@ public final class TpAllCommand {
         return Commands.literal("tpall")
                 .requires(CorePermission.of("tpall"))
                 .executes(context -> {
-                    Players.self(context.getSource(), messages.get("tpall.usage"))
+                    Players.self(context.getSource(), PaperLanguage.messages(messages, context.getSource().getSender()).get("tpall.usage"))
                             .ifPresent(player -> gather(player, player, back, audit, messages));
                     return Command.SINGLE_SUCCESS;
                 })
@@ -50,7 +51,7 @@ public final class TpAllCommand {
         } else {
             audit.record(sender, "tpall", destination, String.valueOf(moved));
         }
-        sender.sendMessage(messages.get("tpall.done", Formatter.number("count", moved),
+        sender.sendMessage(PaperLanguage.messages(messages, sender).get("tpall.done", Formatter.number("count", moved),
                 Placeholder.unparsed("player", destination.getName())));
     }
 }

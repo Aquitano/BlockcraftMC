@@ -1,5 +1,7 @@
 package me.blockcraft.system.network;
 
+import org.slf4j.LoggerFactory;
+import me.blockcraft.system.PlayerChoices;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.suggestion.Suggestion;
 import com.velocitypowered.api.command.CommandSource;
@@ -57,6 +59,7 @@ public class LobbyConnectorTest {
     private final Player player = (Player) Proxy.newProxyInstance(Player.class.getClassLoader(), new Class<?>[]{Player.class},
             (fake, method, args) -> switch (method.getName()) {
                 case "getUniqueId" -> playerId;
+                case "getEffectiveLocale" -> null;
                 case "getCurrentServer" -> connection();
                 case "sendMessage" -> received.add(args[0]);
                 case "createConnectionRequest" -> request((RegisteredServer) args[0]);
@@ -186,7 +189,7 @@ public class LobbyConnectorTest {
                     quicksg: 'QuickSG'
                 """));
         var parties = new PartyManager(proxy, null, null, null, directory, messages);
-        return new Fixture(new LobbyConnector(directory, parties, config, messages, Optional.empty()), directory, messages);
+        return new Fixture(new LobbyConnector(directory, parties, config, messages, Optional.empty(), new PlayerChoices(null, LoggerFactory.getLogger(LobbyConnectorTest.class))), directory, messages);
     }
 
     private Optional<ServerConnection> connection() {

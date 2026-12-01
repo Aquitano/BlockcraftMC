@@ -1,5 +1,6 @@
 package me.blockcraft.lobby.activity;
 
+import me.blockcraft.api.settings.PaperLanguage;
 import me.blockcraft.api.BlockcraftApi;
 import me.blockcraft.api.game.ThrowFight;
 import me.blockcraft.common.calendar.NetworkCalendar;
@@ -79,9 +80,9 @@ public final class LobbyThrows implements Listener, AutoCloseable {
     private void hit(Player shooter, Player victim) {
         int count = hits.merge(shooter.getUniqueId(), 1, Integer::sum);
         var notifications = BlockcraftApi.get().notifications();
-        notifications.feedback(shooter, messages.get("throw.hit", Placeholder.component("player", victim.displayName()),
+        notifications.feedback(shooter, PaperLanguage.messages(messages, shooter).get("throw.hit", Placeholder.component("player", victim.displayName()),
                 Formatter.number("hits", count)));
-        notifications.feedback(victim, messages.get("throw.hit-by", Placeholder.component("player", shooter.displayName())));
+        notifications.feedback(victim, PaperLanguage.messages(messages, victim).get("throw.hit-by", Placeholder.component("player", shooter.displayName())));
     }
 
     @EventHandler
