@@ -101,12 +101,20 @@ premium:
     - "<prefix><muted>Mehr erfahren: <click:run_command:'/premium'><hover:show_text:'<muted>Klicke, um /premium auszuführen.'><accent>/premium</hover></click>"
   entered: "<prefix><muted>Du betrittst den <premium>Premium <muted>Bereich."
 navigator:
+  plaque: "LOBBY"
+  duels-plaque: "1VS1"
+  tests-plaque: "TESTSPIELE"
+  duels-title: "<arrow><primary>1vs1-Modi"
+  duels: "<duell><bold>1vs1-Modi"
+  duels-lore: "<click>Duell oder MLG Rush wählen"
+  tests: "<arrow><primary>Testspiele"
+  tests-lore: "<click>Clone Wars und TTT 2 öffnen"
   title: "<arrow><primary>Spielen"
   lore: "<click>Besuchen"
-  online: "<muted><online> Spieler im Spielmodus"
-  play: "<left>Jetzt spielen"
-  retry: "<left>Verfügbarkeit prüfen"
-  visit: "<right>Lobby-Bereich besuchen"
+  online: "<dark>  ·  <#d4e5e0><online> online"
+  play: "<left>Beitreten"
+  retry: "<left>Erneut prüfen"
+  visit: "<right>Bereich besuchen"
   unavailable: "<prefix><muted>Dieses Spiel ist gerade nicht verfügbar."
   teleport-failed: "<prefix><error>Teleport nicht möglich. Bitte versuche es erneut."
   place-unavailable: "<prefix><muted>Dieser Lobby-Bereich ist noch nicht eingerichtet."
@@ -129,62 +137,83 @@ navigator:
   spawn: "<primary>Zurück zum Spawn"
   spawn-lore: "<click>Teleportieren"
   jump: "<primary>JumpAndRun"
+  status:
+    available: "<#91e4bf>Geöffnet"
+    full: "<#e8c984>Voll"
+    ingame: "<#e8c984>Runde läuft"
+    restart: "<#e8c984>Startet neu"
+    sleeping: "<#91e4bf>Startet beim Beitritt"
+    starting: "<#e8c984>Startet gerade"
+    offline: "<#c2afba>Offline"
+  tags:
+    qsg: ["SOLO", "SURVIVAL"]
+    rush: ["ERZE", "DEATHMATCH"]
+    duell: ["1 GEGEN 1", "DUELLE"]
+    mlgrush: ["1 GEGEN 1", "BETTEN"]
+    knockbackffa: ["FFA", "RÜCKSTOSS"]
+    bedwars: ["4 TEAMS", "2 PRO TEAM"]
+    skywars: ["SOLO", "INSELN"]
+    ttt: ["ROLLEN", "DEDUKTION"]
+    cores: ["2 TEAMS", "CORES"]
+    endergames: ["SURVIVAL", "KITS"]
+    zombies: ["KOOP", "WELLEN"]
+    sternenfront: ["2 FRAKTIONEN", "POSTEN"]
+    ttt2: ["ROLLEN", "AUFGABEN"]
+    archive: ["ARCHIV", "ERKUNDEN"]
   description:
-    knockbackffa:
-      - "<muted>Mit dem Rückstoß-Stick jeden von der Insel stoßen."
-      - "<muted>Sofort wieder einsteigen, alle paar Minuten ein neues Kit."
-    archive:
-      - "<muted>Alte Maps von Blockcraft 2015–16."
-      - "<muted>Erkunden, fliegen und Erinnerungen finden."
     qsg:
-      - "<muted>Kit wählen, Beute sammeln, überleben."
-      - "<muted>Jeder gegen jeden. Keine Teams."
-      - "<dark>Der Kompass ist kein Freundschaftsarmband."
+      - "<#d4e3df>Wähle ein Kit, sammle Beute"
+      - "<#d4e3df>und überlebe als Letzter."
     rush:
-      - "<muted>Erze abbauen, Ausrüstung erhandeln."
-      - "<muted>Dein Vorrat entscheidet im Deathmatch."
-      - "<dark>Der Villager akzeptiert keine Ratenzahlung."
+      - "<#d4e3df>Baue Erze ab und handle mit"
+      - "<#d4e3df>Dorfbewohnern. Rüste dich"
+      - "<#d4e3df>für das Deathmatch aus."
     duell:
-      - "<muted>Ein Gegner. Ihr bestimmt den Modus."
-      - "<muted>1vs1, Survival Games oder SuperJump."
-      - "<muted>Fordere jemanden heraus: <accent>/duel <Spieler>"
-      - "<muted>Gewertet gegen gleich Starke: <accent>/ranked"
-      - "<dark>Ausreden bitte erst nach dem Duell einreichen."
+      - "<#d4e3df>Fordere einen Gegner heraus."
+      - "<#d4e3df>Mit /ranked spielst du um"
+      - "<#d4e3df>Wertung."
     mlgrush:
-      - "<muted>1vs1 mit Rückstoß-Sticks und eigenen Betten."
-      - "<muted>Eine schmale Brücke. Fünf Punkte zum Sieg."
+      - "<#d4e3df>Stoße den Gegner von der"
+      - "<#d4e3df>Brücke und zerstöre sein Bett."
+      - "<#d4e3df>Der erste mit fünf Punkten siegt."
+    knockbackffa:
+      - "<#d4e3df>Stoße Gegner von der Insel."
+      - "<#d4e3df>Nach einem Fall bist du"
+      - "<#d4e3df>sofort wieder im Spiel."
     bedwars:
-      - "<muted>Vier Teams zu zweit. Schütze dein Bett."
-      - "<muted>Ohne Bett gibt es kein Zurück."
-      - "<dark>Schlafen ist im Bett ausdrücklich verboten."
-    zombies:
-      - "<muted>Allein oder zu viert gegen 30 Wellen."
-      - "<muted>Waffen kaufen, Fenster reparieren, Freunde retten."
-      - "<dark>Die Nachtschicht dauert heute etwas länger."
-    cores:
-      - "<muted>Rot gegen Blau, zwei Cores pro Team."
-      - "<muted>Abbauen, craften, verzaubern, angreifen."
-      - "<dark>Wie früher. Nur ohne Lag, hoffentlich."
-    sternenfront:
-      - "<muted>Republik gegen Separatisten um drei Posten."
-      - "<muted>Clone Wars mit Klonen, Droiden und Star-Wars-Helden."
-      - "<dark>Sand in jeder Ritze. Wirklich in jeder."
-    endergames:
-      - "<muted>Survival Games in einer zufälligen Welt."
-      - "<muted>Kits mit Fähigkeiten, wandernde Enderkisten."
-      - "<dark>Und plötzlich stehst du woanders."
-    ttt:
-      - "<muted>Innocents, Detectives und Traitors."
-      - "<muted>Finde die Verräter, bevor sie dich finden."
-      - "<dark>Vertrau niemandem. Auch nicht dem Tester."
-    ttt2:
-      - "<muted>TTT mit Aufgaben quer durchs Dorf."
-      - "<muted>Erledigte Aufgaben bringen Beute, die Traitor sabotieren."
-      - "<dark>Wer allein Wasser holt, lebt gefährlich."
+      - "<#d4e3df>Verteidige euer Bett."
+      - "<#d4e3df>Ohne Bett hat dein Team"
+      - "<#d4e3df>nur noch ein Leben pro Kopf."
     skywars:
-      - "<muted>Jeder auf seiner Insel, darunter das Nichts."
-      - "<muted>Kisten plündern, Brücken bauen, runterschubsen."
-      - "<dark>Der Boden ist Lava. Nur ohne Boden."
+      - "<#d4e3df>Plündere deine Startinsel"
+      - "<#d4e3df>und baue Brücken. Wer zuletzt"
+      - "<#d4e3df>noch steht, gewinnt."
+    ttt:
+      - "<#d4e3df>Enttarne die Traitor oder"
+      - "<#d4e3df>täusche die Gruppe als"
+      - "<#d4e3df>einer von ihnen."
+    cores:
+      - "<#d4e3df>Schütze eure beiden Cores."
+      - "<#d4e3df>Baue die gegnerischen Cores ab."
+    endergames:
+      - "<#d4e3df>Kämpfe mit deinem Kit in"
+      - "<#d4e3df>einer Zufallswelt. Enderkisten"
+      - "<#d4e3df>wechseln ihre Position."
+    zombies:
+      - "<#d4e3df>Überlebe die Angriffswellen."
+      - "<#d4e3df>Kaufe Waffen und rette"
+      - "<#d4e3df>gefallene Mitspieler."
+    sternenfront:
+      - "<#d4e3df>Halte mit deiner Einheit"
+      - "<#d4e3df>drei Posten für die Republik"
+      - "<#d4e3df>oder die Separatisten."
+    ttt2:
+      - "<#d4e3df>Löse Aufgaben im Dorf und"
+      - "<#d4e3df>sammle Beute. Traitor können"
+      - "<#d4e3df>eure Arbeit sabotieren."
+    archive:
+      - "<#d4e3df>Erkunde die Blockcraft-Maps"
+      - "<#d4e3df>von 2015 und 2016 im Flug."
 secrets:
   heading: "<arrow><primary>Secrets"
   heading-lore: "<bullet><muted><found><dark>/<muted><total> gefunden"

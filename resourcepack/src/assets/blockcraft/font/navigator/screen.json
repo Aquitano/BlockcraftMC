@@ -1,0 +1,46 @@
+{
+  "providers": [
+    {
+      "type": "bitmap",
+      "file": "blockcraft:font/navigator/games.png",
+      "ascent": 23,
+      "height": 196,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "blockcraft:font/navigator/preview.png",
+      "ascent": 23,
+      "height": 196,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "blockcraft:font/navigator/pair.png",
+      "ascent": 23,
+      "height": 178,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "blockcraft:font/navigator/chip.png",
+      "ascent": 8,
+      "height": 10,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "space",
+      "advances": {
+        "": -1
+      }
+    }
+  ]
+}

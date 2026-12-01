@@ -494,10 +494,14 @@ public abstract class Menu implements InventoryHolder {
         var rendered = item.clone();
         MenuIcon.style(rendered, packApplied);
         if (packApplied) {
-            Items.of(rendered).tooltipStyle(MenuIcon.TOOLTIP_STYLE);
-            MenuState.style(rendered);
+            stylePackedItem(slot, rendered);
         }
         return rendered;
+    }
+
+    protected void stylePackedItem(int slot, ItemStack item) {
+        Items.of(item).tooltipStyle(MenuIcon.TOOLTIP_STYLE);
+        MenuState.style(item);
     }
 
     /**

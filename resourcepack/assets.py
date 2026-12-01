@@ -35,6 +35,7 @@ FAMILIES = {
     'rigs': Family('RigModels.py', ('bodies',)),
     'gallery': Family('SternenfrontGallery.py', ('battle', 'rigs')),
     'ui': Family('PackArt.java', ('bodies',), ('src',)),
+    'navigator': Family('NavigatorArt.py', ('ui',)),
     'hud': Family('HudArt.java', arguments=('src', 'build/previews/hud.png')),
     'stations': Family('StationArt.java', ('hud',), ('src',)),
     'chores': Family('ChoreArt.java', ('ui',), ('src', 'build/previews/chores.png')),
