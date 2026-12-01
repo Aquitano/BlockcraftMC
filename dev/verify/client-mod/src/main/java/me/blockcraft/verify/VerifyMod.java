@@ -40,12 +40,19 @@ public final class VerifyMod implements ClientModInitializer {
 
     private void tick(Minecraft minecraft) {
         commands.tick(minecraft);
-        for (var request = requests.poll(); request != null; request = requests.poll()) {
+        for (var pending = requests.iterator(); pending.hasNext();) {
+            var request = pending.next();
             var reply = request.reply();
             if (reply.isDone()) {
+                pending.remove();
                 continue;
             }
             try {
+                var name = request.body().get("cmd").getAsString();
+                // Vanilla's loading overlay blocks the menu while a resource-pack reload is in flight.
+                if (minecraft.gui.overlay() != null && (name.equals("connect") || name.equals("disconnect"))) {
+                    continue;
+                }
                 commands.run(minecraft, request.body()).whenComplete((value, failure) -> {
                     if (failure == null) {
                         reply.complete(value);
@@ -56,6 +63,7 @@ public final class VerifyMod implements ClientModInitializer {
             } catch (RuntimeException failure) {
                 reply.completeExceptionally(failure);
             }
+            pending.remove();
         }
     }
 
