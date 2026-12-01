@@ -8,6 +8,7 @@ import me.blockcraft.common.db.DatabaseException;
 import me.blockcraft.common.message.Messages;
 import me.blockcraft.common.moderation.PlayerAddressRepository;
 import me.blockcraft.system.SystemConfig;
+import net.kyori.adventure.text.Component;
 import org.slf4j.Logger;
 
 /**
@@ -44,12 +45,12 @@ public final class AltListener {
                 addresses.record(player.getUniqueId(), address);
                 if (gate && addresses.sharedWithBannedAccount(player.getUniqueId(), address, config.retention())) {
                     logger.info("Refused {}: their address was used by a banned account", player.getUsername());
-                    event.setResult(ComponentResult.denied(messages.getJoined("alts.blocked")));
+                    event.setResult(ComponentResult.denied(messages.bilingual("alts.blocked", Component.newline())));
                 }
             } catch (DatabaseException e) {
                 if (gate) {
                     logger.error("Could not check {} for banned alts, refusing the login", player.getUsername(), e);
-                    event.setResult(ComponentResult.denied(messages.getJoined("login.error")));
+                    event.setResult(ComponentResult.denied(messages.bilingual("login.error", Component.newline())));
                 } else {
                     logger.warn("Could not record the address hash of {}", player.getUsername(), e);
                 }

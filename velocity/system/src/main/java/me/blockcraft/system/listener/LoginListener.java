@@ -32,7 +32,6 @@ import org.slf4j.Logger;
 
 import java.util.Map;
 import java.util.Set;
-import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
 
@@ -58,8 +57,8 @@ public final class LoginListener {
     private final Messages messages;
     private final PlayerChoices choices;
     private final Logger logger;
-    private final Map<UUID, Newcomers.Arrival> firstJoins = new ConcurrentHashMap<>();
-    private final Set<UUID> awaitingWelcome = ConcurrentHashMap.newKeySet();
+    private final Map<Player, Newcomers.Arrival> firstJoins = new ConcurrentHashMap<>();
+    private final Set<Player> awaitingWelcome = ConcurrentHashMap.newKeySet();
 
     public LoginListener(Object plugin, ProxyServer proxy, SystemConfig config, ProxySettings settings, PlayerRepository players,
                          PunishmentRepository punishments, PunishmentService punishmentService, LobbyConnector lobby,
@@ -121,13 +120,13 @@ public final class LoginListener {
                 var known = players.byUuid(player.getUniqueId());
                 players.upsert(player.getUniqueId(), player.getUsername());
                 known.ifPresentOrElse(returning -> {
-                    firstJoins.put(player.getUniqueId(), newcomers.returning(player));
+                    firstJoins.put(player, newcomers.returning(player));
                     if (players.verifiedFirstSeen(player.getUniqueId())) {
                         anniversaries.arrive(player.getUniqueId(), returning.firstSeen());
                     }
                 }, () -> {
-                    firstJoins.put(player.getUniqueId(), newcomers.arrive(player));
-                    awaitingWelcome.add(player.getUniqueId());
+                    firstJoins.put(player, newcomers.arrive(player));
+                    awaitingWelcome.add(player);
                 });
             } catch (DatabaseException e) {
                 logger.error("Could not record the login of {}, refusing it", player.getUsername(), e);
@@ -140,7 +139,7 @@ public final class LoginListener {
     public void onPostLogin(PostLoginEvent event) {
         Player player = event.getPlayer();
         proxy.getScheduler().buildTask(plugin, () -> {
-            var arrival = firstJoins.remove(player.getUniqueId());
+            var arrival = firstJoins.remove(player);
             if (!player.isActive()) {
                 return;
             }
@@ -157,7 +156,7 @@ public final class LoginListener {
     @Subscribe
     public void onServerPostConnect(ServerPostConnectEvent event) {
         Player player = event.getPlayer();
-        if (!lobby.isOnLobby(player) || !awaitingWelcome.remove(player.getUniqueId())) {
+        if (!lobby.isOnLobby(player) || !awaitingWelcome.remove(player)) {
             return;
         }
         var rules = GsonComponentSerializer.gson().serialize(choices.messages(messages, player).getJoined("info.regeln"));
@@ -166,7 +165,7 @@ public final class LoginListener {
 
     @Subscribe
     public void onDisconnect(DisconnectEvent event) {
-        firstJoins.remove(event.getPlayer().getUniqueId());
-        awaitingWelcome.remove(event.getPlayer().getUniqueId());
+        firstJoins.remove(event.getPlayer());
+        awaitingWelcome.remove(event.getPlayer());
     }
 }

@@ -319,8 +319,7 @@ public final class SystemPlugin {
         register(new WartungenCommand(this, support, proxy, settings).create());
         register(new RestartCommand(this, support, proxy, messages).create());
         if (proxy.getPluginManager().isLoaded("luckperms")) {
-            register(new RankCommand(support, lookup, staffActions, new Premium(database), config.calendar().zone(), messages,
-                    logger).create());
+            register(new RankCommand(support, lookup, staffActions, new Premium(database), config.calendar().zone(), logger).create());
         }
         register(new SetMaxCommand(support, config).create());
         register(new MotdCommand(support, config).create());
@@ -369,7 +368,7 @@ public final class SystemPlugin {
                         InfoCommand.messageKey(info.name()));
                 continue;
             }
-            register(InfoCommand.create(support, info.name(), messages), info.aliases().toArray(String[]::new));
+            register(InfoCommand.create(support, info.name()), info.aliases().toArray(String[]::new));
         }
 
         var lobbyAlert = new LobbyAlert(proxy, directory, config, messages, incidents, logger);

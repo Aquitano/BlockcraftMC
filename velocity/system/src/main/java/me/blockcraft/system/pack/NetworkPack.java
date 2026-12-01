@@ -32,6 +32,7 @@ import java.time.Duration;
 import java.util.Map;
 import java.util.List;
 import java.util.Set;
+import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.HashMap;
@@ -78,7 +79,7 @@ public final class NetworkPack {
     private final Function<String, Optional<String>> groupOf;
     private final Function<Player, Messages> messages;
     private final Logger logger;
-    private final Map<UUID, Client> clients = new HashMap<>();
+    private final Map<Player, Client> clients = new IdentityHashMap<>();
 
     private NetworkPack(ProxyServer proxy, Map<UUID, ResourcePackInfo> packs, Optional<HttpServer> server, SystemConfig.ResourcePack config,
                         Function<Player, Messages> messages, Logger logger, Function<String, Optional<String>> groupOf,
@@ -154,7 +155,7 @@ public final class NetworkPack {
     }
 
     public synchronized void replay(Player player, String group, String game) {
-        var client = clients.computeIfAbsent(player.getUniqueId(), id -> new Client());
+        var client = clients.computeIfAbsent(player, id -> new Client());
         client.replayGroup = group;
         client.replayGame = game;
     }
@@ -163,7 +164,7 @@ public final class NetworkPack {
         var destination = player.getCurrentServer().map(connection -> connection.getServerInfo().getName());
         var group = destination.flatMap(groupOf).filter(name -> groups.containsKey(name) && groups.get(name).isEmpty());
         if (group.isEmpty()) return CompletableFuture.completedFuture(false);
-        var client = clients.computeIfAbsent(player.getUniqueId(), id -> new Client());
+        var client = clients.computeIfAbsent(player, id -> new Client());
         client.replayGroup = group.orElseThrow();
         client.replayGame = game;
         var selected = selection(destination.orElseThrow(), client);
@@ -186,7 +187,7 @@ public final class NetworkPack {
         if (old != null) old.answer().complete(null);
         return answer.thenApply(ignored -> {
             synchronized (NetworkPack.this) {
-                boolean applied = clients.get(player.getUniqueId()) == client && destination.orElseThrow().equals(client.destination)
+                boolean applied = clients.get(player) == client && destination.orElseThrow().equals(client.destination)
                         && needed.stream().filter(id -> !isLanguagePack(id)).allMatch(client.needed::contains)
                         && client.needed.stream().filter(id -> !isLanguagePack(id)).allMatch(needed::contains)
                         && client.needed.stream().allMatch(id -> client.statuses.get(id) == PackStatus.APPLIED);
@@ -213,7 +214,7 @@ public final class NetworkPack {
     @Subscribe
     public synchronized EventTask onConfiguration(PlayerConfigurationEvent event) {
         var player = event.player();
-        var client = clients.computeIfAbsent(player.getUniqueId(), id -> new Client());
+        var client = clients.computeIfAbsent(player, id -> new Client());
         var old = client.pending;
         client.pending = null;
         client.language = languagePack(player);
@@ -258,7 +259,7 @@ public final class NetworkPack {
     }
 
     public synchronized void languageChanged(Player player) {
-        var client = clients.get(player.getUniqueId());
+        var client = clients.get(player);
         var next = languagePack(player);
         if (client == null || next == null || next.equals(client.language) || packs.isEmpty()) return;
         var needed = new LinkedHashSet<>(client.needed);
@@ -281,7 +282,7 @@ public final class NetworkPack {
     }
 
     private synchronized void timedOut(Player player, Client client, Pending pending) {
-        if (clients.get(player.getUniqueId()) != client || client.pending != pending) return;
+        if (clients.get(player) != client || client.pending != pending) return;
         client.needed.stream().filter(id -> client.statuses.get(id) != PackStatus.APPLIED)
                 .forEach(id -> client.statuses.put(id, PackStatus.FAILED));
         player.disconnect(messages.apply(player).get("resource-pack.timeout"));
@@ -294,7 +295,7 @@ public final class NetworkPack {
             player.disconnect(messages.apply(player).get("resource-pack.unavailable"));
             return;
         }
-        var client = clients.computeIfAbsent(player.getUniqueId(), id -> new Client());
+        var client = clients.computeIfAbsent(player, id -> new Client());
         for (var id : client.needed) {
             var status = client.statuses.get(id);
             if (status == PackStatus.APPLIED || status == PackStatus.OFFERED || status == PackStatus.DOWNLOADING
@@ -314,7 +315,7 @@ public final class NetworkPack {
 
     @Subscribe
     public synchronized void onStatus(PlayerResourcePackStatusEvent event) {
-        var client = clients.get(event.getPlayer().getUniqueId());
+        var client = clients.get(event.getPlayer());
         var id = event.getPackId();
         if (client == null) return;
         if (event.getStatus() == PlayerResourcePackStatusEvent.Status.DISCARDED && client.removals.remove(id)) return;
@@ -367,7 +368,7 @@ public final class NetworkPack {
     @Subscribe
     public synchronized void onServerPostConnect(ServerPostConnectEvent event) {
         var player = event.getPlayer();
-        var client = clients.get(player.getUniqueId());
+        var client = clients.get(player);
         if (client == null) return;
         var destination = player.getCurrentServer().map(connection -> connection.getServerInfo().getName());
         var selected = destination.flatMap(name -> selection(name, client));
@@ -407,7 +408,7 @@ public final class NetworkPack {
     public synchronized void onKick(KickedFromServerEvent event) {
         if (!event.kickedDuringServerConnect()) return;
         var player = event.getPlayer();
-        var client = clients.get(player.getUniqueId());
+        var client = clients.get(player);
         if (client == null || !client.destination.equals(event.getServer().getServerInfo().getName())) return;
         client.destination = player.getCurrentServer().map(connection -> connection.getServerInfo().getName()).orElse("");
         client.needed = selection(client.destination, client).orElse(Set.of(ID));
@@ -418,7 +419,7 @@ public final class NetworkPack {
     @Subscribe
     public synchronized void onDisconnect(DisconnectEvent event) {
         if (LiveSession.endedBy(event)) {
-            var client = clients.remove(event.getPlayer().getUniqueId());
+            var client = clients.remove(event.getPlayer());
             if (client != null) answered(client);
         }
     }

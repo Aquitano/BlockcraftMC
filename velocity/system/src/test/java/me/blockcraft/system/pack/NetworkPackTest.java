@@ -265,6 +265,27 @@ public class NetworkPackTest {
     }
 
     @Test
+    public void aReconnectNeedsItsOwnPacksEvenWhileTheOldSessionIsClosing() throws Exception {
+        var pack = pack(60);
+        var first = configure(pack, "lobby");
+        success(pack, PACK);
+        assertTrue(first.get());
+        var offers = new ArrayList<UUID>();
+        var next = proxy(Player.class, (self, method, args) -> switch (method) {
+            case "getUniqueId" -> id;
+            case "getCurrentServer" -> Optional.empty();
+            case "sendResourcePackOffer" -> { offers.add(((ResourcePackInfo) args[0]).getId()); yield null; }
+            default -> throw new AssertionError(method);
+        });
+        var joined = resumed(pack.onConfiguration(new PlayerConfigurationEvent(next, connection("lobby"))));
+        assertEquals(List.of(PACK), offers);
+        pack.onDisconnect(new DisconnectEvent(player, DisconnectEvent.LoginStatus.SUCCESSFUL_LOGIN));
+        assertFalse(joined.get());
+        pack.onStatus(new PlayerResourcePackStatusEvent(next, PACK, Status.SUCCESSFUL, null));
+        assertTrue(joined.get());
+    }
+
+    @Test
     public void aMissingArchiveBlocksEntry() throws Exception {
         Files.writeString(folder.getRoot().toPath().resolve("blockcraft-base.zip"), "base");
         configure(start(config(60, 0, 0)), "lobby");
