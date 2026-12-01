@@ -43,7 +43,7 @@ public final class LobbyItems {
     public void refreshLanguage(Player player, boolean playersVisible) {
         var inventory = player.getInventory();
         refresh(inventory, LobbyItem.NAVIGATOR, item(player, LobbyItem.NAVIGATOR, Items.of(Material.COMPASS), "item.navigator"));
-        refresh(inventory, LobbyItem.PLAYER_HIDER, hiderItem(player, playersVisible));
+        refreshHider(player, playersVisible);
         refresh(inventory, LobbyItem.PROFILE, item(player, LobbyItem.PROFILE, head(player), "item.profile"));
         refresh(inventory, LobbyItem.FRIENDS, item(player, LobbyItem.FRIENDS, MenuIcon.TOOL_FRIENDS.item(), "item.friends"));
     }
@@ -54,7 +54,11 @@ public final class LobbyItems {
         }
     }
 
-    public ItemStack hiderItem(Player player, boolean playersVisible) {
+    public void refreshHider(Player player, boolean playersVisible) {
+        refresh(player.getInventory(), LobbyItem.PLAYER_HIDER, hiderItem(player, playersVisible));
+    }
+
+    private ItemStack hiderItem(Player player, boolean playersVisible) {
         var localized = PaperLanguage.messages(messages, player);
         var item = playersVisible
                 ? Items.of(Material.LIME_DYE).name(localized.get("item.hider-on"))

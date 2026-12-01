@@ -8,6 +8,7 @@ import io.papermc.paper.registry.data.dialog.input.DialogInput;
 import io.papermc.paper.registry.data.dialog.input.SingleOptionDialogInput.OptionEntry;
 import me.blockcraft.api.BlockcraftApi;
 import me.blockcraft.api.dialog.Dialogs;
+import me.blockcraft.api.settings.PaperLanguage;
 import me.blockcraft.common.message.Messages;
 import me.blockcraft.common.moderation.PunishmentCatalogRepository.Entry;
 import me.blockcraft.common.moderation.PunishmentType;
@@ -78,7 +79,7 @@ final class PunishDialog {
                                         .initial(draft.map(custom -> (float) custom.hours()).orElse(0f)).build(),
                                 DialogInput.text(REASON, messages.get("punish.reason")).maxLength(MAX_REASON_LENGTH)
                                         .initial(draft.map(Custom::reason).orElse("")).build()),
-                Dialogs.actions(buttons, Dialogs.button(BlockcraftApi.get().messages().get("menu.back"),
+                Dialogs.actions(buttons, Dialogs.button(PaperLanguage.messages(BlockcraftApi.get().messages(), staff).get("menu.back"),
                         viewer -> menus.openReport(viewer, report, reported))));
     }
 

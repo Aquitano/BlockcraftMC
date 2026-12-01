@@ -15,7 +15,10 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
+import java.util.function.Supplier;
 
 import static org.junit.Assert.assertEquals;
 
@@ -40,9 +43,11 @@ public class LocalizedTextTest {
                     }
                     default -> throw new AssertionError(method);
                 }));
-        var german = viewer(world, visible);
-        var english = viewer(world, visible);
-        var excluded = viewer(world, visible);
+        var currentWorld = new AtomicReference<>(world);
+        var german = viewer(currentWorld::get, visible);
+        var english = viewer(() -> world, visible);
+        var excluded = viewer(() -> world, visible);
+        var showGermanViewer = new AtomicBoolean(true);
         viewers.addAll(List.of(german, english, excluded));
         var selected = new IdentityHashMap<Player, Language>();
         selected.put(german, Language.resolve(Optional.of("de"), Locale.ENGLISH));
@@ -50,7 +55,7 @@ public class LocalizedTextTest {
 
         try {
             LocalizedText.spawn(new Location(world, 0, 0, 0), language -> Component.text(language.key()),
-                    display -> { }, viewer -> viewer != excluded);
+                    display -> { }, viewer -> viewer != excluded && (viewer != german || showGermanViewer.get()));
             LocalizedText.tick(null, selected::get);
 
             assertEquals(List.of(displays.getFirst()), visible.get(german));
@@ -61,6 +66,17 @@ public class LocalizedTextTest {
             LocalizedText.tick(null, selected::get);
             assertEquals(List.of(displays.getLast()), visible.get(german));
             assertEquals(List.of(displays.getLast()), visible.get(english));
+
+            var otherWorld = World.class.cast(Proxy.newProxyInstance(World.class.getClassLoader(), new Class<?>[]{World.class},
+                    (self, method, args) -> self == args[0]));
+            currentWorld.set(otherWorld);
+            viewers.removeIf(viewer -> viewer == german);
+            LocalizedText.tick(null, selected::get);
+            showGermanViewer.set(false);
+            currentWorld.set(world);
+            viewers.add(german);
+            LocalizedText.tick(null, selected::get);
+            assertEquals(List.of(), visible.get(german));
         } finally {
             LocalizedText.close();
         }
@@ -78,11 +94,11 @@ public class LocalizedTextTest {
                 }));
     }
 
-    private static Player viewer(World world, Map<Player, List<TextDisplay>> all) {
+    private static Player viewer(Supplier<World> world, Map<Player, List<TextDisplay>> all) {
         var visible = new ArrayList<TextDisplay>();
         var player = Player.class.cast(Proxy.newProxyInstance(Player.class.getClassLoader(), new Class<?>[]{Player.class},
                 (self, method, args) -> switch (method.getName()) {
-                    case "getWorld" -> world;
+                    case "getWorld" -> world.get();
                     case "isOnline" -> true;
                     case "showEntity" -> { visible.add((TextDisplay) args[1]); yield null; }
                     case "hideEntity" -> { visible.remove(args[1]); yield null; }

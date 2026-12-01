@@ -3,6 +3,7 @@ package me.blockcraft.api.command;
 import com.mojang.brigadier.tree.LiteralCommandNode;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
 import io.papermc.paper.command.brigadier.Commands;
+import me.blockcraft.api.settings.PaperLanguage;
 import me.blockcraft.common.message.Messages;
 import net.kyori.adventure.text.Component;
 
@@ -20,7 +21,13 @@ public final class CommandRegistry {
     public record Entry(String name, Component description, LiteralCommandNode<CommandSourceStack> node) {
     }
 
-    private static final Map<String, Entry> CATALOG = new ConcurrentHashMap<>();
+    private record Registered(LiteralCommandNode<CommandSourceStack> node, Messages messages, String descriptionKey) {
+        Entry entry(CommandSourceStack source) {
+            return new Entry(node.getLiteral(), PaperLanguage.messages(messages, source.getSender()).get(descriptionKey), node);
+        }
+    }
+
+    private static final Map<String, Registered> CATALOG = new ConcurrentHashMap<>();
 
     private final Commands registrar;
     private final Messages messages;
@@ -33,13 +40,14 @@ public final class CommandRegistry {
     public void register(LiteralCommandNode<CommandSourceStack> command, String... aliases) {
         String key = "commands." + command.getLiteral() + ".description";
         registrar.register(command, messages.raw(key), List.of(aliases));
-        CATALOG.put(command.getLiteral(), new Entry(command.getLiteral(), messages.get(key), command));
+        CATALOG.put(command.getLiteral(), new Registered(command, messages, key));
     }
 
     /** Every registered command the source may run, alphabetically. */
     public static List<Entry> usableBy(CommandSourceStack source) {
         return CATALOG.values().stream()
                 .filter(entry -> entry.node().canUse(source))
+                .map(entry -> entry.entry(source))
                 .sorted(Comparator.comparing(Entry::name))
                 .toList();
     }

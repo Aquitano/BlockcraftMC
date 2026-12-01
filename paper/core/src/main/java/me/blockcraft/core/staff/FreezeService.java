@@ -100,16 +100,16 @@ public final class FreezeService implements Listener {
     }
 
     private void announce(Player target) {
-        BlockcraftApi.get().notifications().important(target, Title.title(messages.get("freeze.title"), messages.get("freeze.subtitle")));
-        messages.getLines("freeze.reminder").forEach(target::sendMessage);
+        var localized = PaperLanguage.messages(messages, target);
+        BlockcraftApi.get().notifications().important(target, Title.title(localized.get("freeze.title"), localized.get("freeze.subtitle")));
+        localized.getLines("freeze.reminder").forEach(target::sendMessage);
     }
 
     private void remind() {
-        var lines = messages.getLines("freeze.reminder");
         for (UUID id : frozen) {
             Player player = Bukkit.getPlayer(id);
             if (player != null) {
-                lines.forEach(player::sendMessage);
+                PaperLanguage.messages(messages, player).getLines("freeze.reminder").forEach(player::sendMessage);
             }
         }
     }

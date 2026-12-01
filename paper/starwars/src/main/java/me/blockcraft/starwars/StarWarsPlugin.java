@@ -144,7 +144,7 @@ public final class StarWarsPlugin extends JavaPlugin implements Listener {
         }
         var item = new ItemStack(Material.PAPER);
         item.editMeta(meta -> {
-            meta.itemName(localized.get("weapons." + id));
+            meta.itemName(messages.clientSelected("weapons." + id, " / "));
             meta.setItemModel(NamespacedKey.fromString("blockcraft:props/starwars/" + id));
             meta.getPersistentDataContainer().set(weaponKey, PersistentDataType.STRING, id);
             if (loan) meta.getPersistentDataContainer().set(loanKey, PersistentDataType.BYTE, (byte) 1);

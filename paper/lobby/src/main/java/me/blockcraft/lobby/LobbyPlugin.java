@@ -251,7 +251,7 @@ public final class LobbyPlugin extends JavaPlugin {
         register(previews, hud, parkour, quirks, seasons, decor, snowfall, sleigh, throwFight, mapSecrets, stars.wishes(),
                 new PondFishing(activityLocations, activities, messages, secrets, throwFight::item),
                 new DuelZone(this, activityLocations, messages, DuelZone.Settings.from(yaml.section("duel-zone"))),
-                new JoinQuitListener(messages, locations, items, trails, pets, hider),
+                new JoinQuitListener(this, messages, locations, items, trails, pets, hider),
                 new CosmeticSettingsListener(messages, trails, pets, gadgets),
                 new RoundRecapListener(this, messages, config),
                 new LobbyItemListener(messages, menus, hider),

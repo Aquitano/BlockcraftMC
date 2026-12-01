@@ -69,9 +69,7 @@ public final class LocalizedSigns implements Listener {
 
     public void changed(Location location) {
         recognized.add(location);
-        for (var player : location.getWorld().getPlayers()) {
-            show(player, location);
-        }
+        Tasks.sync(plugin, () -> location.getWorld().getPlayers().forEach(player -> show(player, location)));
     }
 
     private void refresh(Player player) {

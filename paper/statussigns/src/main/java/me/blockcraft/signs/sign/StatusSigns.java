@@ -107,7 +107,13 @@ public final class StatusSigns implements Listener {
         if (status.equals(drawn.get(sign.location()))) return;
         if (renderer.render(sign, status)) {
             drawn.put(sign.location(), status);
-            sign.location().getWorld().getPlayers().forEach(viewer -> renderer.show(viewer, sign, status));
+            // Paper broadcasts the stored sign at the end of the tick that updated it.
+            Tasks.sync(plugin, () -> {
+                if (sign.equals(signs.get(sign.location()))) {
+                    var current = status(sign);
+                    sign.location().getWorld().getPlayers().forEach(viewer -> renderer.show(viewer, sign, current));
+                }
+            });
         }
     }
 }

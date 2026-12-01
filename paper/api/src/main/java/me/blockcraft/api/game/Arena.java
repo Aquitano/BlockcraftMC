@@ -31,7 +31,7 @@ public final class Arena {
     }
 
     public void arrive(Player player) {
-        Arrival.show(player, PaperLanguage.messages(gameMessages, player).get("game-name"), arrivalSound);
+        Arrival.show(player, gameMessages.clientSelected("game-name", " / "), arrivalSound);
     }
 
     public void welcome(Player player, int online, int max) {

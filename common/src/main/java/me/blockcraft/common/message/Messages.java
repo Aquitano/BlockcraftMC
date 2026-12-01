@@ -15,6 +15,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Objects;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.function.Supplier;
 
@@ -56,12 +57,9 @@ public final class Messages {
     public static Messages load(Path dataDirectory, Supplier<InputStream> bundledDefault, Supplier<InputStream> bundledEnglish,
                                 TagResolver... globals) {
         var messages = YamlFile.flatten(YamlFile.loadWithDefaults(dataDirectory.resolve("messages.yml"), bundledDefault));
-        try (var in = bundledEnglish.get()) {
-            var english = in == null ? Map.<String, String>of() : YamlFile.flatten(YamlFile.load(in));
-            return new Messages(messages, english, TagResolver.resolver(globals), null);
-        } catch (IOException e) {
-            throw new UncheckedIOException(e);
-        }
+        var english = YamlFile.flatten(YamlFile.loadWithDefaults(dataDirectory.resolve("messages.en.yml"),
+                () -> Objects.requireNonNullElseGet(bundledEnglish.get(), InputStream::nullInputStream)));
+        return new Messages(messages, english, TagResolver.resolver(globals), null);
     }
 
     public boolean hasEnglish() {

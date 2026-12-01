@@ -5,6 +5,7 @@ import me.blockcraft.common.elo.EloMatch;
 import me.blockcraft.common.elo.EloRating;
 import me.blockcraft.common.elo.EloRepository;
 import me.blockcraft.common.elo.Season;
+import me.blockcraft.common.message.Language;
 import me.blockcraft.common.message.Messages;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.tag.resolver.Formatter;
@@ -71,17 +72,29 @@ public final class Elo {
     }
 
     public Component groupName(SkillGroup group) {
-        return messages.get("elo.groups." + group.key());
+        return messages.clientSelected("elo.groups." + group.key(), " / ");
     }
 
     public Component groupName(int rating) {
         return groupName(group(rating));
     }
 
+    public Component groupName(int rating, Language language) {
+        return messages.forLanguage(language).get("elo.groups." + group(rating).key());
+    }
+
     /** {@code <rating>} and the coloured {@code <group>} it sits in. */
     public TagResolver placeholders(EloRating rating) {
+        return placeholders(rating, groupName(rating.rating()));
+    }
+
+    public TagResolver placeholders(EloRating rating, Language language) {
+        return placeholders(rating, groupName(rating.rating(), language));
+    }
+
+    private static TagResolver placeholders(EloRating rating, Component group) {
         return TagResolver.resolver(
                 Formatter.number("rating", rating.rating()),
-                Placeholder.component("group", groupName(rating.rating())));
+                Placeholder.component("group", group));
     }
 }

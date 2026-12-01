@@ -150,7 +150,7 @@ public final class GameNpcs implements Listener, AutoCloseable {
         status.ifPresentOrElse(now -> {
             lines.add(shared.forLanguage(language).get("game-status." + now.availability().name().toLowerCase(Locale.ROOT)));
             lines.add(messages.get("game-npcs.online", Formatter.number("online", now.online())));
-            lines.add(messages.get(now.joinable() ? "game-npcs.play" : "game-npcs.retry"));
+            lines.add(messages.get(now.clickable() ? "game-npcs.play" : "game-npcs.retry"));
         }, () -> lines.add(messages.get("game-npcs.unavailable")));
         return Component.join(JoinConfiguration.newlines(), lines);
     }

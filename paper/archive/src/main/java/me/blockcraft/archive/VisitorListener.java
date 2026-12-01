@@ -4,7 +4,6 @@ import me.blockcraft.api.game.PlayerReset;
 import me.blockcraft.api.player.Arrival;
 import me.blockcraft.archive.exhibit.ExhibitWorlds;
 import me.blockcraft.archive.hall.EntranceHall;
-import me.blockcraft.api.settings.PaperLanguage;
 import me.blockcraft.common.message.Messages;
 import org.bukkit.GameMode;
 import org.bukkit.entity.Player;
@@ -44,8 +43,8 @@ final class VisitorListener implements Listener {
         player.teleport(hall.spawn());
         allowFlight(player);
         hotbar.give(player);
-        Arrival.show(player, PaperLanguage.messages(messages, player).get("arrival"));
-        player.sendMessage(PaperLanguage.messages(messages, player).get("join.introduction"));
+        Arrival.show(player, messages.clientSelected("arrival", " / "));
+        player.sendMessage(messages.clientSelected("join.introduction", " / "));
     }
 
     @EventHandler

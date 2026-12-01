@@ -14,6 +14,7 @@ import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.function.BiFunction;
 import java.util.function.BooleanSupplier;
 import java.util.function.Function;
 import java.util.function.Supplier;
@@ -31,6 +32,12 @@ public final class ForceMapCommand {
     public static LiteralCommandNode<CommandSourceStack> create(Messages gameMessages, Supplier<List<String>> options,
                                                                 BooleanSupplier open,
                                                                 Function<String, Optional<Component>> force) {
+        return create(gameMessages, options, open, (option, messages) -> force.apply(option));
+    }
+
+    public static LiteralCommandNode<CommandSourceStack> create(Messages gameMessages, Supplier<List<String>> options,
+                                                                BooleanSupplier open,
+                                                                BiFunction<String, Messages, Optional<Component>> force) {
         var messages = BlockcraftApi.get().messages().prefixedLike(gameMessages);
         return Commands.literal("forcemap")
                 .requires(source -> source.getSender().hasPermission(GamePermissions.FORCE_MAP))
@@ -47,7 +54,7 @@ public final class ForceMapCommand {
                                 sender.sendMessage(PaperLanguage.messages(messages, sender).get("forcemap.closed"));
                                 return Command.SINGLE_SUCCESS;
                             }
-                            force.apply(key).ifPresentOrElse(
+                            force.apply(key, PaperLanguage.messages(gameMessages, sender)).ifPresentOrElse(
                                     forced -> sender.sendMessage(PaperLanguage.messages(messages, sender).get("forcemap.done", Placeholder.component("option", forced))),
                                     () -> sender.sendMessage(PaperLanguage.messages(messages, sender).get("forcemap.unknown", Placeholder.unparsed("option", key),
                                             Placeholder.unparsed("options", String.join(", ", options.get())))));

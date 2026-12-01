@@ -146,7 +146,7 @@ public final class Parkour implements Listener, AutoCloseable {
             refresh();
         }, () -> {
             if (player.isOnline()) {
-                player.sendMessage(BlockcraftApi.get().messages().get("operation.failed"));
+                player.sendMessage(PaperLanguage.messages(BlockcraftApi.get().messages(), player).get("operation.failed"));
             }
         });
     }
@@ -303,7 +303,7 @@ public final class Parkour implements Listener, AutoCloseable {
             if (point.getBlock().getState() instanceof Sign sign) {
                 finishLines(sign, messages);
                 sign.update(false, false);
-                point.getWorld().getPlayers().forEach(this::showFinishSign);
+                Tasks.sync(plugin, () -> point.getWorld().getPlayers().forEach(this::showFinishSign));
             }
         });
         var location = locations.get("parkour-top");
@@ -316,13 +316,13 @@ public final class Parkour implements Listener, AutoCloseable {
                 row -> Map.entry(row.getString("name"), row.getLong("best_millis"))), rows -> {
             reading = false;
             var lines = new ArrayList<Component>();
-            lines.add(messages.get("parkour.top"));
+            lines.add(messages.clientSelected("parkour.top", " / "));
             if (rows.isEmpty()) {
-                lines.add(messages.get("parkour.top-empty"));
+                lines.add(messages.clientSelected("parkour.top-empty", " / "));
             }
             for (int i = 0; i < rows.size(); i++) {
                 var row = rows.get(i);
-                lines.add(messages.get("parkour.entry", Formatter.number("rank", i + 1),
+                lines.add(messages.clientSelected("parkour.entry", " / ", Formatter.number("rank", i + 1),
                         Placeholder.unparsed("player", row.getKey()), Placeholder.unparsed("time", ParkourRun.time(row.getValue()))));
             }
             if (leaderboard != null) {

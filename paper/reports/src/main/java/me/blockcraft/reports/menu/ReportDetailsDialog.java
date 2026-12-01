@@ -5,6 +5,7 @@ import io.papermc.paper.registry.data.dialog.ActionButton;
 import io.papermc.paper.registry.data.dialog.body.DialogBody;
 import me.blockcraft.api.BlockcraftApi;
 import me.blockcraft.api.dialog.Dialogs;
+import me.blockcraft.api.settings.PaperLanguage;
 import me.blockcraft.api.item.Items;
 import me.blockcraft.common.message.Messages;
 import me.blockcraft.common.moderation.PunishmentType;
@@ -50,7 +51,7 @@ final class ReportDetailsDialog {
                         DialogBody.plainMessage(Component.join(JoinConfiguration.newlines(),
                                 messages.getLines("menu.entry-lore", placeholders)))),
                 List.of(),
-                Dialogs.actions(buttons, Dialogs.button(BlockcraftApi.get().messages().get("menu.back"),
+                Dialogs.actions(buttons, Dialogs.button(PaperLanguage.messages(BlockcraftApi.get().messages(), staff).get("menu.back"),
                         viewer -> menus.openList(viewer, reported))));
     }
 

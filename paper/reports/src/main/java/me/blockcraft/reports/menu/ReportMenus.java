@@ -201,7 +201,7 @@ public final class ReportMenus {
         if (!allowed(player)) {
             return;
         }
-        new StatusDialog(this, PaperLanguage.messages(messages, player), report, reported).open(player);
+        new StatusDialog(this, PaperLanguage.messages(messages, player), report, reported, player).open(player);
     }
 
     void setStatus(Player player, Report report, Optional<String> reported, Optional<String> typed) {

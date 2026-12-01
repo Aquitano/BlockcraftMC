@@ -60,7 +60,7 @@ public final class AnticheatCommand {
             if (!staff.hasPermission(GrimAlerts.NOTIFY_PERMISSION)) {
                 return;
             }
-            rows.ifPresentOrElse(entries -> send(staff, entries, days, messages),
+            rows.ifPresentOrElse(entries -> send(staff, entries, days, PaperLanguage.messages(messages, staff)),
                     () -> staff.sendMessage(PaperLanguage.messages(messages, staff).get("anticheat.history.unknown")));
         }, ignored -> { }, ignored -> { });
         return Command.SINGLE_SUCCESS;
@@ -75,9 +75,9 @@ public final class AnticheatCommand {
     }
 
     private static void send(Player staff, List<AnticheatEvidenceRepository.Entry> entries, int days, Messages messages) {
-        staff.sendMessage(PaperLanguage.messages(messages, staff).get("anticheat.history.header", Formatter.number("days", days)));
+        staff.sendMessage(messages.get("anticheat.history.header", Formatter.number("days", days)));
         if (entries.isEmpty()) {
-            staff.sendMessage(PaperLanguage.messages(messages, staff).get("anticheat.history.empty"));
+            staff.sendMessage(messages.get("anticheat.history.empty"));
         }
         for (var entry : entries) {
             var evidence = entry.evidence();

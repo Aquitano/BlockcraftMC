@@ -2,10 +2,14 @@ package me.blockcraft.api.game;
 
 import me.blockcraft.api.BlockcraftApi;
 import me.blockcraft.api.settings.PaperLanguage;
+import me.blockcraft.api.settings.PlayerSettingChangedEvent;
+import me.blockcraft.api.settings.PlayerSettingsLoadedEvent;
+import me.blockcraft.api.task.Tasks;
 import me.blockcraft.api.item.HotbarItem;
 import me.blockcraft.api.item.Items;
 import me.blockcraft.api.pack.MenuIcon;
 import me.blockcraft.api.proxy.ProxyMessaging;
+import me.blockcraft.common.settings.PlayerSetting;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import org.bukkit.entity.Interaction;
@@ -14,6 +18,7 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerInteractEntityEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
+import org.bukkit.event.player.PlayerLocaleChangeEvent;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.plugin.Plugin;
 
@@ -88,15 +93,14 @@ public final class LobbyHotbar implements Listener {
     }
 
     public void give(Player player) {
-        var messages = PaperLanguage.messages(BlockcraftApi.get().messages(), player);
         var inventory = player.getInventory();
         refreshChoices(player);
         inventory.setItem(STATS_SLOT, LobbyItem.STATS.build(
                 MenuIcon.TOOL_PROFILE.mark(Items.head(player.getUniqueId(), BlockcraftApi.get().realName(player)))
-                        .name(prompt(player, messages.get("hotbar.stats")))));
-        guide.ifPresent(shown -> inventory.setItem(GUIDE_SLOT, LobbyItem.GUIDE.build(shown.icon().item().name(prompt(player, shown.name().apply(player))))));
+                        .name(name(player, LobbyItem.STATS))));
+        guide.ifPresent(shown -> inventory.setItem(GUIDE_SLOT, LobbyItem.GUIDE.build(shown.icon().item().name(name(player, LobbyItem.GUIDE)))));
         if (player.hasPermission(GamePermissions.START)) {
-            inventory.setItem(START_SLOT, LobbyItem.START.build(MenuIcon.START.item().name(prompt(player, messages.get("hotbar.start")))));
+            inventory.setItem(START_SLOT, LobbyItem.START.build(MenuIcon.START.item().name(name(player, LobbyItem.START))));
         }
         giveHub(player);
     }
@@ -104,7 +108,7 @@ public final class LobbyHotbar implements Listener {
     /** Only the way back to the hub, for a game whose players wait for the restart in its lobby. */
     public void giveHub(Player player) {
         player.getInventory().setItem(HUB_SLOT, LobbyItem.HUB.build(
-                MenuIcon.TOOL_HOME.item().name(prompt(player, PaperLanguage.messages(BlockcraftApi.get().messages(), player).get("hotbar.hub")))));
+                MenuIcon.TOOL_HOME.item().name(name(player, LobbyItem.HUB))));
     }
 
     /** A hotbar item's name: the click that uses it, then {@code action}, what that does. */
@@ -121,9 +125,51 @@ public final class LobbyHotbar implements Listener {
     public void refreshChoices(Player player) {
         for (int slot = 0; slot < choices.size(); slot++) {
             var choice = choices.get(slot);
+            var item = LobbyItem.values()[slot];
             player.getInventory().setItem(slot, choice.available().getAsBoolean()
-                    ? LobbyItem.values()[slot].build(choice.icon().item().name(prompt(player, choice.name().apply(player))))
+                    ? item.build(choice.icon().item().name(name(player, item)))
                     : null);
+        }
+    }
+
+    private Component name(Player player, LobbyItem item) {
+        var messages = PaperLanguage.messages(BlockcraftApi.get().messages(), player);
+        var action = switch (item) {
+            case CHOICE, SECOND_CHOICE, THIRD_CHOICE -> choices.get(item.ordinal()).name().apply(player);
+            case GUIDE -> guide.orElseThrow().name().apply(player);
+            case STATS -> messages.get("hotbar.stats");
+            case START -> messages.get("hotbar.start");
+            case HUB -> messages.get("hotbar.hub");
+        };
+        return messages.get("hotbar.prompt", Placeholder.component("action", action));
+    }
+
+    @EventHandler
+    public void onSettingsLoaded(PlayerSettingsLoadedEvent event) {
+        refreshNames(event.getPlayer());
+    }
+
+    @EventHandler
+    public void onSettingChanged(PlayerSettingChangedEvent event) {
+        if (event.setting() == PlayerSetting.LANGUAGE) refreshNames(event.getPlayer());
+    }
+
+    @EventHandler
+    public void onLocaleChanged(PlayerLocaleChangeEvent event) {
+        Tasks.sync(plugin, () -> refreshNames(event.getPlayer()));
+    }
+
+    private void refreshNames(Player player) {
+        if (!player.isOnline()) return;
+        var inventory = player.getInventory();
+        for (int slot = 0; slot <= HUB_SLOT; slot++) {
+            var stack = inventory.getItem(slot);
+            var item = HotbarItem.of(stack, LobbyItem.class);
+            if (item.isPresent()) {
+                var button = item.get();
+                if (button.ordinal() < MAX_CHOICES && button.ordinal() >= choices.size() || button == LobbyItem.GUIDE && guide.isEmpty()) continue;
+                inventory.setItem(slot, Items.of(stack).name(name(player, button)).build());
+            }
         }
     }
 

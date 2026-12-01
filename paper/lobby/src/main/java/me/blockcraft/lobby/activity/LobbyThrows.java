@@ -55,7 +55,7 @@ public final class LobbyThrows implements Listener, AutoCloseable {
 
     /** The throwable that belongs in the slot right now, if the season has one. */
     public Optional<ItemStack> item() {
-        return ammo.map(season -> LobbyItem.THROW.tag(ThrowFight.item(season, messages.get("throw." + season.key()))));
+        return ammo.map(season -> LobbyItem.THROW.tag(ThrowFight.item(season, messages.clientSelected("throw." + season.key(), " / "))));
     }
 
     private Optional<ThrowFight.Ammo> current() {
