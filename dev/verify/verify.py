@@ -138,7 +138,11 @@ def join(client, host="velocity:25565"):
     client.until("the world", connected, 300, 3)
     client.until("the welcome screen or the game", lambda: client("status")["screen"] in ("", "MultiButtonDialogScreen"), 240)
     if client("status")["screen"]:
-        client("press", label="Los geht")
+        buttons = client("screen")["buttons"]
+        start = next((label for label in buttons if "Los geht" in label or "Let's play" in label), None)
+        if start is None:
+            raise RuntimeError(f"No welcome button in {buttons}")
+        client("press", label=start)
         client.until("the welcome screen to close", lambda: not client("status")["screen"], 30)
     rcon(f"op {PLAYER}")
     rcon("gamerule send_command_feedback false")
@@ -153,7 +157,8 @@ def on_field(status):
 def choose_faction(client, faction):
     """Picks a side from the waiting lobby's hotbar item, which is only there before a round starts."""
     hotbar = client("status")["hotbar"]
-    slot = next((index for index, item in enumerate(hotbar) if "Fraktion" in item.get("name", "")), None)
+    slot = next((index for index, item in enumerate(hotbar) if any(label in item.get("name", "")
+                for label in ("Fraktion wählen", "Choose faction"))), None)
     if slot is None:
         raise RuntimeError(f"No faction item, so no waiting lobby: `restart` first. Hotbar: {[item.get('name') for item in hotbar]}")
     client("hotbar", slot=slot)
@@ -162,7 +167,8 @@ def choose_faction(client, faction):
     settle(client, 3)
     client("tap", key="use")
     client.until("the faction menu", lambda: client("status")["screen"] == "ContainerScreen", 20, 0.3)
-    choice = next(item for item in client("screen")["slots"] if faction in item.get("name", ""))
+    names = {"Republik": ("Republik", "Republic"), "Separatisten": ("Separatisten", "Separatists")}.get(faction, (faction,))
+    choice = next(item for item in client("screen")["slots"] if any(name in item.get("name", "") for name in names))
     client("click", slot=choice["slot"])
     settle(client, 4)
     client("close")
@@ -433,6 +439,10 @@ def hero(client, run, hero_name="jedi"):
     rcon(f"kill {PLAYER}")
     client.until("the deploy menu", lambda: client("status")["screen"] == "ContainerScreen", 40, 0.3)
     wanted = HERO_NAMES[hero_name]
+    # After a death the map opens first. The card for switching to units starts below the six chest rows.
+    client("click", slot=54)
+    client.until("the unit cards", lambda: any(slot.get("name", "").startswith(tuple(HERO_NAMES.values()))
+                                               for slot in client("screen").get("slots", [])), 10, 0.3)
     slots = client("screen")["slots"]
     choice = next((slot for slot in slots if slot.get("name", "").startswith(wanted)), None)
     if choice is None:
@@ -440,15 +450,19 @@ def hero(client, run, hero_name="jedi"):
     client("click", slot=choice["slot"])
     run.report["hero_card"] = choice.get("lore")
     settle(client, 6)
-    deploy = next(slot for slot in client("screen")["slots"] if slot.get("name", "").startswith("Einsetzen"))
-    client("click", slot=deploy["slot"])
-    client.until("the hero on the field", lambda: client("status")["gamemode"] == "adventure" and not client("status")["screen"]
-                 and client("status")["y"] < 100, 60, 0.5)
+    # The deploy button spans the borrowed hotbar. Its lore confirms the selected hero, even when the price is zero.
+    client.until("the selected hero on the deploy button", lambda: any(wanted in line for line in
+                 client("status")["hotbar"][0].get("lore", [])), 10, 0.3)
+    client("click", slot=81)
+    client.until("the hero on the field", lambda: on_field(client("status")), 60, 0.5)
     settle(client, 10)
     status = client("status")
     run.report["held"] = status["hotbar"][0].get("name")
     run.report["offhand"] = status["offhand"].get("name")
     run.report["max_health"] = status["max_health"]
+    weapon = {"jedi": "Obi-Wan", "sith": "Dooku", "commander": "DC-17", "bounty-hunter": "WESTAR-34"}[hero_name]
+    if weapon not in (run.report["held"] or ""):
+        raise RuntimeError(f"Selected {wanted}, but landed holding {run.report['held']!r}")
     client.until("an enemy near a post", lambda: to_enemy(client), 60, 2)
     start = client("status")["tick"]
     run.shot(client, "stands")
@@ -464,9 +478,11 @@ def hero(client, run, hero_name="jedi"):
 def relic(client, run):
     """Waits for the relic, which the verify config brings early, walks onto it and uses the champion's abilities."""
     spot = arena(client)["relic"]
-    client.until("the relic to appear", lambda: any("Dunkelschwert" in event["value"] for event in client("events", since=0)["events"]), 120, 2)
+    def blade(text):
+        return "Dunkelschwert" in text or "Darksaber" in text
+    client.until("the relic to appear", lambda: any(blade(event["value"]) for event in client("events", since=0)["events"]), 120, 2)
     tp(f"{spot}")
-    client.until("the blade in hand", lambda: "Dunkelschwert" in client("status")["hotbar"][0].get("name", ""), 20, 0.5)
+    client.until("the blade in hand", lambda: blade(client("status")["hotbar"][0].get("name", "")), 20, 0.5)
     start = client("status")["tick"]
     run.report["held"] = client("status")["hotbar"][0].get("name")
     client.until("an enemy near a post", lambda: to_enemy(client), 60, 2)
@@ -630,7 +646,8 @@ def replay(client, run, round_seconds=75):
             time.sleep(1)
         run.report["bodies"] = most
         run.report["recap"] = [event["value"] for event in client("events", since=0)["events"] if event["kind"] == "chat"
-                               and any(word in event["value"] for word in ("Schlacht", "Rang", "Befördert", "Rekord", "Auszeichnung"))]
+                               and any(word in event["value"] for word in ("Schlacht", "Rang", "Befördert", "Rekord", "Auszeichnung",
+                                                                          "battle", "rank", "Promoted", "record", "awards"))]
         client("command", text="replay stop")
     finally:
         del os.environ["VERIFY_OVERRIDES"]
@@ -725,7 +742,10 @@ def story_chapters(client, run):
     client.until("the first chapter's ending", lambda: story_state()["stage"] == "done", 60, 0.5)
     run.report["first"] = story_state()
     run.shot(client, "ending")
-    client.until("the loading screen", lambda: client("hud")["title"]["text"] != "" and "Kapitel" in client("hud")["subtitle"]["text"], 30, 0.3)
+    def loading():
+        hud = client("hud")
+        return hud["title"]["text"] and re.search(r"Kapitel|Chapter", hud["subtitle"]["text"])
+    client.until("the loading screen", loading, 30, 0.3)
     hud = client("hud")
     run.report["loading_title"] = {part: {key: hud[part][key] for key in ("text", "width", "overflows")} for part in ("title", "subtitle")}
     client("capture", name=f"{run.name}/loading", frames=6, every=8)
@@ -740,7 +760,7 @@ def story_chapters(client, run):
 
 
 
-HORDE = ("zombie ", "husk ", "wolf ")
+HORDE = {"zombie", "husk", "wolf"}
 # What `horde --kind` can send alone: the special kinds, and the two that only come in their own waves.
 HORDE_KINDS = ("crawler", "shield_bearer", "frost", "arsonist", "electric", "breeder", "shadow", "hellhound", "inferno")
 WAVE_EVENTS = ("blood_moon", "power_outage", "bounty", "toxic_fog")
@@ -784,7 +804,7 @@ def squad_board(client):
         match = re.search(pattern, text)
         return int(re.sub(r"\D", "", match.group(1))) if match else None
 
-    return {"wave": number(r"Welle (\d+)/"), "enemies": number(r"Gegner ([\d.,]+)"), "gold": number(r"([\d.,]+) Gold")}
+    return {"wave": number(r"(?:Welle|Wave) (\d+)/"), "enemies": number(r"(?:Gegner|Enemies) ([\d.,]+)"), "gold": number(r"([\d.,]+) Gold")}
 
 
 def start_outpost(client):
@@ -797,8 +817,8 @@ def start_outpost(client):
 
 
 def horde(client, radius=48):
-    """The wave's enemies the client knows of, nearest first; the game names every one of them."""
-    return [each for each in client("entities", radius=radius)["entities"] if each["name"].startswith(HORDE) and each.get("health", 0) > 0]
+    """The wave's enemies the client knows of, nearest first."""
+    return [each for each in client("entities", radius=radius)["entities"] if each["name"].partition(" ")[0] in HORDE and each.get("health", 0) > 0]
 
 
 def shoot_horde(client):
@@ -806,8 +826,7 @@ def shoot_horde(client):
     seen = [each for each in horde(client) if each["in_sight"]]
     if not seen:
         return None
-    low = seen[0]["name"].startswith("wolf") or "Kriecher" in seen[0]["name"]
-    client("look_at", x=seen[0]["x"], y=seen[0]["y"] + (0.4 if low else 1.1), z=seen[0]["z"])
+    client("look_at", x=seen[0]["x"], y=seen[0]["y"] + seen[0]["height"] / 2, z=seen[0]["z"])
     client("tap", key="use", times=3, every=4)
     return seen[0]
 
@@ -886,9 +905,9 @@ def swap_menu(client):
     if client("status")["screen"] != "ContainerScreen":
         return None
     menu = client("screen")
-    if "waffe ersetzen" not in menu["title"].lower():
+    if not any(label in menu["title"].lower() for label in ("waffe ersetzen", "replace weapon")):
         return None
-    menu["carried"] = offered(menu, lambda line: "ersetzen" in line and "Klicken" in line)
+    menu["carried"] = offered(menu, lambda line: "ersetzen" in line and "Klicken" in line or "Replace with" in line)
     return menu
 
 
@@ -919,7 +938,7 @@ def visit(client, run, name):
     menu = open_menu(client, block)
     if menu is None:
         return {"menu": None, "said": feedback(client, client("status")["tick"] - 40)}
-    offers = offered(menu, lambda line: "Preis" in line)
+    offers = offered(menu, lambda line: "Preis" in line or "Price" in line)
     result = {"title": menu["title"], "offers": [{"name": offer.get("name"), "lore": offer.get("lore")} for offer in offers], "clicks": []}
     run.shot(client, f"{name}_menu")
     for offer in offers:
@@ -949,7 +968,7 @@ def take_from_box(client, run, name):
     station = outpost(client)["stations"][name]
     block = tuple(int(math.floor(value)) for value in in_outpost(client, station["location"]))
     since = client("status")["tick"]
-    client.until("the box to stop", lambda: any("Die Kiste zeigt" in line for line in feedback(client, since - 200)), 40, 1)
+    client.until("the box to stop", lambda: any("Die Kiste zeigt" in line or "The box revealed" in line for line in feedback(client, since - 200)), 40, 1)
     run.shot(client, f"{name}_stopped")
     client("look_at", x=block[0] + 0.5, y=block[1] + 0.5, z=block[2] + 0.5)
     client("tap", key="use")
@@ -1017,7 +1036,8 @@ def survive(client, run, seconds=900):
     run.shot(client, "end")
     run.report.update(summarize(client("events", since=start)["events"], client("hud")["gui_width"]))
     chat = " ".join(run.report["chat_lines"])
-    run.report["result"] = "won" if "Alle Wellen überlebt" in chat else "lost" if "Das Team ist gefallen" in chat else "unknown"
+    run.report["result"] = "won" if "Alle Wellen überlebt" in chat or "You survived every wave" in chat else (
+        "lost" if "Das Team ist gefallen" in chat or "The team fell" in chat else "unknown")
 
 
 def horde_of(client, run, kind=None, event=None, seconds=240):
@@ -1051,7 +1071,7 @@ def horde_of(client, run, kind=None, event=None, seconds=240):
         status = client("status")
         if status["health"] < status["max_health"]:
             rcon(f"effect give {PLAYER} minecraft:instant_health 1 10 true")
-        if not repaired and any("Stromausfall" in line for line in client("hud")["sidebar"].get("lines", [])):
+        if not repaired and any("Stromausfall" in line or "Power Outage" in line for line in client("hud")["sidebar"].get("lines", [])):
             repaired = True
             run.shot(client, "outage")
             generator = tuple(int(math.floor(value)) for value in in_outpost(client, outpost(client)["stations"]["generator"]["location"]))

@@ -16,6 +16,7 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.multiplayer.ServerData;
 import net.minecraft.client.multiplayer.chat.GuiMessage;
 import net.minecraft.client.multiplayer.resolver.ServerAddress;
@@ -214,7 +215,7 @@ final class Commands {
             }
             case "connect" -> done(connect(minecraft, body.get("host").getAsString()));
             case "disconnect" -> {
-                minecraft.disconnectWithProgressScreen();
+                minecraft.disconnectFromWorld(ClientLevel.DEFAULT_QUIT_MESSAGE);
                 minecraft.gui.setScreen(new TitleScreen());
                 yield done(new JsonObject());
             }
@@ -611,6 +612,7 @@ final class Commands {
                     entry.addProperty("in_sight", player.hasLineOfSight(entity));
                     if (entity instanceof LivingEntity living) {
                         entry.addProperty("health", round(living.getHealth()));
+                        entry.addProperty("height", round(living.getBoundingBox().getYsize()));
                     }
                     if (entity instanceof Display.ItemDisplay display) {
                         var model = display.getSlot(0).get().get(DataComponents.ITEM_MODEL);
