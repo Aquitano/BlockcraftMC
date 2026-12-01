@@ -270,7 +270,7 @@ public final class DeployMenu extends Menu {
         var places = new ArrayList<DeployScreen.Place>();
         places.add(place(side, new Spawn.Headquarters(), plain("deploy.headquarters"), recommended));
         for (int index : game.posts().indices()) {
-            places.add(place(side, new Spawn.Post(index), plain("deploy.screen.post", game.posts().name(index)), recommended));
+            places.add(place(side, new Spawn.Post(index), plain("deploy.screen.post", game.posts().name(index, game.messages(viewer))), recommended));
         }
         game.front().ifPresent(front -> places.add(place(side, new Spawn.Dropship(), spawnText("deploy.screen.target", new Spawn.Dropship()),
                 recommended)));
@@ -306,7 +306,7 @@ public final class DeployMenu extends Menu {
     private String spawnText(String key, Spawn spawn) {
         return switch (spawn) {
             case Spawn.Headquarters ignored -> plain(key + ".headquarters");
-            case Spawn.Post post -> plain(key + ".post", game.posts().name(post.index()));
+            case Spawn.Post post -> plain(key + ".post", game.posts().name(post.index(), game.messages(viewer)));
             case Spawn.Dropship ignored -> plain(key + ".dropship", Placeholder.unparsed("letter",
                     game.front().map(front -> Posts.letter(front.post())).orElse("")));
         };
@@ -354,7 +354,7 @@ public final class DeployMenu extends Menu {
             case BattlePlan.Reason.Remembered ignored -> messages.get("deploy.reason.remembered");
             case BattlePlan.Reason.Priority ignored -> messages.get("deploy.reason.priority");
             case BattlePlan.Reason.Forward ignored -> messages.get("deploy.reason.forward");
-            case BattlePlan.Reason.Nearest nearest -> messages.get("deploy.reason.nearest", game.posts().name(nearest.target()));
+            case BattlePlan.Reason.Nearest nearest -> messages.get("deploy.reason.nearest", game.posts().name(nearest.target(), messages));
             case BattlePlan.Reason.NoSafePost ignored -> messages.get("deploy.reason.no-safe-post");
         };
     }
@@ -578,20 +578,22 @@ public final class DeployMenu extends Menu {
     }
 
     private Component targetName(Spawn spawn) {
+        var messages = game.messages(viewer);
         return switch (spawn) {
-            case Spawn.Headquarters ignored -> game.messages(viewer).get("deploy.target-headquarters");
-            case Spawn.Post post -> game.messages(viewer).get("deploy.target-post", game.posts().name(post.index()));
-            case Spawn.Dropship ignored -> game.front().map(front -> game.messages(viewer).get("deploy.target-dropship", game.posts().name(front.post())))
-                    .orElseGet(() -> game.messages(viewer).get("deploy.dropship-plain"));
+            case Spawn.Headquarters ignored -> messages.get("deploy.target-headquarters");
+            case Spawn.Post post -> messages.get("deploy.target-post", game.posts().name(post.index(), messages));
+            case Spawn.Dropship ignored -> game.front().map(front -> messages.get("deploy.target-dropship", game.posts().name(front.post(), messages)))
+                    .orElseGet(() -> messages.get("deploy.dropship-plain"));
         };
     }
 
     private Component spawnName(Spawn spawn) {
+        var messages = game.messages(viewer);
         return switch (spawn) {
-            case Spawn.Headquarters ignored -> game.messages(viewer).get("deploy.headquarters");
-            case Spawn.Post post -> game.messages(viewer).get("deploy.post", game.posts().name(post.index()));
-            case Spawn.Dropship ignored -> game.front().map(front -> game.messages(viewer).get("deploy.dropship", game.posts().name(front.post())))
-                    .orElseGet(() -> game.messages(viewer).get("deploy.dropship-plain"));
+            case Spawn.Headquarters ignored -> messages.get("deploy.headquarters");
+            case Spawn.Post post -> messages.get("deploy.post", game.posts().name(post.index(), messages));
+            case Spawn.Dropship ignored -> game.front().map(front -> messages.get("deploy.dropship", game.posts().name(front.post(), messages)))
+                    .orElseGet(() -> messages.get("deploy.dropship-plain"));
         };
     }
 
