@@ -70,6 +70,7 @@ final class ReplayService implements Listener, AutoCloseable {
 
     void ready() {
         ready = true;
+        if (playbackBackend) Bukkit.getOnlinePlayers().forEach(this::resumeRequest);
     }
 
     void open(Player player) {
@@ -330,10 +331,10 @@ final class ReplayService implements Listener, AutoCloseable {
 
     @EventHandler
     public void onJoin(PlayerJoinEvent event) {
-        if (!playbackBackend) {
-            return;
-        }
-        var player = event.getPlayer();
+        if (playbackBackend && ready) resumeRequest(event.getPlayer());
+    }
+
+    private void resumeRequest(Player player) {
         var viewer = player.getUniqueId();
         var token = new Object();
         pendingNavigation.put(viewer, token);

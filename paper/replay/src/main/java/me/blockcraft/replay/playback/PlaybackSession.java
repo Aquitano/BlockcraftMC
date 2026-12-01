@@ -122,7 +122,10 @@ final class PlaybackSession {
     /** Lets the viewer in once their client wears the recording's resource pack. */
     void release() { released = true; }
 
-    void toggle() { clock.toggle(); }
+    void toggle() {
+        if (clock.finished()) jumped = true;
+        clock.toggle();
+    }
     boolean speed(double speed) { return clock.speed(speed); }
 
     boolean seek(int tick) {
@@ -142,7 +145,7 @@ final class PlaybackSession {
             hud.update(state());
             return;
         }
-        if (arrived && pending.isEmpty()) {
+        if (arrived && !jumped && pending.isEmpty()) {
             clock.advance();
         }
         pending.putAll(terrain.seek(clock.tick()));
