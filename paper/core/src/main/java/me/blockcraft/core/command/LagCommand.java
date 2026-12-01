@@ -44,17 +44,19 @@ public final class LagCommand {
                     var tps = Bukkit.getTPS();
                     var runtime = Runtime.getRuntime();
                     var uptime = Duration.ofMillis(ManagementFactory.getRuntimeMXBean().getUptime());
-                    var localized = PaperLanguage.messages(messages, player);
+                    var language = PaperLanguage.of(player);
+                    var localized = messages.forLanguage(language);
+                    var locale = language.locale();
                     localized.getLines("lag.lines",
                                     Placeholder.unparsed("server", api.server().name()),
                                     Placeholder.unparsed("group", api.server().group()),
                                     Placeholder.unparsed("state", api.presence().state().name()),
                                     Placeholder.unparsed("paper", Bukkit.getVersion()),
                                     Placeholder.unparsed("java", Runtime.version().toString()),
-                                    decimal("tps1", Math.min(20, tps[0])),
-                                    decimal("tps5", Math.min(20, tps[1])),
-                                    decimal("tps15", Math.min(20, tps[2])),
-                                    decimal("mspt", Bukkit.getAverageTickTime()),
+                                    decimal(locale, "tps1", Math.min(20, tps[0])),
+                                    decimal(locale, "tps5", Math.min(20, tps[1])),
+                                    decimal(locale, "tps15", Math.min(20, tps[2])),
+                                    decimal(locale, "mspt", Bukkit.getAverageTickTime()),
                                     Placeholder.unparsed("uptime", new DurationText(localized).format(uptime)),
                                     Formatter.number("used", (runtime.totalMemory() - runtime.freeMemory()) / MEBIBYTE),
                                     Formatter.number("max", runtime.maxMemory() / MEBIBYTE),
@@ -152,7 +154,7 @@ public final class LagCommand {
                 : Component.text(String.join(", ", names.stream().sorted(String.CASE_INSENSITIVE_ORDER).toList()));
     }
 
-    private static TagResolver decimal(String key, double value) {
-        return Placeholder.unparsed(key, String.format(Locale.GERMANY, "%.1f", value));
+    static TagResolver decimal(Locale locale, String key, double value) {
+        return Placeholder.unparsed(key, String.format(locale, "%.1f", value));
     }
 }

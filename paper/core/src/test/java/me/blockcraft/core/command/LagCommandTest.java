@@ -1,5 +1,8 @@
 package me.blockcraft.core.command;
 
+import me.blockcraft.common.message.Language;
+import net.kyori.adventure.text.minimessage.MiniMessage;
+import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import io.papermc.paper.plugin.configuration.PluginMeta;
 import org.bukkit.plugin.InvalidDescriptionException;
 import org.bukkit.plugin.PluginDescriptionFile;
@@ -11,6 +14,14 @@ import java.util.List;
 import static org.junit.Assert.assertEquals;
 
 public class LagCommandTest {
+
+    @Test
+    public void decimalPlaceholdersUseTheSelectedLanguage() {
+        var mini = MiniMessage.miniMessage();
+        var plain = PlainTextComponentSerializer.plainText();
+        assertEquals("19.5", plain.serialize(mini.deserialize("<tps>", LagCommand.decimal(Language.ENGLISH.locale(), "tps", 19.5))));
+        assertEquals("19,5", plain.serialize(mini.deserialize("<tps>", LagCommand.decimal(Language.GERMAN.locale(), "tps", 19.5))));
+    }
 
     @Test
     public void requiredDependentsIncludeProvidedNamesWithoutDuplicatesOrSelf() throws InvalidDescriptionException {

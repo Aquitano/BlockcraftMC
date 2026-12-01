@@ -53,8 +53,16 @@ public final class CommandSupport {
         this.language = language;
     }
 
+    public Language language(CommandSource source) {
+        return source instanceof Player player ? language.apply(player) : Language.GERMAN;
+    }
+
     public Messages messages(CommandSource source) {
-        return messages.hasEnglish() && source instanceof Player player ? messages.forLanguage(language.apply(player)) : messages;
+        return messages.hasEnglish() ? messages(language(source)) : messages;
+    }
+
+    public Messages messages(Language language) {
+        return messages.forLanguage(language);
     }
 
     public void broadcast(ProxyServer proxy, Function<Messages, Component> render) {

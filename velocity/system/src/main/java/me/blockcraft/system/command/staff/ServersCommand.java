@@ -19,15 +19,11 @@ public final class ServersCommand {
     private final CommandSupport support;
     private final ServerRepository servers;
     private final SystemConfig config;
-    private final Messages messages;
-    private final DurationText durations;
 
-    public ServersCommand(CommandSupport support, ServerRepository servers, SystemConfig config, Messages messages) {
+    public ServersCommand(CommandSupport support, ServerRepository servers, SystemConfig config) {
         this.support = support;
         this.servers = servers;
         this.config = config;
-        this.messages = messages;
-        this.durations = new DurationText(messages);
     }
 
     public BrigadierCommand create() {
@@ -38,36 +34,45 @@ public final class ServersCommand {
 
     private void list(CommandSource source) {
         var entries = servers.all();
+        var messages = support.messages(source);
         if (entries.isEmpty()) {
-            source.sendMessage(support.messages(source).get("servers.empty"));
+            source.sendMessage(messages.get("servers.empty"));
             return;
         }
-        source.sendMessage(support.messages(source).get("servers.header", Formatter.number("count", entries.size())));
+        source.sendMessage(messages.get("servers.header", Formatter.number("count", entries.size())));
         for (var entry : entries) {
-            boolean stale = entry.heartbeatAge().toSeconds() >= config.discovery().staleSeconds();
-            source.sendMessage(support.messages(source).get(stale ? "servers.entry-stale" : "servers.entry",
-                    Placeholder.unparsed("server", entry.server().name()),
-                    Placeholder.unparsed("group", entry.server().group()),
-                    Placeholder.unparsed("state", entry.server().status().state().name()),
-                    Formatter.number("online", entry.server().status().online()),
-                    Formatter.number("max", entry.server().status().maxPlayers()),
-                    Placeholder.component("tps", tps(entry.server().status().tps())),
-                    Placeholder.component("mspt", mspt(entry.server().status().mspt())),
-                    Placeholder.unparsed("age", durations.format(entry.heartbeatAge()))));
+            source.sendMessage(entry(source, entry));
         }
     }
 
-    private Component tps(double tps) {
-        var health = config.serverHealth();
-        return health(tps < health.tpsCritical() ? "critical" : tps < health.tpsWarn() ? "warn" : "good", tps);
+    Component entry(CommandSource source, ServerRepository.Entry entry) {
+        var language = support.language(source);
+        var messages = support.messages(language);
+        var locale = language.locale();
+        boolean stale = entry.heartbeatAge().toSeconds() >= config.discovery().staleSeconds();
+        var status = entry.server().status();
+        return messages.get(stale ? "servers.entry-stale" : "servers.entry",
+                Placeholder.unparsed("server", entry.server().name()),
+                Placeholder.unparsed("group", entry.server().group()),
+                Placeholder.unparsed("state", status.state().name()),
+                Formatter.number("online", status.online()),
+                Formatter.number("max", status.maxPlayers()),
+                Placeholder.component("tps", tps(messages, locale, status.tps())),
+                Placeholder.component("mspt", mspt(messages, locale, status.mspt())),
+                Placeholder.unparsed("age", new DurationText(messages).format(entry.heartbeatAge())));
     }
 
-    private Component mspt(double mspt) {
+    private Component tps(Messages messages, Locale locale, double tps) {
         var health = config.serverHealth();
-        return health(mspt >= health.msptCritical() ? "critical" : mspt >= health.msptWarn() ? "warn" : "good", mspt);
+        return health(messages, locale, tps < health.tpsCritical() ? "critical" : tps < health.tpsWarn() ? "warn" : "good", tps);
     }
 
-    private Component health(String level, double value) {
-        return messages.get("servers.health." + level, Placeholder.unparsed("value", String.format(Locale.GERMANY, "%.1f", value)));
+    private Component mspt(Messages messages, Locale locale, double mspt) {
+        var health = config.serverHealth();
+        return health(messages, locale, mspt >= health.msptCritical() ? "critical" : mspt >= health.msptWarn() ? "warn" : "good", mspt);
+    }
+
+    private static Component health(Messages messages, Locale locale, String level, double value) {
+        return messages.get("servers.health." + level, Placeholder.unparsed("value", String.format(locale, "%.1f", value)));
     }
 }

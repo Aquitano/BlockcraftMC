@@ -325,7 +325,7 @@ public final class SystemPlugin {
         register(new SetMaxCommand(support, config).create());
         register(new MotdCommand(support, config).create());
         register(new EventCommand(support, config.calendar(), forcedOccasions, staffActions, messages, logger).create());
-        register(new ServersCommand(support, servers, config, messages).create());
+        register(new ServersCommand(support, servers, config).create());
         register(new ListCommand(support, visibility).create());
         register(new WhoisCommand(support, lookup, repositories.players(), repositories.strikes(), repositories.warns(),
                 punishments, playtime, new CoinsRepository(database), addresses, config.alts().retention()).create());
