@@ -110,7 +110,7 @@ public final class TttGame implements ShopMenu.Till, RoundConnections.Seating {
     private final Supplier<Location> lobbySpawn;
     private final KarmaRepository karmaRepository;
     private final StatsRepository stats;
-    private final SerialTasks<UUID> recapWrites;
+    private final SerialTasks<UUID> playerWrites;
     private RoundSummary summary;
     private final Round round;
     private final LobbyCountdown countdown;
@@ -122,7 +122,11 @@ public final class TttGame implements ShopMenu.Till, RoundConnections.Seating {
     private final Channels channels;
     private final CrimeScenes crimeScenes;
     private final Map<UUID, Role> roles = new HashMap<>();
-    private final KarmaLedger karma;
+    private final Map<UUID, Integer> karma = new HashMap<>();
+    /** Each player's karma when the roles were drawn; the round saves only the change from it. */
+    private final Map<UUID, Integer> roundStartKarma = new HashMap<>();
+    /** Changes whose save failed, carried by the player's next save while they stay on this server. */
+    private final Map<UUID, Integer> unsaved = new HashMap<>();
     private final Map<UUID, Integer> points = new HashMap<>();
     private final Set<UUID> teamKillers = new HashSet<>();
     private final Set<UUID> ownFault = new HashSet<>();
@@ -155,9 +159,8 @@ public final class TttGame implements ShopMenu.Till, RoundConnections.Seating {
         this.copies = copies;
         this.lobbySpawn = lobbySpawn;
         this.karmaRepository = karmaRepository;
-        this.karma = new KarmaLedger(config.karma());
         this.stats = stats;
-        this.recapWrites = new SerialTasks<>(plugin);
+        this.playerWrites = new SerialTasks<>(plugin);
         this.summary = nextSummary();
         this.round = new Round(plugin, new Arena(messages, Sounds.JOIN), summary, config.capacity(), gameConfig);
         round.backToLobby(this::backToLobby);
@@ -174,12 +177,12 @@ public final class TttGame implements ShopMenu.Till, RoundConnections.Seating {
         this.secondsLeft = config.roundSeconds();
         this.entrance = new LobbyEntrance(round, countdown, hotbar, () -> Optional.of(lobbySpawn.get()),
                 () -> Optional.of(phase() == GamePhase.INGAME ? spectatorSpawn() : lobbySpawn.get()),
-                OptionalInt.of(config.fullSeconds()), this::loadKarma);
+                OptionalInt.of(config.fullSeconds()), player -> loadKarma(List.of(player.getUniqueId())));
     }
 
     private RoundSummary nextSummary() {
         var next = new RoundSummary(plugin, messages, new RoundSummary.Rewards(config.rewards().kill(), config.rewards().win()),
-                stats, recapWrites);
+                stats, playerWrites);
         next.keepKillsSecret();
         return next;
     }
@@ -239,7 +242,7 @@ public final class TttGame implements ShopMenu.Till, RoundConnections.Seating {
     }
 
     public double damageFactor(Player attacker) {
-        return config.karma().damageFactor(karma.of(attacker.getUniqueId()));
+        return config.karma().damageFactor(karmaOf(attacker.getUniqueId()));
     }
 
     @Override
@@ -266,7 +269,8 @@ public final class TttGame implements ShopMenu.Till, RoundConnections.Seating {
         boolean wasPlaying = round.leave(player);
         BlockcraftApi.get().tabTeams().clearColor(player);
         if (phase() == GamePhase.LOBBY) {
-            karma.forget(player.getUniqueId());
+            karma.remove(player.getUniqueId());
+            unsaved.remove(player.getUniqueId());
             vote.withdraw(player);
         }
         if (phase() == GamePhase.INGAME && wasPlaying) {
@@ -288,12 +292,20 @@ public final class TttGame implements ShopMenu.Till, RoundConnections.Seating {
         }
     }
 
-    private void loadKarma(Player player) {
-        var id = player.getUniqueId();
-        Tasks.async(plugin, () -> karmaRepository.get(id).orElse(config.karma().start()), value -> {
-            karma.load(id, value);
+    private int karmaOf(UUID player) {
+        return karma.getOrDefault(player, config.karma().start());
+    }
+
+    /** Queued behind this server's karma saves for the same players, so it reads them back; a player whose round baseline is frozen keeps the round's own. */
+    private void loadKarma(List<UUID> players) {
+        playerWrites.submit(players, () -> karmaRepository.get(players, config.karma()), stored -> {
+            stored.forEach((id, value) -> {
+                if (!roundStartKarma.containsKey(id)) {
+                    karma.put(id, value + unsaved.getOrDefault(id, 0));
+                }
+            });
             refreshAll();
-        });
+        }, () -> { });
     }
 
     /** A chosen map whose copy is still being made is waited for, so a forced map is not swapped for another. */
@@ -345,6 +357,7 @@ public final class TttGame implements ShopMenu.Till, RoundConnections.Seating {
         stage = Stage.PLAYING;
         Collections.shuffle(players, ThreadLocalRandom.current());
         roles.putAll(config.roles().assign(players.stream().map(Player::getUniqueId).toList()));
+        roles.keySet().forEach(id -> roundStartKarma.put(id, karmaOf(id)));
         players.forEach(player -> names.put(player.getUniqueId(), player.getName()));
         var detectives = players.stream().filter(player -> roles.get(player.getUniqueId()) == Role.DETECTIVE).toList();
         for (var player : players) {
@@ -436,12 +449,12 @@ public final class TttGame implements ShopMenu.Till, RoundConnections.Seating {
             return;
         }
         var id = killer.getUniqueId();
-        int before = karma.of(id);
-        karma.set(id, config.karma().afterKill(before, killerRole.get(), victimRole));
+        int before = karmaOf(id);
+        karma.put(id, config.karma().afterKill(before, killerRole.get(), victimRole));
         if (killerRole.get().sameSide(victimRole)) {
             teamKillers.add(id);
-            killer.sendMessage(PaperLanguage.messages(messages, killer).get("karma.team-kill", Formatter.number("karma", karma.of(id)),
-                    Formatter.number("lost", before - karma.of(id))));
+            killer.sendMessage(PaperLanguage.messages(messages, killer).get("karma.team-kill", Formatter.number("karma", karmaOf(id)),
+                    Formatter.number("lost", before - karmaOf(id))));
         } else {
             summary.awardKill(killer, victim, Defeat.OUT);
             if (killerRole.get() == Role.TRAITOR && round.isPlaying(killer)) {
@@ -803,12 +816,21 @@ public final class TttGame implements ShopMenu.Till, RoundConnections.Seating {
                 summary.awardWin(player);
             }
         }));
-        roles.keySet().forEach(id -> karma.set(id, config.karma().afterRound(karma.of(id), teamKillers.contains(id) || deserters.contains(id))));
-        var changes = karma.send(roles.keySet());
-        Tasks.async(plugin, () -> karmaRepository.add(changes, config.karma()), totals -> {
-            karma.stored(changes, totals);
-            refreshAll();
-        }, () -> karma.failed(changes));
+        var changes = new HashMap<UUID, Integer>();
+        roles.keySet().forEach(id -> {
+            karma.put(id, config.karma().afterRound(karmaOf(id), teamKillers.contains(id) || deserters.contains(id)));
+            changes.put(id, karma.get(id) - roundStartKarma.get(id) + Objects.requireNonNullElse(unsaved.remove(id), 0));
+        });
+        if (!changes.isEmpty()) {
+            playerWrites.submit(changes.keySet(), () -> {
+                karmaRepository.add(changes, config.karma());
+                return changes;
+            }, saved -> { }, () -> changes.forEach((id, change) -> {
+                if (Bukkit.getPlayer(id) != null) {
+                    unsaved.merge(id, change, Integer::sum);
+                }
+            }));
+        }
         Bukkit.broadcast(Component.empty());
         PaperLanguage.broadcast(language -> {
             var localized = messages.forLanguage(language);
@@ -859,10 +881,8 @@ public final class TttGame implements ShopMenu.Till, RoundConnections.Seating {
             }
             PlayerReset.reset(player, GameMode.ADVENTURE);
             hotbar.give(player);
-            if (!karma.isLoaded(player.getUniqueId())) {
-                loadKarma(player);
-            }
         }
+        loadKarma(round.players().stream().map(Player::getUniqueId).toList());
         played.ifPresent(copies::renew);
         // The group that just played is still here, so it waits only as long as a full lobby would.
         countdown.hurry(config.fullSeconds());
@@ -881,14 +901,15 @@ public final class TttGame implements ShopMenu.Till, RoundConnections.Seating {
         ownFault.clear();
         deserters.clear();
         names.clear();
+        roundStartKarma.clear();
         doorsClosing.clear();
         stage = Stage.PREPARATION;
         winner = Optional.empty();
         enderChestOpened = false;
         secondsLeft = config.roundSeconds();
         var online = Bukkit.getOnlinePlayers().stream().map(Player::getUniqueId).collect(Collectors.toSet());
-        // Whoever left may play on TTT 2's server, which shares the karma, before coming back here.
-        karma.retain(online);
+        karma.keySet().retainAll(online);
+        unsaved.keySet().retainAll(online);
     }
 
     /** After the round everyone meets in the lobby again, seen by all, with nothing but the way out. */
@@ -909,7 +930,7 @@ public final class TttGame implements ShopMenu.Till, RoundConnections.Seating {
         var icons = GameSidebar.icons(player);
         var mapName = town.<Component>map(each -> Component.text(each.name())).orElseGet(() -> localized.get("scoreboard.map-vote"));
         var karmaSection = new GameSidebar.Section(localized.get("scoreboard.karma", icons),
-                GameSidebar.value(Component.text(karma.of(player.getUniqueId()))));
+                GameSidebar.value(Component.text(karmaOf(player.getUniqueId()))));
         switch (phase()) {
             case LOBBY -> sidebar.lobby(player, config.capacity(), mapName, List.of(karmaSection));
             case INGAME -> {
