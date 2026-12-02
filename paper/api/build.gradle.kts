@@ -15,6 +15,7 @@ dependencies {
     implementation(libs.postgresql)
     compileOnly(libs.luckperms.api)
     compileOnly(libs.nexo) { isTransitive = false }
+    testImplementation(testFixtures(project(":common")))
 }
 
 // Rewrites the pack's overrides of vanilla items from MenuIcon and PackModel. The vanilla client jar supplies each

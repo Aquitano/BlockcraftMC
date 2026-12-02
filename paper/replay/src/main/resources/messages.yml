@@ -21,7 +21,6 @@ favourite:
   removed: "<prefix><muted>Aus den Favoriten entfernt. Sie wird wieder wie jede Runde nach einer Weile gelöscht."
   failed: "<prefix><error>Der Favorit konnte gerade nicht gespeichert werden. Versuche es gleich erneut."
 playback:
-  starting: "<prefix><muted>Das Replay-System startet noch. Bitte versuche es gleich erneut."
   invalid-speed: "<prefix><error>Wähle als Tempo 0.5, 1 oder 2."
   loading: "<prefix><muted>Aufzeichnung wird geladen … Mit /replay stop abbrechen."
   connecting: "<prefix><muted>Verbinde mit dem Replay-Server …"

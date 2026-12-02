@@ -13,7 +13,6 @@ import me.blockcraft.archive.hall.EntranceHall;
 import me.blockcraft.archive.menu.ArchiveMenus;
 import me.blockcraft.archive.note.NoteRepository;
 import me.blockcraft.common.message.Messages;
-import net.kyori.adventure.text.Component;
 import org.bukkit.event.Listener;
 import org.bukkit.plugin.java.JavaPlugin;
 

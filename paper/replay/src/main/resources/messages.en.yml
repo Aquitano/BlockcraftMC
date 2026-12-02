@@ -21,7 +21,6 @@ favourite:
   removed: "<prefix><muted>Removed from favorites. This recording will expire like other rounds."
   failed: "<prefix><error>Couldn't save the favorite. Try again shortly."
 playback:
-  starting: "<prefix><muted>The replay system is still starting. Try again shortly."
   invalid-speed: "<prefix><error>Choose a speed of 0.5, 1, or 2."
   loading: "<prefix><muted>Loading recording… Use /replay stop to cancel."
   connecting: "<prefix><muted>Connecting to the replay server…"

@@ -55,7 +55,6 @@ final class ReplayService implements Listener, AutoCloseable {
     private final ThreadPoolExecutor maintenance = new ThreadPoolExecutor(1, 1, 0L, TimeUnit.MILLISECONDS,
             new ArrayBlockingQueue<>(1), Thread.ofPlatform().name("blockcraft-replay-retention").daemon().factory(),
             new ThreadPoolExecutor.AbortPolicy());
-    private boolean ready;
 
     ReplayService(Plugin plugin, ReplayRepository repository, ReplayStore store, PlaybackManager playback,
                   ReplayConfig config, Messages messages) {
@@ -69,7 +68,6 @@ final class ReplayService implements Listener, AutoCloseable {
     }
 
     void ready() {
-        ready = true;
         if (playbackBackend) Bukkit.getOnlinePlayers().forEach(this::resumeRequest);
     }
 
@@ -84,11 +82,6 @@ final class ReplayService implements Listener, AutoCloseable {
     }
 
     void history(Player player, Consumer<List<ReplayRepository.Entry>> complete, Runnable failed) {
-        if (!ready) {
-            player.sendMessage(PaperLanguage.messages(messages, player).get("playback.starting"));
-            failed.run();
-            return;
-        }
         if (!allowed(player)) {
             return;
         }
@@ -129,10 +122,6 @@ final class ReplayService implements Listener, AutoCloseable {
 
     void play(Player player, UUID replay) {
         pendingNavigation.remove(player.getUniqueId());
-        if (!ready) {
-            player.sendMessage(PaperLanguage.messages(messages, player).get("playback.starting"));
-            return;
-        }
         if (!allowed(player) || loading.containsKey(player.getUniqueId()) || playback.active(player)) {
             player.sendMessage(PaperLanguage.messages(messages, player).get("playback.busy"));
             return;
@@ -331,7 +320,7 @@ final class ReplayService implements Listener, AutoCloseable {
 
     @EventHandler
     public void onJoin(PlayerJoinEvent event) {
-        if (playbackBackend && ready) resumeRequest(event.getPlayer());
+        if (playbackBackend) resumeRequest(event.getPlayer());
     }
 
     private void resumeRequest(Player player) {
