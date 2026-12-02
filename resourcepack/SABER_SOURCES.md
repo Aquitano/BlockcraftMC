@@ -1,10 +1,7 @@
 # Lightsaber recordings
 
-Attribution and licences are in [CREDITS.md](../CREDITS.md), which also ships inside the pack as `credits/CREDITS.md`.
-
-The downloaded high-quality MP3 previews are kept in `audio/sternenfront`. `sources.json` records each source page,
-download URL, SHA-256 checksum, and its assigned sound events. The conversion changes channel count and volume,
-trims silence, and adds short edge fades. The hum lasts two seconds to match its playback interval.
+Attribution is in [CREDITS.md](../CREDITS.md). The source recordings are in `audio/sternenfront`, and `sources.json`
+maps each one to its sound events.
 
 | Events | Source files |
 | --- | --- |
@@ -15,5 +12,5 @@ trims silence, and adds short edge fades. The hum lasts two seconds to match its
 | Saber throw | `swing2.mp3` |
 
 Run `uv run --no-project SaberRecordings.py` from `resourcepack` with FFmpeg installed to rebuild only the saber
-effects. `generateSternenfrontSounds` also imports these recordings when rebuilding the game's other audio.
-Neither operation downloads audio. Normal pack builds use the checked-in Ogg files.
+effects. `generateSternenfrontSounds` also imports them. Neither downloads audio, and normal pack builds use the
+checked-in Ogg files.

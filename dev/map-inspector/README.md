@@ -13,7 +13,7 @@ Move with WASD and Space/Shift. Drag to turn the camera. Click a configured-loca
 to identify a spawn, sign, team selector, or player-display position.
 
 The default renders the lobby and BedWars build areas from `worlds`. Change their bounds in
-[maps.json](maps.json). To include every saved chunk, use `--whole-world`. Large legacy worlds take longer.
+[maps.json](maps.json). To include every saved chunk, use `--whole-world`.
 Only level templates render, because the tool requires a `level.dat`. Pool maps and exhibits have none.
 
 ```powershell
@@ -40,12 +40,11 @@ The shot lands in `run/map-inspector/shots/lobby-castle.png`.
 
 BlueMap draws blocks only. Mobs, NPC figures, holograms, displays and the seasonal decoration that Lobby sends to
 clients are not part of the saved world, so neither the viewer nor a shot shows them; their configured positions appear
-as markers. Their real skins, collision, click handling, and gameplay still need a Minecraft client check. The viewer
-renders with vanilla assets and full lighting where saved lighting is absent. Final lighting and the server resource
-pack can look different in the client.
+as markers. The viewer renders with vanilla assets, and with full lighting where saved lighting is absent, so the
+client can look different.
 
-The viewer reads saved worlds, so run `/map save` in Minecraft before rendering a change. The steps for editing a map
-are in [Change a map](../../worlds/README.md#change-a-map).
+The viewer reads saved worlds, so run `/map save` before rendering a change
+([Change a map](../../worlds/README.md#change-a-map)).
 
 ## Downloads
 

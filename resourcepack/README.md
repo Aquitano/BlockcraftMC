@@ -2,16 +2,14 @@
 
 How the proxy serves the pack is in the [root README](../README.md#resource-pack). This file is for changing what it draws.
 
-The [pack layers](SPLIT_PACK.md) document the archives, client stack order, and rollout limits.
-
-The [presentation test guide](../paper/api/PRESENTATION.md) covers screen effects, gameplay accents, and the Sternenfront
+The [pack layers](SPLIT_PACK.md) describe the archives, client stack order, and rollout. The
+[presentation test guide](../paper/api/PRESENTATION.md) covers screen effects, gameplay accents, and the Sternenfront
 intro.
 
 ## Edit and validate assets
 
 Finished imports are authoritative Minecraft files. Edit their models and textures in `src/assets`, their rigs in
 `bettermodel`, and their furniture rules in `../nexo/items`. `catalogs` records their native item and rig identifiers.
-The original GLBs and one-time converters are retired. They are not inputs to generation or packaging.
 The weapons in `finished-weapons.txt` and their pose models are preserved when authored equipment is regenerated.
 
 Render a finished native model without its original import file:
@@ -20,8 +18,8 @@ Render a finished native model without its original import file:
 uv run --locked python assets.py preview blockcraft:item/props/imported/halloween_candle
 ```
 
-`--yaw 217` shows the rear. The preview uses current native geometry, cutout alpha and the first animation frame.
-Vanilla textures referenced from the client require Minecraft verification; they are not bundled for this renderer.
+`--yaw 217` shows the rear. The preview uses the first animation frame and does not draw vanilla textures, which are
+not bundled.
 
 For an authored family, use the locked Python environment from this directory:
 
@@ -38,18 +36,21 @@ uv run --locked python assets.py apply /absolute/path/to/generated-workspace
 uv run --locked python assets.py check
 ```
 
-Application revalidates the result and rejects changed source inputs, modified generated files and concurrent edits.
-It copies only changed accepted files and never deletes unrelated output. To generate and apply in one operation,
-pass `--apply`. `--output` selects a new scratch directory. Existing directories are preserved.
+Applying revalidates the result and rejects changed source inputs, modified generated files and concurrent edits. It
+copies only changed accepted files. `--apply` generates and applies in one step, and `--output` picks a new scratch
+directory.
 
-Gradle's existing family tasks use this same workflow. `:resourcepack:regenerate` processes all authored visual families
-once in dependency order. It preserves finished imports. Sound generation remains an explicit family selection.
-`./gradlew build` validates and packages accepted assets without regenerating art or deploying. New backend `PackModel` registrations still use `:paper:api:packOverrides`
-with `-PclientJar=/absolute/path/to/the/matching/client.jar`.
+The Gradle family tasks use the same workflow. `:resourcepack:regenerate` processes all authored visual families in
+dependency order; sounds need an explicit family. `./gradlew build` validates and packages accepted assets without
+regenerating art. `stagePlugins` stages the packs, rigs, and plugin configuration. A new backend `PackModel` needs
+`:paper:api:packOverrides -PclientJar=/absolute/path/to/the/matching/client.jar`.
 
-Shared model export uses `AssetFiles.py`. `NativeArt.py` supplies cuboid construction and software rendering;
-`KitPixels.py` supplies material pixels. Generation validates geometry and creates previews, but the real client
-must verify changed translucency, item framing and physical behavior. [AGENTS.md](AGENTS.md) gives the completion rules.
+`AssetFiles.py` exports shared models, `NativeArt.py` builds cuboids and renders them in software, and `KitPixels.py`
+paints material tiles. `ModelSurfaces.py` clips hidden and competing face patches without moving their texture
+coordinates. BetterModel draws each bone as its own item display, so two cubes' faces in one plane flicker as a rig
+moves; `test_rig_surfaces.py` fails on such faces in a Zombies rig, and the generators keep faces of different bones a
+tenth of a pixel apart. Software previews cannot show translucency, item framing or collision, so those need a real
+client. [AGENTS.md](AGENTS.md) gives the completion rules.
 
 ## Constraints from the client
 
@@ -93,7 +94,6 @@ must verify changed translucency, item framing and physical behavior. [AGENTS.md
 ## Making a model
 
 Authored Sternenfront equipment and body models come from `SternenfrontArt.java`.
-Weapons listed in `finished-weapons.txt` are edited directly, including their pose variants.
 
 The hand-made 3D models live in `assets/blockcraft/models/item/<set>/`, each named by its `PackModel`. They are cuboids
 textured with vanilla block textures, which keeps the pack small and the look vanilla. Made in Blockbench, a model is
@@ -128,82 +128,47 @@ sample state above all its parts.
 
 ## Sternenfront first-person weapons
 
-`SternenfrontArt.java` assigns seven `GunPose` families in the equipment list. The same definition supplies resting
-transforms, a firing kick, a sprint pose, lowered and turned across the body, and an aim pose with its own smaller kick,
-for both hands. The aim pose puts the rear of the top of the gun's centre line, its sight, half a block ahead of the eye
-and just below it, so the barrel runs to the crosshair; a pair of pistols sits either side of it. The vanilla item
+`SternenfrontArt.java` assigns each gun a `GunPose` family, which supplies resting transforms, a firing kick, a lowered
+sprint pose and an aim pose for both hands. The aim pose puts the gun's sight half a block ahead of the eye and just
+below it, so the barrel runs to the crosshair; a pair of pistols sits either side of it. The vanilla item
 override draws `<model>_aim` only in the first-person hands, while the client's own use key (right click) is down.
 A long rifle's aim models draw nothing, because the scope's reticle covers the view while it aims. Vanilla mirrors the
-left hand's X translation, yaw and roll, so the authored hand transforms are identical. Third-person, GUI, ground and fixed transforms retain their existing values.
+left hand's X translation, yaw and roll, so the authored hand transforms are identical.
 
-Run `:resourcepack:generateBattle` to regenerate the equipment, firing, lowered and aim models. Java writes those transforms to
-`build/sternenfront/gun-poses.json`; `BattleArt.py` consumes that manifest and inherits each gun's geometry and other
-transforms. Running `BattleArt.py` directly requires a fresh Java generation first.
-`verify_weapon_poses.py`, run by `assets.py check`, checks that the guns and guarded blades `PackModel` registers
-are the ones the generator writes, and their vanilla item routes, texture paths, both hands, firing and lowered
-inheritance, family framing, recoil differences, the lowered muzzle, the sights under the crosshair and wrist bounds.
+`:resourcepack:generateBattle` regenerates the equipment, firing, lowered and aim models. Java writes the transforms to
+`build/sternenfront/gun-poses.json`, which `BattleArt.py` reads, so running `BattleArt.py` directly needs a fresh Java
+generation first. `verify_weapon_poses.py`, run by `assets.py check`, checks the poses against what `PackModel`
+registers.
 
-Each long gun has one feature that names it in profile. The carbine is short and boxy with a power cell standing out on
-its left. The DC-15A is long, with a scope and a grip under the barrel. The E-5 is long and thin, with a ribbed barrel and
-a rod stock offset low. The DC-15x has a large scope and a skeleton stock; the E-5s keeps the E-5's ribs, with a slim
-scope along its left side and a forked muzzle. The Z-6 has its barrel cluster, a carry handle and a drum cell.
-The grip of each sits where its pose family expects it, so the same poses frame the new shapes.
-
-Pistols rise sharply when firing. Twin pistols sit farther outward with an inward cant. Carbines have a compact shoulder
-pose; long rifles sit farther forward. The Z-6 sits lower with a larger scale. When firing it tilts up 5 degrees
-and moves 0.3 up and 1.0 back.
-The B2 wrist blaster includes a metal forearm, rear cuff and fist below its paired barrels. This is ordinary held-item
-geometry and remains visible in inventory and third-person views. It does not replace a player's arm or body.
-Twin-pistol models still represent one gun per equipped hand; the pose does not create a second hand or alternate shots.
-
-The firing and lowered states are discrete model swaps, with no interpolation, barrel animation or change to shot mechanics.
-Client checks must cover both dominant-hand settings, offhand pairs, firing, lowered and resting at normal and wide FOV,
-and the wrist cuff's overlap with the vanilla hand. Automated model checks cannot establish screen clearance or clipping.
-
-## Model generation and runtime
-
-The art generators run during development. Imported sets are already stored as authoritative native Minecraft models. New building kits are authored as cuboids in Python. `KitPixels.py` paints their material tiles, and the generators assign face UVs at a consistent pixel density. `ModelSurfaces.py` clips hidden and competing face patches without moving their texture coordinates.
-BetterModel draws each bone as its own item display, so two cubes' faces that keep one plane flicker as a rig moves.
-`test_rig_surfaces.py` fails when a Zombies rig has such faces at rest, in a held last frame or across part of a clip;
-the generators cull each bone's hidden faces and keep faces of different bones a tenth of a pixel apart.
-
-The output is ordinary model JSON, item routes, PNG textures, and Nexo definitions. Animated actors also have `.bbmodel` rigs with named bones and animation keyframes. The client pack already contains their native bone meshes. The build checks those meshes and pack dependencies before creating the ZIPs. No model generation runs during a match.
-
-Nexo places and tracks furniture. The API's `FurnitureSolids` adds native backing blocks, coarse collision cubes, and world lights. It restores owned blocks when furniture is removed or a map is saved. BetterModel plays actor animations. Sternenfront owns combat and optional objective circuits. The proxy chooses and removes resource-pack layers during transfers.
-
-`./gradlew :resourcepack:regenerate` explicitly regenerates art. `./gradlew build` validates and packages the current generated source. `stagePlugins` stages the packs, rigs, and plugin configuration. The [pack split guide](SPLIT_PACK.md) describes the client stacks and the [furniture guide](../nexo/README.md) describes physical placement.
+The firing and lowered states are discrete model swaps. Twin-pistol models are one gun per equipped hand. Client checks
+must cover both dominant-hand settings, offhand pairs, firing, lowered and resting at normal and wide FOV, and the B2
+wrist cuff's overlap with the vanilla hand.
 
 ## Objective model prototypes
 
 `ObjectiveArt.py` generates the shield generator, power relay, and communications console with active, damaged,
-and disabled states. Run `:resourcepack:generateObjectiveArt` to regenerate their nine native item routes under
-`sternenfront/objectives`. The split builder includes these assets only in the Star Wars archive.
-Generation validates geometry, texture references, UVs, and state differences. It writes a manifest with anchors,
-footprints, interaction dimensions, and software renders to `build/previews/objectives` in the scratch workspace.
+and disabled states, as nine item routes under `sternenfront/objectives` in the Star Wars archive.
+`:resourcepack:generateObjectiveArt` regenerates them and writes a manifest, software renders and operator instructions
+(`README.md`) to `build/previews/objectives` in the scratch workspace.
 
-The generated `nexo/items/blockcraft_starwars_objectives.yml` provides placeable versions with a one-block solid
-barrier core in every state. Raw item displays remain non-solid. Place them through Nexo or the existing furniture
-layout so placement and removal also manage collision. The shield generator is one block tall at its core.
-`FurnitureSolids` mirrors these cores into real world blocks and restores the previous blocks on removal.
-Star Wars block raycasts and bot line-of-sight checks include the smaller native colliders used by the building kits.
-Sternenfront can connect these props to map-owned circuits for repair, sabotage, timed console overrides, and native shield fields.
-Maps without [field-objectives.yml](../paper/sternenfront/README.md#field-objectives) retain their existing rules. The production lobby contains only its accepted ordinary scenery.
-Operator instructions are generated in `build/previews/objectives/README.md` in the scratch workspace.
+The generated `nexo/items/blockcraft_starwars_objectives.yml` gives each a one-block solid core in every state, which
+`FurnitureSolids` mirrors into world blocks. Raw item displays are not solid, so place the props through Nexo or the
+furniture layout. Sternenfront's [field objectives](../paper/sternenfront/README.md#field-objectives) connect them to
+map circuits.
 
 ## Planet building kit
 
-`PlanetKitArt.py` generates 11 Kamino modules and 21 desert modules. Run `:resourcepack:generatePlanetKitArt`
-to regenerate the source assets. The [builder guide](art/planet-kit/README.md) records the snap grid, openings,
-connectors, support requirements and assembled examples. The manifest contains placement coordinates for each piece.
-All kit assets belong to the Star Wars pack. Nexo definitions are in `nexo/items/blockcraft_starwars_planet_kit.yml`.
-Nexo placements receive native structural backing and coarse equipment collision through `FurnitureSolids`. Raw displays remain visual previews.
+`PlanetKitArt.py` generates Kamino and desert modules (`:resourcepack:generatePlanetKitArt`). The
+[builder guide](art/planet-kit/README.md) records the snap grid, openings, connectors, support requirements and
+assembled examples. Nexo definitions are in `nexo/items/blockcraft_starwars_planet_kit.yml`, and Nexo placements get
+structural backing and collision through `FurnitureSolids`.
 
-`MilitaryKitArt.py` adds 23 shared military pieces and surface variants. `KitActors.py` adds six static actors and
-six BetterModel rigs. Their Gradle tasks are `generateMilitaryKitArt` and `generateKitActors`; both belong to
+`MilitaryKitArt.py` adds shared military pieces and surface variants. `KitActors.py` adds static actors and
+BetterModel rigs. Their Gradle tasks are `generateMilitaryKitArt` and `generateKitActors`; both belong to
 `regenerate`. The [shared kit guide](art/shared-kit/README.md) covers the sliding door and collision cores.
 The [actor guide](art/kit_actors/README.md) covers bone routes, clips and static or animated placement.
-All three kits belong to the Star Wars pack. The ordinary lobby does not load that pack.
-Production profile delivery must be enabled separately; packaging does not activate it.
+All three kits belong to the Star Wars pack, which the ordinary lobby does not load. Packaging them does not deliver
+them; the proxy's `resource-pack.groups` decides which servers get the pack.
 
 ## Exemplar 7
 
@@ -215,47 +180,19 @@ wide and 8 tall in any clip. The core's cubes set `light_emission`, which the so
 
 ## Sturmwerft shipyard props
 
-`YardArt.java` authors nine original props with separate 64-pixel atlases in
-`models/item/sternenfront/yard/` and `textures/item/sternenfront/yard/`. The props use ivory enamel, blue-gray steel,
-charcoal recesses, teal instruments, amber indicators and weathered copper. They reference no vanilla textures.
-`:resourcepack:generateYardArt` regenerates only these assets and a contact sheet at `build/previews/yard.png` in the
-scratch workspace. The contact sheet uses the generated geometry and face UVs with ordinary directional shading.
+`YardArt.java` authors nine props with their own 64-pixel atlases in `models/item/sternenfront/yard/` and
+`textures/item/sternenfront/yard/`, using no vanilla textures. `:resourcepack:generateYardArt` regenerates them and a
+contact sheet at `build/previews/yard.png` in the scratch workspace.
 
-The `PackModel` paths are `sternenfront/yard/console`, `power_coupler`, `engine_cradle`, `cargo_stack`, `repair_droid`,
-`wall_panel`, `clone_tank`, `embryo_rack` and `gene_archive`, all under `sternenfront/yard/`.
-They use `ItemDisplayTransform.NONE`, with no model display transforms.
-The model's ground origin is `(8,8,8)`, and its authored front points along +Z. The runtime cancels the client's extra
-half-turn, as it does for dropships. Do not add another corrective model rotation.
+The `PackModel` paths are `console`, `power_coupler`, `engine_cradle`, `cargo_stack`, `repair_droid`, `wall_panel`,
+`clone_tank`, `embryo_rack` and `gene_archive`, all under `sternenfront/yard/`. They use `ItemDisplayTransform.NONE`
+with no model display transforms. The ground origin is `(8,8,8)` and the front points along +Z. The runtime cancels the
+client's extra half-turn, as it does for dropships, so do not add another corrective rotation.
 
-All element corners, including rotated corners, fit `x,z = -8..24` and `y = 8..32`. At scale 1, the item-centred
-geometry therefore fits within two blocks horizontally and rises at most 1.5 blocks above the display position.
-`YardArt` checks these bounds and its explicit UVs before writing each model. The props use ordinary world lighting.
-
-The three cloning props use clean ivory collars, ice-blue interiors and warm skin tones. Their 64-pixel atlases use
-only alpha 0 and 255. The capsule windows contain narrow opaque reflections and bubble marks, with the remaining
-pixels fully clear. Each window is a single face.
-The faceted collars use cutout caps and separate side faces to avoid overlapping cap faces.
-The six shipyard atlases use their original opaque texture writer.
-
-| Kind | Actual rotated bounds in model units | Intended scale | Visible size in blocks |
-| --- | --- | --- | --- |
-| `clone_tank` | `(0.2, 8, 0.2)` to `(15.8, 32, 15.9)` | 1.5 | 1.4625 × 2.25 × 1.471875 |
-| `embryo_rack` | `(-4, 8, 1.6)` to `(20, 22.4, 14.4)` | 1 | 1.5 × 0.9 × 0.8 |
-| `gene_archive` | `(2.5, 8, 2.5)` to `(13.5, 21, 13.5)` | 0.8 | 0.55 × 0.65 × 0.55 |
-
-Bounds are rounded to four decimals. `YardArt` checks both the authoring boxes and rotated faces against each
-cloning prop's tighter bounds. The adult clone spans model `y = 10.5..29.7`, or 1.8 blocks at scale 1.5.
-The gene archive has three capped cartridges and an inventory panel inset behind its ivory bezel.
-
-The visual references are Lucasfilm's [Kamino](https://www.starwars.com/databank/kamino),
-[Tipoca City](https://www.starwars.com/databank/tipoca-city),
-[medical capsules](https://www.starwars.com/databank/medical-capsules),
-[Kamino history gallery](https://www.starwars.com/kamino-history-gallery) and
-[ARC Troopers gallery](https://www.starwars.com/series/clone-wars/arc-troopers-episode-gallery).
-The upright adult-filled capsule adapts those references for this desk. It is not an exact screen replica.
-All geometry and pixels are authored locally. No source images are bundled.
-Client verification must check the clone's face, window cutouts, lighting and clearance on the desk.
-The software contact sheet does not reproduce Minecraft's item renderer.
+Every element corner, rotated corners included, fits `x,z = -8..24` and `y = 8..32`: at scale 1 a prop fits two blocks
+across and rises at most 1.5 blocks above the display position. `YardArt` checks these bounds, the tighter bounds of the
+three cloning props, and the explicit UVs before writing each model. The cloning props' atlases use only alpha 0 and
+255, and each capsule window is a single face. [STURMWERFT.md](../dev/mapgen/STURMWERFT.md) lists the placements.
 
 ## Presentation assets
 
@@ -268,31 +205,29 @@ Each affected model face needs `tintindex: 0`, and each element needs `shade: fa
 `VisualEffects.MaterialEffect` supplies that color through the first custom-model-data color.
 
 Text markers use RGB `(231, mode, 197)` and select float, shake, brightness pulse, rainbow, or shine. Marked text
-shadows are suppressed. No plugin writes them at present, and the colours stay reserved.
+shadows are suppressed. No plugin writes them, but the colours stay reserved.
 
 GUI text can also be a HUD panel, which the text shader moves into a corner of the screen and colours from its tint
 table. The table at the top of `hud_panel.glsl` lists every colour the text shader reserves, for panels and text effects
-alike; ordinary text must avoid them and their darkened shadows. `HudPanelTest` checks that the api's `HudPanel`
-writes the same corners and tints in the same order. A panel must take no width and start in its line's middle, where
-the shader expects it. The shader finds a glyph's boss bar line from where the glyph lies in it, so every glyph of
-`HudArt`'s `blockcraft:minimap` font hangs from the line's top and is at most 16 pixels tall; `MinimapLayoutTest` checks
-both. The minimap uses the top-left corner and the kill feed the top-right, both on the minimap's boss bar line.
-Sternenfront's ability tiles use the bottom-right corner with `HudArt`'s `blockcraft:abilities` font. The action bar
-holds other text, so the server places that panel at the line's middle; `AbilityPanelTest` and `CombatFeedbackTest`
-check the widths involved. The bottom-right corner lies `HudPanel.BOTTOM_RIGHT_HEIGHT` above the screen's bottom, a full
-column of four tiles, which `HudPanelTest` checks against the shader and `AbilityPanelTest` against the column. Its art has twice the texels of its GUI size, so it keeps detail from GUI scale 2 up; `HudArt`
-writes every icon, ready and recharging, to `build/hud/ability-icons.png` for judging the set.
-The story dialogue panel uses the bottom-centre space, which ends `HudPanel.BOTTOM_CENTRE_BOTTOM` above the screen's
-bottom, just over the hearts.
-Zombies' weapon panel uses the same corner with `HudArt`'s `blockcraft:zombies/weapon` font, which the base pack
-carries. It stands on the corner's margin below the column's top, and `WeaponPanelTest` checks its glyphs against the
-font. Its corner, `BOTTOM_RIGHT_DOUBLED`, has the shader draw it twice as large about the corner where the GUI leaves
-room beside the hotbar, which a 16:9 screen at its automatic scale does at 1080 rows but not at 720, 1440 or 2160. `HudArt` draws each gun's icon from its pack model in flat colours of the vanilla blocks the model uses, so a
-changed gun model needs `assets.py generate hud`.
-Zombies' station screens come from `StationArt`, family `stations`: a whole chest screen per layout in riveted olive
-iron with sunk cards and a hazard-striped rail for the exit, and a line font for each height a card writes at. The cards'
-guns are the weapon panel's side views at full size. Zombies' `StationScreen` lays the cards out from the same numbers,
-which `StationScreenTest` compares, along with every glyph's width.
+alike; ordinary text must avoid them and their darkened shadows. `HudPanelTest` checks that the api's `HudPanel` writes
+the same corners and tints in the same order.
+
+- A panel takes no width and starts in its line's middle, where the shader expects it.
+- The shader finds a glyph's boss bar line from where the glyph lies in it, so every glyph of `HudArt`'s
+  `blockcraft:minimap` font hangs from the line's top and is at most 16 pixels tall (`MinimapLayoutTest`).
+- The minimap uses the top-left corner and the kill feed the top-right, both on the minimap's boss bar line.
+- Sternenfront's ability tiles use the bottom-right corner with the `blockcraft:abilities` font, placed at the middle of
+  the action bar. That corner lies `HudPanel.BOTTOM_RIGHT_HEIGHT` above the screen's bottom, a column of four tiles.
+  Their art has twice the texels of its GUI size, and `HudArt` writes every icon to `build/hud/ability-icons.png`.
+- The story dialogue panel uses the bottom-centre space, which ends `HudPanel.BOTTOM_CENTRE_BOTTOM` above the screen's
+  bottom, just over the hearts.
+- Zombies' weapon panel uses the bottom-right corner with the base pack's `blockcraft:zombies/weapon` font.
+  `BOTTOM_RIGHT_DOUBLED` draws it twice as large where the GUI leaves room beside the hotbar, which a 16:9 screen at its
+  automatic scale does at 1080 rows but not at 720, 1440 or 2160. `HudArt` draws each gun's icon from its pack model, so
+  a changed gun model needs `assets.py generate hud`.
+- Zombies' station screens come from `StationArt` (family `stations`), a chest screen per layout with a line font for
+  each height a card writes at. `StationScreen` lays the cards out from the same numbers, which `StationScreenTest`
+  compares.
 
 Sternenfront target outlines reserve scoreboard colors `DARK_AQUA` and `DARK_RED`. Its server sends those colors only
 to combat viewers with the pack applied. The outline shader stores logarithmic reversed-Z depth in the RGB bytes and

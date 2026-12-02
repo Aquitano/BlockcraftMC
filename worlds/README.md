@@ -6,8 +6,7 @@ so a restart also resets the map. `/map save` publishes the running world back i
 
 A level template keeps `level.dat` and shared world data at its root, and its overworld under
 `dimensions/minecraft/overworld`. BedWars and TTT pool maps and archive exhibits store one dimension directly in their
-`world/` directory. Paper's dimension metadata stays with each template, so the server can load it without repeating
-a world migration. Region, entity and POI files go through Git LFS, so run `git lfs install` once before committing a
+`world/` directory. Region, entity and POI files go through Git LFS, so run `git lfs install` once before committing a
 map.
 
 Authors, sources and licences of the maps are in [CREDITS.md](../CREDITS.md#maps-and-worlds).
@@ -35,7 +34,8 @@ Authors, sources and licences of the maps are in [CREDITS.md](../CREDITS.md#maps
 - **A TTT pool map:** see [The maps](../paper/ttt/README.md#the-maps) in the TTT README.
 - **A Zeitkapsel exhibit:** see [Zeitkapsel exhibits](#zeitkapsel-exhibits).
 
-Then add the map's source and author to [CREDITS.md](../CREDITS.md#maps-and-worlds), or mark them as unknown.
+Then add the map's source and author to [CREDITS.md](../CREDITS.md#maps-and-worlds), or say there that they are not
+recorded.
 
 ## Importing an old 1.8 map
 
@@ -102,8 +102,8 @@ Afterwards:
   the target, for example `./gradlew :paper:runServer -Pgame=<group>`.
 - Check signs, heads, chests, item frames, and water that the report lists under scheduled updates.
   Paper's conversion also removes blocks that cannot stand where they are, such as an unsupported torch, and their
-  drops do not enter the map. [The GommeHD import](#gommehdnet-star-wars-hypixel-and-twerion) lists what else a legacy
-  conversion lost.
+  drops do not enter the map. A legacy conversion can also drop `Silent` from armor stands and remove wall signs and
+  banners attached to air, plants or beds.
 - Old plugin data is not imported. Place spawns and locations again with the game's `/setup`, name the map in
   `blockcraft/map.yml`, and publish it with `/map save`. A BedWars pool map needs its `map.yml` before it can be
   voted. Use `/setup map <key> edit` to load the imported world and create an empty `map.yml`. Then use `spawn`,
@@ -112,24 +112,16 @@ Afterwards:
 
 ## Gameplay checks
 
-Run these checks after changing the imported maps or their setup data.
+Run these in a client after changing the lobby map or its setup data.
 
-- Check the lobby warps, signs, shop NPC, and the jump landing. The saved jump point at Y=7.5 stands
-  on bottom stone-brick slabs at Y=7. Its headroom is clear.
-- Confirm that the shop has one villager and one current name card after startup and a
-  periodic NPC respawn.
-- Inspect the gold-block BedWars navigator arrival. Cast into the winter fishing hole in the pool beside the hay bales north of spawn.
-- Complete the lobby course from its start plate. Check the finish sign, best time, leaderboard, and
-  first-completion achievement. Repeat it to confirm the achievement pays only once.
-- Outside `/build`, right-click both sides of an ordinary sign. The editor must stay closed in survival and
-  creative mode. Secret signs and status signs must still respond to their normal clicks.
-- Check for old branding and legacy armor stand holograms in the build. Place the current
-  game and leaderboard holograms with `/setholo` where needed. `/teamboard apply` replaces the legacy
-  title and link on the sign at `(-974, 27, 1650)`.
-- Choose new firework-pad positions if that interaction is wanted. The default `fireworks`
-  coordinates in the Lobby plugin configuration belong to another lobby.
-- Supply `LobbyMap` to restore Duell's third SG arena, or keep it unavailable.
-- Add the builders to each `blockcraft/map.yml` when their identities are known.
+- The lobby warps, signs, shop NPC, and the jump landing. The shop has one villager and one current name card after
+  startup and after a periodic NPC respawn.
+- The gold-block BedWars navigator arrival, and a cast into the winter fishing hole in the pool beside the hay bales
+  north of spawn.
+- The lobby course from its start plate: the finish sign, best time, leaderboard, and first-completion achievement,
+  which pays only once.
+- Outside `/build`, right-click both sides of an ordinary sign. The editor must stay closed in survival and creative
+  mode. Secret signs and status signs must still respond to their normal clicks.
 
 ## Lobby
 
@@ -146,28 +138,20 @@ existing player heads and signs at their configured block positions.
 
 ### Lobby activity setup
 
-The hidden sign secrets are present in the imported lobby and match the current secret names.
-The Konami code, chicken-pet eggs, sleeping-player effects, and shooting stars do not need map positions
-([Easter eggs and lobby activities](../EASTER_EGGS.md)).
-
-The existing course starts on an oak plate of the imported build and finishes on an added oak plate, with an adjacent
-sign. It uses zero checkpoints because no checkpoint markers exist in the imported build. Clicking the sign alone
-grants nothing.
-
-The pool beside the hay bales north of spawn has a three-block-wide winter fishing hole centered at `(-970, 23, 1593)`.
-The [setup commands](../EASTER_EGGS.md#configure-the-lobby-map) let staff move the fishing area and check the map's activities.
+The [setup commands](../EASTER_EGGS.md#configure-the-lobby-map) let staff move the fishing area and check the map's
+activities. The default `fireworks` coordinates in the Lobby plugin's configuration belong to another lobby, so firework
+pads need new positions before they are used.
 
 ## Shared waiting island
 
 `waiting-lobby/world` is the single editable source for every round-based game. KnockbackFFA has no waiting phase.
 Each server copies the island into its own `blockcraft:waiting_lobby` dimension at startup. Players stay in their
-game's queue, while the map and its decoration files are shared.
+game's queue, while the map and its decoration files are shared. The island comes from EmeraldRush's map.
 
-Compose and the local Paper task set `BLOCKCRAFT_WAITING_TEMPLATE`. Without it, the games retain their
-existing waiting locations. `waiting-lobby/lobby.yml` holds the shared arrival, the CPS tester, the team selectors and
-their member displays, and the `leaderboard` point. Edit that file for shared positions and restart the game servers,
-which read it at startup. BedWars hides its `/setup
-lobby` commands while the shared template is active.
+Compose and the local Paper task set `BLOCKCRAFT_WAITING_TEMPLATE`. Without it, the games keep their own waiting
+locations. `waiting-lobby/lobby.yml` holds the shared arrival, the CPS tester, the team selectors and their member
+displays, and the `leaderboard` point. Edit that file for shared positions and restart the game servers, which read it
+at startup. BedWars hides its `/setup lobby` commands while the shared template is active.
 
 Run `/map save` as a player standing in the shared waiting world to publish that world back to the shared
 template. From the main game world or console, the command still publishes the game's map. Restart the other
@@ -178,98 +162,42 @@ game servers to load the changed template. Publish from one builder server at a 
 publication and when the occasion ends. See [furniture setup](../nexo/README.md) for the licensed plugin staging and
 model definitions.
 
-The island comes from EmeraldRush's map. The copy keeps 49 chunks around the built island, with sections 2 through 7.
-Unrelated ground below the island and its two horses are excluded. New terrain generates as void. Both root and Paper
-dimension spawn metadata point to `(-194, 47, -318)`. The imported template omits Paper's copied world identity so it
-can load alongside the original BedWars world. The old waiting area's jump locations are removed because this island
-has no configured BedWars course.
-
-The selectors occupy four existing alcoves beside the interior path, facing that path. The CPS tester stands off the
-arrival path. The thirteen NPC positions were checked for natural support and four blocks of clearance, and walking
-routes from the spawn reach every selector's front at Y=47. Client inspection still needs to check the approach to the
-selectors, joining teams, displayed player skins, CPS interactions, map voting, and round transitions.
-
 ## Imported Vanade maps
 
-The `VanadeSicherung` backup supplies four overworld templates and the waiting island:
+The `VanadeSicherung` backup supplies the lobby (Neue Lobby), Duell (Bucht, with its waiting lobby and arenas),
+QuickSG (Mall) and EmeraldRush (Mine, from the old TradeWars plugin). Each keeps only the chunks its game uses. Beyond
+them the world generates its old ground without structures: superflat for the lobby, QuickSG and EmeraldRush, and open
+sea for Duell.
 
-- `lobby` contains `Lobby/Neue_Lobby`, named Neue Lobby.
-- `duell` contains `Duell1/Bucht`, including the waiting lobby and the arenas in that world.
-- `quicksg` contains `QSG1/world`, named Mall.
-- `emeraldrush` contains `TW1/world`, named Mine. The old plugin was called TradeWars.
-
-The backup does not identify the builders, so each `blockcraft/map.yml` leaves `builders` empty. Player records,
-statistics, session locks, legacy `uid.dat` files, old level backups, the Nether, and the End are excluded. So are the
-backup's plugin jars, logs, permissions, customer records, and database credentials. The original backup is unchanged.
-
-### Trimming
-
-The templates keep only the chunks a game uses, finished once on Paper 26.3, so no chunk is converted again at a
-start. Each world's `world_gen_settings.dat` rebuilds the rest without structures: the old superflat ground for the
-lobby, QuickSG, and EmeraldRush, and open sea at the old sea level for Duell. Duell keeps the waiting lobby's
-surroundings, Bucht, every arena island, and the islands in view of one. EmeraldRush keeps its lobby, mine, and
-deathmatch; the villages the old superflat generated are gone.
-
-### Converted configuration
-
-All locations use the runtime world name `world` and Bukkit's location serialization. The old source at commit
-`13cc6d0`, in `Lobby/src/me/blockcraft/lobby/Lobby.java` and `Lobby/src/me/blockcraft/lobby/commands/CommandSetholo.java`,
-establishes the key conversions for the lobby's `locations.yml`:
-
-- `syndicate` becomes `duell`.
-- `superjump` becomes `qsg`.
-- `skypvp` becomes `jump`.
-- `trapsg` becomes `rush`.
-- `hol` becomes `shop`.
-- `blaze` becomes `shop-npc`.
-
-Eight of the status signs come from `Lobby/plugins/TeleportSigns/TeleportSigns.db`. Duell, QSG, and TW instance
-targets became the `duell`, `quicksg`, and `emeraldrush` groups.
-
-The BedWars arrival is centered over the gold block at `(-900, 30, 1579)` and faces east toward a board on the marked
-stone wall, with its signs at x=-889. The 17 iron bars at the front of this alcove are removed. The original arch and
-floor remain, and an earlier board's rear-wall position is restored. Follow the existing steps across the room to reach
-the signs.
-
-The third Duell SG arena, Bergwerk, points to `LobbyMap`, which is absent from the backup. Its two original locations
-are retained in `duell/blockcraft/legacy/Duell/locations.yml`. They are not active spawns, so the arena stays out of
-the vote.
-
-The backup has no `DM1` through `DM4` locations for QuickSG. `/setup` still offers those keys, but the round does not
-read them.
-
-EmeraldRush's mine had lost all but one emerald ore, because the old plugin never reset its world. The plugin now
-places the ore itself every round (`ores` in its `config.yml`).
-
-### Old plugin data
-
-`lobby/blockcraft/legacy/HolographicDisplays/database.yml` is the old HolographicDisplays database, kept for reference.
-Its welcome and shop entries point to the absent `Lobby3` world, and its premium entry to Neue Lobby. The current
-plugin uses entity displays for holograms and has no importer for that database. The `legacy` directories are reference
-data and are not loaded by the plugins.
+- The `legacy` directories, such as the old HolographicDisplays database in `lobby/blockcraft/legacy`, are reference
+  data. The plugins do not load them.
+- Duell's third SG arena, Bergwerk, points to `LobbyMap`, which the backup lacks. Its two locations stay in
+  `duell/blockcraft/legacy/Duell/locations.yml`, so the arena stays out of the vote until someone supplies `LobbyMap`.
+- The backup has no `DM1` through `DM4` locations for QuickSG. `/setup` still offers those keys, but the round does not
+  read them.
+- The plugin places EmeraldRush's emerald ore every round (`ores` in its `config.yml`), because the old plugin never
+  reset the mine.
 
 ## Zombies and Sternenfront
 
-Zombies ships the original Außenposten arena as a saved template and stores no nether or end. The plugin can also
-generate the arena in a new empty world ([Zombies setup](../paper/zombies/README.md)). Its second map, Silo 7 in
-`worlds/silo7`, is generated by `dev/mapgen/silo7.py` and saved by `dev/verify/verify.py map silo7`. Beyond its island
-the world generates the flat sea the map was built over.
+Zombies ships the Außenposten arena as a saved template. The plugin can also generate the arena in a new empty world
+([Zombies setup](../paper/zombies/README.md)). Its second map, Silo 7 in `worlds/silo7`, is generated by
+`dev/mapgen/silo7.py` and saved by `dev/verify/verify.py map silo7`.
 
-Sternenfront ships Wrack von Tessar as a saved template with no nether or end
-([the map section](../paper/sternenfront/README.md#the-map-wrack-von-tessar)). Like the maps below it keeps only the
-chunks that hold blocks, including the far mesas behind the canyon walls, which are part of the view. Its world
-generates air beyond them.
+Sternenfront ships Wrack von Tessar as a saved template
+([its maps](../paper/sternenfront/README.md#maps)). It keeps the far mesas behind the canyon
+walls, which are part of the view.
 
-BedWars' waiting island and arena maps and the Zombies arena keep only the chunks that hold blocks, and their
-generators leave everything else empty.
+These templates and BedWars' waiting island and arena maps keep only the chunks that hold blocks, and their generators
+leave everything else empty. Silo 7 instead generates the flat sea it was built over.
 
 ## Zeitkapsel exhibits
 
 The `archive` template holds an empty overworld: BedWars' `level.dat` and world generation settings without any
-chunks, so the server restores the bundle at every start and generates nothing but void. The entrance hall is built
-in code. The exhibits live apart from it, one directory each under `archive-exhibits/<key>/`. The server reads them in
-place and copies a world out only when someone visits it. Neither a start nor `/map save` copies them, so old maps cost
-nothing until they are visited. [The Zeitkapsel README](../paper/archive/README.md) describes the guide and notes.
+chunks, so the server generates nothing but void. The entrance hall is built in code. The exhibits live apart from it,
+one directory each under `archive-exhibits/<key>/`. The server reads them in place and copies a world out only when
+someone visits it, so old maps cost nothing until they are visited. [The Zeitkapsel README](../paper/archive/README.md)
+describes the guide and notes.
 
 ```
 archive-exhibits/neue_lobby/
@@ -323,91 +251,12 @@ A note in `exhibit.yml` hangs 1.5 blocks ahead of its `at` at eye height, so lea
 point for the text. The exhibit's menu lists these notes first and offers no delete for them. They change only in the
 file, and a new server or an emptied database has them at once.
 
-### AQ Survival
+### Map pictures
 
-`aq_survival` and `novigrad` come from AQ Survival, a Paper 1.16.4 survival server of 2020 and 2021:
-
-- `aq_survival` holds two boxes of its overworld: the town around the old spawn with its harbor
-  (`-80,-208,399,191`) and Aquitano's base in a desert village (`-912,-624,-577,-289`). The seven Citizens
-  shopkeepers stand in it as figures, and its notes tell what they did and what the old welcome and farm world signs
-  said.
-- `novigrad` holds the island of Novigrad, Elysium Fire's recreation of the city from The Witcher 3, which the server
-  loaded as a world of its own (`96,256,1903,1855`).
-
-### ClayMC
-
-The three ClayMC lobbies come from `Blockcraft Server/2/ClayMC-Lobbys`, imported on 2026-10-31 with
-Paper 26.3 build 234. Their exhibit names and year follow the supplied folder names. All three `level.dat` files
-have a `LastPlayed` date of 2020-11-15, so that timestamp does not establish when the lobbies were built or used.
-The season of `Unknown-2019` remains unknown.
-
-- `claymc_summer_2019` comes from `Sommer-2019` (`clay123`). It keeps every nonempty chunk, including the
-  connected islands, the separate island copy to the east, and the small build fragment to the southeast.
-- `claymc_winter_2019` comes from `Winter-2019` (`alobby`). It keeps the built chunks within
-  `-96,-128,127,95`. The two detached areas of untouched superflat ground are excluded.
-- `claymc_unknown_2019` comes from `Unknown-2019` (`sdasdsad`). It keeps the chunks containing blocks above
-  the original superflat ground within `-384,-368,255,159`, except chunk `(-19,9)`, a clipped generated village
-  house. The round lobby, detached trees, building samples, and glass surface remain. A scratch copy of these
-  original chunks was passed to `importMap`; empty chunks, unchanged superflat ground, and generated villages
-  were left out before conversion.
-
-All original armor stands and item frames in the selected builds remain, with their stored equipment, names, and
-items. Loose item drops, player records, village data, and unused dimensions are excluded. The Downloads backups remain
-unchanged.
-
-An isolated Paper run checked discovery through `ExhibitPool`, loading through `TemplateDimensions`, support
-and headroom at all arrivals and checkpoints, and void generation beyond each build. Client inspection is still needed
-for skins, signs, armor-stand poses, and lighting. Scheduled block and fluid updates remain as reported by `importMap`.
-
-`claymc_lobby_2020` is a fourth, separate lobby, imported on 2026-10-31 from `Maps/Lobby World` in
-`Blockcraft Server/2/ClayMC-7.0-7.1` (`ClayMCLobby`). None of its chunks matches one of the 2019 lobbies. It dates
-itself: a hologram over the team figures reads "Stand: 08.04.2020", a sign reads "Covid-19 / Ich war dabei", and
-`LastPlayed` is 2020-04-21. Its name follows the backup's folder, and a sign credits the ClayMC-Bauteam. It keeps
-the built chunks of its round island (`-160,-96,159,207`). All armor stands and item frames remain, and 72 loose items
-are gone. Its arrival is the old world spawn. Five secret signs, numbered 1 to 4 and 6, are left for visitors to
-find. A Paper run checked the exhibit's discovery, its loading, the support and headroom at the arrival and every
-checkpoint, and void beyond the build.
-
-### GommeHD.net, Star Wars, Hypixel, and Twerion
-
-Nine exhibits were imported on 2026-11-03 with Paper 26.3 build 235.
-[CREDITS.md](../CREDITS.md#gommehdnet-star-wars-hypixel-and-twerion) names each source archive and its source and kept
-chunk counts. The archives lie in `Downloads/blockcraft/`, except the two world downloads,
-`.minecraft/saves/hypixel zombies-2026-10-24_(2).zip` and `.minecraft/saves/twerion lobby-2026-10-22_(2).zip`. The
-source ZIPs remain unchanged.
-
-`run/capsule-20261103`, ignored by Git, is the import workspace, including the ZIP hashes, chunk audits, and smoke
-results. The complete pre-cleanup Star Wars world is retained under
-`run/capsule-20261103/before-cleanup`, with SHA-256 inventories.
-
-**What was cut.** Empty chunks are omitted everywhere. The cleanup also removes 321 plain flat-ground chunks from Star
-Wars and 1,089 from Gommunity. Star Wars and Gommunity keep a chunk
-of plain ground beside their non-flat content. The other earlier exhibits already contain no empty
-or plain-flat chunks. New chunks beyond each exhibit generate as void. Player data, unused dimensions, and loose item
-drops are excluded.
-
-**Dates.** The dates in the Hypixel and Twerion descriptions are download dates. The construction years are unknown, so
-none of these nine exhibits sets `year`. Gommunity's saved level name mentions 2017, while the supplied archive names it
-Normal 2020. Its display name follows the archive.
-
-**Conversion.**
-
-- GommeHD.net and the five additional GommeHD archives use the pre-1.9 numeric block format.
-- Star Wars mixes that format with 1.14.4 chunks. Its working copy received deterministic UUIDs for 18 old entities
-  without them and the default priority for 73 old scheduled block updates. All seven villagers survive.
-- The Hypixel and Twerion downloads already use 26.3. Their original generator metadata is at the level root, so the
-  working copies also placed it under the overworld dimension for Paper.
-
-**What legacy conversion lost and was restored.** The import restores `Silent` on 144 armor stands in the five
-additional GommeHD maps after legacy conversion omitted it. Paper's upgrade removed 20 blank wall signs and twelve wall
-banners in the waiting lobbies because their old attachments use air, plants, or beds. Those decorations are restored in
-the finished chunks using matching surviving decorations with identical source text or banner patterns. Only those 32
-block positions and their block entities differ from the finished terrain, and no supporting blocks were added.
-
-**Map pictures.** A dimension cannot hold pictures, so they live in the archive level, in
-`archive/data/minecraft/maps`. Restore this level data with the archive template when starting the backend; adding only
-the exhibit folders does not install the pictures into an already running level. All 77 picture files retain their
-source bytes, and their frame references were remapped to free IDs:
+A dimension cannot hold map item pictures, so the exhibits' pictures live in the archive level, in
+`archive/data/minecraft/maps`. Adding only an exhibit folder does not install its pictures into a running level, so
+restart the archive server with the template. Pictures taken from an old world need free IDs and remapped frame
+references:
 
 | IDs | Holds |
 | --- | --- |
@@ -415,60 +264,26 @@ source bytes, and their frame references were remapped to free IDs:
 | 195 to 714 | reserved for an exhibit kept outside this repository |
 | 715 | Star Wars' unused picture, which none of its retained items references |
 | 716 to 791 | the 2020 GommeHD lobby's 76 pictures, with 72 frame references |
-| 11060 to 11063 | four frames of the 2020 GommeHD lobby, whose picture files are absent from the ZIP |
+| 11060 to 11063 | four frames of the 2020 GommeHD lobby, whose picture files are absent from the source |
 
-Those four frames remain without pictures. The otherwise unused source pictures 12 through 15 contain no colored
-pixels. The saved allocator reserves all of these IDs, so the next allocated map is 11064 and cannot populate a missing
-frame with unrelated artwork.
-
-**Checks.** Independent checks read all 14,135 source chunks after conversion. Every chunk is `minecraft:full` at
-DataVersion 5023, has valid block and biome palettes, and has no pending neighbour upgrades. Every retained terrain
-chunk matches the finished copy apart from the 32 restored decorations. The checks also compare source block-entity
-positions and types. Legacy flower pots, note blocks, and beds now store their data as block states and were checked
-there. Armor stands, item frames, and paintings were compared per map, including poses, equipment, names, frame
-contents, leather colors, and custom-head textures; the audits are in the workspace. Legacy hanging-entity coordinates and directions are checked through their attachment positions and
-equivalent modern directions rather than by comparing the changed storage formats.
-
-A throwaway Paper server loaded all nine through `ExhibitPool` and `TemplateDimensions`. It checked support and headroom
-at all arrivals and checkpoints, void outside the templates, the 32 restored decorations, picture loading, and
-allocation of map ID 11064 without occupying the older map IDs. Client appearance, lighting, and normal ticking still
-need a visit. Scheduled block and fluid updates remain.
+The saved allocator reserves all of these IDs, so the next allocated map is 11064 and cannot fill a missing frame with
+unrelated artwork.
 
 ## TTT
 
 The TTT server's template is `worlds/ttt`: ClayMC's waiting island as its overworld and three imported maps in
-`blockcraft/TTT/maps`, each with a `map.yml` ([TTT](../paper/ttt/README.md#the-maps)). The round-based servers use
-the [shared waiting island](#shared-waiting-island) when `BLOCKCRAFT_WAITING_TEMPLATE` is set, as Compose and the local
-Paper task do, so the ClayMC island is the lobby only without it. All four come from
-`Blockcraft Server/2/ClayMC-7.0-7.1/Maps` and were imported on 2026-10-31 with Paper 26.3 build 234.
+`blockcraft/TTT/maps`, each with a `map.yml` ([TTT](../paper/ttt/README.md#the-maps)). The island was saved with
+WorldDownloader on ClayMc.net in 2017 (`WorldDownloader.txt`). It is the lobby only without
+`BLOCKCRAFT_WAITING_TEMPLATE`, since the round-based servers otherwise use the
+[shared waiting island](#shared-waiting-island).
 
-- The lobby comes from `TTT World`. It was saved as the level `Wartelobby`, using WorldDownloader on ClayMc.net in 2017
-  (`WorldDownloader.txt`). All built chunks of the round waiting island remain (`-144,16,-33,127`). The lobby
-  spawn in `blockcraft/TTT/locations.yml` is the old world spawn, turned toward the middle of the island. The six signs
-  at `(-97, 47..49, 77..81)` are blank.
-- `vineyard` comes from `Vineyard` (`Welten//TTT-Vineyard`): a valley ringed by stone mountains. The tester stands in
-  the building at its middle. A sign there says "Build by ClayMC". All built chunks remain.
-- `minecraft` comes from `TTTMinecraft` (`Welten//TTT-Minecraft`): an island in a sea with a beach, a pond, rails and
-  a nether portal, inside a wall of barriers. All built chunks and its two minecarts remain.
-- `raid` comes from `Raid`: a villa with a pool, a basketball court and a fountain in a roundabout, inside a ring of
-  barriers. Signs in a cave below it credit youtube.com/NiicKNumber1. The import keeps the 324 chunks of its raised
-  terrain (`-1120,-1184,-833,-897`) and drops the 496 chunks of flat grass around it.
+- `vineyard` is a valley ringed by stone mountains, with the tester in the building at its middle.
+- `minecraft` is an island in a sea with a beach, a pond, rails and a nether portal, inside a wall of barriers.
+- `raid` is a villa with a pool, a basketball court and a fountain in a roundabout, inside a ring of barriers. It had no
+  tester and no ender chest, so a tester was built on the west lawn at `(-1063..-1059, 41..50, -1059..-1055)` and the
+  chest at `(-996, 48, -1026)` became the ender chest.
 
-Vineyard and Minecraft come with ClayMC's tester: a 3x3 iron room with a doorway in front, a glass lamp on each side
-of the doorway and a button on the back wall. Below the floor is the pit of ClayMC's traitor trap: three blocks of
-air over lava. Its hidden button is a stone button on an iron block in Vineyard and a wooden button on a quartz block in
-Minecraft. Raid had no tester and no ender chest. Its lawn is a single layer of grass over a hollow. A tester was built
-the same way, pit included, on the west lawn at `(-1063..-1059, 41..50, -1059..-1055)`. Its trap button is on the outside
-of the back wall. The chest at `(-996, 48, -1026)` became the ender chest.
-
-Each `map.yml` holds the positions. Spawns are all in the open: in a ring round Vineyard's tester building, near
-Minecraft's old world spawn and round Raid's fountain. Every chest of a map is a loot chest.
-
-Player records, statistics, village data, 80 loose items in Vineyard and the unused dimensions are excluded. The
-Downloads backups remain unchanged.
-
-A throwaway Paper run loaded every map through `TownMaps` and `TemplateDimensions`. For all spawns it checked the floor
-and headroom, and for each spectator spot open air. It also checked each tester's button, lamps, doorway, room and floor,
-each trap's button and its pit with lava, each map's border, and its chests and ender chests. A dev server with
-BlockcraftAPI, core and TTT then started on the template and copied the three maps into its level. Client checks are
-still needed for the vote, a round on each map, the tester, the trap and the lobby.
+Each tester is ClayMC's 3x3 iron room with a doorway in front, a glass lamp on each side of the doorway and a button on
+the back wall. Below the floor is the traitor trap's pit, three blocks of air over lava. The trap's hidden button is a
+stone button on an iron block in Vineyard, a wooden button on a quartz block in Minecraft, and on the outside of the back
+wall in Raid. Each `map.yml` holds the positions, and every chest of a map is a loot chest.

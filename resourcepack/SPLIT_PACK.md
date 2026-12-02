@@ -1,8 +1,7 @@
 # Resource pack layers
 
-The builder packages existing generated assets. It does not run art generators or change the proxy runtime.
-The base archive carries the pack's credits. The two archives use the following stacks, listed from lowest to highest
-client priority.
+The builder packages the generated assets into two archives; it runs no art generator. The base archive carries the
+pack's credits. The stacks, from lowest to highest client priority:
 
 | Destination | Archives |
 | --- | --- |
@@ -21,7 +20,6 @@ Leaving a Star Wars game must remove its archive. Keeping it loaded can retain i
 Run `./gradlew :resourcepack:build` with Java 25 to check and package this checkout.
 The archives are in `resourcepack/build/split`.
 Root `stagePlugins` stages both ZIPs into `build/docker/velocity/blockcraft-system`.
-The split report stays in the build directory.
 
 To check another generated source tree without modifying it:
 
@@ -31,8 +29,7 @@ python3 resourcepack/split_pack.py --source /absolute/path/resourcepack/src --ou
 ```
 
 Gradle also accepts `-PpackSource=/absolute/path/resourcepack/src` for packaging.
-The focused Python unit tests use this checkout's source. `verifySplitPack` uses the selected `packSource`.
-Generation remains a separate explicit operation.
+The Python unit tests use this checkout's source, and `verifySplitPack` uses the selected `packSource`.
 
 ## Content boundaries
 
@@ -64,13 +61,11 @@ They reject missing custom dependencies, forbidden profile files, changed vanill
 `split-report.json` lists unresolved vanilla resources separately.
 Model texture variables and renderer semantics still depend on Minecraft.
 
-The builder classifies the current accepted layout. New namespaces fail; new asset categories inside existing namespaces require ownership review.
-It does not discover references made only by server code or plugin-generated assets outside `resourcepack/src`.
-All current BetterModel bone routes are already in the source pack. `verifyBetterModel` checks every renderable bone
-before packaging. Ordinary staging copies those routes and the matching `.bbmodel` files without starting a game server.
-For additional external exports, assemble them before splitting and select that tree with `--source` or `-PpackSource`.
-Nexo and BetterModel server configuration remain staged through their existing tasks.
-No art, imported source files, or rig files are regenerated.
+The builder classifies the current layout. A new namespace fails the build, and a new asset category inside an existing
+namespace needs an ownership decision. The builder does not see references made only by server code or by
+plugin-generated assets outside `resourcepack/src`.
+`verifyBetterModel` checks every renderable BetterModel bone route before packaging. Assemble any external export before
+splitting and select that tree with `--source` or `-PpackSource`.
 
 The lobby and ordinary games receive none of the Star Wars boss-bar blanks.
 The proxy maps server groups to addons in `resource-pack.groups`, where a group not listed loads base alone, and offers every archive at

@@ -1,10 +1,9 @@
 # Story example
 
-The smallest story game on the [story core](../story/README.md): one NPC, one cutscene, a spot to reach, a spot to
-hold, a vote with two endings, and a second chapter in a world of its own that knows how the first one ended. The first
-chapter plays on the flat world of the `story` service, and the second on a copy of the shared waiting island, which
-the service mounts as the chapter world `relief`, so the example needs no map of its own. It exists to show how a story game is put
-together and to give the core something to run in `dev/verify`. It is not a mission anyone is meant to play.
+The smallest story game on the [story core](../story/README.md), for reading and for `dev/verify`, not for players:
+one NPC, one cutscene, a spot to reach, a spot to hold, a vote with two endings, and a second chapter in a world of its
+own. The first chapter plays on the flat world of the `story` service, and the second on a copy of the shared waiting
+island, which the service mounts as the chapter world `relief`.
 
 ```sh
 ./gradlew stagePlugins
@@ -22,7 +21,7 @@ Join, `/play story`, and `/start` in the waiting lobby. `/story jump <stage>` en
 | [`messages.yml`](src/main/resources/messages.yml) | the texts a mission brings: its NPC, stages, choices, endings and cutscene lines |
 | [`package.yml`](betonquest/QuestPackages/example/package.yml) | the quest package that drives the mission, with every action the core calls by name |
 | [`mara.yml`](betonquest/QuestPackages/example/mara.yml) | a conversation that reads the party's stage and casts each member's vote |
-| [`ExampleMissionTest`](src/test/java/me/blockcraft/storyexample/ExampleMissionTest.java) | a check worth copying: the core's loaders read the mission, and the package names only stages, scenes and texts that exist |
+| [`ExampleMissionTest`](src/test/java/me/blockcraft/storyexample/ExampleMissionTest.java) | the core's loaders read the mission, and the package names only stages, scenes and texts that exist |
 
 The first chapter starts with `begin_signal`, which plays the cutscene and enters `briefing`. Mara's conversation moves
 the party on to `signal`, BetonQuest's `location` objective to `hold`, the core's `holdspot` to `report`, and the vote

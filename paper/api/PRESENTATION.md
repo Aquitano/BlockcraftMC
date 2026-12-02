@@ -5,123 +5,98 @@ demo needs `blockcraft.sternenfront.presentation`.
 
 ## Check the resource pack
 
-1. Join through Velocity with server resource packs enabled. Wait for the pack to load. The proxy must finish
-   configuration only after the client reports that it successfully applied the pack.
-2. Rejoin with server resource packs disabled. The required pack must prevent gameplay.
-3. On the dev network, make the pack URL unavailable and join again. A failed download or the configured timeout must
-   disconnect the player. Restore the URL before continuing.
-4. Rejoin with the pack enabled. Cached packs must still reach the applied state before configuration finishes.
+1. Join with server resource packs enabled. The proxy finishes configuration only after the client reports the pack
+   applied.
+2. Rejoin with server resource packs disabled. The required pack prevents gameplay.
+3. Make the pack URL unavailable and join again. A failed download or the load timeout disconnects the player.
+4. Rejoin with the pack enabled. A cached pack still reaches the applied state before configuration finishes.
 
-Minecraft controls the first consent prompt. A required pack can refuse entry after a decline, but cannot override
-the client's saved consent preference. The default load timeout is 120 seconds. An operator override retains its
-configured value.
+A required pack can refuse entry after a decline, but cannot override the client's saved consent preference.
 
 ## Check gameplay effects
 
-1. Level up in any game. A focus effect fades in and out over 24 ticks. The level-up notification and HUD remain visible.
-2. In Sternenfront, activate Siege Mode as a player. A holographic screen effect lasts 20 ticks after a successful activation.
-3. Use Force Push. The caster receives a focus effect lasting 12 ticks. Other players' screens remain unchanged.
-4. Trigger another event within two seconds. Effects must not stack or continually restart.
-5. Die, leave the round, or change worlds during an effect. The effect must clear before the next life or lobby.
+1. Level up in any game. A focus effect fades in and out, and the level-up notification and HUD stay visible.
+2. In Sternenfront, activate Siege Mode. A holographic screen effect follows a successful activation.
+3. Use Force Push. Only the caster gets a focus effect.
+4. Trigger another event within two seconds. Effects do not stack or restart.
+5. Die, leave the round, or change worlds during an effect. The effect clears before the next life or lobby.
 
-API `presentation.gameplay` configures the enable switch, peak intensity, fade duration, cooldown, and level-up duration.
-The default intensity is 0.5. Sternenfront's `presentation.gameplay` configures Siege Mode and Force Push durations.
-A duration of zero disables that event. Sternenfront's existing `presentation.effects` switch also disables its two hooks.
-Gameplay effects do not take ownership of the HUD or block movement and input. A cinematic takes precedence.
+API `presentation.gameplay` and Sternenfront's `presentation.gameplay` set the effects; a duration of zero disables an
+event. Gameplay effects never take over the HUD or block input, and a cinematic takes precedence.
 
 ## Play the Sternenfront intro
 
-1. In the Sternenfront lobby, run `/sfintro`. Watch the map overview and headquarters shots. The infantry actor
-   performs an eased salute and head movement from `animations/briefing.animation.json`.
-   Hear the faction's German radio briefing and the cues at the post and headquarters shots. Check the chat transcript.
-   The final headquarters shot gains focus from 75% to 95% of the sequence. Check that no translucent armor stand
-   appears at the camera. The camera uses an empty item display, with no item or shadow to render.
-2. Sneak while the radio plays to skip the demo. Repeat with `/sfintro stop`. All intro sounds must stop immediately.
-   Check that your position, game mode, flight, and vulnerability return to their previous values.
-3. Start a real match with two testers. Let one watch the intro and let the other sneak immediately.
-   Both must deploy at the same time. The round timer and bots must start after the shared intro deadline.
-4. Disconnect one tester during the intro and rejoin before it ends. The player must wait with the match, then deploy.
-5. Check the shots for each faction. Adjust `intro.shots` in the Sternenfront operator config if a camera enters
-   terrain. Camera offsets are relative to the map's overview, headquarters, and control posts.
+1. In the Sternenfront lobby, run `/sfintro`. Watch the map overview and headquarters shots, the infantry actor's
+   salute, and the faction's radio briefing with its chat transcript. No translucent armor stand appears at the camera.
+2. Sneak while the radio plays to skip, and repeat with `/sfintro stop`. The intro sounds stop at once, and position,
+   game mode, flight and vulnerability return to their previous values.
+3. Start a match with two testers. Let one watch the intro and let the other skip. Both deploy at the same time, and
+   the round timer and bots start after the shared intro deadline.
+4. Disconnect one tester during the intro and rejoin before it ends. The player waits with the match, then deploys.
+5. Check the shots for each faction. If a camera enters terrain, adjust `intro.shots` in the Sternenfront operator
+   config.
 
-See the [Sternenfront intro reference](../sternenfront/README.md#match-intro) for animation limits and camera configuration.
+The [Sternenfront intro reference](../sternenfront/README.md#match-intro) covers animation limits and camera configuration.
 
 ## Test event presentations
 
 ### Battlefront deployment and captures
 
-1. Start a match. The intro ends in black and teleports directly into deployment before fading in. The overview must
-   not flash or leave the player falling. Join a running match and check the same immediate arrival behavior.
-   A location title and radio subtitle identify the spawn. There is no additional camera move.
-2. Die and choose a controlled post. Respawn fades out, waits two ticks at full black, teleports, then fades in.
-   If the post becomes unavailable during the fade, deployment must fall back to headquarters and show that location.
-3. Disconnect or end the round during the fade. The pending deployment must be cancelled.
-4. Capture a neutral or enemy post. A ring expands around it in the capturing faction's color. An objective banner
-   fades in and out. Existing capture rewards, sounds, and block recoloring still apply.
-5. Run `/sfintro`, then skip. The actor, screen effects, and title must disappear. During a real match, the camera
-   remains until the shared deadline, with only the waiting message remaining.
+1. Start a match. The intro ends in black and fades in at the deployment, without the overview flashing or the player
+   falling. Join a running match and check the same arrival.
+2. Die and choose a controlled post. Respawn fades out, teleports and fades in. If the post is lost during the fade,
+   deployment falls back to headquarters.
+3. Disconnect or end the round during the fade. The pending deployment is cancelled.
+4. Capture a post. A ring in the capturing faction's color expands around it, and an objective banner fades in and out.
+5. Run `/sfintro`, then skip. The actor, screen effects and title disappear. In a real match the camera stays until
+   the shared deadline.
 
-Sternenfront `presentation.deployment` controls fade duration and the briefing banner. Set `fade-ticks: 0` for
-immediate deployment. `presentation.capture` controls the ring duration, radius, and particle count; `ticks: 0`
-disables capture presentation. Without the pack, deployment is immediate and the native notifications remain readable.
+Sternenfront's `presentation.deployment` and `presentation.capture` set these. Without the pack, deployment is
+immediate and the native notifications stay readable.
 
 ### Battlefront outlines and combat HUD
 
-1. With the matching pack applied, check ally and enemy outlines with each weapon without aiming or sneaking.
-2. Put a solid wall between the viewer and another player. No covered outline should remain. Repeat with a closed
-   trapdoor, a thin column, stairs, and a target partly visible around a corner. Check the custom heavy arms and weapon,
-   not just the invisible actor's collision box.
-3. Repeat as the relic champion. Its outline follows the same depth checks instead of enabling global glow.
-4. Hit an enemy, land a headshot, and kill them. Check the distinct center-screen hit and skull markers and their sounds.
-   Kill another enemy quickly. The lower bar must show `1 Abschuss` or `2 Abschüsse`, earned points, and hero progress.
-   Health, guard, damage direction, and cooldowns remain visible beside that feedback. Check a narrow window and larger
-   GUI scales for clipping. Repeat with a bot and another player.
-   Capture a post while hitting an enemy. The capture title must remain, and its subtitle must return after the marker.
-5. Check another game's ordinary glowing item or enemy. Its normal outline color and blur must remain unchanged.
-   Test vanilla rendering first; optional client shader packs can replace the pack's outline shaders.
+1. With the pack, check ally and enemy outlines with each weapon without aiming or sneaking.
+2. Put a wall, a closed trapdoor, a thin column and stairs between the viewer and another player. No covered outline
+   remains, also on the heavy arms and weapon.
+3. Repeat as the relic champion. Its outline follows the same depth checks.
+4. Hit an enemy, land a headshot, and kill two quickly. Check the hit and skull markers, their sounds, and the kill
+   count, points and hero progress in the lower bar beside health, guard and cooldowns. Check a narrow window and large
+   GUI scales for clipping. A capture title keeps its subtitle after a marker.
+5. Another game's glowing item or enemy keeps its normal outline. Test vanilla rendering first, since client shader
+   packs replace the pack's outline shaders.
 
 ### Zombies outage and revive
 
-1. Buy power and wait for an outage. Check the brief cool screen accent, low ambient sound, and generator smoke
-   alongside the existing sparks and switched-off lights. The existing darkness mechanic remains unchanged.
-2. Repair the generator by sneaking near it. The outage audio must stop. Repeat with a wave ending, a player being
-   downed, and a player leaving the server.
-3. With two players, let one become downed. Sneak nearby to revive them. A gray ring fills green with progress.
-   Release sneak and verify that the progress resets. Finish the revive and check the expanding recovery ring.
-4. End the round during an outage or recovery. No audio or screen effects should carry into the lobby.
+1. Buy power and wait for an outage. Check the cool screen accent, the low ambient sound and the generator smoke.
+2. Repair the generator. The outage audio stops. Repeat with a wave ending, a player downed and a player leaving.
+3. With two players, revive a downed one. A gray ring fills green and resets when sneak is released, and an expanding
+   ring marks the recovery.
+4. End the round during an outage or recovery. No audio or screen effect carries into the lobby.
 
-For a deterministic dev test, use temporary Zombies operator overrides: `events.chance: 1`, `events.from-wave: 1`,
-`events.power_outage.weight: 1`, and the other event weights set to zero. Buy power before the next wave. Restore
-these overrides after testing. Zombies `presentation` controls effect durations, audio volume, and ring density.
+`/zdebug event power_outage` starts an outage after `/zdebug power`. Zombies' `presentation` sets the effects.
 
 ## Reuse presentation ownership
 
-Create a `PresentationScope(plugin)` for one presentation. Register cleanup with `scope.own(entity::remove)`,
-`scope.own(task::cancel)`, or another cleanup action. Closing a scope releases resources once, in reverse order,
-even if one cleanup fails. Registering a resource after closure releases it immediately. Use these APIs on the
-server thread.
+Create a `PresentationScope(plugin)` for one presentation and register cleanup with `scope.own(entity::remove)`,
+`scope.own(task::cancel)`, or another action. Closing a scope releases everything once, in reverse order, even if one
+cleanup fails. A resource registered after closure is released at once. Use these APIs on the server thread.
 
-`Scenes.play(player, timeline, scope, completion)` takes ownership of the supplied scope, including when startup
-fails. Scene scopes own the visual resources; Scenes owns the camera separately so a match-intro skip
-can remove visuals while retaining the camera until the deadline.
-After a HOLD skip, frame callbacks must respect `skipped` and avoid creating new visual resources.
+`Scenes.play(player, timeline, scope, completion)` takes ownership of the scope, also when startup fails. The scope owns
+the visuals, and Scenes owns the camera, so a match-intro skip can remove visuals and keep the camera until the
+deadline. After a HOLD skip, frame callbacks must respect `skipped` and create no new visuals.
 
-Use `ScreenEffects.frame(scope, player, fade, letterbox)`,
-`ScreenEffects.atmosphere(scope, player, atmosphere)`, and
-`BlockcraftApi.get().visuals().accent(scope, player, atmosphere, ticks)` for owned screen effects.
-An older scope cannot remove a newer owner's effect when it closes. These handles control cleanup, not priority;
-callers must still avoid starting a presentation while a higher-priority one is active.
+`ScreenEffects.frame(scope, player, fade, letterbox)`, `ScreenEffects.atmosphere(scope, player, atmosphere)` and
+`BlockcraftApi.get().visuals().accent(scope, player, atmosphere, ticks)` give owned screen effects. An older scope
+cannot remove a newer owner's effect. These handles control cleanup, not priority, so callers must not start a
+presentation while a higher-priority one is active.
 
-## Build and validate locally
-
-Use the Java 25 version from `mise.toml`.
+## Validate shaders
 
 ```sh
 ./gradlew :resourcepack:generatePresentation
-./gradlew build
 python3 resourcepack/verify_shaders.py --client /path/to/26.3.jar --glslang /path/to/glslangValidator
 ```
 
-The packs are in `resourcepack/build/split`. Shader validation checks compilation and linking, not appearance
-on a GPU. Automated tests cover camera interpolation, animation parsing, pack readiness, and
-post-effect ownership. Client checks above remain necessary.
+The packs are in `resourcepack/build/split`. Shader validation checks compilation and linking, not how a GPU draws
+them.

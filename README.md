@@ -1,11 +1,10 @@
 # BlockcraftMC Plugins
 
-Paper and Velocity plugins for the BlockcraftMC minigame network, originally written for Spigot 1.8.8 / BungeeCord in
-2018-2019 and ported to Paper 26.3 / Velocity 4 in 2026.
+Paper 26.3 and Velocity 4 plugins for the BlockcraftMC minigame network, ported from its Spigot 1.8.8 and BungeeCord
+plugins of 2018 and 2019.
 
-Start with [Build](#build), [Run locally](#run-locally) or [Deploy](#deploy). Other guides: [lobby activities](EASTER_EGGS.md),
-[world templates](worlds/README.md), [furniture](nexo/README.md), [performance](dev/performance/README.md),
-[map inspector](dev/map-inspector/README.md) and [credits](CREDITS.md).
+Other guides: [lobby activities](EASTER_EGGS.md), [world templates](worlds/README.md), [furniture](nexo/README.md),
+[performance](dev/performance/README.md), [map inspector](dev/map-inspector/README.md) and [credits](CREDITS.md).
 
 ## Layout
 
@@ -57,38 +56,29 @@ Requires JDK 25. `mise install` picks it up from `mise.toml`; the Gradle toolcha
 ./gradlew build
 ```
 
-Deployable jars land in `<module>/build/libs/<module>-<version>.jar`. The `-slim` jar is a build artefact. Versions live
-in `gradle/libs.versions.toml`. `stagePlugins` writes the server versions to `build/docker/runtime.env`, which Compose
+Deployable jars land in `<module>/build/libs/<module>-<version>.jar`, not the `-slim` one. Versions live in
+`gradle/libs.versions.toml`. `stagePlugins` writes the server versions to `build/docker/runtime.env`, which Compose
 loads for Paper and Velocity.
 
 ### Client versions
 
 The proxy rejects clients older than `minecraft` in the catalog before login. Every Paper server runs
-[ViaVersion](https://github.com/ViaVersion/ViaVersion), so newer clients join as well, as far as the proxy knows their
-protocol (Velocity 4.3.1 knows 26.3). A new client version needs a ViaVersion release that supports it, `viaversion`
-bumped in the catalog and `./gradlew stagePlugins` again. When the proxy does not know the version yet, it also needs
-newer `velocity-api` and `velocity-build` values.
-
-Older clients would need ViaBackwards, compatible resource packs, dialog fallbacks and a lower client minimum after
-testing those features. The pack's vanilla fallback does not provide older-client support.
+[ViaVersion](https://github.com/ViaVersion/ViaVersion), so newer clients join as well, as long as the proxy knows their
+protocol. A new client version needs a ViaVersion release that supports it, `viaversion` bumped in the catalog and
+`./gradlew stagePlugins` again. When the proxy does not know the version yet, it also needs newer `velocity-api` and
+`velocity-build` values. Older clients are not supported. They would need ViaBackwards, compatible resource packs and
+dialog fallbacks.
 
 ### The Paper image
 
 Every Paper server runs `docker/paper`, which Compose builds from the Paper jar `stagePlugins` downloads for the
-catalog's `minecraft` and `paper-api` build and checks against Paper's published checksum. Paper is patched once while
-the image builds, so a start only copies the plugins from `COPY_PLUGINS_SRC` and `/config` (filling in `${CFG_*}`),
-writes `server.properties` and starts Java: about 20 s faster than the itzg image it replaces. A Paper bump is a catalog
-change, `stagePlugins` and `docker compose up -d`; a server whose image is older than `runtime.env` refuses to start.
+catalog's `minecraft` and `paper-api` build and checks against Paper's published checksum. The image runs Java 27, while
+Gradle stays on Java 25. A Paper bump is a catalog change followed by the [update steps](#updating), whose `--build`
+rebuilds the image. A server whose image is older than `runtime.env` refuses to start.
 
-The image runs Java 27, which turns on compact object headers by default, while Gradle stays on Java 25. Its build boots
-Paper twice and keeps an AOT cache of the classes the second start loads and links, so a start maps them instead of
-loading them again. The training boots run without plugins, so the cache holds Paper's and Minecraft's classes, and it
-works only with the jars and JVM it was made from, so it is rebuilt with the image.
-
-`start-paper` reads `EULA`, `MEMORY`, `JVM_XX_OPTS`, `JVM_OPTS`, `CREATE_CONSOLE_IN_PIPE`, `STOP_DURATION`,
-`RCON_PASSWORD` and the server.properties settings it lists. It refuses to start with an itzg setting it does not read,
-such as `VIEW_DISTANCE`, instead of ignoring it. `rcon-cli` and `mc-send-to-console` work as before, and `docker
-compose exec` runs as the server's user.
+`docker/paper/start-paper` reads `EULA`, `MEMORY`, `JVM_XX_OPTS`, `JVM_OPTS`, `CREATE_CONSOLE_IN_PIPE`,
+`STOP_DURATION`, `RCON_PASSWORD` and the server.properties settings it lists. It refuses to start with an itzg setting
+it does not read, such as `VIEW_DISTANCE`. `rcon-cli` and `mc-send-to-console` are in the image.
 
 ## Run locally
 
@@ -110,8 +100,8 @@ Connect to `localhost:25565`. A Paper server takes 1G of heap, the lobby 512M, t
 - In the lobby, `/createsign quicksg` while looking at a sign makes a status sign for that group, `/setspawn qsg` and
   friends place the navigator warps, and `/map save` keeps all of that.
 
-To run a second instance of a game, copy its service under a new name with its own `/data` volume. Avoid `--scale`:
-the copies would share one volume, and with it one world folder that every start overwrites.
+To run a second instance of a game, copy its service under a new name with its own `/data` volume. Avoid `--scale`,
+because the copies would share one volume and one world folder that every start overwrites.
 
 ### One server on the host
 
@@ -127,7 +117,7 @@ docker compose up -d mariadb    # MariaDB on localhost:3306, database/user/passw
 - `-Pplugins=core,lobby` limits the Paper run task to a subset. `BlockcraftAPI` is always included.
 - The run directories under `run/` are seeded from `dev/`. The run tasks accept the Minecraft EULA on your behalf and drop
   `ranks.json.gz` next to LuckPerms. On a fresh database, run `lp import ranks --replace` and `lp user <name> parent set
-  owner` in either console once, and `lp import ranks --replace` again after a change to `ranks.json`.
+  owner` in either console once.
 
 The Docker network and the lobby run task share the database, announce a server called `lobby` and run the map in
 `worlds/lobby`, so run one of them at a time.
@@ -138,8 +128,7 @@ The Docker network and the lobby run task share the database, announce a server 
 
 `docker-compose.prod.yml` turns the dev network into the public one. MariaDB publishes no port, and the resource pack is
 served on loopback for a web server in front of it. Players connect to the proxy's port 25565 directly. Minecraft is not
-HTTP, so neither a web server nor Cloudflare's proxy can carry it, and the DNS record players use has to point at the
-host itself.
+HTTP, so the DNS record players use has to point at the host itself, not at a web server or Cloudflare's proxy.
 
 The host needs Docker, JDK 25 (`mise install`) and git-lfs. Without git-lfs, the maps arrive as pointer files.
 
@@ -151,9 +140,8 @@ cp .env.example .env     # fill in the secrets
 docker compose up -d
 ```
 
-`.env` holds `DB_PASSWORD`, `DB_ROOT_PASSWORD`, `FORWARDING_SECRET`, `WAKER_TOKEN`, `RESOURCE_PACK_PORT`,
-`RESOURCE_PACK_BASE_URL` and `NETWORK_*`; `.env.example` explains each. It also sets `COMPOSE_FILE`, so every `docker compose`
-command in that directory works on the production setup, which is why `.env` never belongs on a dev machine.
+`.env.example` explains each variable. `.env` also sets `COMPOSE_FILE`, so every `docker compose` command in that
+directory works on the production setup. That is why `.env` never belongs on a dev machine.
 
 After the first start, [import the ranks](#importing-the-ranks) and set the first owner. Every game runs around the clock
 until you enable [game servers on demand](#game-servers-on-demand).
@@ -185,27 +173,19 @@ docker compose up -d --no-deps --force-recreate velocity lobby replay
 ```
 
 - With [game servers on demand](#game-servers-on-demand), a sleeping game starts with the new jars and image the next
-  time a player wakes it. A plain `docker compose up -d` would start all of them at once instead, which froze the lobby
-  for 7.6 s on 2026-11-23.
+  time a player wakes it. A plain `docker compose up -d` would start all of them at once and stall the lobby.
 - `--no-start` still stops a running game whose service changed, round and all.
-- The log limits in `x-logging` apply when a container is created, so a change to them recreates every service with
-  the steps above. A `restart` keeps the limits the container was created with.
 - Without on-demand, every game runs around the clock, so add the games to the last command.
-- `BLOCKCRAFT_BUILD` puts the commit into the plugin versions, which is how the logs tell which build runs.
-- `--build` rebuilds [the Paper image](#the-paper-image) after a Paper bump. A `restart` alone keeps the image a
-  container was created with.
+- `BLOCKCRAFT_BUILD` puts the commit into the plugin versions, so the logs and `/serverinfo plugins` show which build runs.
+- A `restart` keeps the image, environment and `x-logging` limits a container was created with. Only recreating it, as
+  above, picks up changes to them. `--build` rebuilds [the Paper image](#the-paper-image) after a Paper bump.
 - New and changed plugin defaults arrive with the jar. A renamed key needs its local override renamed by hand.
-- A changed `luckperms/ranks.json` reaches the network only through [the rank import](#importing-the-ranks).
-  `stagePlugins` already put the new `ranks.json.gz` next to LuckPerms.
+- A changed `luckperms/ranks.json` reaches the network only through [the rank import](#importing-the-ranks), which
+  reads the `ranks.json.gz` that `stagePlugins` put next to LuckPerms.
 - `/map save` writes into the checkout's `worlds/`, so a map edited on the host is committed from there.
 
 Adding a game means a service in `docker-compose.yml` named like its group, an entry in `docker-compose.prod.yml`, and
 the group in `x-on-demand-groups`.
-
-### Performance recording
-
-Use the [JFR Compose overlay](dev/performance/README.md#record-the-network-for-a-few-days) to collect CPU samples,
-allocation sites, and slow ticks from several days of play, including games that start on demand.
 
 ### Alt detection secret
 
@@ -247,8 +227,7 @@ In containers, these replace the config edits.
 | `BLOCKCRAFT_ADDRESS_SECRET` | The proxy's [`address-secret` file](#alt-detection-secret) |
 
 LuckPerms reads `LUCKPERMS_STORAGE_METHOD`, `LUCKPERMS_DATA_ADDRESS` and friends itself; `docker-compose.yml` shows the
-full set. At build time, `BLOCKCRAFT_BUILD` appends to the plugin version, so `/serverinfo plugins` identifies a CI build
-by its Git commit.
+full set.
 
 ## Maps
 
@@ -269,13 +248,10 @@ its own. The lobby votes among them, and the round plays the copy of the winner.
 [Change a map](worlds/README.md#change-a-map) and [importing an old 1.8 map](worlds/README.md#importing-an-old-18-map) have
 the steps. `/build` needs `blockcraft.build`, and `/map save` needs `blockcraft.map`.
 
-- A `/setup` on a server without `/map save` is gone at the next restart, like any map edit. That is the point.
+- Every map edit, a `/setup` included, is gone at the next restart unless `/map save` published it.
 - The running server publishes its own copy of `map.yml` too, so edit that file in the template and restart rather than
   while the server runs.
-- The save goes to `.staging` inside the template first, and only a finished copy replaces the old contents. A save that
-  fails halfway leaves the template as it was, and the next start or save puts a swap that was cut short back together.
-- Plugin files in `plugins/<Plugin>` from before this layout move into the world's `blockcraft/` directory on the first
-  start by themselves.
+- A save that fails halfway leaves the template as it was.
 
 ## Ranks
 
@@ -300,6 +276,9 @@ Some groups hold nodes that look odd on purpose:
 - `owner` grants `blockcraft.core.bypass-rank` and `blockcraft.system.bypass-rank` by name, because the exact denials it
   inherits from `dev` would win over its `*` in the same way.
 
+`velocity.command.glist` stays closed to players, because Velocity's own list would show nicked players' real names and
+vanished staff.
+
 `/rank <name> <group>` replaces every group a player had, except `premium` bought in the lobby shop when the new group
 lacks it. Staff change only players and groups below them by group weight, so the first owner is set from a console.
 
@@ -321,8 +300,8 @@ Without containers, run `gzip -k luckperms/ranks.json`, copy the `.gz` into Luck
   On a fresh database those are empty, so every permission check there fails, which also hides all tab completion.
 - A player who is online while their rank changes has to rejoin before the client shows completions again.
 - `--replace` makes each group's permissions the file's and leaves players' groups alone. A permission set by hand in
-  game is gone after the next import unless it is in the file. Without it LuckPerms only adds, so a node removed from
-  the file stays live: YouTubers kept `/send` that way from 2026-10-17 to 2026-11-29.
+  game is gone after the next import unless it is in the file. Without `--replace`, LuckPerms only adds, so a node
+  removed from the file stays live.
 
 ## Config and messages
 
@@ -341,23 +320,19 @@ The proxy keeps no server list. Every Paper server writes a heartbeat row to `bc
 each server with a fresh heartbeat and drops those that went stale (`discovery` in its `config.yml`). `[servers]` in
 `velocity.toml` stays empty, and servers listed there anyway keep their static address.
 
-A server announces itself as `BLOCKCRAFT_SERVER_NAME`, falling back to `HOSTNAME` (the container or pod name), in group
+A server announces itself as `BLOCKCRAFT_SERVER_NAME`, falling back to `HOSTNAME` (the container name), in group
 `BLOCKCRAFT_SERVER_GROUP`, falling back to its name, at `BLOCKCRAFT_SERVER_HOST`, falling back to the address of the
 interface that reaches the database, on its `server-port`. Set the variables when several servers share a host or the
-proxy reaches them through another address. The same works unchanged on Kubernetes: one Deployment per group, where the
-pod name becomes the server name and the pod IP its address.
+proxy reaches them through another address.
 
-When something fails:
-
-- A Paper server that cannot reach the database at startup shuts itself down instead of running without its plugins, so
-  the container's restart policy tries again. The proxy does the same.
+- A Paper server that cannot reach the database at startup shuts itself down, so the container's restart policy tries
+  again. The proxy does the same.
 - If discovery cannot refresh its data for `discovery.max-snapshot-age-seconds`, the proxy stops new joins to discovered
-  servers and stops treating them as idle. Current connections stay in place, and a successful poll opens routing
-  again. Static servers keep their usual admission rules.
+  servers until a poll succeeds. Current connections stay.
 
-Players join groups, not servers: games fill the fullest open instance, and lobbies take the emptiest. The heartbeat lags
-a few seconds, so the proxy also counts a seat for everyone on the way and writes the count to the row's `occupancy`
-column. That is what makes status signs and the navigator stop inviting players when the last seat is taken.
+Players join groups, not servers: games fill the fullest open instance, and lobbies take the emptiest. The proxy also
+counts a seat for everyone on the way and writes the count to the row's `occupancy` column, so status signs and the
+navigator stop inviting players when the last seat is taken.
 
 BlockcraftSystem records incidents in `incidents/incidents-<UTC date>.log` in its data directory and keeps
 `alerts.incident-days` days of them. An incident is a missing lobby, lag above `alerts.lag-mspt`, the recovery from
@@ -375,11 +350,11 @@ never stopped.
 `BLOCKCRAFT_ON_DEMAND_GROUPS` and to the waker as `WAKER_SERVICES`. Set `ON_DEMAND_GROUPS` in `.env` to choose a
 different comma-separated list, then recreate the proxy and the waker.
 
-The proxy decides, because only it sees seats, parties and rounds. The `waker` service carries it out. It is the only
-service with the Docker socket, which is root on the host. So it publishes no port, wants the bearer token `WAKER_TOKEN`
-and starts or stops nothing but the on-demand groups' compose services. It only starts existing containers, which
-`docker compose up -d` creates. It finds them through the Compose project `COMPOSE_PROJECT_NAME`, by default
-`blockcraftmc`, so set that when the checkout's directory has another name.
+The proxy decides, and the `waker` service carries it out. The waker is the only service with the Docker socket, which is
+root on the host, so it publishes no port, wants the bearer token `WAKER_TOKEN` and starts or stops only the on-demand
+groups' services. It only starts existing containers, which `docker compose up -d` creates. It finds them through the
+Compose project `COMPOSE_PROJECT_NAME`, by default `blockcraftmc`, so set that when the checkout's directory has another
+name.
 
 To enable it on the host:
 
@@ -391,50 +366,15 @@ To enable it on the host:
 
 `docker compose stop <game>` puts a game to sleep by hand, and the next click wakes it.
 
-### Rejoining a running round
-
-BedWars, Cores and Sternenfront keep the place of a player who drops out of a running round for `rejoin-seconds`. The
-server writes the place to `bc_rejoins`, and the proxy starts the returning player on that server instead of the lobby.
-The database's clock decides when a place runs out.
-
-## Network XP and levels
-
-Kills, wins and staying through the round summary award XP (`xp.rewards` in BlockcraftAPI's `config.yml`), stored in
-`bc_xp` as one total per player. XP is never spent and grants no combat advantage. Coins are the separate spendable
-balance, so buying something never lowers a level. Level rewards live under `achievements.network`.
-
-## Daily reward
-
-The first lobby arrival of a day pays that day's coins. `/daily` and an optional courier figure at `/lobbyset daily` show
-the streak and the coming days. A claim locks the player's row in `bc_daily_rewards`, moves the streak and credits
-`VCOINS` in one transaction, so two lobbies cannot pay the same day twice.
-
-## Nick and vanish across the network
-
-Both states are stored in `bc_nicks` and `bc_vanished`, so every server re-applies them on join. The proxy reads both
-tables at login, and the Paper servers report every change over the `blockcraft:main` plugin channel.
-`velocity.command.glist` is not granted to players, because Velocity's own list would show real names and vanished staff.
-
-The `/strafe` catalogue stays in the proxy's `config.yml`. BlockcraftSystem mirrors it into `bc_punishment_catalog` at
-every start, so the Paper menu can list the numbered punishments without a copy of the file.
-
 ## Moderation on the proxy
 
 `/team help` lists every command on that server that the player may run. The console and `rcon-cli` run every core command
-that names a target. These notes are what that list does not say.
+that names a target.
 
-- **Durations.** `/tempban` and `/tempmute` take one word (`16d`, `12h`, `30m`). The maximum is five years, or less once
-  2038 is nearer than that, because the end is stored as a `TIMESTAMP`. A permanent punishment comes from `/strafe`.
-- **Chat filter.** `/msg`, `/r` and `/pc` pass the same word and advertisement filter on the proxy. Core and the proxy
-  each read their own `chat-filter.yml`, written from the lists in `common` on the first start, so a local edit applies
-  to one side only.
-- **Global mute and chat slow.** Both are stored in `bc_settings`. Every Paper server re-reads them and keeps the last
-  known values while the database cannot answer.
-- **Alts.** Every login records a keyed hash of its address in `bc_player_addresses`, never the address itself. The secret
-  is under [Alt detection secret](#alt-detection-secret).
-- **Reports.** "Erledigt" closes a report instead of deleting it, so the row keeps who closed it and when.
-- **Troll tools.** `/troll` has no match or progression integration, so using it during a game does not stop the game's
-  stats or rewards.
+- `/tempban` and `/tempmute` take one word (`16d`, `12h`, `30m`), at most five years. A permanent punishment comes from
+  `/strafe`, whose catalogue lives in the proxy's `config.yml`.
+- `/msg`, `/r` and `/pc` pass the same word and advertisement filter on the proxy. Core and the proxy each read their own
+  `chat-filter.yml`, written from the lists in `common` on the first start, so a local edit applies to one side only.
 
 ## Anticheat
 
@@ -444,79 +384,42 @@ cancels hits past its own limit, and disconnects a client that stops answering i
 
 `grim/punishments.yml` is staged into `plugins/GrimAC` at every start, so an edit in a container is gone after the next
 one. BlockcraftCore turns its `[staff] %vl%` lines into one staff notice on the whole network for everyone with
-`blockcraft.core.anticheat.notify`. The notice's violation count is the check's, while the threshold counts the whole
-punishment group, so the count can be lower. If Grim's API changes under core, core logs it and runs on without the
-notices. If the database stalls and the write queue fills, new `/anticheat history` entries are dropped with a warning.
+`blockcraft.core.anticheat.notify`.
 
 `owner` negates `grim.alerts`, `grim.exempt`, `grim.disabled`, `grim.nosetback` and `grim.nomodifypacket`, and the
 per-check `grim.exempt.*`, `grim.nosetback.*` and `grim.nomodifypacket.*`, because `*` would grant them. LuckPerms
-prefers the most specific wildcard, so these win over `*`, and every rank is flagged and set back alike.
-
-The network's own movement needs no exemptions, because Grim follows what the server sends the client. Plugin knockback,
-flight for spectators and staff mode, `/speed` and teleports are all predicted.
+prefers the most specific wildcard, so these win over `*`, and every rank is flagged and set back alike. The network's
+own knockback, spectator and staff flight, `/speed` and teleports need no exemptions, because Grim predicts them.
 
 To update Grim, change both `grimac` in `gradle/libs.versions.toml` and the Modrinth version id in `build.gradle.kts`'s
-`downloadGrimAC`, then run `./gradlew stagePlugins` and restart the game servers. Core compiles against the API classes
-of that same jar, because Grim publishes no API artifact for its builds, so a change in Grim's API shows up as a build
-error.
-
-After adding Grim to a service's `COPY_PLUGINS_SRC`, recreate that container with
-`docker compose up -d --no-deps <service>` before relying on on-demand starts. A restart keeps the old plugin paths, and
-the waker only starts existing containers.
+`downloadGrimAC`, then run `./gradlew stagePlugins` and restart the game servers. Core compiles against that same jar,
+so a change in Grim's API shows up as a build error.
 
 ## Shared modules and upgrades
 
-**Deploy the Paper and Velocity jars together.** Reports and punishments from a backend travel on
-`blockcraft:operations` as versioned payloads with a request id. Every `blockcraft:main` message starts with a protocol
-version byte, and a side drops and logs a message whose version differs from its own. So a Paper jar and a proxy jar from
-different builds ignore each other on that channel.
+**Deploy the Paper and Velocity jars together.** Every `blockcraft:main` message starts with a protocol version byte,
+and a side drops and logs a message whose version differs from its own, so jars from different builds ignore each other
+on that channel. A request on `blockcraft:operations` that the proxy does not answer times out on the backend and is not
+retried, because it may already have reached storage.
 
-The proxy accepts an operation only from the server the player is on and checks permission and rank itself. An unanswered
-request times out with an unconfirmed-result message on the backend. Nothing is retried automatically, because the
-original request may already have reached storage.
-
-**Migrations.** Shared tables come from ordered migrations recorded in `bc_schema_migrations`.
-
-- A start takes a MariaDB lock before applying what is pending, so servers starting together take turns.
-- A checksum rejects an edited migration, so new ones are only ever appended to `SharedSchema`.
-- Every statement is safe to run again, because MariaDB commits DDL on its own.
-- Existing report rows and name columns stay as they are. New rows also record the account UUID of everyone involved, so
-  a renamed account or a nicked staff member still resolves to who did what.
-
-A game's `countdown.restart` below seven seconds is raised to seven, so the result and the return countdown fit before
-the final shutdown grace second. Reports are part of BlockcraftSystem: `report` in its `config.yml` and `messages.yml`.
+**Migrations.** Shared tables come from ordered migrations in `SharedSchema`, recorded in `bc_schema_migrations`. A
+checksum rejects an edited migration, so new ones are only ever appended.
 
 ## Tests
 
-`./gradlew build` runs the unit tests. With `BLOCKCRAFT_TEST_DB_PORT` set it also runs the MariaDB integration tests. CI
-sets it; locally, point it at a disposable MariaDB:
+`./gradlew build` runs the unit tests. With `BLOCKCRAFT_TEST_DB_PORT` set it also runs the MariaDB integration tests, as
+CI does. Locally, point it at a disposable MariaDB:
 
 ```sh
 BLOCKCRAFT_TEST_DB_PORT=3307 BLOCKCRAFT_TEST_DB_PASSWORD=blockcraft-test ./gradlew build
 ```
 
-The tests connect as root, create a fresh `bc_test_*` schema per test and drop only those. Dialogs and inventories still
-need an in-game smoke test.
+The tests connect as root, create a fresh `bc_test_*` schema per test and drop only those.
 
 ## Server list
 
-The icon is `server-icon.png` in BlockcraftSystem's data folder. A default is copied there on first start, and any 64x64
-PNG replaces it. The MOTD's second line can greet the account last seen logging in from the pinging address. That needs
-the player's `server-list-greeting` setting and defaults to off, because everyone sharing an address can see it. Friend
-counts also need `server-list.show-friends`.
-
-## Player settings
-
-Every remembered choice is one row in `bc_player_settings`. A toggle counts as its own default while no row exists, so
-nothing has to be seeded; the defaults are in `PlayerSetting`. SkyWars, EnderGames and QuickSG also remember the last
-selected kit there. The proxy reads the table at login, and every change reaches it over the `Setting` subchannel of
-`blockcraft:main`.
-
-## Friends
-
-`bc_friends` holds one row per pair, and names come from `bc_players`, so a rename follows by itself. The lobby's friends
-menu is drawn from the proxy's answer on the `Friends` subchannel rather than from the database, because only the proxy
-knows who is online and where.
+The icon is `server-icon.png` in BlockcraftSystem's data folder, and any 64x64 PNG replaces it. The MOTD's greeting
+needs the player's `server-list-greeting` setting, off by default, and friend counts need `server-list.show-friends`.
 
 ## Discord linking
 
@@ -535,16 +438,13 @@ The Discord bot lives outside this repository and shares the table `bc_discord_l
 `resourcepack/src` holds the accepted client assets. `stagePlugins` packages the two
 [pack layers](resourcepack/SPLIT_PACK.md) next to the proxy plugin. The lobby and ordinary games receive base, so moving
 between them loads nothing, and Sternenfront and story games add Star Wars. Replays receive their recorded game's
-layers. `resource-pack.groups` in the proxy's `config.yml` holds this mapping.
-The proxy hashes and serves each `blockcraft-<name>.zip` at startup, and offers it at `resource-pack.base-url` plus that
-file name. Changed layers need staging and a proxy restart. The client downloads a layer again when its hash changes.
+layers. `resource-pack.groups` in the proxy's `config.yml` holds this mapping. The proxy hashes and serves each
+`blockcraft-<name>.zip` at startup at `resource-pack.base-url` plus that file name. Changed layers need staging and a
+proxy restart.
 
-The pack is required. A client whose server list entry turns packs off is still prompted, and declining kicks.
-A joining player stays on the loading screen until the client reports that every selected layer was successfully
-applied. Downloading alone does not release the player. Declining, failing, discarding, or exceeding
-`resource-pack.wait-seconds` disconnects the client with reconnect instructions. The bundled deadline is 120 seconds;
-existing operator overrides still apply. A missing ZIP or a failed HTTP listener also blocks entry. Only the proxy hears
-the client's answer, so it tells each backend on arrival over the `Pack` subchannel.
+The pack is required. A joining player stays on the loading screen until the client reports every selected layer
+applied, and declining it, failing or exceeding `resource-pack.wait-seconds` disconnects the client. A missing ZIP or a
+failed HTTP listener also blocks entry.
 
 To regenerate the assets after changing the art generators, adding an icon or model, or updating Minecraft, install
 Python 3, uv and FFmpeg and run the command below. Normal builds package the checked-in assets.
