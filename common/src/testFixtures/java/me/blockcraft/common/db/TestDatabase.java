@@ -59,11 +59,6 @@ public final class TestDatabase extends ExternalResource {
         return Database.connect(new DatabaseConfig(HOST, port, name, USER, password, "prefer", 4, Duration.ofSeconds(30)), poolName);
     }
 
-    /** A plain JDBC connection outside any pool; the caller closes it. */
-    public Connection connection() throws SQLException {
-        return open(name);
-    }
-
     private Connection open(String database) throws SQLException {
         return DriverManager.getConnection("jdbc:postgresql://" + HOST + ":" + port + "/" + database, USER, password);
     }

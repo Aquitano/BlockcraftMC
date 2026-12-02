@@ -5,15 +5,15 @@ import com.zaxxer.hikari.HikariDataSource;
 
 import java.sql.Connection;
 import java.sql.PreparedStatement;
-import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.Function;
 
-public final class Database implements AutoCloseable {
+public final class Database implements Sql, AutoCloseable {
 
     /** unique_violation in a catalog table and duplicate_table. */
     private static final Set<String> CONCURRENT_DDL = Set.of("23505", "42P07");
@@ -47,6 +47,7 @@ public final class Database implements AutoCloseable {
         hikari.setKeepaliveTime(KEEPALIVE.toMillis());
         hikari.setConnectionTimeout(config.connectionTimeout().toMillis());
         hikari.addDataSourceProperty("sslmode", config.sslMode());
+        hikari.addDataSourceProperty("reWriteBatchedInserts", "true");
         return new Database(new HikariDataSource(hikari));
     }
 
@@ -71,25 +72,19 @@ public final class Database implements AutoCloseable {
         if (migrated) {
             return;
         }
-        try (var connection = dataSource.getConnection()) {
-            Migrations.apply(connection, SharedSchema.MIGRATIONS);
-            migrated = true;
-        } catch (SQLException e) {
-            throw new DatabaseException("shared schema migration", e);
-        }
-    }
-
-    @FunctionalInterface
-    public interface Transaction<T> {
-        T run(Connection connection) throws SQLException;
+        transaction(sql -> {
+            Migrations.apply(sql, SharedSchema.MIGRATIONS);
+            return null;
+        });
+        migrated = true;
     }
 
     /** Commits when {@code work} returns and rolls back when it throws, whatever it throws. */
-    public <T> T transaction(Transaction<T> work) {
+    public <T> T transaction(Function<Sql, T> work) {
         try (var connection = dataSource.getConnection()) {
             connection.setAutoCommit(false);
             try {
-                T result = work.run(connection);
+                T result = work.apply(new Session(connection));
                 connection.commit();
                 return result;
             } catch (SQLException | RuntimeException | Error e) {
@@ -105,64 +100,111 @@ public final class Database implements AutoCloseable {
         }
     }
 
+    @Override
     public int update(String sql, Object... params) {
-        try (Connection connection = dataSource.getConnection()) {
-            return update(connection, sql, params);
-        } catch (SQLException e) {
-            throw new DatabaseException(sql, e);
-        }
+        return connected(sql, session -> session.update(sql, params));
     }
 
-    /** The same statement on the connection of a {@link #transaction}, so it commits or rolls back with it. */
-    public int update(Connection connection, String sql, Object... params) throws SQLException {
-        try (PreparedStatement statement = prepare(connection, sql, params)) {
-            return statement.executeUpdate();
-        }
-    }
-
+    @Override
     public <T> Optional<T> queryOne(String sql, RowMapper<T> mapper, Object... params) {
-        try (Connection connection = dataSource.getConnection();
-             PreparedStatement statement = prepare(connection, sql, params);
-             ResultSet rows = statement.executeQuery()) {
-            return rows.next() ? Optional.ofNullable(mapper.map(rows)) : Optional.empty();
-        } catch (SQLException e) {
-            throw new DatabaseException(sql, e);
-        }
+        return connected(sql, session -> session.queryOne(sql, mapper, params));
     }
 
+    @Override
     public <T> List<T> queryList(String sql, RowMapper<T> mapper, Object... params) {
-        try (Connection connection = dataSource.getConnection();
-             PreparedStatement statement = prepare(connection, sql, params);
-             ResultSet rows = statement.executeQuery()) {
-            var result = new ArrayList<T>();
-            while (rows.next()) {
-                result.add(mapper.map(rows));
-            }
-            return result;
-        } catch (SQLException e) {
-            throw new DatabaseException(sql, e);
-        }
+        return connected(sql, session -> session.queryList(sql, mapper, params));
     }
 
-    private static PreparedStatement prepare(Connection connection, String sql, Object... params) throws SQLException {
-        PreparedStatement statement = connection.prepareStatement(sql);
-        try {
-            for (int i = 0; i < params.length; i++) {
-                statement.setObject(i + 1, params[i]);
-            }
-            return statement;
-        } catch (SQLException | RuntimeException | Error failure) {
-            try {
-                statement.close();
-            } catch (SQLException closeFailure) {
-                failure.addSuppressed(closeFailure);
-            }
-            throw failure;
+    /** Outside a transaction the driver still sends the rows with one sync, which PostgreSQL runs as one transaction. */
+    @Override
+    public void batch(String sql, List<Object[]> rows) {
+        connected(sql, session -> {
+            session.batch(sql, rows);
+            return null;
+        });
+    }
+
+    private <T> T connected(String sql, Function<Sql, T> work) {
+        try (var connection = dataSource.getConnection()) {
+            return work.apply(new Session(connection));
+        } catch (SQLException e) {
+            throw new DatabaseException(sql, e);
         }
     }
 
     @Override
     public void close() {
         dataSource.close();
+    }
+
+    private record Session(Connection connection) implements Sql {
+
+        @Override
+        public int update(String sql, Object... params) {
+            try (var statement = prepare(sql, params)) {
+                return statement.executeUpdate();
+            } catch (SQLException e) {
+                throw new DatabaseException(sql, e);
+            }
+        }
+
+        @Override
+        public <T> Optional<T> queryOne(String sql, RowMapper<T> mapper, Object... params) {
+            try (var statement = prepare(sql, params); var rows = statement.executeQuery()) {
+                return rows.next() ? Optional.ofNullable(mapper.map(rows)) : Optional.empty();
+            } catch (SQLException e) {
+                throw new DatabaseException(sql, e);
+            }
+        }
+
+        @Override
+        public <T> List<T> queryList(String sql, RowMapper<T> mapper, Object... params) {
+            try (var statement = prepare(sql, params); var rows = statement.executeQuery()) {
+                var result = new ArrayList<T>();
+                while (rows.next()) {
+                    result.add(mapper.map(rows));
+                }
+                return result;
+            } catch (SQLException e) {
+                throw new DatabaseException(sql, e);
+            }
+        }
+
+        @Override
+        public void batch(String sql, List<Object[]> rows) {
+            if (rows.isEmpty()) {
+                return;
+            }
+            try (var statement = connection.prepareStatement(sql)) {
+                for (var row : rows) {
+                    bind(statement, row);
+                    statement.addBatch();
+                }
+                statement.executeBatch();
+            } catch (SQLException e) {
+                throw new DatabaseException(sql, e);
+            }
+        }
+
+        private PreparedStatement prepare(String sql, Object... params) throws SQLException {
+            PreparedStatement statement = connection.prepareStatement(sql);
+            try {
+                bind(statement, params);
+                return statement;
+            } catch (SQLException | RuntimeException | Error failure) {
+                try {
+                    statement.close();
+                } catch (SQLException closeFailure) {
+                    failure.addSuppressed(closeFailure);
+                }
+                throw failure;
+            }
+        }
+
+        private void bind(PreparedStatement statement, Object... params) throws SQLException {
+            for (int i = 0; i < params.length; i++) {
+                statement.setObject(i + 1, params[i]);
+            }
+        }
     }
 }

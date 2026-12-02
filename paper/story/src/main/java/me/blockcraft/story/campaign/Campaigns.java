@@ -3,8 +3,8 @@ package me.blockcraft.story.campaign;
 import com.google.gson.Gson;
 import com.google.gson.reflect.TypeToken;
 import me.blockcraft.common.db.Database;
+import me.blockcraft.common.db.Sql;
 
-import java.sql.Connection;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.Collection;
@@ -58,19 +58,21 @@ public final class Campaigns {
     public boolean save(Campaign saved, Campaign next, Collection<UUID> members, UUID writer) {
         var facts = GSON.toJson(next.facts());
         var ending = next.ending().orElse(null);
-        int written = db.transaction(connection -> {
-            boolean joining = saved.revision() == 0 || !writtenBy(connection, saved.id(), writer);
+        int written = db.transaction(sql -> {
+            boolean joining = saved.revision() == 0 || !writtenBy(sql, saved.id(), writer);
             int rows = saved.revision() == 0
-                    ? insert(connection, next, facts, ending, writer)
-                    : db.update(connection, "UPDATE bc_story_campaigns SET revision = ?, facts = ?, ending = ?, writer = ?, "
+                    ? sql.update("INSERT INTO bc_story_campaigns (campaign_id, mission, revision, facts, ending, writer) "
+                            + "VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT (campaign_id) DO NOTHING",
+                            next.id().toString(), mission, next.revision(), facts, ending, writer.toString())
+                    : sql.update("UPDATE bc_story_campaigns SET revision = ?, facts = ?, ending = ?, writer = ?, "
                             + "saved_at = CURRENT_TIMESTAMP WHERE campaign_id = ? AND revision = ?",
                             next.revision(), facts, ending, writer.toString(), next.id().toString(), saved.revision());
             if (rows == 1) {
                 for (var member : members) {
-                    int added = db.update(connection, "INSERT INTO bc_story_campaign_members (campaign_id, player_uuid) VALUES (?, ?) ON CONFLICT DO NOTHING",
+                    int added = sql.update("INSERT INTO bc_story_campaign_members (campaign_id, player_uuid) VALUES (?, ?) ON CONFLICT DO NOTHING",
                             next.id().toString(), member.toString());
                     if (joining || added == 1) {
-                        db.update(connection, "INSERT INTO bc_story_current_campaigns (player_uuid, mission, campaign_id) VALUES (?, ?, ?) "
+                        sql.update("INSERT INTO bc_story_current_campaigns (player_uuid, mission, campaign_id) VALUES (?, ?, ?) "
                                         + "ON CONFLICT (player_uuid, mission) DO UPDATE SET campaign_id = EXCLUDED.campaign_id",
                                 member.toString(), mission, next.id().toString());
                     }
@@ -81,13 +83,9 @@ public final class Campaigns {
         return written == 1 || stored(next.id(), writer).filter(next::equals).isPresent();
     }
 
-    private static boolean writtenBy(Connection connection, UUID campaign, UUID writer) throws SQLException {
-        try (var statement = connection.prepareStatement("SELECT writer FROM bc_story_campaigns WHERE campaign_id = ? FOR UPDATE")) {
-            statement.setString(1, campaign.toString());
-            try (var rows = statement.executeQuery()) {
-                return rows.next() && rows.getString("writer").equals(writer.toString());
-            }
-        }
+    private static boolean writtenBy(Sql sql, UUID campaign, UUID writer) {
+        return sql.queryOne("SELECT writer FROM bc_story_campaigns WHERE campaign_id = ? FOR UPDATE", row -> row.getString("writer"),
+                campaign.toString()).filter(writer.toString()::equals).isPresent();
     }
 
     public void rejoin(UUID campaign, UUID member, UUID writer) {
@@ -97,13 +95,6 @@ public final class Campaigns {
                         + "WHERE c.campaign_id = ? AND m.player_uuid = ? AND c.writer = ? "
                         + "ON CONFLICT (player_uuid, mission) DO UPDATE SET campaign_id = EXCLUDED.campaign_id",
                 campaign.toString(), member.toString(), writer.toString());
-    }
-
-    /** A first save: 0 rows when the campaign is already there, as it is after a retry. */
-    private int insert(Connection connection, Campaign next, String facts, String ending, UUID writer) throws SQLException {
-        return db.update(connection, "INSERT INTO bc_story_campaigns (campaign_id, mission, revision, facts, ending, writer) "
-                        + "VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT (campaign_id) DO NOTHING",
-                next.id().toString(), mission, next.revision(), facts, ending, writer.toString());
     }
 
     /** The campaign as {@code writer} last stored it; empty when someone else wrote it last. */

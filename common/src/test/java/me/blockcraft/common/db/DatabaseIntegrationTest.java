@@ -29,7 +29,6 @@ import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
 
-import java.sql.SQLException;
 import java.time.Duration;
 import java.time.LocalDate;
 import java.time.Instant;
@@ -260,16 +259,31 @@ public class DatabaseIntegrationTest {
     }
 
     @Test
-    public void aFailedMigrationLeavesNothingAndAppliedChecksumsCannotChange() throws Exception {
+    public void aBatchWritesEveryRowOrNone() {
         db.migrate();
-        try (var connection = database.connection()) {
-            String probe = "CREATE TABLE bc_probe (id INT PRIMARY KEY)";
-            assertThrows(SQLException.class, () -> Migrations.apply(connection, List.of(new Migration(NEXT, List.of(probe, "INVALID SQL")))));
-            assertEquals(0, count("SELECT COUNT(*) FROM bc_schema_migrations WHERE version = ?", NEXT));
-            assertTrue(db.queryOne("SELECT to_regclass('bc_probe') IS NULL", row -> row.getBoolean(1)).orElseThrow());
-            Migrations.apply(connection, List.of(new Migration(NEXT, List.of(probe))));
-            assertThrows(SQLException.class, () -> Migrations.apply(connection, List.of(new Migration(NEXT, List.of("SELECT 1")))));
-        }
+        String insert = "INSERT INTO bc_settings (key, value) VALUES (?, ?)";
+        db.batch(insert, List.of(new Object[]{"first", "1"}, new Object[]{"second", "2"}));
+        assertThrows(DatabaseException.class, () -> db.batch(insert, List.of(new Object[]{"third", "3"}, new Object[]{"first", "again"})));
+        assertEquals(List.of("first=1", "second=2"),
+                db.queryList("SELECT key, value FROM bc_settings ORDER BY key", row -> row.getString(1) + "=" + row.getString(2)));
+    }
+
+    @Test
+    public void aFailedMigrationLeavesNothingAndAppliedChecksumsCannotChange() {
+        db.migrate();
+        String probe = "CREATE TABLE bc_probe (id INT PRIMARY KEY)";
+        assertThrows(DatabaseException.class, () -> apply(new Migration(NEXT, List.of(probe, "INVALID SQL"))));
+        assertEquals(0, count("SELECT COUNT(*) FROM bc_schema_migrations WHERE version = ?", NEXT));
+        assertTrue(db.queryOne("SELECT to_regclass('bc_probe') IS NULL", row -> row.getBoolean(1)).orElseThrow());
+        apply(new Migration(NEXT, List.of(probe)));
+        assertThrows(IllegalStateException.class, () -> apply(new Migration(NEXT, List.of("SELECT 1"))));
+    }
+
+    private void apply(Migration migration) {
+        db.transaction(sql -> {
+            Migrations.apply(sql, List.of(migration));
+            return null;
+        });
     }
 
     @Test

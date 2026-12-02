@@ -68,9 +68,9 @@ public final class PunishmentRepository {
      * leaves the old one standing; returns whether there was one to end.
      */
     public boolean replace(UUID player, PunishmentType type, String reason, PlayerReference issuer, Optional<Duration> duration) {
-        return db.transaction(connection -> {
-            boolean ended = db.update(connection, REVOKE, issuer.name(), uuidOf(issuer), player.toString(), type.name()) > 0;
-            db.update(connection, INSERT, player.toString(), type.name(), reason, issuer.name(), uuidOf(issuer),
+        return db.transaction(sql -> {
+            boolean ended = sql.update(REVOKE, issuer.name(), uuidOf(issuer), player.toString(), type.name()) > 0;
+            sql.update(INSERT, player.toString(), type.name(), reason, issuer.name(), uuidOf(issuer),
                     duration.map(Duration::toSeconds).orElse(null));
             return ended;
         });

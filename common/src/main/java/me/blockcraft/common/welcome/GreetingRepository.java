@@ -1,5 +1,6 @@
 package me.blockcraft.common.welcome;
 
+import me.blockcraft.common.coins.CoinsRepository;
 import me.blockcraft.common.db.Database;
 
 import java.util.List;
@@ -20,33 +21,20 @@ public final class GreetingRepository {
     public enum Outcome { ALREADY_GREETED, PAID, UNPAID }
 
     public Outcome reward(UUID greeter, String shownName, String accountName, UUID newcomer, int amount, int dailyCap) {
-        return db.transaction(connection -> {
-            try (var lock = connection.prepareStatement("SELECT uuid FROM bc_players WHERE uuid = ? FOR UPDATE")) {
-                lock.setString(1, greeter.toString());
-                try (var row = lock.executeQuery()) {
-                    if (!row.next()) { return Outcome.ALREADY_GREETED; }
-                }
+        return db.transaction(sql -> {
+            if (sql.queryOne("SELECT 1 FROM bc_players WHERE uuid = ? FOR UPDATE", row -> true, greeter.toString()).isEmpty()) {
+                return Outcome.ALREADY_GREETED;
             }
-            try (var insert = connection.prepareStatement("INSERT INTO bc_greetings (greeter_uuid, newcomer_uuid, greeter_name) VALUES (?, ?, ?) ON CONFLICT DO NOTHING")) {
-                insert.setString(1, greeter.toString());
-                insert.setString(2, newcomer.toString());
-                insert.setString(3, shownName);
-                if (insert.executeUpdate() == 0) { return Outcome.ALREADY_GREETED; }
+            if (sql.update("INSERT INTO bc_greetings (greeter_uuid, newcomer_uuid, greeter_name) VALUES (?, ?, ?) ON CONFLICT DO NOTHING",
+                    greeter.toString(), newcomer.toString(), shownName) == 0) {
+                return Outcome.ALREADY_GREETED;
             }
-            try (var count = connection.prepareStatement("SELECT COUNT(*) FROM bc_greetings WHERE greeter_uuid = ? AND greeted_at >= CURRENT_DATE")) {
-                count.setString(1, greeter.toString());
-                try (var row = count.executeQuery()) {
-                    row.next();
-                    if (row.getInt(1) > dailyCap || amount <= 0) { return Outcome.UNPAID; }
-                }
+            int today = sql.queryOne("SELECT COUNT(*) FROM bc_greetings WHERE greeter_uuid = ? AND greeted_at >= CURRENT_DATE",
+                    row -> row.getInt(1), greeter.toString()).orElse(0);
+            if (today > dailyCap || amount <= 0) {
+                return Outcome.UNPAID;
             }
-            try (var credit = connection.prepareStatement("INSERT INTO VCOINS (UUID, NAME, COINS) VALUES (?, ?, ?) "
-                    + "ON CONFLICT (UUID) DO UPDATE SET NAME = EXCLUDED.NAME, COINS = VCOINS.COINS + EXCLUDED.COINS")) {
-                credit.setString(1, greeter.toString());
-                credit.setString(2, accountName);
-                credit.setInt(3, amount);
-                credit.executeUpdate();
-            }
+            CoinsRepository.add(sql, greeter, accountName, amount);
             return Outcome.PAID;
         });
     }

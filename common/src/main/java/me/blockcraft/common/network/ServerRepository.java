@@ -43,18 +43,8 @@ public final class ServerRepository {
 
     /** The proxy's own counts, which the heartbeat leaves alone. */
     public void occupancy(Map<String, Integer> counts) {
-        if (counts.isEmpty()) return;
-        db.transaction(connection -> {
-            try (var update = connection.prepareStatement("UPDATE bc_servers SET occupancy = ? WHERE name = ?")) {
-                for (var entry : counts.entrySet().stream().sorted(Map.Entry.comparingByKey()).toList()) {
-                    update.setInt(1, entry.getValue());
-                    update.setString(2, entry.getKey());
-                    update.addBatch();
-                }
-                update.executeBatch();
-            }
-            return null;
-        });
+        db.batch("UPDATE bc_servers SET occupancy = ? WHERE name = ?", counts.entrySet().stream().sorted(Map.Entry.comparingByKey())
+                .map(entry -> new Object[]{entry.getValue(), entry.getKey()}).toList());
     }
 
     public void delete(String name) {

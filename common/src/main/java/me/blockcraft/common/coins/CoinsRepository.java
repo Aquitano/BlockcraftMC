@@ -1,6 +1,7 @@
 package me.blockcraft.common.coins;
 
 import me.blockcraft.common.db.Database;
+import me.blockcraft.common.db.Sql;
 import me.blockcraft.common.moderation.PlayerRepository;
 
 import java.util.Collection;
@@ -72,7 +73,12 @@ public final class CoinsRepository {
     }
 
     public void add(UUID player, String name, int delta) {
-        db.update("INSERT INTO VCOINS (UUID, NAME, COINS) VALUES (?, ?, ?) "
+        add(db, player, name, delta);
+    }
+
+    /** Opens the account if needed; {@code sql} is the database or the transaction the change belongs to. */
+    public static void add(Sql sql, UUID player, String name, int delta) {
+        sql.update("INSERT INTO VCOINS (UUID, NAME, COINS) VALUES (?, ?, ?) "
                 + "ON CONFLICT (UUID) DO UPDATE SET NAME = EXCLUDED.NAME, COINS = VCOINS.COINS + EXCLUDED.COINS", player.toString(), name, delta);
     }
 

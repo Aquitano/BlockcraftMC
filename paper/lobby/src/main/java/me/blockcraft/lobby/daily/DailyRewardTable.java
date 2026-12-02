@@ -1,5 +1,6 @@
 package me.blockcraft.lobby.daily;
 
+import me.blockcraft.common.coins.CoinsRepository;
 import me.blockcraft.common.db.Database;
 
 import java.sql.ResultSet;
@@ -33,24 +34,14 @@ public final class DailyRewardTable {
      */
     public Optional<DailyRewards.Today> claim(UUID player, String name, LocalDate today) {
         db.update("INSERT INTO bc_daily_rewards (player_uuid) VALUES (?) ON CONFLICT DO NOTHING", player.toString());
-        return db.transaction(connection -> {
-            Optional<DailyRewards.Claimed> last;
-            try (var statement = connection.prepareStatement(LAST_CLAIM + " FOR UPDATE")) {
-                statement.setString(1, player.toString());
-                try (var rows = statement.executeQuery()) {
-                    last = rows.next() ? Optional.ofNullable(claimed(rows)) : Optional.empty();
-                }
-            }
-            var reward = rewards.today(last, today);
+        return db.transaction(sql -> {
+            var reward = rewards.today(sql.queryOne(LAST_CLAIM + " FOR UPDATE", DailyRewardTable::claimed, player.toString()), today);
             if (reward.claimed()) {
                 return Optional.empty();
             }
-            db.update(connection, "UPDATE bc_daily_rewards SET streak = ?, last_claim = ? WHERE player_uuid = ?",
-                    reward.streak(), today, player.toString());
+            sql.update("UPDATE bc_daily_rewards SET streak = ?, last_claim = ? WHERE player_uuid = ?", reward.streak(), today, player.toString());
             if (reward.coins() > 0) {
-                db.update(connection, "INSERT INTO VCOINS (UUID, NAME, COINS) VALUES (?, ?, ?) "
-                        + "ON CONFLICT (UUID) DO UPDATE SET NAME = EXCLUDED.NAME, COINS = VCOINS.COINS + EXCLUDED.COINS",
-                        player.toString(), name, reward.coins());
+                CoinsRepository.add(sql, player, name, reward.coins());
             }
             return Optional.of(reward);
         });

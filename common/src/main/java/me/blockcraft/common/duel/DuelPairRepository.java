@@ -38,34 +38,19 @@ public final class DuelPairRepository {
      */
     public boolean finish(UUID one, UUID two, boolean draw, int rewardDraws, String reward) {
         var pair = PlayerPair.of(one, two);
-        return db.transaction(connection -> {
-            try (var upsert = connection.prepareStatement("INSERT INTO bc_duel_pairs (first_uuid, second_uuid, draws_in_a_row) "
+        return db.transaction(sql -> {
+            sql.update("INSERT INTO bc_duel_pairs (first_uuid, second_uuid, draws_in_a_row) "
                     + "VALUES (?, ?, ?) ON CONFLICT (first_uuid, second_uuid) DO UPDATE SET draws_in_a_row = "
-                    + "CASE WHEN EXCLUDED.draws_in_a_row = 0 THEN 0 ELSE bc_duel_pairs.draws_in_a_row + 1 END")) {
-                upsert.setString(1, pair.first());
-                upsert.setString(2, pair.second());
-                upsert.setInt(3, draw ? 1 : 0);
-                upsert.executeUpdate();
-            }
-            int draws;
-            try (var select = connection.prepareStatement(
-                    "SELECT draws_in_a_row FROM bc_duel_pairs WHERE first_uuid = ? AND second_uuid = ?")) {
-                select.setString(1, pair.first());
-                select.setString(2, pair.second());
-                try (var rows = select.executeQuery()) {
-                    draws = rows.next() ? rows.getInt(1) : 0;
-                }
-            }
+                    + "CASE WHEN EXCLUDED.draws_in_a_row = 0 THEN 0 ELSE bc_duel_pairs.draws_in_a_row + 1 END",
+                    pair.first(), pair.second(), draw ? 1 : 0);
+            int draws = sql.queryOne("SELECT draws_in_a_row FROM bc_duel_pairs WHERE first_uuid = ? AND second_uuid = ?",
+                    row -> row.getInt(1), pair.first(), pair.second()).orElse(0);
             if (draws < rewardDraws) {
                 return false;
             }
             int unlocked = 0;
-            try (var unlock = connection.prepareStatement("INSERT INTO bc_unlocks (player_uuid, item) VALUES (?, ?) ON CONFLICT DO NOTHING")) {
-                for (String player : List.of(pair.first(), pair.second())) {
-                    unlock.setString(1, player);
-                    unlock.setString(2, reward);
-                    unlocked += unlock.executeUpdate();
-                }
+            for (String player : List.of(pair.first(), pair.second())) {
+                unlocked += sql.update("INSERT INTO bc_unlocks (player_uuid, item) VALUES (?, ?) ON CONFLICT DO NOTHING", player, reward);
             }
             return unlocked > 0;
         });

@@ -21,18 +21,10 @@ public final class PunishmentCatalogRepository {
 
     /** All or nothing: a rejected entry leaves the previous catalogue in place. */
     public void replace(List<Entry> entries) {
-        db.transaction(connection -> {
-            try (var clear = connection.prepareStatement("DELETE FROM bc_punishment_catalog")) {
-                clear.executeUpdate();
-            }
-            try (var insert = connection.prepareStatement("INSERT INTO bc_punishment_catalog (number, type, reason) VALUES (?, ?, ?)")) {
-                for (var entry : entries) {
-                    insert.setInt(1, entry.number());
-                    insert.setString(2, entry.type().name());
-                    insert.setString(3, entry.reason());
-                    insert.executeUpdate();
-                }
-            }
+        db.transaction(sql -> {
+            sql.update("DELETE FROM bc_punishment_catalog");
+            sql.batch("INSERT INTO bc_punishment_catalog (number, type, reason) VALUES (?, ?, ?)", entries.stream()
+                    .map(entry -> new Object[]{entry.number(), entry.type().name(), entry.reason()}).toList());
             return null;
         });
     }

@@ -29,29 +29,18 @@ public final class PlayerRepository {
     }
 
     public OptionalInt assignJoinNumber(UUID player) {
-        return db.transaction(connection -> {
-            int next;
-            try (var lock = connection.prepareStatement("SELECT next_number FROM bc_join_counter WHERE id = 1 FOR UPDATE");
-                 var row = lock.executeQuery()) {
-                row.next();
-                next = row.getInt(1);
+        return db.transaction(sql -> {
+            int next = sql.queryOne("SELECT next_number FROM bc_join_counter WHERE id = 1 FOR UPDATE", row -> row.getInt(1)).orElseThrow();
+            var known = sql.queryOne("SELECT join_number FROM bc_players WHERE uuid = ?",
+                    row -> Optional.ofNullable(row.getObject(1, Integer.class)), player.toString());
+            if (known.isEmpty()) {
+                return OptionalInt.empty();
             }
-            try (var select = connection.prepareStatement("SELECT join_number FROM bc_players WHERE uuid = ?")) {
-                select.setString(1, player.toString());
-                try (var row = select.executeQuery()) {
-                    if (!row.next()) { return OptionalInt.empty(); }
-                    int current = row.getInt(1);
-                    if (!row.wasNull()) { return OptionalInt.of(current); }
-                }
+            if (known.get().isPresent()) {
+                return OptionalInt.of(known.get().get());
             }
-            try (var update = connection.prepareStatement("UPDATE bc_players SET join_number = ? WHERE uuid = ?")) {
-                update.setInt(1, next);
-                update.setString(2, player.toString());
-                update.executeUpdate();
-            }
-            try (var advance = connection.prepareStatement("UPDATE bc_join_counter SET next_number = next_number + 1 WHERE id = 1")) {
-                advance.executeUpdate();
-            }
+            sql.update("UPDATE bc_players SET join_number = ? WHERE uuid = ?", next, player.toString());
+            sql.update("UPDATE bc_join_counter SET next_number = next_number + 1 WHERE id = 1");
             return OptionalInt.of(next);
         });
     }

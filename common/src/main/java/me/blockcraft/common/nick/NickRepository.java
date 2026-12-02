@@ -25,33 +25,29 @@ public final class NickRepository {
      * previous one in place; answers whether it was stored.
      */
     public boolean claim(UUID player, Nick nick) {
-        return db.transaction(connection -> {
-            try (var known = connection.prepareStatement("SELECT 1 FROM bc_players WHERE lower(name) = lower(?) AND uuid <> ?")) {
-                known.setString(1, nick.name());
-                known.setString(2, player.toString());
-                try (var row = known.executeQuery()) {
-                    if (row.next()) {
-                        return false;
-                    }
-                }
-            }
-            try (var previous = connection.prepareStatement("DELETE FROM bc_nicks WHERE player_uuid = ?")) {
-                previous.setString(1, player.toString());
-                previous.executeUpdate();
-            }
-            try (var insert = connection.prepareStatement(
-                    "INSERT INTO bc_nicks (player_uuid, nick, skin_owner, rank_group) VALUES (?, ?, ?, ?) ON CONFLICT DO NOTHING")) {
-                insert.setString(1, player.toString());
-                insert.setString(2, nick.name());
-                insert.setString(3, nick.skinOwner());
-                insert.setString(4, nick.rankGroup());
-                if (insert.executeUpdate() == 0) {
-                    connection.rollback();
+        try {
+            return db.transaction(sql -> {
+                if (sql.queryOne("SELECT 1 FROM bc_players WHERE lower(name) = lower(?) AND uuid <> ?", row -> true,
+                        nick.name(), player.toString()).isPresent()) {
                     return false;
                 }
-            }
-            return true;
-        });
+                sql.update("DELETE FROM bc_nicks WHERE player_uuid = ?", player.toString());
+                if (sql.update("INSERT INTO bc_nicks (player_uuid, nick, skin_owner, rank_group) VALUES (?, ?, ?, ?) ON CONFLICT DO NOTHING",
+                        player.toString(), nick.name(), nick.skinOwner(), nick.rankGroup()) == 0) {
+                    throw new WornByAnother();
+                }
+                return true;
+            });
+        } catch (WornByAnother taken) {
+            return false;
+        }
+    }
+
+    /** Rolls the claim back, so the player keeps the nick they wore before. */
+    private static final class WornByAnother extends RuntimeException {
+        WornByAnother() {
+            super(null, null, false, false);
+        }
     }
 
     /** Answers whether the player was wearing a nick at all. */

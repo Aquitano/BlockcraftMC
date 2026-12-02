@@ -1,44 +1,31 @@
 package me.blockcraft.common.db;
 
-import java.sql.Connection;
-import java.sql.SQLException;
 import java.util.List;
 
 /**
- * Applies the migrations a database has not recorded yet, all in one transaction under a transaction-scoped advisory
- * lock, so servers starting at the same moment take turns and a failure leaves nothing behind. The lock ends with the
- * transaction, which keeps it working behind a transaction-mode connection pooler.
+ * Applies the migrations a database has not recorded yet inside the caller's transaction, under a transaction-scoped
+ * advisory lock, so servers starting at the same moment take turns and a failure leaves nothing behind. The lock ends
+ * with the transaction, which keeps it working behind a transaction-mode connection pooler.
  */
-public final class Migrations {
+final class Migrations {
 
     private Migrations() {
     }
 
-    public static void apply(Connection connection, List<Migration> migrations) throws SQLException {
+    static void apply(Sql sql, List<Migration> migrations) {
         requireOrdered(migrations);
-        boolean autoCommit = connection.getAutoCommit();
-        connection.setAutoCommit(false);
-        try {
-            try (var statement = connection.createStatement()) {
-                statement.execute("SELECT pg_advisory_xact_lock(hashtext('bc_schema_migrations'))");
-                statement.executeUpdate("CREATE TABLE IF NOT EXISTS bc_schema_migrations (version INT PRIMARY KEY, "
-                        + "checksum CHAR(64) NOT NULL, applied_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP)");
+        sql.queryOne("SELECT pg_advisory_xact_lock(hashtext('bc_schema_migrations'))", row -> true);
+        sql.update("CREATE TABLE IF NOT EXISTS bc_schema_migrations (version INT PRIMARY KEY, "
+                + "checksum CHAR(64) NOT NULL, applied_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP)");
+        for (var migration : migrations) {
+            var applied = sql.queryOne("SELECT checksum FROM bc_schema_migrations WHERE version = ?",
+                    row -> row.getString(1), migration.version());
+            if (applied.isEmpty()) {
+                migration.statements().forEach(sql::update);
+                sql.update("INSERT INTO bc_schema_migrations (version, checksum) VALUES (?, ?)", migration.version(), migration.checksum());
+            } else if (!applied.get().equals(migration.checksum())) {
+                throw new IllegalStateException("Deployed migration changed: " + migration.version());
             }
-            for (var migration : migrations) {
-                if (!isApplied(connection, migration)) {
-                    run(connection, migration);
-                }
-            }
-            connection.commit();
-        } catch (SQLException | RuntimeException e) {
-            try {
-                connection.rollback();
-            } catch (SQLException rollback) {
-                e.addSuppressed(rollback);
-            }
-            throw e;
-        } finally {
-            connection.setAutoCommit(autoCommit);
         }
     }
 
@@ -49,34 +36,6 @@ public final class Migrations {
                 throw new IllegalArgumentException("Migrations must be ordered and unique");
             }
             previous = migration.version();
-        }
-    }
-
-    private static boolean isApplied(Connection connection, Migration migration) throws SQLException {
-        try (var statement = connection.prepareStatement("SELECT checksum FROM bc_schema_migrations WHERE version = ?")) {
-            statement.setInt(1, migration.version());
-            try (var rows = statement.executeQuery()) {
-                if (!rows.next()) {
-                    return false;
-                }
-                if (!rows.getString(1).equals(migration.checksum())) {
-                    throw new SQLException("Deployed migration changed: " + migration.version());
-                }
-                return true;
-            }
-        }
-    }
-
-    private static void run(Connection connection, Migration migration) throws SQLException {
-        for (var sql : migration.statements()) {
-            try (var statement = connection.createStatement()) {
-                statement.executeUpdate(sql);
-            }
-        }
-        try (var statement = connection.prepareStatement("INSERT INTO bc_schema_migrations (version, checksum) VALUES (?, ?)")) {
-            statement.setInt(1, migration.version());
-            statement.setString(2, migration.checksum());
-            statement.executeUpdate();
         }
     }
 }

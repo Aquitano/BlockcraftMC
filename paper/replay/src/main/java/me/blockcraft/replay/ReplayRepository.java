@@ -55,15 +55,13 @@ final class ReplayRepository {
 
     void save(ReplayStore.Saved saved) {
         var header = saved.header();
-        db.transaction(connection -> {
-            db.update(connection, "INSERT INTO bc_replays (replay_uuid,game,map_name,started_at,duration_ticks,end_reason,bytes,minecraft) "
+        db.transaction(sql -> {
+            sql.update("INSERT INTO bc_replays (replay_uuid,game,map_name,started_at,duration_ticks,end_reason,bytes,minecraft) "
                             + "VALUES (?,?,?,?,?,?,?,?) ON CONFLICT (replay_uuid) DO UPDATE SET bytes=EXCLUDED.bytes",
                     header.id().toString(), header.game(), header.map(), Timestamp.from(header.startedAt()),
                     saved.durationTicks(), saved.endReason(), saved.bytes(), header.minecraft());
-            for (var participant : header.participants()) {
-                db.update(connection, "INSERT INTO bc_replay_players (replay_uuid,player_uuid) VALUES (?,?) ON CONFLICT DO NOTHING",
-                        header.id().toString(), participant.id().toString());
-            }
+            sql.batch("INSERT INTO bc_replay_players (replay_uuid,player_uuid) VALUES (?,?) ON CONFLICT DO NOTHING",
+                    header.participants().stream().map(participant -> new Object[]{header.id().toString(), participant.id().toString()}).toList());
             return null;
         });
     }
@@ -112,19 +110,12 @@ final class ReplayRepository {
     }
 
     Optional<Request> takeRequest(UUID viewer) {
-        return db.transaction(connection -> {
-            try (var statement = connection.prepareStatement("SELECT replay_uuid,origin,expires_at > NOW() AS valid "
-                    + "FROM bc_replay_requests WHERE player_uuid=? FOR UPDATE")) {
-                statement.setString(1, viewer.toString());
-                Optional<Request> result;
-                try (var rows = statement.executeQuery()) {
-                    result = rows.next() && rows.getBoolean("valid")
-                            ? Optional.of(new Request(UUID.fromString(rows.getString("replay_uuid")),
-                            Optional.ofNullable(rows.getString("origin")))) : Optional.empty();
-                }
-                db.update(connection, "DELETE FROM bc_replay_requests WHERE player_uuid=?", viewer.toString());
-                return result;
-            }
+        return db.transaction(sql -> {
+            var request = sql.queryOne("SELECT replay_uuid,origin,expires_at > NOW() AS valid FROM bc_replay_requests WHERE player_uuid=? FOR UPDATE",
+                    row -> row.getBoolean("valid") ? new Request(UUID.fromString(row.getString("replay_uuid")),
+                            Optional.ofNullable(row.getString("origin"))) : null, viewer.toString());
+            sql.update("DELETE FROM bc_replay_requests WHERE player_uuid=?", viewer.toString());
+            return request;
         });
     }
 
