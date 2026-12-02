@@ -7,7 +7,7 @@ island, which the service mounts as the chapter world `relief`.
 
 ```sh
 ./gradlew stagePlugins
-docker compose --profile story up -d mariadb velocity lobby story
+docker compose --profile story up -d postgres velocity lobby story
 ```
 
 Join, `/play story`, and `/start` in the waiting lobby. `/story jump <stage>` enters any stage.

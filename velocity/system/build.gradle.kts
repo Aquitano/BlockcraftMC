@@ -5,7 +5,7 @@ plugins {
 dependencies {
     implementation(project(":common"))
     implementation(libs.hikaricp)
-    implementation(libs.mariadb.client)
+    implementation(libs.postgresql)
     compileOnly(libs.luckperms.api)
 }
 

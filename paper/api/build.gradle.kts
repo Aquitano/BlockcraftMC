@@ -12,7 +12,7 @@ repositories {
 dependencies {
     api(project(":common"))
     implementation(libs.hikaricp)
-    implementation(libs.mariadb.client)
+    implementation(libs.postgresql)
     compileOnly(libs.luckperms.api)
     compileOnly(libs.nexo) { isTransitive = false }
 }

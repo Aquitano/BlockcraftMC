@@ -19,7 +19,7 @@ public final class DailyRewardTable {
     public DailyRewardTable(Database db, DailyRewards rewards) {
         this.db = db;
         this.rewards = rewards;
-        db.execute("CREATE TABLE IF NOT EXISTS bc_daily_rewards (player_uuid CHAR(36) NOT NULL PRIMARY KEY, "
+        db.execute("CREATE TABLE IF NOT EXISTS bc_daily_rewards (player_uuid VARCHAR(36) NOT NULL PRIMARY KEY, "
                 + "streak INT NOT NULL DEFAULT 0, last_claim DATE NULL)");
     }
 
@@ -32,7 +32,7 @@ public final class DailyRewardTable {
      * so a second lobby claiming at the same moment waits and then finds the day taken. Empty when it already was.
      */
     public Optional<DailyRewards.Today> claim(UUID player, String name, LocalDate today) {
-        db.update("INSERT IGNORE INTO bc_daily_rewards (player_uuid) VALUES (?)", player.toString());
+        db.update("INSERT INTO bc_daily_rewards (player_uuid) VALUES (?) ON CONFLICT DO NOTHING", player.toString());
         return db.transaction(connection -> {
             Optional<DailyRewards.Claimed> last;
             try (var statement = connection.prepareStatement(LAST_CLAIM + " FOR UPDATE")) {
@@ -49,7 +49,7 @@ public final class DailyRewardTable {
                     reward.streak(), today, player.toString());
             if (reward.coins() > 0) {
                 db.update(connection, "INSERT INTO VCOINS (UUID, NAME, COINS) VALUES (?, ?, ?) "
-                        + "ON DUPLICATE KEY UPDATE NAME = VALUES(NAME), COINS = COINS + VALUES(COINS)",
+                        + "ON CONFLICT (UUID) DO UPDATE SET NAME = EXCLUDED.NAME, COINS = VCOINS.COINS + EXCLUDED.COINS",
                         player.toString(), name, reward.coins());
             }
             return Optional.of(reward);

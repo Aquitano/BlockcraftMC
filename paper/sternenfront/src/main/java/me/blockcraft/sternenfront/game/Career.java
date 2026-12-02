@@ -59,8 +59,8 @@ public final class Career {
 
     private void add(UUID player, String name, int points) {
         db.update("INSERT INTO bc_sternenfront_career (player_uuid, name, points, best_round) VALUES (?, ?, ?, ?) "
-                + "ON DUPLICATE KEY UPDATE name = VALUES(name), points = points + VALUES(points), "
-                + "best_round = GREATEST(best_round, VALUES(best_round))", player.toString(), name, points, points);
+                + "ON CONFLICT (player_uuid) DO UPDATE SET name = EXCLUDED.name, points = bc_sternenfront_career.points + EXCLUDED.points, "
+                + "best_round = GREATEST(bc_sternenfront_career.best_round, EXCLUDED.best_round)", player.toString(), name, points, points);
     }
 
     void greet(Player player) {

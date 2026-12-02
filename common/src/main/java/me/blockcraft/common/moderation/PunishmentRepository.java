@@ -5,6 +5,7 @@ import me.blockcraft.common.player.PlayerReference;
 
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.sql.Timestamp;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
@@ -12,17 +13,17 @@ import java.util.Optional;
 import java.util.UUID;
 
 /**
- * Every timestamp is written and compared on the database clock and read back as epoch seconds, so the
- * proxy's and the game servers' time zones never shift an expiry. The issuer is stored by account and by the
+ * Every timestamp is written and compared on the database clock, so the proxy's and the game servers' clocks never
+ * shift an expiry. The issuer is stored by account and by the
  * name it had at the time; the console has only a name.
  */
 public final class PunishmentRepository {
 
-    private static final String COLUMNS = "id, player_uuid, type, reason, issuer, issuer_uuid, UNIX_TIMESTAMP(created_at) AS created_at, "
-            + "UNIX_TIMESTAMP(expires_at) AS expires_at, UNIX_TIMESTAMP(revoked_at) AS revoked_at, revoked_by, revoked_by_uuid";
+    private static final String COLUMNS = "id, player_uuid, type, reason, issuer, issuer_uuid, created_at, expires_at, revoked_at, "
+            + "revoked_by, revoked_by_uuid";
     static final String ACTIVE = "revoked_at IS NULL AND (expires_at IS NULL OR expires_at > NOW())";
     private static final String INSERT = "INSERT INTO bc_punishments (player_uuid, type, reason, issuer, issuer_uuid, expires_at) "
-            + "VALUES (?, ?, ?, ?, ?, NOW() + INTERVAL ? SECOND)";
+            + "VALUES (?, ?, ?, ?, ?, NOW() + make_interval(secs => ?))";
     private static final String REVOKE = "UPDATE bc_punishments SET revoked_at = NOW(), revoked_by = ?, revoked_by_uuid = ? "
             + "WHERE player_uuid = ? AND type = ? AND " + ACTIVE;
 
@@ -97,9 +98,9 @@ public final class PunishmentRepository {
                 PunishmentType.valueOf(row.getString("type")),
                 row.getString("reason"),
                 reference(row, "issuer", "issuer_uuid"),
-                Instant.ofEpochSecond(row.getLong("created_at")),
-                epochSeconds(row, "expires_at"),
-                epochSeconds(row, "revoked_at"),
+                row.getTimestamp("created_at").toInstant(),
+                instant(row, "expires_at"),
+                instant(row, "revoked_at"),
                 row.getString("revoked_by") == null ? Optional.empty() : Optional.of(reference(row, "revoked_by", "revoked_by_uuid")));
     }
 
@@ -111,8 +112,7 @@ public final class PunishmentRepository {
         return reference.uuid().map(UUID::toString).orElse(null);
     }
 
-    private static Optional<Instant> epochSeconds(ResultSet row, String column) throws SQLException {
-        long seconds = row.getLong(column);
-        return row.wasNull() ? Optional.empty() : Optional.of(Instant.ofEpochSecond(seconds));
+    private static Optional<Instant> instant(ResultSet row, String column) throws SQLException {
+        return Optional.ofNullable(row.getTimestamp(column)).map(Timestamp::toInstant);
     }
 }

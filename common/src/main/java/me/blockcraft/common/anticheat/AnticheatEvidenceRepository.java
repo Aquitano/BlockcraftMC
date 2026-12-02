@@ -30,7 +30,7 @@ public final class AnticheatEvidenceRepository {
         String name = db.queryOne("SELECT name FROM bc_players WHERE uuid = ?", row -> row.getString(1),
                 evidence.player().toString()).orElse(evidence.name());
         db.update("INSERT INTO bc_anticheat_evidence (player_uuid, player_name, server, recorded_at, check_name, "
-                        + "description, violations, verbose, replay_uuid, replay_tick) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                        + "description, violations, \"verbose\", replay_uuid, replay_tick) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 evidence.player().toString(), name, evidence.server(), Timestamp.from(evidence.recordedAt()),
                 evidence.check(), evidence.description(), evidence.violations(), evidence.verbose(),
                 evidence.replay().map(replay -> replay.id().toString()).orElse(null),
@@ -38,7 +38,7 @@ public final class AnticheatEvidenceRepository {
     }
 
     public void prune(int days, int maximum) {
-        db.update("DELETE FROM bc_anticheat_evidence WHERE recorded_at < CURRENT_TIMESTAMP - INTERVAL ? DAY", days);
+        db.update("DELETE FROM bc_anticheat_evidence WHERE recorded_at < CURRENT_TIMESTAMP - make_interval(days => ?)", days);
         db.queryOne("SELECT id FROM bc_anticheat_evidence ORDER BY id DESC LIMIT 1 OFFSET ?",
                 row -> row.getLong(1), maximum - 1).ifPresent(oldest ->
                 db.update("DELETE FROM bc_anticheat_evidence WHERE id < ?", oldest));
@@ -47,14 +47,14 @@ public final class AnticheatEvidenceRepository {
     /** Checks that flagged at least {@code players} distinct players since then, which points at a false positive. */
     public List<Burst> bursts(Instant since, int players) {
         return db.queryList("SELECT check_name, COUNT(DISTINCT player_uuid) AS players, "
-                        + "GROUP_CONCAT(DISTINCT server ORDER BY server) AS servers FROM bc_anticheat_evidence "
+                        + "string_agg(DISTINCT server, ',' ORDER BY server) AS servers FROM bc_anticheat_evidence "
                         + "WHERE recorded_at >= ? GROUP BY check_name HAVING COUNT(DISTINCT player_uuid) >= ? ORDER BY check_name",
                 row -> new Burst(row.getString("check_name"), row.getInt("players"), List.of(row.getString("servers").split(","))),
                 Timestamp.from(since), players);
     }
 
     public List<Entry> latest(Optional<UUID> player, int days, int limit) {
-        var rows = db.queryList("SELECT * FROM bc_anticheat_evidence WHERE recorded_at >= CURRENT_TIMESTAMP - INTERVAL ? DAY"
+        var rows = db.queryList("SELECT * FROM bc_anticheat_evidence WHERE recorded_at >= CURRENT_TIMESTAMP - make_interval(days => ?)"
                         + (player.isPresent() ? " AND player_uuid = ?" : "") + " ORDER BY id DESC LIMIT ?",
                 row -> {
                     int replayTick = row.getInt("replay_tick");
@@ -68,8 +68,8 @@ public final class AnticheatEvidenceRepository {
         if (rows.stream().noneMatch(entry -> entry.evidence().replay().isPresent())) {
             return rows;
         }
-        boolean tablesExist = db.queryOne("SELECT COUNT(*) = 2 FROM information_schema.tables WHERE table_schema = DATABASE() "
-                        + "AND table_name IN ('bc_replays', 'bc_replay_players')", row -> row.getBoolean(1)).orElse(false);
+        boolean tablesExist = db.queryOne("SELECT to_regclass('bc_replays') IS NOT NULL AND to_regclass('bc_replay_players') IS NOT NULL",
+                row -> row.getBoolean(1)).orElse(false);
         if (!tablesExist) {
             return rows;
         }

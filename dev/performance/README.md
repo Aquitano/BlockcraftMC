@@ -16,7 +16,7 @@ recreate the JVM containers so they get the new flags and mounts. These Bash com
 demand and `story` is off. Run them from the production checkout after enabling the overlay.
 
 ```sh
-mapfile -t games < <(docker compose config --services | awk '!/^(velocity|lobby|replay|mariadb|replay-storage|waker)$/')
+mapfile -t games < <(docker compose config --services | awk '!/^(velocity|lobby|replay|postgres|replay-storage|waker)$/')
 for service in velocity lobby replay "${games[@]}"; do
     sudo install -d -m 0750 -o 1000 -g 1000 "run/performance/jfr/$service"
 done

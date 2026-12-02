@@ -35,31 +35,33 @@ final class ReplayRepository {
     }
 
     void initialize() {
-        db.execute("CREATE TABLE IF NOT EXISTS bc_replays (replay_uuid CHAR(36) PRIMARY KEY, "
-                + "game VARCHAR(64) NOT NULL, map_name VARCHAR(255) NOT NULL, started_at TIMESTAMP(3) NOT NULL, "
+        db.execute("CREATE TABLE IF NOT EXISTS bc_replays (replay_uuid VARCHAR(36) PRIMARY KEY, "
+                + "game VARCHAR(64) NOT NULL, map_name VARCHAR(255) NOT NULL, started_at TIMESTAMPTZ NOT NULL, "
                 + "duration_ticks INT NOT NULL, end_reason VARCHAR(64) NOT NULL, bytes BIGINT NOT NULL, "
-                + "minecraft VARCHAR(32) NOT NULL, INDEX replays_started (started_at))");
-        db.execute("CREATE TABLE IF NOT EXISTS bc_replay_players (replay_uuid CHAR(36) NOT NULL, player_uuid CHAR(36) NOT NULL, "
-                + "PRIMARY KEY (replay_uuid, player_uuid), INDEX replay_player (player_uuid), "
+                + "minecraft VARCHAR(32) NOT NULL)");
+        db.execute("CREATE INDEX IF NOT EXISTS replays_started ON bc_replays (started_at)");
+        db.execute("CREATE TABLE IF NOT EXISTS bc_replay_players (replay_uuid VARCHAR(36) NOT NULL, player_uuid VARCHAR(36) NOT NULL, "
+                + "PRIMARY KEY (replay_uuid, player_uuid), "
                 + "FOREIGN KEY (replay_uuid) REFERENCES bc_replays(replay_uuid) ON DELETE CASCADE)");
-        db.execute("CREATE TABLE IF NOT EXISTS bc_replay_requests (player_uuid CHAR(36) PRIMARY KEY, replay_uuid CHAR(36) NOT NULL, "
-                + "request_uuid CHAR(36) NOT NULL, "
-                + "expires_at TIMESTAMP NOT NULL, FOREIGN KEY (replay_uuid) REFERENCES bc_replays(replay_uuid) ON DELETE CASCADE)");
-        db.execute("ALTER TABLE bc_replay_requests ADD COLUMN IF NOT EXISTS origin VARCHAR(64) NULL");
-        db.execute("CREATE TABLE IF NOT EXISTS bc_replay_favourites (player_uuid CHAR(36) NOT NULL, replay_uuid CHAR(36) NOT NULL, "
-                + "PRIMARY KEY (player_uuid, replay_uuid), INDEX favourite_replay (replay_uuid), "
+        db.execute("CREATE INDEX IF NOT EXISTS replay_player ON bc_replay_players (player_uuid)");
+        db.execute("CREATE TABLE IF NOT EXISTS bc_replay_requests (player_uuid VARCHAR(36) PRIMARY KEY, replay_uuid VARCHAR(36) NOT NULL, "
+                + "request_uuid VARCHAR(36) NOT NULL, expires_at TIMESTAMPTZ NOT NULL, origin VARCHAR(64) NULL, "
                 + "FOREIGN KEY (replay_uuid) REFERENCES bc_replays(replay_uuid) ON DELETE CASCADE)");
+        db.execute("CREATE TABLE IF NOT EXISTS bc_replay_favourites (player_uuid VARCHAR(36) NOT NULL, replay_uuid VARCHAR(36) NOT NULL, "
+                + "PRIMARY KEY (player_uuid, replay_uuid), "
+                + "FOREIGN KEY (replay_uuid) REFERENCES bc_replays(replay_uuid) ON DELETE CASCADE)");
+        db.execute("CREATE INDEX IF NOT EXISTS favourite_replay ON bc_replay_favourites (replay_uuid)");
     }
 
     void save(ReplayStore.Saved saved) {
         var header = saved.header();
         db.transaction(connection -> {
             db.update(connection, "INSERT INTO bc_replays (replay_uuid,game,map_name,started_at,duration_ticks,end_reason,bytes,minecraft) "
-                            + "VALUES (?,?,?,?,?,?,?,?) ON DUPLICATE KEY UPDATE bytes=VALUES(bytes)",
+                            + "VALUES (?,?,?,?,?,?,?,?) ON CONFLICT (replay_uuid) DO UPDATE SET bytes=EXCLUDED.bytes",
                     header.id().toString(), header.game(), header.map(), Timestamp.from(header.startedAt()),
                     saved.durationTicks(), saved.endReason(), saved.bytes(), header.minecraft());
             for (var participant : header.participants()) {
-                db.update(connection, "INSERT IGNORE INTO bc_replay_players (replay_uuid,player_uuid) VALUES (?,?)",
+                db.update(connection, "INSERT INTO bc_replay_players (replay_uuid,player_uuid) VALUES (?,?) ON CONFLICT DO NOTHING",
                         header.id().toString(), participant.id().toString());
             }
             return null;
@@ -84,7 +86,7 @@ final class ReplayRepository {
 
     /** Keeps or drops the viewer's favourite and reports whether anyone still keeps the recording. */
     boolean favourite(UUID viewer, UUID replay, boolean kept) {
-        db.update(kept ? "INSERT IGNORE INTO bc_replay_favourites (player_uuid,replay_uuid) VALUES (?,?)"
+        db.update(kept ? "INSERT INTO bc_replay_favourites (player_uuid,replay_uuid) VALUES (?,?) ON CONFLICT DO NOTHING"
                 : "DELETE FROM bc_replay_favourites WHERE player_uuid=? AND replay_uuid=?", viewer.toString(), replay.toString());
         return db.queryOne("SELECT 1 FROM bc_replay_favourites WHERE replay_uuid=? LIMIT 1", row -> true, replay.toString())
                 .isPresent();
@@ -98,9 +100,9 @@ final class ReplayRepository {
 
     void request(UUID viewer, UUID replay, UUID request, String origin) {
         db.update("INSERT INTO bc_replay_requests (player_uuid,replay_uuid,request_uuid,origin,expires_at) "
-                        + "VALUES (?,?,?,?,DATE_ADD(NOW(),INTERVAL 60 SECOND)) "
-                        + "ON DUPLICATE KEY UPDATE replay_uuid=VALUES(replay_uuid),request_uuid=VALUES(request_uuid),"
-                        + "origin=VALUES(origin),expires_at=VALUES(expires_at)",
+                        + "VALUES (?,?,?,?,NOW() + INTERVAL '60 seconds') "
+                        + "ON CONFLICT (player_uuid) DO UPDATE SET replay_uuid=EXCLUDED.replay_uuid,request_uuid=EXCLUDED.request_uuid,"
+                        + "origin=EXCLUDED.origin,expires_at=EXCLUDED.expires_at",
                 viewer.toString(), replay.toString(), request.toString(), origin);
     }
 

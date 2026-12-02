@@ -32,7 +32,7 @@ public final class Anniversaries {
         var firstDay = LocalDate.ofInstant(firstSeen, calendar.zone());
         firstDays.put(player, firstDay);
         years(firstDay, calendar.today()).ifPresent(count -> {
-            database.update("INSERT IGNORE INTO bc_unlocks (player_uuid, item) VALUES (?, 'gadget.birthday-cake')", player.toString());
+            database.update("INSERT INTO bc_unlocks (player_uuid, item) VALUES (?, 'gadget.birthday-cake') ON CONFLICT DO NOTHING", player.toString());
         });
     }
 

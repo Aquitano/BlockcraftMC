@@ -85,7 +85,7 @@ public final class Secrets {
             var owned = unlocks.owned(uuid, Secret.ITEM_PREFIX);
             boolean explorer = Secret.forExplorer().allMatch(each -> owned.contains(each.item()))
                     && unlocks.unlock(uuid, ChatTagChoice.of(ChatTag.EXPLORER).item());
-            boolean first = api.database().update("INSERT IGNORE INTO bc_secret_firsts (item, player_uuid) VALUES (?, ?)",
+            boolean first = api.database().update("INSERT INTO bc_secret_firsts (item, player_uuid) VALUES (?, ?) ON CONFLICT DO NOTHING",
                     secret.item(), uuid.toString()) > 0;
             return Optional.of(new Found(coins.get(uuid), owned.size(), first, explorer));
         }, found -> {

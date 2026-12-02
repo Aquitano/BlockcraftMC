@@ -33,7 +33,7 @@ public final class IgnoreRepository {
 
     /** False when the account was already ignored. */
     public boolean add(UUID player, Ignored ignored) {
-        return db.update("INSERT IGNORE INTO bc_ignores (player_uuid, ignored_uuid, ignored_name) VALUES (?, ?, ?)",
+        return db.update("INSERT INTO bc_ignores (player_uuid, ignored_uuid, ignored_name) VALUES (?, ?, ?) ON CONFLICT DO NOTHING",
                 player.toString(), ignored.uuid().toString(), ignored.name()) > 0;
     }
 

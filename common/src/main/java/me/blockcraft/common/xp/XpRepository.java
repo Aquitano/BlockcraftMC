@@ -19,8 +19,8 @@ public final class XpRepository {
 
     /** Returns the total after the change. */
     public long add(UUID player, long amount) {
-        db.update("INSERT INTO bc_xp (player_uuid, xp) VALUES (?, ?) ON DUPLICATE KEY UPDATE xp = xp + ?",
-                player.toString(), amount, amount);
+        db.update("INSERT INTO bc_xp (player_uuid, xp) VALUES (?, ?) ON CONFLICT (player_uuid) DO UPDATE SET xp = bc_xp.xp + EXCLUDED.xp",
+                player.toString(), amount);
         return get(player);
     }
 }

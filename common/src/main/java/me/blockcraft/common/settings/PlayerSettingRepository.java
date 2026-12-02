@@ -31,7 +31,7 @@ public final class PlayerSettingRepository {
 
     public void set(UUID player, PlayerSetting setting, String value) {
         db.update("INSERT INTO bc_player_settings (player_uuid, setting, value) VALUES (?, ?, ?) "
-                + "ON DUPLICATE KEY UPDATE value = VALUES(value)", player.toString(), setting.key(), value);
+                + "ON CONFLICT (player_uuid, setting) DO UPDATE SET value = EXCLUDED.value", player.toString(), setting.key(), value);
     }
 
     public void clear(UUID player, PlayerSetting setting) {

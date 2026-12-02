@@ -42,7 +42,7 @@ public class RequestsTest {
     public void refusesWithoutTheTokenAndOutsideTheList() {
         assertEquals(401, requests.handle("POST", "/services/bedwars/start", Optional.empty()).status());
         assertEquals(401, requests.handle("POST", "/services/bedwars/start", Optional.of("Bearer wrong")).status());
-        assertEquals(404, requests.handle("POST", "/services/mariadb/stop", Optional.of("Bearer secret")).status());
+        assertEquals(404, requests.handle("POST", "/services/postgres/stop", Optional.of("Bearer secret")).status());
         assertEquals(404, requests.handle("POST", "/services/../start", Optional.of("Bearer secret")).status());
         assertEquals(405, requests.handle("GET", "/services/bedwars/start", Optional.of("Bearer secret")).status());
         assertEquals(List.of(), calls);

@@ -1,9 +1,9 @@
-# Dev network: proxy and backend share one LuckPerms database (the docker-compose MariaDB),
+# Dev network: proxy and backend share one LuckPerms database (the docker-compose PostgreSQL),
 # so a group set on either side is seen by both. Everything not listed keeps the LuckPerms default.
-storage-method: mariadb
+storage-method: postgresql
 data:
-  address: localhost:3306
+  address: localhost:5432
   database: blockcraft
   username: blockcraft
   password: blockcraft
-messaging-service: sql
+messaging-service: postgresql

@@ -22,7 +22,7 @@ final class RivalryRepository {
 
     void add(UUID killer, UUID victim) {
         db.update("INSERT INTO bc_rivalries (killer_uuid, victim_uuid, kills) VALUES (?, ?, 1) "
-                + "ON DUPLICATE KEY UPDATE kills = kills + 1", killer.toString(), victim.toString());
+                + "ON CONFLICT (killer_uuid, victim_uuid) DO UPDATE SET kills = bc_rivalries.kills + 1", killer.toString(), victim.toString());
     }
 
     /** Every kill count between two of {@code players}. */

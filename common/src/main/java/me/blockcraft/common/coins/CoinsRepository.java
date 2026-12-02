@@ -47,7 +47,7 @@ public final class CoinsRepository {
     /** Whoever last logged in under {@code name}, or else a legacy account that still carries it. */
     public Optional<Account> account(String name) {
         return players.byName(name).map(known -> new Account(known.uuid(), known.name()))
-                .or(() -> db.queryOne("SELECT UUID, NAME FROM VCOINS WHERE NAME = ? LIMIT 1",
+                .or(() -> db.queryOne("SELECT UUID, NAME FROM VCOINS WHERE lower(NAME) = lower(?) LIMIT 1",
                         row -> new Account(UUID.fromString(row.getString("UUID")), row.getString("NAME")), name));
     }
 
@@ -58,7 +58,7 @@ public final class CoinsRepository {
 
     /** Opens the account with the starting balance on first sight; afterwards only the name is refreshed. */
     public void register(UUID player, String name, int startingCoins) {
-        db.update("INSERT INTO VCOINS (UUID, NAME, COINS) VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE NAME = VALUES(NAME)",
+        db.update("INSERT INTO VCOINS (UUID, NAME, COINS) VALUES (?, ?, ?) ON CONFLICT (UUID) DO UPDATE SET NAME = EXCLUDED.NAME",
                 player.toString(), name, startingCoins);
     }
 
@@ -67,13 +67,13 @@ public final class CoinsRepository {
     }
 
     public void set(UUID player, String name, int coins) {
-        db.update("INSERT INTO VCOINS (UUID, NAME, COINS) VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE NAME = VALUES(NAME), COINS = VALUES(COINS)",
+        db.update("INSERT INTO VCOINS (UUID, NAME, COINS) VALUES (?, ?, ?) ON CONFLICT (UUID) DO UPDATE SET NAME = EXCLUDED.NAME, COINS = EXCLUDED.COINS",
                 player.toString(), name, coins);
     }
 
     public void add(UUID player, String name, int delta) {
-        db.update("INSERT INTO VCOINS (UUID, NAME, COINS) VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE NAME = VALUES(NAME), COINS = COINS + ?",
-                player.toString(), name, delta, delta);
+        db.update("INSERT INTO VCOINS (UUID, NAME, COINS) VALUES (?, ?, ?) "
+                + "ON CONFLICT (UUID) DO UPDATE SET NAME = EXCLUDED.NAME, COINS = VCOINS.COINS + EXCLUDED.COINS", player.toString(), name, delta);
     }
 
     /** Returns false and leaves the balance untouched if the player cannot afford it. */

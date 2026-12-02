@@ -25,7 +25,7 @@ Other guides: [lobby activities](EASTER_EGGS.md), [world templates](worlds/READM
 | `map-import/` | Turns an old world into a map template; see [Importing an old 1.8 map](worlds/README.md#importing-an-old-18-map) |
 | `worlds/` | One map template per server group, restored at every start; see [Maps](#maps) |
 | `dev/`, `prod/` | Config templates for the local dev network and the public host |
-| `docker-compose.yml` | The local dev network: MariaDB, Velocity and one Paper server per game mode |
+| `docker-compose.yml` | The local dev network: PostgreSQL, Velocity and one Paper server per game mode |
 | `docker-compose.prod.yml` | The same network on a public host, layered over the first; see [Deploy](#deploy) |
 
 ## Games
@@ -86,8 +86,8 @@ it does not read, such as `VIEW_DISTANCE`. `rcon-cli` and `mc-send-to-console` a
 
 ```
 ./gradlew stagePlugins   # plugin jars into build/docker/
-docker compose up -d     # MariaDB, Velocity on 25565, the waker and every Paper server
-docker compose up -d mariadb velocity lobby <game>   # or only what you need
+docker compose up -d     # PostgreSQL, Velocity on 25565, the waker and every Paper server
+docker compose up -d postgres velocity lobby <game>   # or only what you need
 ```
 
 Connect to `localhost:25565`. A Paper server takes 1G of heap, the lobby 512M, the replay server 768M and EnderGames
@@ -107,7 +107,7 @@ because the copies would share one volume and one world folder that every start 
 
 ```
 ./gradlew stagePlugins          # stages the runtime settings Compose requires
-docker compose up -d mariadb    # MariaDB on localhost:3306, database/user/password "blockcraft"
+docker compose up -d postgres   # PostgreSQL on localhost:5432, database/user/password "blockcraft"
 ./gradlew :paper:runServer      # Paper on 25566 with all Paper plugins + LuckPerms, announced as "lobby"
 ./gradlew :velocity:runVelocity # Velocity on 25565 with all Velocity plugins + LuckPerms
 ```
@@ -126,7 +126,7 @@ The Docker network and the lobby run task share the database, announce a server 
 
 ### One host with Docker
 
-`docker-compose.prod.yml` turns the dev network into the public one. MariaDB publishes no port, and the resource pack is
+`docker-compose.prod.yml` turns the dev network into the public one. PostgreSQL publishes no port, and the resource pack is
 served on loopback for a web server in front of it. Players connect to the proxy's port 25565 directly. Minecraft is not
 HTTP, so the DNS record players use has to point at the host itself, not at a web server or Cloudflare's proxy.
 
@@ -168,7 +168,7 @@ git pull
 BLOCKCRAFT_BUILD=$(git rev-parse --short HEAD) ./gradlew stagePlugins
 docker compose exec -T lobby rcon-cli list     # who the restart disconnects
 docker compose up --build --no-start           # recreates every changed service, starts none
-docker compose up -d mariadb waker
+docker compose up -d postgres waker
 docker compose up -d --no-deps --force-recreate velocity lobby replay
 ```
 
@@ -186,6 +186,21 @@ docker compose up -d --no-deps --force-recreate velocity lobby replay
 
 Adding a game means a service in `docker-compose.yml` named like its group, an entry in `docker-compose.prod.yml`, and
 the group in `x-on-demand-groups`.
+
+### Database
+
+Every plugin and LuckPerms share one PostgreSQL database. The plugins create their tables at start. A hosted one such
+as Neon replaces the `postgres` service:
+
+- Set `BLOCKCRAFT_DB_HOST`, `_NAME`, `_USER`, `_PASSWORD` and `BLOCKCRAFT_DB_SSL_MODE=require` for the plugins.
+- Set `LUCKPERMS_DATA_ADDRESS` (host:5432), `_DATABASE`, `_USERNAME`, `_PASSWORD` and
+  `LUCKPERMS_DATA_POOL_SETTINGS_PROPERTIES=sslmode=require` for LuckPerms.
+- Give LuckPerms the direct host, not Neon's `-pooler` one. Its `postgresql` messaging service waits on LISTEN, which a
+  transaction-mode pooler does not pass on.
+- Run `ALTER DATABASE <name> SET timezone = 'Europe/Berlin'` once. The daily greeting cap counts calendar days on the
+  database clock, and a hosted database runs on UTC.
+
+[dev/postgres](dev/postgres/README.md) copies a MariaDB database from before the switch into PostgreSQL.
 
 ### Alt detection secret
 
@@ -212,7 +227,7 @@ In containers, these replace the config edits.
 
 | Variable | Replaces |
 | --- | --- |
-| `BLOCKCRAFT_DB_HOST`, `_PORT`, `_NAME`, `_USER`, `_PASSWORD` | The `database` section of every Blockcraft plugin |
+| `BLOCKCRAFT_DB_HOST`, `_PORT`, `_NAME`, `_USER`, `_PASSWORD`, `_SSL_MODE` | The `database` section of every Blockcraft plugin |
 | `BLOCKCRAFT_NETWORK_<KEY>` | An entry of `network.yml`'s `network` section, such as `BLOCKCRAFT_NETWORK_IP` for `<ip>` |
 | `BLOCKCRAFT_SERVER_NAME`, `_GROUP`, `_HOST` | What a server announces; see [Server discovery and groups](#server-discovery-and-groups) |
 | `BLOCKCRAFT_WORLD_TEMPLATE` | `world.template`; see [Maps](#maps) |
@@ -342,7 +357,7 @@ incident is also posted to that Discord webhook.
 
 ### Game servers on demand
 
-Off by default. With `on-demand.enabled`, only the proxy, MariaDB and the lobby need to run around the clock. A player
+Off by default. With `on-demand.enabled`, only the proxy, PostgreSQL and the lobby need to run around the clock. A player
 who wants into a sleeping group starts it and is sent once its server is up, about a minute later. A round in progress is
 never stopped.
 
@@ -407,14 +422,15 @@ checksum rejects an edited migration, so new ones are only ever appended.
 
 ## Tests
 
-`./gradlew build` runs the unit tests. With `BLOCKCRAFT_TEST_DB_PORT` set it also runs the MariaDB integration tests, as
-CI does. Locally, point it at a disposable MariaDB:
+`./gradlew build` runs the unit tests. With `BLOCKCRAFT_TEST_DB_PORT` set it also runs the PostgreSQL integration tests,
+as CI does. Locally, point it at a disposable PostgreSQL:
 
 ```sh
-BLOCKCRAFT_TEST_DB_PORT=3307 BLOCKCRAFT_TEST_DB_PASSWORD=blockcraft-test ./gradlew build
+docker run -d --name bcpg-test -e POSTGRES_PASSWORD=blockcraft-test -p 127.0.0.1:55432:5432 postgres:18-alpine
+BLOCKCRAFT_TEST_DB_PORT=55432 BLOCKCRAFT_TEST_DB_PASSWORD=blockcraft-test ./gradlew build
 ```
 
-The tests connect as root, create a fresh `bc_test_*` schema per test and drop only those.
+The tests connect as `postgres`, create a fresh `bc_test_*` database per test and drop only those.
 
 ## Server list
 

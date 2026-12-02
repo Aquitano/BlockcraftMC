@@ -7,7 +7,6 @@ import me.blockcraft.common.db.Database;
 import java.sql.Connection;
 import java.sql.ResultSet;
 import java.sql.SQLException;
-import java.sql.SQLIntegrityConstraintViolationException;
 import java.util.Collection;
 import java.util.Map;
 import java.util.Optional;
@@ -64,15 +63,15 @@ public final class Campaigns {
             int rows = saved.revision() == 0
                     ? insert(connection, next, facts, ending, writer)
                     : db.update(connection, "UPDATE bc_story_campaigns SET revision = ?, facts = ?, ending = ?, writer = ?, "
-                            + "saved_at = CURRENT_TIMESTAMP(6) WHERE campaign_id = ? AND revision = ?",
+                            + "saved_at = CURRENT_TIMESTAMP WHERE campaign_id = ? AND revision = ?",
                             next.revision(), facts, ending, writer.toString(), next.id().toString(), saved.revision());
             if (rows == 1) {
                 for (var member : members) {
-                    int added = db.update(connection, "INSERT IGNORE INTO bc_story_campaign_members (campaign_id, player_uuid) VALUES (?, ?)",
+                    int added = db.update(connection, "INSERT INTO bc_story_campaign_members (campaign_id, player_uuid) VALUES (?, ?) ON CONFLICT DO NOTHING",
                             next.id().toString(), member.toString());
                     if (joining || added == 1) {
                         db.update(connection, "INSERT INTO bc_story_current_campaigns (player_uuid, mission, campaign_id) VALUES (?, ?, ?) "
-                                        + "ON DUPLICATE KEY UPDATE campaign_id = VALUES(campaign_id)",
+                                        + "ON CONFLICT (player_uuid, mission) DO UPDATE SET campaign_id = EXCLUDED.campaign_id",
                                 member.toString(), mission, next.id().toString());
                     }
                 }
@@ -96,18 +95,15 @@ public final class Campaigns {
                         + "SELECT m.player_uuid, c.mission, c.campaign_id FROM bc_story_campaigns c "
                         + "JOIN bc_story_campaign_members m ON m.campaign_id = c.campaign_id "
                         + "WHERE c.campaign_id = ? AND m.player_uuid = ? AND c.writer = ? "
-                        + "ON DUPLICATE KEY UPDATE campaign_id = VALUES(campaign_id)",
+                        + "ON CONFLICT (player_uuid, mission) DO UPDATE SET campaign_id = EXCLUDED.campaign_id",
                 campaign.toString(), member.toString(), writer.toString());
     }
 
     /** A first save: 0 rows when the campaign is already there, as it is after a retry. */
     private int insert(Connection connection, Campaign next, String facts, String ending, UUID writer) throws SQLException {
-        try {
-            return db.update(connection, "INSERT INTO bc_story_campaigns (campaign_id, mission, revision, facts, ending, writer) VALUES (?, ?, ?, ?, ?, ?)",
-                    next.id().toString(), mission, next.revision(), facts, ending, writer.toString());
-        } catch (SQLIntegrityConstraintViolationException exists) {
-            return 0;
-        }
+        return db.update(connection, "INSERT INTO bc_story_campaigns (campaign_id, mission, revision, facts, ending, writer) "
+                        + "VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT (campaign_id) DO NOTHING",
+                next.id().toString(), mission, next.revision(), facts, ending, writer.toString());
     }
 
     /** The campaign as {@code writer} last stored it; empty when someone else wrote it last. */

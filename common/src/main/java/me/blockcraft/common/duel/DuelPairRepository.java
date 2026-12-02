@@ -20,8 +20,8 @@ public final class DuelPairRepository {
 
     public void createTable() {
         db.execute("CREATE TABLE IF NOT EXISTS bc_duel_pairs ("
-                + "first_uuid CHAR(36) NOT NULL, "
-                + "second_uuid CHAR(36) NOT NULL, "
+                + "first_uuid VARCHAR(36) NOT NULL, "
+                + "second_uuid VARCHAR(36) NOT NULL, "
                 + "draws_in_a_row INT NOT NULL DEFAULT 0, "
                 + "PRIMARY KEY (first_uuid, second_uuid))");
     }
@@ -40,7 +40,8 @@ public final class DuelPairRepository {
         var pair = PlayerPair.of(one, two);
         return db.transaction(connection -> {
             try (var upsert = connection.prepareStatement("INSERT INTO bc_duel_pairs (first_uuid, second_uuid, draws_in_a_row) "
-                    + "VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE draws_in_a_row = IF(VALUES(draws_in_a_row) = 0, 0, draws_in_a_row + 1)")) {
+                    + "VALUES (?, ?, ?) ON CONFLICT (first_uuid, second_uuid) DO UPDATE SET draws_in_a_row = "
+                    + "CASE WHEN EXCLUDED.draws_in_a_row = 0 THEN 0 ELSE bc_duel_pairs.draws_in_a_row + 1 END")) {
                 upsert.setString(1, pair.first());
                 upsert.setString(2, pair.second());
                 upsert.setInt(3, draw ? 1 : 0);
@@ -59,7 +60,7 @@ public final class DuelPairRepository {
                 return false;
             }
             int unlocked = 0;
-            try (var unlock = connection.prepareStatement("INSERT IGNORE INTO bc_unlocks (player_uuid, item) VALUES (?, ?)")) {
+            try (var unlock = connection.prepareStatement("INSERT INTO bc_unlocks (player_uuid, item) VALUES (?, ?) ON CONFLICT DO NOTHING")) {
                 for (String player : List.of(pair.first(), pair.second())) {
                     unlock.setString(1, player);
                     unlock.setString(2, reward);

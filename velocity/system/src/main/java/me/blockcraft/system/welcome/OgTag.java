@@ -19,6 +19,6 @@ public final class OgTag {
     public boolean thankIfKnown(UUID player) {
         boolean owns = db.queryOne("SELECT 1 FROM bc_unlocks WHERE player_uuid = ? AND item = ?", row -> true,
                 player.toString(), ITEM).orElse(false);
-        return owns && db.update("INSERT IGNORE INTO bc_unlocks (player_uuid, item) VALUES (?, 'tag.og.thanked')", player.toString()) > 0;
+        return owns && db.update("INSERT INTO bc_unlocks (player_uuid, item) VALUES (?, 'tag.og.thanked') ON CONFLICT DO NOTHING", player.toString()) > 0;
     }
 }

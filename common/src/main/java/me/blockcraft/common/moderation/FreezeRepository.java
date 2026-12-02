@@ -22,7 +22,7 @@ public final class FreezeRepository {
 
     public void freeze(UUID player, PlayerReference issuer) {
         db.update("INSERT INTO bc_frozen (player_uuid, issuer, issuer_uuid) VALUES (?, ?, ?) "
-                        + "ON DUPLICATE KEY UPDATE issuer = VALUES(issuer), issuer_uuid = VALUES(issuer_uuid), since = NOW()",
+                        + "ON CONFLICT (player_uuid) DO UPDATE SET issuer = EXCLUDED.issuer, issuer_uuid = EXCLUDED.issuer_uuid, since = NOW()",
                 player.toString(), issuer.name(), PunishmentRepository.uuidOf(issuer));
     }
 

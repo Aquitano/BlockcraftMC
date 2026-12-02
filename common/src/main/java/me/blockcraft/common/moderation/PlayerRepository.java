@@ -6,7 +6,6 @@ import me.blockcraft.common.settings.PlayerSetting;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.Duration;
-import java.time.Instant;
 import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.UUID;
@@ -14,8 +13,7 @@ import java.util.UUID;
 /** Every timestamp is written and read on the database clock, so the proxy's own clock never shifts a login time. */
 public final class PlayerRepository {
 
-    private static final String COLUMNS = "uuid, name, UNIX_TIMESTAMP(first_seen) AS first_seen, "
-            + "UNIX_TIMESTAMP(last_seen) AS last_seen, playtime_seconds";
+    private static final String COLUMNS = "uuid, name, first_seen, last_seen, playtime_seconds";
 
     private final Database db;
 
@@ -26,7 +24,7 @@ public final class PlayerRepository {
     /** {@code first_seen} keeps the value the insert gave it, so a later login only moves {@code last_seen}. */
     public void upsert(UUID player, String name) {
         db.update("INSERT INTO bc_players (uuid, name, first_seen, last_seen, first_seen_verified) VALUES (?, ?, NOW(), NOW(), TRUE) "
-                + "ON DUPLICATE KEY UPDATE name = VALUES(name), last_seen = NOW()",
+                + "ON CONFLICT (uuid) DO UPDATE SET name = EXCLUDED.name, last_seen = NOW()",
                 player.toString(), name);
     }
 
@@ -68,7 +66,7 @@ public final class PlayerRepository {
     }
 
     public Optional<KnownPlayer> byName(String name) {
-        return db.queryOne("SELECT " + COLUMNS + " FROM bc_players WHERE name = ? ORDER BY last_seen DESC LIMIT 1",
+        return db.queryOne("SELECT " + COLUMNS + " FROM bc_players WHERE lower(name) = lower(?) ORDER BY last_seen DESC LIMIT 1",
                 PlayerRepository::map, name);
     }
 
@@ -98,8 +96,8 @@ public final class PlayerRepository {
         return new KnownPlayer(
                 UUID.fromString(row.getString("uuid")),
                 row.getString("name"),
-                Instant.ofEpochSecond(row.getLong("first_seen")),
-                Instant.ofEpochSecond(row.getLong("last_seen")),
+                row.getTimestamp("first_seen").toInstant(),
+                row.getTimestamp("last_seen").toInstant(),
                 Duration.ofSeconds(row.getLong("playtime_seconds")));
     }
 }

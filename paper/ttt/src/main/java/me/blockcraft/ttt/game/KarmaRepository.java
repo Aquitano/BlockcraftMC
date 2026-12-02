@@ -25,7 +25,7 @@ public final class KarmaRepository {
 
     public void save(Map<UUID, Integer> karma) {
         karma.forEach((player, value) -> db.update(
-                "INSERT INTO bc_ttt_karma (UUID, KARMA) VALUES (?, ?) ON DUPLICATE KEY UPDATE KARMA = VALUES(KARMA)",
+                "INSERT INTO bc_ttt_karma (UUID, KARMA) VALUES (?, ?) ON CONFLICT (UUID) DO UPDATE SET KARMA = EXCLUDED.KARMA",
                 player.toString(), value));
     }
 }

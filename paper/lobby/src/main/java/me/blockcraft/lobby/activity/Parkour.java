@@ -61,7 +61,7 @@ public final class Parkour implements Listener, AutoCloseable {
         this.config = config;
         this.messages = messages;
         db = BlockcraftApi.get().database();
-        db.execute("CREATE TABLE IF NOT EXISTS bc_parkour (player_uuid CHAR(36) NOT NULL PRIMARY KEY, "
+        db.execute("CREATE TABLE IF NOT EXISTS bc_parkour (player_uuid VARCHAR(36) NOT NULL PRIMARY KEY, "
                 + "name VARCHAR(16) NOT NULL, best_millis BIGINT NULL, falls INT NOT NULL DEFAULT 0)");
         db.execute("CREATE INDEX IF NOT EXISTS idx_bc_parkour_best ON bc_parkour (best_millis, player_uuid)");
         Bukkit.getScheduler().runTaskTimer(plugin, this::tick, 10L, 10L);
@@ -90,7 +90,7 @@ public final class Parkour implements Listener, AutoCloseable {
                 var name = BlockcraftApi.get().realName(player);
                 Tasks.async(plugin, () -> {
                     db.update("INSERT INTO bc_parkour (player_uuid, name, falls) VALUES (?, ?, 1) "
-                            + "ON DUPLICATE KEY UPDATE name = VALUES(name), falls = falls + 1", id.toString(), name);
+                            + "ON CONFLICT (player_uuid) DO UPDATE SET name = EXCLUDED.name, falls = bc_parkour.falls + 1", id.toString(), name);
                     return db.queryOne("SELECT falls FROM bc_parkour WHERE player_uuid = ?", row -> row.getInt(1), id.toString()).orElse(0);
                 }, falls -> {
                     if (player.isOnline() && falls >= config.perseveranceFalls()) {
@@ -133,7 +133,7 @@ public final class Parkour implements Listener, AutoCloseable {
         var name = BlockcraftApi.get().realName(player);
         Tasks.async(plugin, () -> {
             db.update("INSERT INTO bc_parkour (player_uuid, name, best_millis) VALUES (?, ?, ?) "
-                    + "ON DUPLICATE KEY UPDATE name = VALUES(name), best_millis = LEAST(COALESCE(best_millis, VALUES(best_millis)), VALUES(best_millis))",
+                    + "ON CONFLICT (player_uuid) DO UPDATE SET name = EXCLUDED.name, best_millis = LEAST(bc_parkour.best_millis, EXCLUDED.best_millis)",
                     id.toString(), name, time);
             return db.queryOne("SELECT best_millis FROM bc_parkour WHERE player_uuid = ?", row -> row.getLong(1), id.toString()).orElse(time);
         }, best -> {

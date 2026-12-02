@@ -49,50 +49,56 @@ import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 
 /**
- * Runs against the MariaDB named by {@code BLOCKCRAFT_TEST_DB_PORT} and is skipped without it. Each test creates
- * and drops its own {@code bc_test_*} schema.
+ * Runs against the PostgreSQL named by {@code BLOCKCRAFT_TEST_DB_PORT} and is skipped without it. Each test creates
+ * and drops its own {@code bc_test_*} database.
  */
 public class DatabaseIntegrationTest {
 
     private static final String HOST = "127.0.0.1";
-    private static final String USER = "root";
+    private static final String USER = "postgres";
     private static final int APPLIED = SharedSchema.MIGRATIONS.size();
     private static final int NEXT = SharedSchema.MIGRATIONS.getLast().version() + 1;
 
     private int port;
     private String password;
     private String url;
-    private String schema;
+    private String database;
     private Database db;
 
     @Before
-    public void createSchema() throws SQLException {
+    public void createDatabase() throws SQLException {
         String configuredPort = System.getenv("BLOCKCRAFT_TEST_DB_PORT");
-        Assume.assumeTrue("Set BLOCKCRAFT_TEST_DB_PORT to run MariaDB integration tests", configuredPort != null);
+        Assume.assumeTrue("Set BLOCKCRAFT_TEST_DB_PORT to run PostgreSQL integration tests", configuredPort != null);
         port = Integer.parseInt(configuredPort);
         password = System.getenv().getOrDefault("BLOCKCRAFT_TEST_DB_PASSWORD", "blockcraft-test");
-        url = "jdbc:mariadb://" + HOST + ":" + port + "/";
-        schema = "bc_test_" + UUID.randomUUID().toString().replace("-", "");
-        try (var connection = DriverManager.getConnection(url, USER, password); var sql = connection.createStatement()) {
-            sql.executeUpdate("CREATE DATABASE " + schema);
+        url = "jdbc:postgresql://" + HOST + ":" + port + "/";
+        database = "bc_test_" + UUID.randomUUID().toString().replace("-", "");
+        try (var connection = DriverManager.getConnection(url + "postgres", USER, password); var sql = connection.createStatement()) {
+            sql.executeUpdate("CREATE DATABASE " + database);
         }
         db = connect("test");
     }
 
     @After
-    public void dropSchema() throws SQLException {
+    public void dropDatabase() throws SQLException {
         if (db != null) {
             db.close();
         }
-        if (schema != null) {
-            try (var connection = DriverManager.getConnection(url, USER, password); var sql = connection.createStatement()) {
-                sql.executeUpdate("DROP DATABASE " + schema);
+        if (database != null) {
+            try (var connection = DriverManager.getConnection(url + "postgres", USER, password); var sql = connection.createStatement()) {
+                sql.executeUpdate("DROP DATABASE " + database + " WITH (FORCE)");
             }
         }
     }
 
     private Database connect(String poolName) {
-        return Database.connect(new DatabaseConfig(HOST, port, schema, USER, password, 4, Duration.ofSeconds(30)), poolName);
+        return Database.connect(new DatabaseConfig(HOST, port, database, USER, password, "prefer", 4, Duration.ofSeconds(30)), poolName);
+    }
+
+    private void failEvery(String event, String table) {
+        db.execute("CREATE OR REPLACE FUNCTION bc_test_failure() RETURNS trigger LANGUAGE plpgsql AS $$ "
+                + "BEGIN RAISE EXCEPTION 'injected failure'; END $$");
+        db.execute("CREATE TRIGGER bc_test_failure BEFORE " + event + " ON " + table + " FOR EACH ROW EXECUTE FUNCTION bc_test_failure()");
     }
 
     private int count(String sql, Object... params) {
@@ -233,38 +239,26 @@ public class DatabaseIntegrationTest {
             assertEquals(1, paid);
         }
         assertEquals(25, count("SELECT COINS FROM VCOINS WHERE UUID = ?", player.toString()));
-        db.execute("CREATE TRIGGER reject_reward BEFORE UPDATE ON VCOINS FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'test credit failure'");
+        failEvery("UPDATE", "VCOINS");
         assertThrows(DatabaseException.class, () -> rewards.grant(player, "Player", "calendar.advent.2026.2", 25));
         assertEquals(0, count("SELECT COUNT(*) FROM bc_unlocks WHERE item = 'calendar.advent.2026.2'"));
         assertEquals(25, count("SELECT COINS FROM VCOINS WHERE UUID = ?", player.toString()));
     }
 
     @Test
-    public void ogEligibilityIsCapturedOnceFromLegacyCoinsAndStats() throws Exception {
-        var coinsPlayer = UUID.randomUUID();
-        var statsPlayer = UUID.randomUUID();
-        db.execute("CREATE TABLE VCOINS (UUID VARCHAR(36) PRIMARY KEY, NAME VARCHAR(16), COINS INT NOT NULL DEFAULT 0)");
-        db.update("INSERT INTO VCOINS (UUID, NAME) VALUES (?, 'OldCoins')", coinsPlayer.toString());
-        db.execute("CREATE TABLE qsg_stats (UUID VARCHAR(36) PRIMARY KEY)");
-        db.update("INSERT INTO qsg_stats (UUID) VALUES (?)", statsPlayer.toString());
-        db.migrate();
-        assertEquals(2, count("SELECT COUNT(*) FROM bc_unlocks WHERE item = 'tag.og'"));
-        db.update("INSERT INTO VCOINS (UUID, NAME) VALUES (?, 'NewPlayer')", UUID.randomUUID().toString());
-        try (var restarted = connect("restarted")) { restarted.migrate(); }
-        assertEquals(2, count("SELECT COUNT(*) FROM bc_unlocks WHERE item = 'tag.og'"));
-    }
-
-    @Test
-    public void upgradesLegacyReportsWithoutLosingRowsAndRunsOnce() {
-        db.execute("CREATE TABLE Reports (ID INT AUTO_INCREMENT PRIMARY KEY, Reportername VARCHAR(100), Reportedname VARCHAR(100), "
-                + "Grund VARCHAR(1000), Server VARCHAR(100), Status VARCHAR(100))");
-        db.update("INSERT INTO Reports (Reportername, Reportedname, Grund, Server, Status) VALUES ('Reporter', 'Target', 'Reason', 'lobby', 'Offen')");
-        db.migrate();
-        db.migrate();
-        var report = new ReportRepository(db).all().getFirst();
-        assertEquals("Reason", report.reason());
-        assertTrue(report.reportedId().isEmpty());
-        assertEquals(APPLIED, count("SELECT COUNT(*) FROM bc_schema_migrations"));
+    public void serversCreatingTheSameTableAtOnceAllSucceed() throws Exception {
+        try (var pool = Executors.newVirtualThreadPerTaskExecutor()) {
+            for (int table = 0; table < 10; table++) {
+                String ddl = "CREATE TABLE IF NOT EXISTS bc_probe_" + table + " (id INT PRIMARY KEY)";
+                var creates = java.util.stream.IntStream.range(0, 4).<Callable<Void>>mapToObj(index -> () -> {
+                    db.execute(ddl);
+                    return null;
+                }).toList();
+                for (var create : pool.invokeAll(creates)) {
+                    create.get();
+                }
+            }
+        }
     }
 
     @Test
@@ -287,12 +281,13 @@ public class DatabaseIntegrationTest {
     }
 
     @Test
-    public void failedMigrationCanResumeAndAppliedChecksumsCannotChange() throws Exception {
+    public void aFailedMigrationLeavesNothingAndAppliedChecksumsCannotChange() throws Exception {
         db.migrate();
-        try (var connection = DriverManager.getConnection(url + schema, USER, password)) {
-            String probe = "CREATE TABLE IF NOT EXISTS bc_probe (id INT PRIMARY KEY)";
+        try (var connection = DriverManager.getConnection(url + database, USER, password)) {
+            String probe = "CREATE TABLE bc_probe (id INT PRIMARY KEY)";
             assertThrows(SQLException.class, () -> Migrations.apply(connection, List.of(new Migration(NEXT, List.of(probe, "INVALID SQL")))));
             assertEquals(0, count("SELECT COUNT(*) FROM bc_schema_migrations WHERE version = ?", NEXT));
+            assertTrue(db.queryOne("SELECT to_regclass('bc_probe') IS NULL", row -> row.getBoolean(1)).orElseThrow());
             Migrations.apply(connection, List.of(new Migration(NEXT, List.of(probe))));
             assertThrows(SQLException.class, () -> Migrations.apply(connection, List.of(new Migration(NEXT, List.of("SELECT 1")))));
         }
@@ -327,7 +322,7 @@ public class DatabaseIntegrationTest {
         db.migrate();
         var player = UUID.randomUUID();
         db.update("INSERT INTO VCOINS (UUID, NAME, COINS) VALUES (?, 'Buyer', 100)", player.toString());
-        db.execute("CREATE TRIGGER fail_payment BEFORE UPDATE ON VCOINS FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'injected failure'");
+        failEvery("UPDATE", "VCOINS");
         assertThrows(DatabaseException.class, () -> new Shop(db).buy(player, "Buyer", "test.item", 60));
         assertEquals(0, count("SELECT COUNT(*) FROM bc_unlocks"));
         assertEquals(100, count("SELECT COINS FROM VCOINS"));
@@ -413,7 +408,7 @@ public class DatabaseIntegrationTest {
         assertTrue(recaps.take(player, Duration.ofMinutes(10)).isEmpty());
 
         recaps.save(Map.of(player, recap));
-        db.update("UPDATE bc_round_recaps SET ended_at = NOW() - INTERVAL 11 MINUTE WHERE player_uuid = ?", player.toString());
+        db.update("UPDATE bc_round_recaps SET ended_at = NOW() - INTERVAL '11 minutes' WHERE player_uuid = ?", player.toString());
         assertTrue(recaps.take(player, Duration.ofMinutes(10)).isEmpty());
         assertEquals(0, count("SELECT COUNT(*) FROM bc_round_recaps"));
     }
@@ -463,7 +458,7 @@ public class DatabaseIntegrationTest {
         assertFalse(addresses.sharedWithBannedAccount(stranger, elsewhere, retention));
         assertEquals(1, new WatchRepository(db).of(alt, "Alt", Duration.ofDays(30), retention).bannedAlts());
 
-        db.update("UPDATE bc_player_addresses SET last_seen = NOW() - INTERVAL 91 DAY WHERE player_uuid = ?", banned.toString());
+        db.update("UPDATE bc_player_addresses SET last_seen = NOW() - INTERVAL '91 days' WHERE player_uuid = ?", banned.toString());
         assertTrue(addresses.alts(alt, retention).isEmpty());
         assertEquals(1, addresses.purge(retention));
     }
@@ -478,7 +473,7 @@ public class DatabaseIntegrationTest {
 
         assertTrue(nicks.claim(one, new Nick("Felix_HD", "Notch", "vip")));
         assertFalse(nicks.claim(two, new Nick("felix_hd", "jeb_", "vip")));
-        assertFalse(nicks.claim(two, new Nick("RealPlayer", "jeb_", "vip")));
+        assertFalse(nicks.claim(two, new Nick("realplayer", "jeb_", "vip")));
         assertTrue(nicks.claim(one, new Nick("Timo_YT", "Notch", "vip")));
         assertFalse(nicks.claim(one, new Nick("RealPlayer", "Notch", "vip")));
         assertEquals(Optional.of("Timo_YT"), nicks.get(one).map(Nick::name));

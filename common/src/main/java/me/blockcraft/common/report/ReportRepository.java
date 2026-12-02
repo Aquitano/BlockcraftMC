@@ -1,7 +1,6 @@
 package me.blockcraft.common.report;
 
 import me.blockcraft.common.db.Database;
-import me.blockcraft.common.db.DatabaseException;
 import me.blockcraft.common.db.RowMapper;
 
 import java.time.Instant;
@@ -15,7 +14,7 @@ public final class ReportRepository {
 
     /** The age is measured on the database clock, so the reading server's time zone cannot shift it. */
     private static final String COLUMNS = "ID, Reportername, Reportedname, Grund, Server, Status, claimed_by, reporter_uuid, reported_uuid, claimed_uuid, "
-            + "TIMESTAMPDIFF(SECOND, created_at, CURRENT_TIMESTAMP) AS age_seconds";
+            + "EXTRACT(EPOCH FROM CURRENT_TIMESTAMP - created_at)::bigint AS age_seconds";
 
     /** Whoever still has to look at a report is shown it first, newest one on top. */
     private static final String ORDER = " ORDER BY claimed_by IS NULL DESC, ID DESC";
@@ -39,7 +38,7 @@ public final class ReportRepository {
     }
 
     public List<Report> byReported(String name) {
-        return db.queryList("SELECT " + COLUMNS + " FROM Reports WHERE closed_at IS NULL AND Reportedname = ?" + ORDER, REPORT, name);
+        return db.queryList("SELECT " + COLUMNS + " FROM Reports WHERE closed_at IS NULL AND lower(Reportedname) = lower(?)" + ORDER, REPORT, name);
     }
 
     /** Empty once the report is closed, so a menu opened before it was closed cannot act on it. */
@@ -54,7 +53,7 @@ public final class ReportRepository {
     /** Rows written before UUID storage still count when they carry the player's current name. */
     public int countByReported(UUID reported, String name) {
         return db.queryOne("SELECT COUNT(*) FROM Reports WHERE closed_at IS NULL "
-                        + "AND (reported_uuid = ? OR (reported_uuid IS NULL AND Reportedname = ?))",
+                        + "AND (reported_uuid = ? OR (reported_uuid IS NULL AND lower(Reportedname) = lower(?)))",
                 row -> row.getInt(1), reported.toString(), name).orElse(0);
     }
 
@@ -63,16 +62,12 @@ public final class ReportRepository {
      * submissions, and names also match reports written before UUID storage. A closed report allows a new one.
      */
     public boolean insert(PlayerReference reporter, PlayerReference reported, String reason, String server) {
-        try {
-            return db.update("INSERT INTO Reports (Reportername, Reportedname, reporter_uuid, reported_uuid, Grund, Server, Status) "
-                        + "SELECT ?, ?, ?, ?, ?, ?, 'Offen' WHERE NOT EXISTS (SELECT 1 FROM Reports "
-                        + "WHERE closed_at IS NULL AND Reportername = ? AND Reportedname = ? AND (reporter_uuid IS NULL OR reported_uuid IS NULL))",
+        return db.update("INSERT INTO Reports (Reportername, Reportedname, reporter_uuid, reported_uuid, Grund, Server, Status) "
+                        + "SELECT ?, ?, ?, ?, ?, ?, 'Offen' WHERE NOT EXISTS (SELECT 1 FROM Reports WHERE closed_at IS NULL "
+                        + "AND lower(Reportername) = lower(?) AND lower(Reportedname) = lower(?) AND (reporter_uuid IS NULL OR reported_uuid IS NULL)) "
+                        + "ON CONFLICT DO NOTHING",
                 reporter.name(), reported.name(), reporter.uuid().orElseThrow().toString(), reported.uuid().orElseThrow().toString(),
                 reason, server, reporter.name(), reported.name()) > 0;
-        } catch (DatabaseException e) {
-            if (e.getCause() instanceof java.sql.SQLException sql && sql.getErrorCode() == 1062) return false;
-            throw e;
-        }
     }
 
     public boolean updateStatus(int id, String status) {
@@ -87,7 +82,7 @@ public final class ReportRepository {
 
     public void release(int id, UUID staffId, String staff) {
         db.update("UPDATE Reports SET claimed_by = NULL, claimed_uuid = NULL WHERE ID = ? AND closed_at IS NULL AND "
-                + "(claimed_uuid = ? OR (claimed_uuid IS NULL AND claimed_by = ?))", id, staffId.toString(), staff);
+                + "(claimed_uuid = ? OR (claimed_uuid IS NULL AND lower(claimed_by) = lower(?)))", id, staffId.toString(), staff);
     }
 
     public boolean close(int id, UUID staffId, String staff) {

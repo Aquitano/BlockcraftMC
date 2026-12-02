@@ -26,7 +26,7 @@ public final class NickRepository {
      */
     public boolean claim(UUID player, Nick nick) {
         return db.transaction(connection -> {
-            try (var known = connection.prepareStatement("SELECT 1 FROM bc_players WHERE name = ? AND uuid <> ?")) {
+            try (var known = connection.prepareStatement("SELECT 1 FROM bc_players WHERE lower(name) = lower(?) AND uuid <> ?")) {
                 known.setString(1, nick.name());
                 known.setString(2, player.toString());
                 try (var row = known.executeQuery()) {
@@ -40,7 +40,7 @@ public final class NickRepository {
                 previous.executeUpdate();
             }
             try (var insert = connection.prepareStatement(
-                    "INSERT IGNORE INTO bc_nicks (player_uuid, nick, skin_owner, rank_group) VALUES (?, ?, ?, ?)")) {
+                    "INSERT INTO bc_nicks (player_uuid, nick, skin_owner, rank_group) VALUES (?, ?, ?, ?) ON CONFLICT DO NOTHING")) {
                 insert.setString(1, player.toString());
                 insert.setString(2, nick.name());
                 insert.setString(3, nick.skinOwner());

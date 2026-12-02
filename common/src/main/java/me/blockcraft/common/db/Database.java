@@ -10,8 +10,12 @@ import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 public final class Database implements AutoCloseable {
+
+    /** unique_violation in a catalog table and duplicate_table. */
+    private static final Set<String> CONCURRENT_DDL = Set.of("23505", "42P07");
 
     private final HikariDataSource dataSource;
     private boolean migrated;
@@ -25,17 +29,29 @@ public final class Database implements AutoCloseable {
         hikari.setPoolName(poolName);
         hikari.setJdbcUrl(config.jdbcUrl());
         // DriverManager cannot see drivers on a plugin classloader, so name the class explicitly.
-        hikari.setDriverClassName("org.mariadb.jdbc.Driver");
+        hikari.setDriverClassName("org.postgresql.Driver");
         hikari.setUsername(config.username());
         hikari.setPassword(config.password());
         hikari.setMaximumPoolSize(config.poolSize());
         hikari.setConnectionTimeout(config.connectionTimeout().toMillis());
-        hikari.addDataSourceProperty("cachePrepStmts", "true");
+        hikari.addDataSourceProperty("sslmode", config.sslMode());
         return new Database(new HikariDataSource(hikari));
     }
 
+    /**
+     * Runs {@code ddl} such as {@code CREATE TABLE IF NOT EXISTS}. When two servers create the same table at once,
+     * PostgreSQL fails the second with a duplicate in its catalog despite {@code IF NOT EXISTS}; by then the first has
+     * committed, so running it again succeeds.
+     */
     public void execute(String ddl) {
-        update(ddl);
+        try {
+            update(ddl);
+        } catch (DatabaseException e) {
+            if (!(e.getCause() instanceof SQLException sql && CONCURRENT_DDL.contains(sql.getSQLState()))) {
+                throw e;
+            }
+            update(ddl);
+        }
     }
 
     /** Brings the shared {@code bc_*} tables up to date; the runtime plugin calls it once before any repository runs. */

@@ -35,16 +35,16 @@ public class CampaignsIntegrationTest {
     @Before
     public void createSchema() throws SQLException {
         String configuredPort = System.getenv("BLOCKCRAFT_TEST_DB_PORT");
-        Assume.assumeTrue("Set BLOCKCRAFT_TEST_DB_PORT to run MariaDB integration tests", configuredPort != null);
+        Assume.assumeTrue("Set BLOCKCRAFT_TEST_DB_PORT to run PostgreSQL integration tests", configuredPort != null);
         int port = Integer.parseInt(configuredPort);
         password = System.getenv().getOrDefault("BLOCKCRAFT_TEST_DB_PASSWORD", "blockcraft-test");
-        url = "jdbc:mariadb://127.0.0.1:" + port + "/";
+        url = "jdbc:postgresql://127.0.0.1:" + port + "/postgres";
         String name = "bc_test_story_" + UUID.randomUUID().toString().replace("-", "");
-        try (var connection = DriverManager.getConnection(url, "root", password); var sql = connection.createStatement()) {
+        try (var connection = DriverManager.getConnection(url, "postgres", password); var sql = connection.createStatement()) {
             sql.executeUpdate("CREATE DATABASE " + name);
         }
         schema = name;
-        db = Database.connect(new DatabaseConfig("127.0.0.1", port, schema, "root", password, 4, Duration.ofSeconds(30)), "story-test");
+        db = Database.connect(new DatabaseConfig("127.0.0.1", port, schema, "postgres", password, "prefer", 4, Duration.ofSeconds(30)), "story-test");
         db.migrate();
         campaigns = new Campaigns(db, "tessar");
     }
@@ -53,8 +53,8 @@ public class CampaignsIntegrationTest {
     public void dropSchema() throws SQLException {
         if (db != null) db.close();
         if (schema != null) {
-            try (var connection = DriverManager.getConnection(url, "root", password); var sql = connection.createStatement()) {
-                sql.executeUpdate("DROP DATABASE " + schema);
+            try (var connection = DriverManager.getConnection(url, "postgres", password); var sql = connection.createStatement()) {
+                sql.executeUpdate("DROP DATABASE " + schema + " WITH (FORCE)");
             }
         }
     }
@@ -163,10 +163,12 @@ public class CampaignsIntegrationTest {
             assertEquals(Saves.Outcome.SAVED, saves.save(Map.of("stage", "relay"), Optional.empty(), List.of(member)).get(5, TimeUnit.SECONDS));
             var other = Campaign.fresh();
             campaigns.save(other, other.next(Map.of("stage", "done"), Optional.of("gefangene")), List.of(member), writer);
+            db.execute("CREATE FUNCTION reject_selection() RETURNS trigger LANGUAGE plpgsql AS $$ "
+                    + "BEGIN RAISE EXCEPTION 'test selection failure'; END $$");
             db.execute("CREATE TRIGGER reject_selection BEFORE INSERT ON bc_story_current_campaigns "
-                    + "FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'test selection failure'");
+                    + "FOR EACH ROW EXECUTE FUNCTION reject_selection()");
             assertThrows(ExecutionException.class, () -> saves.rejoin(member).get(5, TimeUnit.SECONDS));
-            db.execute("DROP TRIGGER reject_selection");
+            db.execute("DROP TRIGGER reject_selection ON bc_story_current_campaigns");
 
             assertEquals(Saves.Outcome.SAVED, saves.save(Map.of("stage", "defense"), Optional.empty(), List.of(member)).get(5, TimeUnit.SECONDS));
             assertEquals(Optional.of("defense"), campaigns.unfinished(member).map(Campaign::stage));

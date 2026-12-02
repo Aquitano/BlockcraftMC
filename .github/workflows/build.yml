@@ -9,19 +9,19 @@ jobs:
   build:
     runs-on: ubuntu-latest
     services:
-      mariadb:
-        image: mariadb:11
+      postgres:
+        image: postgres:18-alpine
         env:
-          MARIADB_ROOT_PASSWORD: blockcraft-test
+          POSTGRES_PASSWORD: blockcraft-test
         ports:
-          - 3306:3306
+          - 5432:5432
         options: >-
-          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-cmd="pg_isready -U postgres"
           --health-interval=5s
           --health-timeout=5s
           --health-retries=20
     env:
-      BLOCKCRAFT_TEST_DB_PORT: 3306
+      BLOCKCRAFT_TEST_DB_PORT: 5432
       BLOCKCRAFT_TEST_DB_PASSWORD: blockcraft-test
     steps:
       - uses: actions/checkout@v4

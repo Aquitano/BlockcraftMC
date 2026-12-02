@@ -6,7 +6,7 @@ plugins {
 val libs = the<VersionCatalogsExtension>().named("libs")
 
 dependencies {
-    testRuntimeOnly(libs.findLibrary("mariadb-client").get())
+    testRuntimeOnly(libs.findLibrary("postgresql").get())
     // Shaded by the Paper and Velocity runtime plugins.
     compileOnly(libs.findLibrary("hikaricp").get())
     // Both Paper and Velocity ship these on the plugin classpath.

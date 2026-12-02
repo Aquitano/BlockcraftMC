@@ -31,7 +31,7 @@ public final class Unlocks {
 
     /** Returns false if the player already owned the item. */
     public boolean unlock(UUID player, String item) {
-        return db.update("INSERT IGNORE INTO bc_unlocks (player_uuid, item) VALUES (?, ?)", player.toString(), item) > 0;
+        return db.update("INSERT INTO bc_unlocks (player_uuid, item) VALUES (?, ?) ON CONFLICT DO NOTHING", player.toString(), item) > 0;
     }
 
     void revoke(UUID player, String item) {

@@ -50,7 +50,7 @@ public final class ModerationActions {
             return OperationResult.REJECTED;
         }
         if (!Durations.fits(duration.get())) {
-            source.sendMessage(support.messages(source).get(key + ".too-long", Formatter.number("days", Durations.longest().toDays())));
+            source.sendMessage(support.messages(source).get(key + ".too-long", Formatter.number("days", Durations.LONGEST.toDays())));
             return OperationResult.REJECTED;
         }
         if (!NetworkRequest.isText(reason)) {

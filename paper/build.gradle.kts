@@ -4,7 +4,7 @@ plugins {
 
 val libs = the<VersionCatalogsExtension>().named("libs")
 
-// Runs one Paper server on port 25566 with LuckPerms and ViaVersion. Needs the dev MariaDB and Velocity.
+// Runs one Paper server on port 25566 with LuckPerms and ViaVersion. Needs the dev PostgreSQL and Velocity.
 // `-Pgame=zombies` selects its group, map and isolated run directory; the default remains the lobby in run/paper.
 // `-Pplugins=core,lobby` limits the plugin set (BlockcraftAPI is always included).
 val selectedPlugins = providers.gradleProperty("plugins").map { it.split(",").map(String::trim).toSet() }

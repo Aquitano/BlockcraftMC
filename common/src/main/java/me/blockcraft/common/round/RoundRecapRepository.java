@@ -20,9 +20,9 @@ public final class RoundRecapRepository {
         recaps.forEach((player, recap) -> db.update(
                 "INSERT INTO bc_round_recaps (player_uuid, game, won, winners, kills, deaths, best_streak, coins, xp, ended_at) "
                         + "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, NOW()) "
-                        + "ON DUPLICATE KEY UPDATE game = VALUES(game), won = VALUES(won), winners = VALUES(winners), "
-                        + "kills = VALUES(kills), deaths = VALUES(deaths), best_streak = VALUES(best_streak), "
-                        + "coins = VALUES(coins), xp = VALUES(xp), ended_at = NOW()",
+                        + "ON CONFLICT (player_uuid) DO UPDATE SET game = EXCLUDED.game, won = EXCLUDED.won, winners = EXCLUDED.winners, "
+                        + "kills = EXCLUDED.kills, deaths = EXCLUDED.deaths, best_streak = EXCLUDED.best_streak, "
+                        + "coins = EXCLUDED.coins, xp = EXCLUDED.xp, ended_at = NOW()",
                 player.toString(), recap.game(), recap.won(), recap.winners(), recap.kills(), recap.deaths(),
                 recap.bestStreak(), recap.coins(), recap.xp()));
     }
@@ -31,7 +31,7 @@ public final class RoundRecapRepository {
     public Optional<RoundRecap> take(UUID player, Duration maxAge) {
         var recap = db.queryOne(
                 "SELECT game, won, winners, kills, deaths, best_streak, coins, xp FROM bc_round_recaps "
-                        + "WHERE player_uuid = ? AND TIMESTAMPDIFF(SECOND, ended_at, NOW()) <= ?",
+                        + "WHERE player_uuid = ? AND ended_at >= NOW() - make_interval(secs => ?)",
                 row -> new RoundRecap(row.getString("game"), row.getBoolean("won"), row.getString("winners"),
                         row.getInt("kills"), row.getInt("deaths"), row.getInt("best_streak"), row.getInt("coins"), row.getInt("xp")),
                 player.toString(), maxAge.toSeconds());

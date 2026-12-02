@@ -21,8 +21,8 @@ public final class RejoinRepository {
     public void hold(UUID player, String server, int seconds) {
         db.update("""
                 INSERT INTO bc_rejoins (player_uuid, server_name, until_at)
-                VALUES (?, ?, TIMESTAMPADD(SECOND, ?, CURRENT_TIMESTAMP))
-                ON DUPLICATE KEY UPDATE server_name = VALUES(server_name), until_at = VALUES(until_at)""",
+                VALUES (?, ?, CURRENT_TIMESTAMP + make_interval(secs => ?))
+                ON CONFLICT (player_uuid) DO UPDATE SET server_name = EXCLUDED.server_name, until_at = EXCLUDED.until_at""",
                 player.toString(), server, seconds);
     }
 

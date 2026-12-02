@@ -19,7 +19,8 @@ public final class GroupStateRepository {
     public void put(String group, GroupState state) {
         db.update("""
                 INSERT INTO bc_server_groups (group_name, state, since) VALUES (?, ?, CURRENT_TIMESTAMP)
-                ON DUPLICATE KEY UPDATE since = IF(state = VALUES(state), since, CURRENT_TIMESTAMP), state = VALUES(state)""",
+                ON CONFLICT (group_name) DO UPDATE SET state = EXCLUDED.state,
+                    since = CASE WHEN bc_server_groups.state = EXCLUDED.state THEN bc_server_groups.since ELSE CURRENT_TIMESTAMP END""",
                 group, state.name());
     }
 

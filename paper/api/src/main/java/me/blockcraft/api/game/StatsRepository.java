@@ -32,15 +32,16 @@ public final class StatsRepository {
     public void add(UUID player, String name, Stat stat, int delta) {
         String column = stat.column();
         db.update("INSERT INTO " + table + " (UUID, NAME, " + column + ") VALUES (?, ?, ?) "
-                + "ON DUPLICATE KEY UPDATE NAME = VALUES(NAME), " + column + " = " + column + " + ?",
-                player.toString(), name, delta, delta);
+                + "ON CONFLICT (UUID) DO UPDATE SET NAME = EXCLUDED.NAME, " + column + " = " + table + "." + column + " + EXCLUDED." + column,
+                player.toString(), name, delta);
     }
 
     /** Adds a whole round's numbers to the player's row in one statement. */
     public void add(UUID player, String name, Stats delta) {
         db.update("INSERT INTO " + table + " (UUID, NAME, KILLS, DEATHS, WIN, LOSE, COINS) VALUES (?, ?, ?, ?, ?, ?, ?) "
-                + "ON DUPLICATE KEY UPDATE NAME = VALUES(NAME), KILLS = KILLS + VALUES(KILLS), DEATHS = DEATHS + VALUES(DEATHS), "
-                + "WIN = WIN + VALUES(WIN), LOSE = LOSE + VALUES(LOSE), COINS = COINS + VALUES(COINS)",
+                + "ON CONFLICT (UUID) DO UPDATE SET NAME = EXCLUDED.NAME, KILLS = " + table + ".KILLS + EXCLUDED.KILLS, "
+                + "DEATHS = " + table + ".DEATHS + EXCLUDED.DEATHS, WIN = " + table + ".WIN + EXCLUDED.WIN, "
+                + "LOSE = " + table + ".LOSE + EXCLUDED.LOSE, COINS = " + table + ".COINS + EXCLUDED.COINS",
                 player.toString(), name, delta.kills(), delta.deaths(), delta.wins(), delta.losses(), delta.points());
     }
 

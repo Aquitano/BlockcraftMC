@@ -42,7 +42,7 @@ public final class SeenScenes {
         var id = player.getUniqueId();
         var key = key(scene);
         if (!seen.computeIfAbsent(id, ignored -> new HashSet<>()).add(key)) return;
-        Tasks.async(plugin, () -> db.update("INSERT IGNORE INTO bc_story_seen_scenes (player_uuid, scene) VALUES (?, ?)", id.toString(), key));
+        Tasks.async(plugin, () -> db.update("INSERT INTO bc_story_seen_scenes (player_uuid, scene) VALUES (?, ?) ON CONFLICT DO NOTHING", id.toString(), key));
     }
 
     private String key(String scene) {

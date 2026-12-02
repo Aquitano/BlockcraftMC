@@ -43,16 +43,16 @@ public class ReplayRepositoryIntegrationTest {
     @Before
     public void createSchema() throws SQLException {
         String configuredPort = System.getenv("BLOCKCRAFT_TEST_DB_PORT");
-        Assume.assumeTrue("Set BLOCKCRAFT_TEST_DB_PORT to run MariaDB integration tests", configuredPort != null);
+        Assume.assumeTrue("Set BLOCKCRAFT_TEST_DB_PORT to run PostgreSQL integration tests", configuredPort != null);
         int port = Integer.parseInt(configuredPort);
         password = System.getenv().getOrDefault("BLOCKCRAFT_TEST_DB_PASSWORD", "blockcraft-test");
-        url = "jdbc:mariadb://127.0.0.1:" + port + "/";
+        url = "jdbc:postgresql://127.0.0.1:" + port + "/postgres";
         String name = "bc_test_replay_" + UUID.randomUUID().toString().replace("-", "");
-        try (var connection = DriverManager.getConnection(url, "root", password); var sql = connection.createStatement()) {
+        try (var connection = DriverManager.getConnection(url, "postgres", password); var sql = connection.createStatement()) {
             sql.executeUpdate("CREATE DATABASE " + name);
         }
         schema = name;
-        db = Database.connect(new DatabaseConfig("127.0.0.1", port, schema, "root", password, 4, Duration.ofSeconds(30)),
+        db = Database.connect(new DatabaseConfig("127.0.0.1", port, schema, "postgres", password, "prefer", 4, Duration.ofSeconds(30)),
                 "replay-test");
         repository = new ReplayRepository(db);
         repository.initialize();
@@ -62,8 +62,8 @@ public class ReplayRepositoryIntegrationTest {
     public void dropSchema() throws SQLException {
         if (db != null) { db.close(); }
         if (schema != null) {
-            try (var connection = DriverManager.getConnection(url, "root", password); var sql = connection.createStatement()) {
-                sql.executeUpdate("DROP DATABASE " + schema);
+            try (var connection = DriverManager.getConnection(url, "postgres", password); var sql = connection.createStatement()) {
+                sql.executeUpdate("DROP DATABASE " + schema + " WITH (FORCE)");
             }
         }
     }
@@ -129,7 +129,7 @@ public class ReplayRepositoryIntegrationTest {
         var replay = saved.header().id();
         repository.save(saved);
         repository.request(viewer, replay, UUID.randomUUID(), "lobby");
-        db.update("UPDATE bc_replay_requests SET expires_at=DATE_SUB(NOW(),INTERVAL 1 SECOND) WHERE player_uuid=?", viewer.toString());
+        db.update("UPDATE bc_replay_requests SET expires_at=NOW() - INTERVAL '1 second' WHERE player_uuid=?", viewer.toString());
 
         assertTrue(repository.takeRequest(viewer).isEmpty());
         assertEquals(0, count("SELECT COUNT(*) FROM bc_replay_requests WHERE player_uuid=?", viewer.toString()));

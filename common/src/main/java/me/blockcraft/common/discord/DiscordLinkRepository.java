@@ -29,14 +29,14 @@ public final class DiscordLinkRepository {
 
     /** The code expires on the database clock, so an expired one never reaches the caller. */
     public Optional<Link> get(UUID player) {
-        return db.queryOne("SELECT discord_id, IF(code_expires_at > NOW(), code, NULL) AS code "
+        return db.queryOne("SELECT discord_id, CASE WHEN code_expires_at > NOW() THEN code END AS code "
                 + "FROM bc_discord_links WHERE player_uuid = ?", DiscordLinkRepository::map, player.toString());
     }
 
     public void storeCode(UUID player, String code, Duration validity) {
         db.update("INSERT INTO bc_discord_links (player_uuid, code, code_expires_at) "
-                        + "VALUES (?, ?, NOW() + INTERVAL ? SECOND) "
-                        + "ON DUPLICATE KEY UPDATE code = VALUES(code), code_expires_at = VALUES(code_expires_at)",
+                        + "VALUES (?, ?, NOW() + make_interval(secs => ?)) "
+                        + "ON CONFLICT (player_uuid) DO UPDATE SET code = EXCLUDED.code, code_expires_at = EXCLUDED.code_expires_at",
                 player.toString(), code, validity.toSeconds());
     }
 

@@ -1,7 +1,7 @@
 # Verify
 
 Plays the game with a real Minecraft 26.3 client, so a change can be seen and measured without a person at the keyboard.
-It starts its own network in the Docker project `bcverify`: MariaDB, Velocity and a Sternenfront server from
+It starts its own network in the Docker project `bcverify`: PostgreSQL, Velocity and a Sternenfront server from
 `build/docker`, and the client on a virtual display with Mesa's software renderer. Nothing touches a production service,
 and nothing is published beyond the loopback control port.
 

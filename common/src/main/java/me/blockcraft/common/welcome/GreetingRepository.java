@@ -27,13 +27,13 @@ public final class GreetingRepository {
                     if (!row.next()) { return Outcome.ALREADY_GREETED; }
                 }
             }
-            try (var insert = connection.prepareStatement("INSERT IGNORE INTO bc_greetings (greeter_uuid, newcomer_uuid, greeter_name) VALUES (?, ?, ?)")) {
+            try (var insert = connection.prepareStatement("INSERT INTO bc_greetings (greeter_uuid, newcomer_uuid, greeter_name) VALUES (?, ?, ?) ON CONFLICT DO NOTHING")) {
                 insert.setString(1, greeter.toString());
                 insert.setString(2, newcomer.toString());
                 insert.setString(3, shownName);
                 if (insert.executeUpdate() == 0) { return Outcome.ALREADY_GREETED; }
             }
-            try (var count = connection.prepareStatement("SELECT COUNT(*) FROM bc_greetings WHERE greeter_uuid = ? AND greeted_at >= CURDATE()")) {
+            try (var count = connection.prepareStatement("SELECT COUNT(*) FROM bc_greetings WHERE greeter_uuid = ? AND greeted_at >= CURRENT_DATE")) {
                 count.setString(1, greeter.toString());
                 try (var row = count.executeQuery()) {
                     row.next();
@@ -41,7 +41,7 @@ public final class GreetingRepository {
                 }
             }
             try (var credit = connection.prepareStatement("INSERT INTO VCOINS (UUID, NAME, COINS) VALUES (?, ?, ?) "
-                    + "ON DUPLICATE KEY UPDATE NAME = VALUES(NAME), COINS = COINS + VALUES(COINS)")) {
+                    + "ON CONFLICT (UUID) DO UPDATE SET NAME = EXCLUDED.NAME, COINS = VCOINS.COINS + EXCLUDED.COINS")) {
                 credit.setString(1, greeter.toString());
                 credit.setString(2, accountName);
                 credit.setInt(3, amount);

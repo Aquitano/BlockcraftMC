@@ -10,8 +10,8 @@ services:
   replay-storage:
     extends: {file: docker-compose.yml, service: replay-storage}
 
-  mariadb:
-    extends: {file: docker-compose.yml, service: mariadb}
+  postgres:
+    extends: {file: docker-compose.yml, service: postgres}
     <<: *low-priority
     restart: "no"
     ports: !reset []
@@ -185,7 +185,7 @@ services:
 
 volumes:
   mapbuilder:
-  mariadb:
+  postgres:
   velocity:
   sternenfront:
   story:

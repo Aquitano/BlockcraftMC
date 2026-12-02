@@ -101,7 +101,7 @@ public final class RankCommand {
         if (length.isEmpty()) {
             support.messages(source).getLines("rank.units").forEach(source::sendMessage);
         } else if (!Durations.fits(length.get())) {
-            source.sendMessage(support.messages(source).get("rank.too-long", Formatter.number("days", Durations.longest().toDays())));
+            source.sendMessage(support.messages(source).get("rank.too-long", Formatter.number("days", Durations.LONGEST.toDays())));
             return Optional.empty();
         }
         return length;

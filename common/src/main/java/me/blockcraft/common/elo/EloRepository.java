@@ -34,7 +34,7 @@ public final class EloRepository {
 
     /** By the name the player carried at their last ranked round of the season. */
     public Optional<EloRating> byName(String name, Season season) {
-        return db.queryOne("SELECT rating, wins, losses FROM bc_elo WHERE name = ? AND season = ?",
+        return db.queryOne("SELECT rating, wins, losses FROM bc_elo WHERE lower(name) = lower(?) AND season = ?",
                 EloRepository::rating, name, season.key());
     }
 
@@ -59,7 +59,7 @@ public final class EloRepository {
 
     private void ensureRow(Connection connection, UUID player, String name, Season season) throws SQLException {
         try (var statement = connection.prepareStatement(
-                "INSERT IGNORE INTO bc_elo (player_uuid, season, rating, name) VALUES (?, ?, ?, ?)")) {
+                "INSERT INTO bc_elo (player_uuid, season, rating, name) VALUES (?, ?, ?, ?) ON CONFLICT DO NOTHING")) {
             statement.setString(1, player.toString());
             statement.setString(2, season.key());
             statement.setInt(3, formula.startRating());

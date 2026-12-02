@@ -1,9 +1,11 @@
 database:
   host: localhost
-  port: 3306
+  port: 5432
   database: blockcraft
   username: blockcraft
   password: blockcraft
+  # PostgreSQL's sslmode: prefer suits the local database, a hosted one such as Neon needs require.
+  ssl-mode: prefer
   # Connections this server keeps open, and how long a query waits for a free one before it fails.
   pool-size: 4
   connection-timeout-seconds: 5

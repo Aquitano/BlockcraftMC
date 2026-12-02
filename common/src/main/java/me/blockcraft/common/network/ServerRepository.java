@@ -22,7 +22,7 @@ public final class ServerRepository {
     }
 
     private static final String COLUMNS = "name, group_name, host, port, state, online, max_players, tps, mspt, occupancy, "
-            + "TIMESTAMPDIFF(SECOND, heartbeat, CURRENT_TIMESTAMP) AS heartbeat_age";
+            + "EXTRACT(EPOCH FROM CURRENT_TIMESTAMP - heartbeat)::bigint AS heartbeat_age";
 
     private final Database db;
 
@@ -34,9 +34,9 @@ public final class ServerRepository {
         db.update("""
                 INSERT INTO bc_servers (name, group_name, host, port, state, online, max_players, tps, mspt, heartbeat)
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
-                ON DUPLICATE KEY UPDATE group_name = VALUES(group_name), host = VALUES(host), port = VALUES(port),
-                    state = VALUES(state), online = VALUES(online), max_players = VALUES(max_players),
-                    tps = VALUES(tps), mspt = VALUES(mspt), heartbeat = CURRENT_TIMESTAMP""",
+                ON CONFLICT (name) DO UPDATE SET group_name = EXCLUDED.group_name, host = EXCLUDED.host, port = EXCLUDED.port,
+                    state = EXCLUDED.state, online = EXCLUDED.online, max_players = EXCLUDED.max_players,
+                    tps = EXCLUDED.tps, mspt = EXCLUDED.mspt, heartbeat = CURRENT_TIMESTAMP""",
                 server.name(), server.group(), server.host(), server.port(),
                 status.state().name(), status.online(), status.maxPlayers(), status.tps(), status.mspt());
     }
@@ -69,7 +69,7 @@ public final class ServerRepository {
     /** A row this build cannot read, such as a state it does not know, is left out and its name handed to {@code unreadable}. */
     public List<ServerRecord> alive(int staleAfterSeconds, Consumer<String> unreadable) {
         var alive = new ArrayList<ServerRecord>();
-        for (var row : db.queryList("SELECT " + COLUMNS + " FROM bc_servers WHERE heartbeat > CURRENT_TIMESTAMP - INTERVAL ? SECOND",
+        for (var row : db.queryList("SELECT " + COLUMNS + " FROM bc_servers WHERE heartbeat > CURRENT_TIMESTAMP - make_interval(secs => ?)",
                 result -> Map.entry(result.getString("name"), readable(result)), staleAfterSeconds)) {
             row.getValue().ifPresentOrElse(alive::add, () -> unreadable.accept(row.getKey()));
         }

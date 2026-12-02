@@ -61,7 +61,7 @@ public final class CookieClicker implements Listener, AutoCloseable {
         this.database = database;
         this.messages = messages;
         this.rules = rules;
-        database.execute("CREATE TABLE IF NOT EXISTS bc_lobby_cookies (player_uuid CHAR(36) PRIMARY KEY, "
+        database.execute("CREATE TABLE IF NOT EXISTS bc_lobby_cookies (player_uuid VARCHAR(36) PRIMARY KEY, "
                 + "cookies BIGINT NOT NULL DEFAULT 0, upgrade_level INT NOT NULL DEFAULT 0, revision BIGINT NOT NULL DEFAULT 0)");
     }
 
@@ -141,7 +141,7 @@ public final class CookieClicker implements Listener, AutoCloseable {
     }
 
     private Stored load(UUID id) {
-        database.update("INSERT IGNORE INTO bc_lobby_cookies (player_uuid) VALUES (?)", id.toString());
+        database.update("INSERT INTO bc_lobby_cookies (player_uuid) VALUES (?) ON CONFLICT DO NOTHING", id.toString());
         return database.queryOne("SELECT cookies, upgrade_level, revision FROM bc_lobby_cookies WHERE player_uuid = ?",
                 row -> new Stored(new CookieProgress.Snapshot(row.getLong(1), row.getInt(2)), row.getLong(3)),
                 id.toString()).orElseThrow();

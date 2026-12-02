@@ -32,7 +32,7 @@ public final class StrikeRepository {
     }
 
     public boolean removeLatest(UUID player) {
-        return db.update("DELETE FROM bc_strikes WHERE player_uuid = ? ORDER BY id DESC LIMIT 1", player.toString()) > 0;
+        return db.update("DELETE FROM bc_strikes WHERE id = (SELECT max(id) FROM bc_strikes WHERE player_uuid = ?)", player.toString()) > 0;
     }
 
     private static Strike map(ResultSet row) throws SQLException {

@@ -2,7 +2,6 @@ package me.blockcraft.common.shop;
 
 import me.blockcraft.common.db.Database;
 
-import java.sql.SQLException;
 import java.util.UUID;
 
 /** A purchase commits the unlock and payment together, including when different backends sell concurrently. */
@@ -21,8 +20,6 @@ public final class Shop {
             return outcome == Outcome.BOUGHT;
         }
     }
-
-    private static final int DUPLICATE_KEY = 1062;
 
     private final Database db;
 
@@ -59,16 +56,11 @@ public final class Shop {
             if (!account || balance < price) {
                 return new Purchase(Outcome.NOT_ENOUGH_COINS, balance);
             }
-            try (var statement = connection.prepareStatement("INSERT INTO bc_unlocks (player_uuid, item) VALUES (?, ?)")) {
+            try (var statement = connection.prepareStatement("INSERT INTO bc_unlocks (player_uuid, item) VALUES (?, ?) ON CONFLICT DO NOTHING")) {
                 statement.setString(1, player.toString());
                 statement.setString(2, item);
-                try {
-                    statement.executeUpdate();
-                } catch (SQLException e) {
-                    if (e.getErrorCode() == DUPLICATE_KEY) {
-                        return new Purchase(Outcome.ALREADY_OWNED, balance);
-                    }
-                    throw e;
+                if (statement.executeUpdate() == 0) {
+                    return new Purchase(Outcome.ALREADY_OWNED, balance);
                 }
             }
             try (var statement = connection.prepareStatement("UPDATE VCOINS SET COINS = COINS - ?, NAME = ? WHERE UUID = ?")) {

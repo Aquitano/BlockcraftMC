@@ -28,6 +28,6 @@ final class KesselTimes {
     /** Keeps the faster of the stored time and {@code ticks}, under the player's current name. */
     void record(UUID player, String name, long ticks) {
         db.update("INSERT INTO bc_sternenfront_kessel (player_uuid, name, ticks) VALUES (?, ?, ?) "
-                + "ON DUPLICATE KEY UPDATE name = VALUES(name), ticks = LEAST(ticks, VALUES(ticks))", player.toString(), name, ticks);
+                + "ON CONFLICT (player_uuid) DO UPDATE SET name = EXCLUDED.name, ticks = LEAST(bc_sternenfront_kessel.ticks, EXCLUDED.ticks)", player.toString(), name, ticks);
     }
 }

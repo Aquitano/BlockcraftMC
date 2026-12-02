@@ -49,7 +49,7 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
-/** Uses the same isolated-schema MariaDB setup as common's integration tests. */
+/** Uses the same database-per-test PostgreSQL setup as common's integration tests. */
 public class SocialCommandsIntegrationTest {
 
     @Rule
@@ -71,15 +71,15 @@ public class SocialCommandsIntegrationTest {
     @Before
     public void createSchemaAndCommands() throws Exception {
         String configuredPort = System.getenv("BLOCKCRAFT_TEST_DB_PORT");
-        Assume.assumeTrue("Set BLOCKCRAFT_TEST_DB_PORT to run MariaDB integration tests", configuredPort != null);
+        Assume.assumeTrue("Set BLOCKCRAFT_TEST_DB_PORT to run PostgreSQL integration tests", configuredPort != null);
         int port = Integer.parseInt(configuredPort);
         password = System.getenv().getOrDefault("BLOCKCRAFT_TEST_DB_PASSWORD", "blockcraft-test");
-        url = "jdbc:mariadb://127.0.0.1:" + port + "/";
+        url = "jdbc:postgresql://127.0.0.1:" + port + "/postgres";
         schema = "bc_test_" + UUID.randomUUID().toString().replace("-", "");
-        try (var connection = DriverManager.getConnection(url, "root", password); var sql = connection.createStatement()) {
+        try (var connection = DriverManager.getConnection(url, "postgres", password); var sql = connection.createStatement()) {
             sql.executeUpdate("CREATE DATABASE " + schema);
         }
-        db = Database.connect(new DatabaseConfig("127.0.0.1", port, schema, "root", password, 4, Duration.ofSeconds(30)), "social-test");
+        db = Database.connect(new DatabaseConfig("127.0.0.1", port, schema, "postgres", password, "prefer", 4, Duration.ofSeconds(30)), "social-test");
         db.migrate();
         proxy = new FakeProxy();
         visibility = new PlayerVisibility(proxy.server, null, null, null);
@@ -111,8 +111,8 @@ public class SocialCommandsIntegrationTest {
             db.close();
         }
         if (schema != null) {
-            try (var connection = DriverManager.getConnection(url, "root", password); var sql = connection.createStatement()) {
-                sql.executeUpdate("DROP DATABASE " + schema);
+            try (var connection = DriverManager.getConnection(url, "postgres", password); var sql = connection.createStatement()) {
+                sql.executeUpdate("DROP DATABASE " + schema + " WITH (FORCE)");
             }
         }
     }

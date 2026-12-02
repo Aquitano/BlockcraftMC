@@ -23,7 +23,7 @@ SHOTS = ROOT / "dev/verify/client-mod/run/screenshots"
 PORT = int(os.environ.get("VERIFY_PORT", "25599"))
 # The game server under test: sternenfront, story for the story core's example game, zombies or lobby.
 GAME = os.environ.get("VERIFY_GAME", "sternenfront")
-STACK = ("mariadb", "velocity", GAME, "client")
+STACK = ("postgres", "velocity", GAME, "client")
 STAR_WARS_GAMES = ("sternenfront", "story")
 PLAYER = "Verify"
 HQ_MARGIN = 8
@@ -1093,7 +1093,7 @@ def horde_of(client, run, kind=None, event=None, seconds=240):
 
 
 def database(query):
-    return compose("exec", "-T", "mariadb", "mariadb", "-ublockcraft", "-pblockcraft", "blockcraft", "-Nse", query, capture=True).stdout.strip()
+    return compose("exec", "-T", "postgres", "psql", "-U", "blockcraft", "-d", "blockcraft", "-tAc", query, capture=True).stdout.strip()
 
 
 SCENARIOS = {"replay": (replay, "joined"), "scales": (scales, "field"), "fight": (fight, "field"), "fire": (fire, "field"), "menus": (menus, "field"),

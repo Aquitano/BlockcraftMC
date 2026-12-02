@@ -26,7 +26,7 @@ public final class VanishRepository {
 
     public void set(UUID player, boolean vanished) {
         if (vanished) {
-            db.update("INSERT IGNORE INTO bc_vanished (player_uuid) VALUES (?)", player.toString());
+            db.update("INSERT INTO bc_vanished (player_uuid) VALUES (?) ON CONFLICT DO NOTHING", player.toString());
         } else {
             db.update("DELETE FROM bc_vanished WHERE player_uuid = ?", player.toString());
         }

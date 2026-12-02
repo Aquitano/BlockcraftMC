@@ -26,24 +26,24 @@ public final class FriendRepository {
 
     public void createTable() {
         db.execute("CREATE TABLE IF NOT EXISTS bc_friends ("
-                + "first_player CHAR(36) NOT NULL, "
-                + "second_player CHAR(36) NOT NULL, "
-                + "requester CHAR(36) NOT NULL, "
+                + "first_player VARCHAR(36) NOT NULL, "
+                + "second_player VARCHAR(36) NOT NULL, "
+                + "requester VARCHAR(36) NOT NULL, "
                 + "status VARCHAR(16) NOT NULL, "
-                + "created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP, "
-                + "PRIMARY KEY (first_player, second_player), "
-                + "INDEX idx_bc_friends_second (second_player))");
+                + "created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP, "
+                + "PRIMARY KEY (first_player, second_player))");
+        db.execute("CREATE INDEX IF NOT EXISTS idx_bc_friends_second ON bc_friends (second_player)");
     }
 
     public List<Friend> friendsOf(UUID player) {
         return db.queryList("SELECT p.uuid, p.name, f.created_at FROM bc_friends f "
-                        + "JOIN bc_players p ON p.uuid = IF(f.first_player = ?, f.second_player, f.first_player) "
+                        + "JOIN bc_players p ON p.uuid = CASE WHEN f.first_player = ? THEN f.second_player ELSE f.first_player END "
                         + "WHERE f.status = '" + ACCEPTED + "' AND (f.first_player = ? OR f.second_player = ?) ORDER BY p.name",
                 FriendRepository::map, player.toString(), player.toString(), player.toString());
     }
 
     public List<UUID> friendUuidsOf(UUID player) {
-        return db.queryList("SELECT IF(first_player = ?, second_player, first_player) AS other FROM bc_friends "
+        return db.queryList("SELECT CASE WHEN first_player = ? THEN second_player ELSE first_player END AS other FROM bc_friends "
                         + "WHERE status = '" + ACCEPTED + "' AND (first_player = ? OR second_player = ?)",
                 row -> UUID.fromString(row.getString("other")), player.toString(), player.toString(), player.toString());
     }
@@ -53,7 +53,7 @@ public final class FriendRepository {
         return db.queryList("SELECT p.uuid, p.name, f.created_at FROM bc_friends f JOIN bc_players p ON p.uuid = f.requester "
                         + "WHERE f.status = '" + PENDING + "' AND f.requester <> ? "
                         + "AND (f.first_player = ? OR f.second_player = ?) "
-                        + "AND TIMESTAMPDIFF(MINUTE, f.created_at, NOW()) < ? ORDER BY f.created_at",
+                        + "AND f.created_at > NOW() - make_interval(mins => ?) ORDER BY f.created_at",
                 FriendRepository::map, player.toString(), player.toString(), player.toString(), validMinutes);
     }
 
@@ -75,7 +75,7 @@ public final class FriendRepository {
         var pair = PlayerPair.of(player, other);
         return db.queryOne("SELECT 1 FROM bc_friends WHERE status = '" + PENDING + "' "
                         + "AND first_player = ? AND second_player = ? "
-                        + "AND TIMESTAMPDIFF(MINUTE, created_at, NOW()) < ?",
+                        + "AND created_at > NOW() - make_interval(mins => ?)",
                 row -> true, pair.first(), pair.second(), validMinutes).isPresent();
     }
 
@@ -83,7 +83,7 @@ public final class FriendRepository {
     public void request(UUID requester, UUID target) {
         var pair = PlayerPair.of(requester, target);
         db.update("INSERT INTO bc_friends (first_player, second_player, requester, status) VALUES (?, ?, ?, '" + PENDING + "') "
-                        + "ON DUPLICATE KEY UPDATE requester = VALUES(requester), status = VALUES(status), created_at = NOW()",
+                        + "ON CONFLICT (first_player, second_player) DO UPDATE SET requester = EXCLUDED.requester, status = EXCLUDED.status, created_at = NOW()",
                 pair.first(), pair.second(), requester.toString());
     }
 
@@ -92,7 +92,7 @@ public final class FriendRepository {
         var pair = PlayerPair.of(requester, target);
         return db.update("UPDATE bc_friends SET status = '" + ACCEPTED + "', created_at = NOW() "
                         + "WHERE first_player = ? AND second_player = ? AND requester = ? AND status = '" + PENDING + "' "
-                        + "AND TIMESTAMPDIFF(MINUTE, created_at, NOW()) < ?",
+                        + "AND created_at > NOW() - make_interval(mins => ?)",
                 pair.first(), pair.second(), requester.toString(), validMinutes) > 0;
     }
 
@@ -111,7 +111,7 @@ public final class FriendRepository {
     }
 
     public void deleteExpiredRequests(int validMinutes) {
-        db.update("DELETE FROM bc_friends WHERE status = '" + PENDING + "' AND TIMESTAMPDIFF(MINUTE, created_at, NOW()) >= ?",
+        db.update("DELETE FROM bc_friends WHERE status = '" + PENDING + "' AND created_at <= NOW() - make_interval(mins => ?)",
                 validMinutes);
     }
 
