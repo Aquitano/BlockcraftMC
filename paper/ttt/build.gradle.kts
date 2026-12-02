@@ -4,4 +4,5 @@ plugins {
 
 dependencies {
     compileOnly(project(":paper:api"))
+    testImplementation(testFixtures(project(":common")))
 }

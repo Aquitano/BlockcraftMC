@@ -125,7 +125,8 @@ public final class TttGame implements ShopMenu.Till, RoundConnections.Seating {
     private final Map<UUID, Integer> karma = new HashMap<>();
     private final Map<UUID, Integer> points = new HashMap<>();
     private final Set<UUID> teamKillers = new HashSet<>();
-    private final Set<UUID> karmaLoaded = new HashSet<>();
+    /** Per loaded player, the stored karma their {@link #karma} counts from; what changed since is what gets saved. */
+    private final Map<UUID, Integer> karmaBase = new HashMap<>();
     private final Set<UUID> ownFault = new HashSet<>();
     private final Set<UUID> deserters = new HashSet<>();
     /** The name each player had when the roles were drawn, so a traitor who leaves is still named as seen. */
@@ -267,7 +268,7 @@ public final class TttGame implements ShopMenu.Till, RoundConnections.Seating {
         BlockcraftApi.get().tabTeams().clearColor(player);
         if (phase() == GamePhase.LOBBY) {
             karma.remove(player.getUniqueId());
-            karmaLoaded.remove(player.getUniqueId());
+            karmaBase.remove(player.getUniqueId());
             vote.withdraw(player);
         }
         if (phase() == GamePhase.INGAME && wasPlaying) {
@@ -292,8 +293,9 @@ public final class TttGame implements ShopMenu.Till, RoundConnections.Seating {
     private void loadKarma(Player player) {
         var id = player.getUniqueId();
         Tasks.async(plugin, () -> karmaRepository.get(id).orElse(config.karma().start()), value -> {
+            // Karma earned before the load counted from the start value, and keeps counting from it.
+            karmaBase.putIfAbsent(id, karma.containsKey(id) ? config.karma().start() : value);
             karma.putIfAbsent(id, value);
-            karmaLoaded.add(id);
             refreshAll();
         });
     }
@@ -810,9 +812,12 @@ public final class TttGame implements ShopMenu.Till, RoundConnections.Seating {
             }
         }));
         roles.keySet().forEach(id -> karma.put(id, config.karma().afterRound(karma(id), teamKillers.contains(id) || deserters.contains(id))));
-        var settled = new HashMap<UUID, Integer>();
-        roles.keySet().stream().filter(karmaLoaded::contains).forEach(id -> settled.put(id, karma(id)));
-        Tasks.async(plugin, () -> karmaRepository.save(settled));
+        var changes = new HashMap<UUID, Integer>();
+        roles.keySet().stream().filter(karmaBase::containsKey).forEach(id -> {
+            changes.put(id, karma(id) - karmaBase.get(id));
+            karmaBase.put(id, karma(id));
+        });
+        Tasks.async(plugin, () -> karmaRepository.add(changes, config.karma()));
         Bukkit.broadcast(Component.empty());
         PaperLanguage.broadcast(language -> {
             var localized = messages.forLanguage(language);
@@ -863,7 +868,7 @@ public final class TttGame implements ShopMenu.Till, RoundConnections.Seating {
             }
             PlayerReset.reset(player, GameMode.ADVENTURE);
             hotbar.give(player);
-            if (!karmaLoaded.contains(player.getUniqueId())) {
+            if (!karmaBase.containsKey(player.getUniqueId())) {
                 loadKarma(player);
             }
         }
@@ -893,7 +898,7 @@ public final class TttGame implements ShopMenu.Till, RoundConnections.Seating {
         var online = Bukkit.getOnlinePlayers().stream().map(Player::getUniqueId).collect(Collectors.toSet());
         // Whoever left may play on TTT 2's server, which shares the karma, before coming back here.
         karma.keySet().retainAll(online);
-        karmaLoaded.retainAll(online);
+        karmaBase.keySet().retainAll(online);
     }
 
     /** After the round everyone meets in the lobby again, seen by all, with nothing but the way out. */
