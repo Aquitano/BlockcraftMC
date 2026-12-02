@@ -87,8 +87,8 @@ public final class Parkour implements Listener, AutoCloseable {
                 var name = BlockcraftApi.get().realName(player);
                 Tasks.async(plugin, () -> {
                     db.update("INSERT INTO bc_parkour (player_uuid, name, falls) VALUES (?, ?, 1) "
-                            + "ON CONFLICT (player_uuid) DO UPDATE SET name = EXCLUDED.name, falls = bc_parkour.falls + 1", id.toString(), name);
-                    return db.queryOne("SELECT falls FROM bc_parkour WHERE player_uuid = ?", row -> row.getInt(1), id.toString()).orElse(0);
+                            + "ON CONFLICT (player_uuid) DO UPDATE SET name = EXCLUDED.name, falls = bc_parkour.falls + 1", id, name);
+                    return db.queryOne("SELECT falls FROM bc_parkour WHERE player_uuid = ?", row -> row.getInt(1), id).orElse(0);
                 }, falls -> {
                     if (player.isOnline() && falls >= config.perseveranceFalls()) {
                         BlockcraftApi.get().achievements().grant(player, "network", "ausdauer");
@@ -131,8 +131,8 @@ public final class Parkour implements Listener, AutoCloseable {
         Tasks.async(plugin, () -> {
             db.update("INSERT INTO bc_parkour (player_uuid, name, best_millis) VALUES (?, ?, ?) "
                     + "ON CONFLICT (player_uuid) DO UPDATE SET name = EXCLUDED.name, best_millis = LEAST(bc_parkour.best_millis, EXCLUDED.best_millis)",
-                    id.toString(), name, time);
-            return db.queryOne("SELECT best_millis FROM bc_parkour WHERE player_uuid = ?", row -> row.getLong(1), id.toString()).orElse(time);
+                    id, name, time);
+            return db.queryOne("SELECT best_millis FROM bc_parkour WHERE player_uuid = ?", row -> row.getLong(1), id).orElse(time);
         }, best -> {
             BlockcraftApi.get().achievements().grant(player, "network", "parkour-finish");
             if (player.isOnline()) {

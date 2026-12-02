@@ -81,8 +81,7 @@ public final class WaitingBoard {
             rank++;
             lines.add(messages.get(rank == 1 ? "waiting-board.first" : "waiting-board.entry",
                     Formatter.number("rank", rank),
-                    Placeholder.component("face", Component.object(leader.player().map(ObjectContents::playerHead)
-                            .orElseGet(() -> ObjectContents.playerHead(leader.name())))),
+                    Placeholder.component("face", Component.object(ObjectContents.playerHead(leader.player()))),
                     Placeholder.unparsed("name", leader.name()),
                     Formatter.number("value", leader.value())));
         }

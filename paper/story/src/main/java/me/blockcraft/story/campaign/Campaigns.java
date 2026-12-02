@@ -40,14 +40,14 @@ public final class Campaigns {
 
     /** The campaign {@code player} last finished, for what it decided. */
     public Optional<Campaign> finished(UUID player) {
-        return db.queryOne(SELECT + "AND c.ending IS NOT NULL " + LATEST, Campaigns::campaign, player.toString(), mission);
+        return db.queryOne(SELECT + "AND c.ending IS NOT NULL " + LATEST, Campaigns::campaign, player, mission);
     }
 
     private Optional<Campaign> latest(UUID player) {
         return db.queryOne("SELECT c.campaign_id, c.revision, c.facts, c.ending FROM bc_story_campaigns c "
                         + "JOIN bc_story_current_campaigns selected ON selected.campaign_id = c.campaign_id "
                         + "WHERE selected.player_uuid = ? AND selected.mission = ?",
-                Campaigns::campaign, player.toString(), mission);
+                Campaigns::campaign, player, mission);
     }
 
     /**
@@ -63,18 +63,18 @@ public final class Campaigns {
             int rows = saved.revision() == 0
                     ? sql.update("INSERT INTO bc_story_campaigns (campaign_id, mission, revision, facts, ending, writer) "
                             + "VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT (campaign_id) DO NOTHING",
-                            next.id().toString(), mission, next.revision(), facts, ending, writer.toString())
+                            next.id(), mission, next.revision(), facts, ending, writer)
                     : sql.update("UPDATE bc_story_campaigns SET revision = ?, facts = ?, ending = ?, writer = ?, "
                             + "saved_at = CURRENT_TIMESTAMP WHERE campaign_id = ? AND revision = ?",
-                            next.revision(), facts, ending, writer.toString(), next.id().toString(), saved.revision());
+                            next.revision(), facts, ending, writer, next.id(), saved.revision());
             if (rows == 1) {
                 for (var member : members) {
                     int added = sql.update("INSERT INTO bc_story_campaign_members (campaign_id, player_uuid) VALUES (?, ?) ON CONFLICT DO NOTHING",
-                            next.id().toString(), member.toString());
+                            next.id(), member);
                     if (joining || added == 1) {
                         sql.update("INSERT INTO bc_story_current_campaigns (player_uuid, mission, campaign_id) VALUES (?, ?, ?) "
                                         + "ON CONFLICT (player_uuid, mission) DO UPDATE SET campaign_id = EXCLUDED.campaign_id",
-                                member.toString(), mission, next.id().toString());
+                                member, mission, next.id());
                     }
                 }
             }
@@ -84,8 +84,8 @@ public final class Campaigns {
     }
 
     private static boolean writtenBy(Sql sql, UUID campaign, UUID writer) {
-        return sql.queryOne("SELECT writer FROM bc_story_campaigns WHERE campaign_id = ? FOR UPDATE", row -> row.getString("writer"),
-                campaign.toString()).filter(writer.toString()::equals).isPresent();
+        return sql.queryOne("SELECT writer FROM bc_story_campaigns WHERE campaign_id = ? FOR UPDATE", row -> row.getObject("writer", UUID.class),
+                campaign).filter(writer::equals).isPresent();
     }
 
     public void rejoin(UUID campaign, UUID member, UUID writer) {
@@ -94,17 +94,17 @@ public final class Campaigns {
                         + "JOIN bc_story_campaign_members m ON m.campaign_id = c.campaign_id "
                         + "WHERE c.campaign_id = ? AND m.player_uuid = ? AND c.writer = ? "
                         + "ON CONFLICT (player_uuid, mission) DO UPDATE SET campaign_id = EXCLUDED.campaign_id",
-                campaign.toString(), member.toString(), writer.toString());
+                campaign, member, writer);
     }
 
     /** The campaign as {@code writer} last stored it; empty when someone else wrote it last. */
     Optional<Campaign> stored(UUID id, UUID writer) {
         return db.queryOne("SELECT campaign_id, revision, facts, ending FROM bc_story_campaigns WHERE campaign_id = ? AND writer = ?",
-                Campaigns::campaign, id.toString(), writer.toString());
+                Campaigns::campaign, id, writer);
     }
 
     private static Campaign campaign(ResultSet row) throws SQLException {
-        return new Campaign(UUID.fromString(row.getString("campaign_id")), row.getInt("revision"),
+        return new Campaign(row.getObject("campaign_id", UUID.class), row.getInt("revision"),
                 GSON.fromJson(row.getString("facts"), FACTS), Optional.ofNullable(row.getString("ending")));
     }
 }

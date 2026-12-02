@@ -62,8 +62,8 @@ public class ReplayRepositoryIntegrationTest {
         assertEquals(List.of(second.header().id()),
                 repository.history(owner, true, 1).stream().map(ReplayRepository.Entry::id).toList());
         assertEquals(2048, repository.accessible(first.header().id(), owner, false).orElseThrow().bytes());
-        assertEquals(1, count("SELECT COUNT(*) FROM bc_replays WHERE replay_uuid=?", first.header().id().toString()));
-        assertEquals(2, count("SELECT COUNT(*) FROM bc_replay_players WHERE replay_uuid=?", first.header().id().toString()));
+        assertEquals(1, count("SELECT COUNT(*) FROM bc_replays WHERE replay_uuid=?", first.header().id()));
+        assertEquals(2, count("SELECT COUNT(*) FROM bc_replay_players WHERE replay_uuid=?", first.header().id()));
     }
 
     @Test
@@ -78,7 +78,7 @@ public class ReplayRepositoryIntegrationTest {
         repository.request(viewer, second.header().id(), replaced, "lobby");
         repository.request(viewer, second.header().id(), UUID.randomUUID(), "bedwars");
         repository.cancelRequest(viewer, replaced);
-        assertEquals(1, count("SELECT COUNT(*) FROM bc_replay_requests WHERE player_uuid=?", viewer.toString()));
+        assertEquals(1, count("SELECT COUNT(*) FROM bc_replay_requests WHERE player_uuid=?", viewer));
 
         try (var executor = Executors.newVirtualThreadPerTaskExecutor()) {
             Callable<Optional<ReplayRepository.Request>> consume = () -> repository.takeRequest(viewer);
@@ -103,10 +103,10 @@ public class ReplayRepositoryIntegrationTest {
         var replay = saved.header().id();
         repository.save(saved);
         repository.request(viewer, replay, UUID.randomUUID(), "lobby");
-        db.update("UPDATE bc_replay_requests SET expires_at=NOW() - INTERVAL '1 second' WHERE player_uuid=?", viewer.toString());
+        db.update("UPDATE bc_replay_requests SET expires_at=NOW() - INTERVAL '1 second' WHERE player_uuid=?", viewer);
 
         assertTrue(repository.takeRequest(viewer).isEmpty());
-        assertEquals(0, count("SELECT COUNT(*) FROM bc_replay_requests WHERE player_uuid=?", viewer.toString()));
+        assertEquals(0, count("SELECT COUNT(*) FROM bc_replay_requests WHERE player_uuid=?", viewer));
 
         repository.request(viewer, replay, UUID.randomUUID(), "lobby");
         repository.remove(replay);
@@ -114,8 +114,8 @@ public class ReplayRepositoryIntegrationTest {
         assertFalse(repository.accessible(replay, viewer, true).isPresent());
         assertTrue(repository.history(viewer, false, 10).isEmpty());
         assertTrue(repository.takeRequest(viewer).isEmpty());
-        assertEquals(0, count("SELECT COUNT(*) FROM bc_replay_players WHERE replay_uuid=?", replay.toString()));
-        assertEquals(0, count("SELECT COUNT(*) FROM bc_replay_requests WHERE replay_uuid=?", replay.toString()));
+        assertEquals(0, count("SELECT COUNT(*) FROM bc_replay_players WHERE replay_uuid=?", replay));
+        assertEquals(0, count("SELECT COUNT(*) FROM bc_replay_requests WHERE replay_uuid=?", replay));
     }
 
     private int count(String sql, Object... parameters) {

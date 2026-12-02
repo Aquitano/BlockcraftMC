@@ -35,7 +35,7 @@ public final class PunishmentRepository {
 
     public Optional<Punishment> active(UUID player, PunishmentType type) {
         return db.queryOne("SELECT " + COLUMNS + " FROM bc_punishments WHERE player_uuid = ? AND type = ? AND " + ACTIVE
-                + " ORDER BY id DESC LIMIT 1", PunishmentRepository::map, player.toString(), type.name());
+                + " ORDER BY id DESC LIMIT 1", PunishmentRepository::map, player, type.name());
     }
 
     public Optional<Punishment> activeBan(UUID player) {
@@ -55,12 +55,12 @@ public final class PunishmentRepository {
     }
 
     public void create(UUID player, PunishmentType type, String reason, PlayerReference issuer, Optional<Duration> duration) {
-        db.update(INSERT, player.toString(), type.name(), reason, issuer.name(), uuidOf(issuer), duration.map(Duration::toSeconds).orElse(null));
+        db.update(INSERT, player, type.name(), reason, issuer.name(), uuidOf(issuer), duration.map(Duration::toSeconds).orElse(null));
     }
 
     /** Ends every active punishment of that type; returns false if there was none. */
     public boolean revoke(UUID player, PunishmentType type, PlayerReference revokedBy) {
-        return db.update(REVOKE, revokedBy.name(), uuidOf(revokedBy), player.toString(), type.name()) > 0;
+        return db.update(REVOKE, revokedBy.name(), uuidOf(revokedBy), player, type.name()) > 0;
     }
 
     /**
@@ -69,8 +69,8 @@ public final class PunishmentRepository {
      */
     public boolean replace(UUID player, PunishmentType type, String reason, PlayerReference issuer, Optional<Duration> duration) {
         return db.transaction(sql -> {
-            boolean ended = sql.update(REVOKE, issuer.name(), uuidOf(issuer), player.toString(), type.name()) > 0;
-            sql.update(INSERT, player.toString(), type.name(), reason, issuer.name(), uuidOf(issuer),
+            boolean ended = sql.update(REVOKE, issuer.name(), uuidOf(issuer), player, type.name()) > 0;
+            sql.update(INSERT, player, type.name(), reason, issuer.name(), uuidOf(issuer),
                     duration.map(Duration::toSeconds).orElse(null));
             return ended;
         });
@@ -78,7 +78,7 @@ public final class PunishmentRepository {
 
     public List<Punishment> history(UUID player, PunishmentType type) {
         return db.queryList("SELECT " + COLUMNS + " FROM bc_punishments WHERE player_uuid = ? AND type = ? ORDER BY id DESC",
-                PunishmentRepository::map, player.toString(), type.name());
+                PunishmentRepository::map, player, type.name());
     }
 
     /** The newest active punishments of that type, at most {@code limit}. */
@@ -94,7 +94,7 @@ public final class PunishmentRepository {
     private static Punishment map(ResultSet row) throws SQLException {
         return new Punishment(
                 row.getLong("id"),
-                UUID.fromString(row.getString("player_uuid")),
+                row.getObject("player_uuid", UUID.class),
                 PunishmentType.valueOf(row.getString("type")),
                 row.getString("reason"),
                 reference(row, "issuer", "issuer_uuid"),
@@ -105,11 +105,11 @@ public final class PunishmentRepository {
     }
 
     static PlayerReference reference(ResultSet row, String nameColumn, String uuidColumn) throws SQLException {
-        return new PlayerReference(row.getString(nameColumn), Optional.ofNullable(row.getString(uuidColumn)).map(UUID::fromString));
+        return new PlayerReference(row.getString(nameColumn), Optional.ofNullable(row.getObject(uuidColumn, UUID.class)));
     }
 
-    static String uuidOf(PlayerReference reference) {
-        return reference.uuid().map(UUID::toString).orElse(null);
+    static UUID uuidOf(PlayerReference reference) {
+        return reference.uuid().orElse(null);
     }
 
     private static Optional<Instant> instant(ResultSet row, String column) throws SQLException {

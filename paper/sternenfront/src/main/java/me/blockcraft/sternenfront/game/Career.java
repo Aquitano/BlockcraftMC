@@ -49,13 +49,13 @@ public final class Career {
 
     private Standing read(UUID player) {
         return db.queryOne("SELECT points, best_round FROM bc_sternenfront_career WHERE player_uuid = ?",
-                row -> new Standing(row.getLong("points"), row.getInt("best_round")), player.toString()).orElse(new Standing(0, 0));
+                row -> new Standing(row.getLong("points"), row.getInt("best_round")), player).orElse(new Standing(0, 0));
     }
 
     private void add(UUID player, String name, int points) {
         db.update("INSERT INTO bc_sternenfront_career (player_uuid, name, points, best_round) VALUES (?, ?, ?, ?) "
                 + "ON CONFLICT (player_uuid) DO UPDATE SET name = EXCLUDED.name, points = bc_sternenfront_career.points + EXCLUDED.points, "
-                + "best_round = GREATEST(bc_sternenfront_career.best_round, EXCLUDED.best_round)", player.toString(), name, points, points);
+                + "best_round = GREATEST(bc_sternenfront_career.best_round, EXCLUDED.best_round)", player, name, points, points);
     }
 
     void greet(Player player) {

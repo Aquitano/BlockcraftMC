@@ -38,7 +38,7 @@ public final class NoteRepository {
     }
 
     private static Note note(ResultSet row) throws SQLException {
-        var uuid = Optional.ofNullable(row.getString("author_uuid")).map(UUID::fromString);
+        var uuid = Optional.ofNullable(row.getObject("author_uuid", UUID.class));
         return new Note(row.getLong("id"), row.getString("exhibit"),
                 new Point(row.getDouble("x"), row.getDouble("y"), row.getDouble("z"), row.getFloat("yaw"), 0.0f),
                 new PlayerReference(row.getString("author_name"), uuid), row.getString("text"),

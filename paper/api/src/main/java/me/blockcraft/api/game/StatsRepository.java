@@ -20,14 +20,14 @@ public final class StatsRepository {
     public Stats get(UUID player) {
         return db.queryOne("SELECT KILLS, DEATHS, WIN, LOSE, COINS FROM " + table + " WHERE UUID = ?",
                 row -> new Stats(row.getInt("KILLS"), row.getInt("DEATHS"), row.getInt("WIN"), row.getInt("LOSE"), row.getInt("COINS")),
-                player.toString()).orElse(Stats.EMPTY);
+                player).orElse(Stats.EMPTY);
     }
 
     public void add(UUID player, String name, Stat stat, int delta) {
         String column = stat.column();
         db.update("INSERT INTO " + table + " (UUID, NAME, " + column + ") VALUES (?, ?, ?) "
                 + "ON CONFLICT (UUID) DO UPDATE SET NAME = EXCLUDED.NAME, " + column + " = " + table + "." + column + " + EXCLUDED." + column,
-                player.toString(), name, delta);
+                player, name, delta);
     }
 
     /** Adds a whole round's numbers to the player's row in one statement. */
@@ -36,14 +36,14 @@ public final class StatsRepository {
                 + "ON CONFLICT (UUID) DO UPDATE SET NAME = EXCLUDED.NAME, KILLS = " + table + ".KILLS + EXCLUDED.KILLS, "
                 + "DEATHS = " + table + ".DEATHS + EXCLUDED.DEATHS, WIN = " + table + ".WIN + EXCLUDED.WIN, "
                 + "LOSE = " + table + ".LOSE + EXCLUDED.LOSE, COINS = " + table + ".COINS + EXCLUDED.COINS",
-                player.toString(), name, delta.kills(), delta.deaths(), delta.wins(), delta.losses(), delta.points());
+                player, name, delta.kills(), delta.deaths(), delta.wins(), delta.losses(), delta.points());
     }
 
     /** The top of the board with each row's player, for a face or a skin next to the name. */
     public List<Leader> leaders(Stat stat, int limit) {
         String column = stat.column();
         return db.queryList("SELECT UUID, NAME, " + column + " FROM " + table + " ORDER BY " + column + " DESC LIMIT ?",
-                row -> new Leader(uuid(row.getString("UUID")), String.valueOf(row.getString("NAME")), row.getInt(column)), limit);
+                row -> new Leader(row.getObject("UUID", UUID.class), String.valueOf(row.getString("NAME")), row.getInt(column)), limit);
     }
 
     /** Where {@code player} stands for {@code stat}, ties sharing the better place; empty without a row. */
@@ -51,14 +51,6 @@ public final class StatsRepository {
         String column = stat.column();
         return db.queryOne("SELECT " + column + " AS value, (SELECT COUNT(*) FROM " + table + " other WHERE other." + column
                         + " > own." + column + ") + 1 AS place FROM " + table + " own WHERE own.UUID = ?",
-                row -> new Placing(row.getInt("place"), row.getInt("value")), player.toString());
-    }
-
-    private static Optional<UUID> uuid(String value) {
-        try {
-            return Optional.of(UUID.fromString(value));
-        } catch (IllegalArgumentException | NullPointerException e) {
-            return Optional.empty();
-        }
+                row -> new Placing(row.getInt("place"), row.getInt("value")), player);
     }
 }

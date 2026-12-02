@@ -1,5 +1,6 @@
 package me.blockcraft.common.db;
 
+import me.blockcraft.common.coins.CoinsRepository;
 import me.blockcraft.common.elo.EloFormula;
 import me.blockcraft.common.anticheat.AnticheatEvidence;
 import me.blockcraft.common.anticheat.AnticheatEvidenceRepository;
@@ -105,9 +106,9 @@ public class DatabaseIntegrationTest {
         assertFalse(entry.replayPublished());
 
         db.update("INSERT INTO bc_replays (replay_uuid, game, map_name, started_at, duration_ticks, end_reason, bytes, minecraft) "
-                + "VALUES (?, 'bedwars', 'map', NOW(), 100, 'end', 0, '26.3')", replay.id().toString());
+                + "VALUES (?, 'bedwars', 'map', NOW(), 100, 'end', 0, '26.3')", replay.id());
         assertFalse(repository.latest(Optional.of(player), 7, 20).getFirst().replayPublished());
-        db.update("INSERT INTO bc_replay_players VALUES (?, ?)", replay.id().toString(), player.toString());
+        db.update("INSERT INTO bc_replay_players VALUES (?, ?)", replay.id(), player);
         assertTrue(repository.latest(Optional.of(player), 7, 20).getFirst().replayPublished());
         repository.append(new AnticheatEvidence(player, "RealAccount", "bw-1", Instant.now(),
                 "Simulation", "Movement", "4", "offset=0.3", Optional.of(new AnticheatEvidence.Replay(replay.id(), 100))));
@@ -198,7 +199,7 @@ public class DatabaseIntegrationTest {
             for (var request : pool.invokeAll(requests)) { request.get(); }
         }
         assertEquals(8, greetings.greetedBy(greeter));
-        assertEquals(20, count("SELECT COINS FROM VCOINS WHERE UUID = ?", greeter.toString()));
+        assertEquals(20, count("SELECT COINS FROM VCOINS WHERE UUID = ?", greeter));
         assertEquals(List.of("Shown"), greetings.greeters(newcomers.getFirst()));
     }
 
@@ -214,11 +215,11 @@ public class DatabaseIntegrationTest {
             for (var claim : pool.invokeAll(claims)) { if (claim.get()) { paid++; } }
             assertEquals(1, paid);
         }
-        assertEquals(25, count("SELECT COINS FROM VCOINS WHERE UUID = ?", player.toString()));
+        assertEquals(25, count("SELECT COINS FROM VCOINS WHERE UUID = ?", player));
         failEvery("UPDATE", "VCOINS");
         assertThrows(DatabaseException.class, () -> rewards.grant(player, "Player", "calendar.advent.2026.2", 25));
         assertEquals(0, count("SELECT COUNT(*) FROM bc_unlocks WHERE item = 'calendar.advent.2026.2'"));
-        assertEquals(25, count("SELECT COINS FROM VCOINS WHERE UUID = ?", player.toString()));
+        assertEquals(25, count("SELECT COINS FROM VCOINS WHERE UUID = ?", player));
     }
 
     @Test
@@ -272,7 +273,7 @@ public class DatabaseIntegrationTest {
     public void concurrentPurchasesChargeOnceAndCannotOverspend() throws Exception {
         db.migrate();
         var player = UUID.randomUUID();
-        db.update("INSERT INTO VCOINS (UUID, NAME, COINS) VALUES (?, 'Buyer', 100)", player.toString());
+        db.update("INSERT INTO VCOINS (UUID, NAME, COINS) VALUES (?, 'Buyer', 100)", player);
         var shop = new Shop(db);
         int bought = 0;
         try (var pool = Executors.newVirtualThreadPerTaskExecutor()) {
@@ -288,7 +289,7 @@ public class DatabaseIntegrationTest {
         }
         assertEquals(1, bought);
         assertEquals(Shop.Outcome.NOT_ENOUGH_COINS, shop.buy(player, "Buyer", "test.other", 60).outcome());
-        assertEquals(40, count("SELECT COINS FROM VCOINS WHERE UUID = ?", player.toString()));
+        assertEquals(40, count("SELECT COINS FROM VCOINS WHERE UUID = ?", player));
         assertEquals(1, count("SELECT COUNT(*) FROM bc_unlocks"));
     }
 
@@ -296,7 +297,7 @@ public class DatabaseIntegrationTest {
     public void paymentFailureRollsBackUnlock() {
         db.migrate();
         var player = UUID.randomUUID();
-        db.update("INSERT INTO VCOINS (UUID, NAME, COINS) VALUES (?, 'Buyer', 100)", player.toString());
+        db.update("INSERT INTO VCOINS (UUID, NAME, COINS) VALUES (?, 'Buyer', 100)", player);
         failEvery("UPDATE", "VCOINS");
         assertThrows(DatabaseException.class, () -> new Shop(db).buy(player, "Buyer", "test.item", 60));
         assertEquals(0, count("SELECT COUNT(*) FROM bc_unlocks"));
@@ -383,7 +384,7 @@ public class DatabaseIntegrationTest {
         assertTrue(recaps.take(player, Duration.ofMinutes(10)).isEmpty());
 
         recaps.save(Map.of(player, recap));
-        db.update("UPDATE bc_round_recaps SET ended_at = NOW() - INTERVAL '11 minutes' WHERE player_uuid = ?", player.toString());
+        db.update("UPDATE bc_round_recaps SET ended_at = NOW() - INTERVAL '11 minutes' WHERE player_uuid = ?", player);
         assertTrue(recaps.take(player, Duration.ofMinutes(10)).isEmpty());
         assertEquals(0, count("SELECT COUNT(*) FROM bc_round_recaps"));
     }
@@ -398,7 +399,7 @@ public class DatabaseIntegrationTest {
         var match = elo.settle(winner, "Winner", loser, "Loser", season);
         assertEquals(16, match.delta());
         assertEquals(1016, elo.get(winner, season).rating());
-        assertEquals(984, elo.byName("Loser", season).orElseThrow().rating());
+        assertEquals(984, elo.byName("loser", season).orElseThrow().rating());
         assertEquals(1, elo.get(loser, season).losses());
         assertEquals("Winner", elo.top(season, 10).getFirst().name());
         assertEquals(1000, elo.get(winner, Season.of(LocalDate.of(2026, 10, 1))).rating());
@@ -433,7 +434,7 @@ public class DatabaseIntegrationTest {
         assertFalse(addresses.sharedWithBannedAccount(stranger, elsewhere, retention));
         assertEquals(1, new WatchRepository(db).of(alt, "Alt", Duration.ofDays(30), retention).bannedAlts());
 
-        db.update("UPDATE bc_player_addresses SET last_seen = NOW() - INTERVAL '91 days' WHERE player_uuid = ?", banned.toString());
+        db.update("UPDATE bc_player_addresses SET last_seen = NOW() - INTERVAL '91 days' WHERE player_uuid = ?", banned);
         assertTrue(addresses.alts(alt, retention).isEmpty());
         assertEquals(1, addresses.purge(retention));
     }
@@ -456,11 +457,22 @@ public class DatabaseIntegrationTest {
     }
 
     @Test
+    public void namesAreFoundWhateverTheirCase() {
+        db.migrate();
+        var player = UUID.randomUUID();
+        new PlayerRepository(db).upsert(player, "RealPlayer");
+        assertEquals(player, new PlayerRepository(db).byName("realPLAYER").orElseThrow().uuid());
+        var legacy = UUID.randomUUID();
+        db.update("INSERT INTO VCOINS (UUID, NAME, COINS) VALUES (?, 'OldName', 5)", legacy);
+        assertEquals(legacy, new CoinsRepository(db).account("oldname").orElseThrow().uuid());
+    }
+
+    @Test
     public void warnsKeepTheirIssuerAndLegacyWarnsHaveNone() {
         db.migrate();
         var warns = new WarnRepository(db);
         var player = UUID.randomUUID();
-        db.update("INSERT INTO bc_warns (player_uuid, reason) VALUES (?, NULL)", player.toString());
+        db.update("INSERT INTO bc_warns (player_uuid, reason) VALUES (?, NULL)", player);
         var staff = PlayerReference.known(UUID.randomUUID(), "Staff");
         assertEquals(2, warns.add(player, Optional.of("Spam"), staff));
         var listed = warns.list(player);

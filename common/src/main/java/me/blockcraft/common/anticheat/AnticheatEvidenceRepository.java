@@ -1,10 +1,10 @@
 package me.blockcraft.common.anticheat;
 
 import me.blockcraft.common.db.Database;
+import me.blockcraft.common.db.Sql;
 
 import java.sql.Timestamp;
 import java.time.Instant;
-import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -28,12 +28,12 @@ public final class AnticheatEvidenceRepository {
 
     public void append(AnticheatEvidence evidence) {
         String name = db.queryOne("SELECT name FROM bc_players WHERE uuid = ?", row -> row.getString(1),
-                evidence.player().toString()).orElse(evidence.name());
+                evidence.player()).orElse(evidence.name());
         db.update("INSERT INTO bc_anticheat_evidence (player_uuid, player_name, server, recorded_at, check_name, "
                         + "description, violations, \"verbose\", replay_uuid, replay_tick) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-                evidence.player().toString(), name, evidence.server(), Timestamp.from(evidence.recordedAt()),
+                evidence.player(), name, evidence.server(), Timestamp.from(evidence.recordedAt()),
                 evidence.check(), evidence.description(), evidence.violations(), evidence.verbose(),
-                evidence.replay().map(replay -> replay.id().toString()).orElse(null),
+                evidence.replay().map(replay -> replay.id()).orElse(null),
                 evidence.replay().map(AnticheatEvidence.Replay::tick).orElse(null));
     }
 
@@ -58,24 +58,22 @@ public final class AnticheatEvidenceRepository {
                         + (player.isPresent() ? " AND player_uuid = ?" : "") + " ORDER BY id DESC LIMIT ?",
                 row -> {
                     int replayTick = row.getInt("replay_tick");
-                    var replay = Optional.ofNullable(row.getString("replay_uuid"))
-                            .map(id -> new AnticheatEvidence.Replay(UUID.fromString(id), replayTick));
-                    return new Entry(row.getLong("id"), new AnticheatEvidence(UUID.fromString(row.getString("player_uuid")),
+                    var replay = Optional.ofNullable(row.getObject("replay_uuid", UUID.class))
+                            .map(id -> new AnticheatEvidence.Replay(id, replayTick));
+                    return new Entry(row.getLong("id"), new AnticheatEvidence(row.getObject("player_uuid", UUID.class),
                             row.getString("player_name"), row.getString("server"), row.getTimestamp("recorded_at").toInstant(),
                             row.getString("check_name"), row.getString("description"), row.getString("violations"),
                             row.getString("verbose"), replay), false);
-                }, player.isPresent() ? new Object[]{days, player.get().toString(), limit} : new Object[]{days, limit});
+                }, player.isPresent() ? new Object[]{days, player.get(), limit} : new Object[]{days, limit});
         if (rows.stream().noneMatch(entry -> entry.evidence().replay().isPresent())) {
             return rows;
         }
-        var replays = rows.stream().flatMap(entry -> entry.evidence().replay().stream())
-                .map(replay -> replay.id().toString()).distinct().toList();
+        var replays = rows.stream().flatMap(entry -> entry.evidence().replay().stream()).map(AnticheatEvidence.Replay::id).toList();
         var published = new HashMap<Participant, Integer>();
         db.queryList("SELECT r.replay_uuid, p.player_uuid, r.duration_ticks FROM bc_replays r JOIN bc_replay_players p "
-                        + "ON p.replay_uuid = r.replay_uuid WHERE r.replay_uuid IN ("
-                        + String.join(",", Collections.nCopies(replays.size(), "?")) + ")",
-                row -> Map.entry(new Participant(UUID.fromString(row.getString("replay_uuid")), UUID.fromString(row.getString("player_uuid"))),
-                        row.getInt("duration_ticks")), replays.toArray())
+                        + "ON p.replay_uuid = r.replay_uuid WHERE r.replay_uuid = ANY(?)",
+                row -> Map.entry(new Participant(row.getObject("replay_uuid", UUID.class), row.getObject("player_uuid", UUID.class)),
+                        row.getInt("duration_ticks")), new Sql.UuidArray(replays))
                 .forEach(entry -> published.put(entry.getKey(), entry.getValue()));
         return rows.stream().map(entry -> {
             var evidence = entry.evidence();

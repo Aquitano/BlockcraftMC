@@ -16,12 +16,12 @@ public final class KarmaRepository {
     }
 
     public Optional<Integer> get(UUID player) {
-        return db.queryOne("SELECT KARMA FROM bc_ttt_karma WHERE UUID = ?", row -> row.getInt("KARMA"), player.toString());
+        return db.queryOne("SELECT KARMA FROM bc_ttt_karma WHERE UUID = ?", row -> row.getInt("KARMA"), player);
     }
 
     public void save(Map<UUID, Integer> karma) {
         karma.forEach((player, value) -> db.update(
                 "INSERT INTO bc_ttt_karma (UUID, KARMA) VALUES (?, ?) ON CONFLICT (UUID) DO UPDATE SET KARMA = EXCLUDED.KARMA",
-                player.toString(), value));
+                player, value));
     }
 }

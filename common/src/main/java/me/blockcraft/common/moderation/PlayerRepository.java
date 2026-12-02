@@ -25,42 +25,42 @@ public final class PlayerRepository {
     public void upsert(UUID player, String name) {
         db.update("INSERT INTO bc_players (uuid, name, first_seen, last_seen, first_seen_verified) VALUES (?, ?, NOW(), NOW(), TRUE) "
                 + "ON CONFLICT (uuid) DO UPDATE SET name = EXCLUDED.name, last_seen = NOW()",
-                player.toString(), name);
+                player, name);
     }
 
     public OptionalInt assignJoinNumber(UUID player) {
         return db.transaction(sql -> {
             int next = sql.queryOne("SELECT next_number FROM bc_join_counter WHERE id = 1 FOR UPDATE", row -> row.getInt(1)).orElseThrow();
             var known = sql.queryOne("SELECT join_number FROM bc_players WHERE uuid = ?",
-                    row -> Optional.ofNullable(row.getObject(1, Integer.class)), player.toString());
+                    row -> Optional.ofNullable(row.getObject(1, Integer.class)), player);
             if (known.isEmpty()) {
                 return OptionalInt.empty();
             }
             if (known.get().isPresent()) {
                 return OptionalInt.of(known.get().get());
             }
-            sql.update("UPDATE bc_players SET join_number = ? WHERE uuid = ?", next, player.toString());
+            sql.update("UPDATE bc_players SET join_number = ? WHERE uuid = ?", next, player);
             sql.update("UPDATE bc_join_counter SET next_number = next_number + 1 WHERE id = 1");
             return OptionalInt.of(next);
         });
     }
 
     public boolean verifiedFirstSeen(UUID player) {
-        return db.queryOne("SELECT first_seen_verified FROM bc_players WHERE uuid = ?", row -> row.getBoolean(1), player.toString()).orElse(false);
+        return db.queryOne("SELECT first_seen_verified FROM bc_players WHERE uuid = ?", row -> row.getBoolean(1), player).orElse(false);
     }
 
     /** Called when a session ends, which is the last moment the player was seen. */
     public void addPlaytime(UUID player, long seconds) {
-        db.update("UPDATE bc_players SET playtime_seconds = playtime_seconds + ?, last_seen = NOW() WHERE uuid = ?", seconds, player.toString());
+        db.update("UPDATE bc_players SET playtime_seconds = playtime_seconds + ?, last_seen = NOW() WHERE uuid = ?", seconds, player);
     }
 
     public Optional<KnownPlayer> byName(String name) {
-        return db.queryOne("SELECT " + COLUMNS + " FROM bc_players WHERE lower(name) = lower(?) ORDER BY last_seen DESC LIMIT 1",
+        return db.queryOne("SELECT " + COLUMNS + " FROM bc_players WHERE name = ?::citext ORDER BY last_seen DESC LIMIT 1",
                 PlayerRepository::map, name);
     }
 
     public Optional<KnownPlayer> byUuid(UUID player) {
-        return db.queryOne("SELECT " + COLUMNS + " FROM bc_players WHERE uuid = ?", PlayerRepository::map, player.toString());
+        return db.queryOne("SELECT " + COLUMNS + " FROM bc_players WHERE uuid = ?", PlayerRepository::map, player);
     }
 
     /** The account that most recently logged in from the address, by the hash {@code bc_player_addresses} keeps of it. */
@@ -77,13 +77,13 @@ public final class PlayerRepository {
                 FROM bc_players p
                 LEFT JOIN bc_player_settings s ON s.player_uuid = p.uuid AND s.setting = ?
                 WHERE p.uuid = (SELECT player_uuid FROM bc_player_addresses WHERE address_hash = ? ORDER BY last_seen DESC LIMIT 1)
-                """, row -> new ReturningPlayer(UUID.fromString(row.getString("uuid")), row.getString("name"),
+                """, row -> new ReturningPlayer(row.getObject("uuid", UUID.class), row.getString("name"),
                         Optional.ofNullable(row.getString("value"))), PlayerSetting.SERVER_LIST_GREETING.key(), addressHash);
     }
 
     private static KnownPlayer map(ResultSet row) throws SQLException {
         return new KnownPlayer(
-                UUID.fromString(row.getString("uuid")),
+                row.getObject("uuid", UUID.class),
                 row.getString("name"),
                 row.getTimestamp("first_seen").toInstant(),
                 row.getTimestamp("last_seen").toInstant(),

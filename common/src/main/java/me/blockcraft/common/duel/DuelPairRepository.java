@@ -41,7 +41,7 @@ public final class DuelPairRepository {
                 return false;
             }
             int unlocked = 0;
-            for (String player : List.of(pair.first(), pair.second())) {
+            for (UUID player : List.of(one, two)) {
                 unlocked += sql.update("INSERT INTO bc_unlocks (player_uuid, item) VALUES (?, ?) ON CONFLICT DO NOTHING", player, reward);
             }
             return unlocked > 0;

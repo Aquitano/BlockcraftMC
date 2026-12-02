@@ -23,11 +23,11 @@ public final class RejoinRepository {
                 INSERT INTO bc_rejoins (player_uuid, server_name, until_at)
                 VALUES (?, ?, CURRENT_TIMESTAMP + make_interval(secs => ?))
                 ON CONFLICT (player_uuid) DO UPDATE SET server_name = EXCLUDED.server_name, until_at = EXCLUDED.until_at""",
-                player.toString(), server, seconds);
+                player, server, seconds);
     }
 
     public void release(UUID player, String server) {
-        db.update("DELETE FROM bc_rejoins WHERE player_uuid = ? AND server_name = ?", player.toString(), server);
+        db.update("DELETE FROM bc_rejoins WHERE player_uuid = ? AND server_name = ?", player, server);
     }
 
     public void releaseAll(String server) {
@@ -37,6 +37,6 @@ public final class RejoinRepository {
     /** The server that still keeps the player's place. */
     public Optional<String> find(UUID player) {
         return db.queryOne("SELECT server_name FROM bc_rejoins WHERE player_uuid = ? AND until_at > CURRENT_TIMESTAMP",
-                row -> row.getString("server_name"), player.toString());
+                row -> row.getString("server_name"), player);
     }
 }

@@ -30,12 +30,12 @@ public final class EloRepository {
 
     public EloRating get(UUID player, Season season) {
         return db.queryOne("SELECT rating, wins, losses FROM bc_elo WHERE player_uuid = ? AND season = ?",
-                EloRepository::rating, player.toString(), season.key()).orElse(EloRating.fresh(formula));
+                EloRepository::rating, player, season.key()).orElse(EloRating.fresh(formula));
     }
 
     /** By the name the player carried at their last ranked round of the season. */
     public Optional<EloRating> byName(String name, Season season) {
-        return db.queryOne("SELECT rating, wins, losses FROM bc_elo WHERE lower(name) = lower(?) AND season = ?",
+        return db.queryOne("SELECT rating, wins, losses FROM bc_elo WHERE name = ?::citext AND season = ?",
                 EloRepository::rating, name, season.key());
     }
 
@@ -48,13 +48,13 @@ public final class EloRepository {
     public EloMatch settle(UUID winner, String winnerName, UUID loser, String loserName, Season season) {
         return db.transaction(sql -> {
             sql.batch("INSERT INTO bc_elo (player_uuid, season, rating, name) VALUES (?, ?, ?, ?) ON CONFLICT DO NOTHING", List.of(
-                    new Object[]{winner.toString(), season.key(), formula.startRating(), winnerName},
-                    new Object[]{loser.toString(), season.key(), formula.startRating(), loserName}));
+                    new Object[]{winner, season.key(), formula.startRating(), winnerName},
+                    new Object[]{loser, season.key(), formula.startRating(), loserName}));
             var before = sql.queryList("SELECT player_uuid, rating, wins, losses FROM bc_elo WHERE player_uuid IN (?, ?) AND season = ? FOR UPDATE",
-                            row -> Map.entry(row.getString("player_uuid"), rating(row)), winner.toString(), loser.toString(), season.key())
+                            row -> Map.entry(row.getObject("player_uuid", UUID.class), rating(row)), winner, loser, season.key())
                     .stream().collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue));
-            var winnerBefore = before.get(winner.toString());
-            var loserBefore = before.get(loser.toString());
+            var winnerBefore = before.get(winner);
+            var loserBefore = before.get(loser);
             int delta = formula.delta(winnerBefore.rating(), loserBefore.rating());
             var match = new EloMatch(delta, winnerBefore.won(delta), loserBefore.lost(delta));
             sql.batch("UPDATE bc_elo SET rating = ?, wins = ?, losses = ?, name = ?, updated_at = NOW() WHERE player_uuid = ? AND season = ?", List.of(
@@ -65,7 +65,7 @@ public final class EloRepository {
     }
 
     private static Object[] row(EloRating rating, String name, UUID player, Season season) {
-        return new Object[]{rating.rating(), rating.wins(), rating.losses(), name, player.toString(), season.key()};
+        return new Object[]{rating.rating(), rating.wins(), rating.losses(), name, player, season.key()};
     }
 
     private static EloRating rating(ResultSet row) throws SQLException {

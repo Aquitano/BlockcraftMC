@@ -29,11 +29,11 @@ public final class WatchRepository {
     /** One round trip per login; reports are keyed by name, punishments by UUID. */
     public Watch of(UUID player, String name, Duration recent, Duration addressRetention) {
         return db.queryOne("SELECT (SELECT COUNT(*) FROM Reports WHERE closed_at IS NULL "
-                        + "AND (reported_uuid = ? OR (reported_uuid IS NULL AND lower(Reportedname) = lower(?)))) AS reports, "
+                        + "AND (reported_uuid = ? OR (reported_uuid IS NULL AND Reportedname = ?::citext))) AS reports, "
                         + "(SELECT COUNT(*) FROM bc_punishments WHERE player_uuid = ? AND created_at > NOW() - make_interval(secs => ?)) AS punishments, "
                         + "(" + PlayerAddressRepository.bannedAltsQuery() + ") AS banned_alts",
                 row -> new Watch(row.getInt("reports"), row.getInt("punishments"), row.getInt("banned_alts")),
-                player.toString(), name, player.toString(), recent.toSeconds(),
-                player.toString(), addressRetention.toSeconds(), addressRetention.toSeconds()).orElse(NOTHING);
+                player, name, player, recent.toSeconds(),
+                player, addressRetention.toSeconds(), addressRetention.toSeconds()).orElse(NOTHING);
     }
 }

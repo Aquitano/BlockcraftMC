@@ -22,9 +22,9 @@ public final class ReportRepository {
     private static final RowMapper<Report> REPORT = row -> new Report(row.getInt("ID"), row.getString("Reportername"),
             row.getString("Reportedname"), row.getString("Grund"), row.getString("Server"), row.getString("Status"),
             Instant.now().minusSeconds(row.getLong("age_seconds")), Optional.ofNullable(row.getString("claimed_by")),
-            Optional.ofNullable(row.getString("reporter_uuid")).map(UUID::fromString),
-            Optional.ofNullable(row.getString("reported_uuid")).map(UUID::fromString),
-            Optional.ofNullable(row.getString("claimed_uuid")).map(UUID::fromString));
+            Optional.ofNullable(row.getObject("reporter_uuid", UUID.class)),
+            Optional.ofNullable(row.getObject("reported_uuid", UUID.class)),
+            Optional.ofNullable(row.getObject("claimed_uuid", UUID.class)));
 
     private final Database db;
 
@@ -38,7 +38,7 @@ public final class ReportRepository {
     }
 
     public List<Report> byReported(String name) {
-        return db.queryList("SELECT " + COLUMNS + " FROM Reports WHERE closed_at IS NULL AND lower(Reportedname) = lower(?)" + ORDER, REPORT, name);
+        return db.queryList("SELECT " + COLUMNS + " FROM Reports WHERE closed_at IS NULL AND Reportedname = ?::citext" + ORDER, REPORT, name);
     }
 
     /** Empty once the report is closed, so a menu opened before it was closed cannot act on it. */
@@ -53,8 +53,8 @@ public final class ReportRepository {
     /** Rows written before UUID storage still count when they carry the player's current name. */
     public int countByReported(UUID reported, String name) {
         return db.queryOne("SELECT COUNT(*) FROM Reports WHERE closed_at IS NULL "
-                        + "AND (reported_uuid = ? OR (reported_uuid IS NULL AND lower(Reportedname) = lower(?)))",
-                row -> row.getInt(1), reported.toString(), name).orElse(0);
+                        + "AND (reported_uuid = ? OR (reported_uuid IS NULL AND Reportedname = ?::citext))",
+                row -> row.getInt(1), reported, name).orElse(0);
     }
 
     /**
@@ -64,9 +64,9 @@ public final class ReportRepository {
     public boolean insert(PlayerReference reporter, PlayerReference reported, String reason, String server) {
         return db.update("INSERT INTO Reports (Reportername, Reportedname, reporter_uuid, reported_uuid, Grund, Server, Status) "
                         + "SELECT ?, ?, ?, ?, ?, ?, 'Offen' WHERE NOT EXISTS (SELECT 1 FROM Reports WHERE closed_at IS NULL "
-                        + "AND lower(Reportername) = lower(?) AND lower(Reportedname) = lower(?) AND (reporter_uuid IS NULL OR reported_uuid IS NULL)) "
+                        + "AND Reportername = ?::citext AND Reportedname = ?::citext AND (reporter_uuid IS NULL OR reported_uuid IS NULL)) "
                         + "ON CONFLICT DO NOTHING",
-                reporter.name(), reported.name(), reporter.uuid().orElseThrow().toString(), reported.uuid().orElseThrow().toString(),
+                reporter.name(), reported.name(), reporter.uuid().orElseThrow(), reported.uuid().orElseThrow(),
                 reason, server, reporter.name(), reported.name()) > 0;
     }
 
@@ -77,16 +77,16 @@ public final class ReportRepository {
     /** Only a free report can be taken, so two moderators clicking at the same moment cannot both hold it. */
     public boolean claim(int id, UUID staffId, String staff) {
         return db.update("UPDATE Reports SET claimed_by = ?, claimed_uuid = ? WHERE ID = ? AND claimed_by IS NULL AND closed_at IS NULL",
-                staff, staffId.toString(), id) > 0;
+                staff, staffId, id) > 0;
     }
 
     public void release(int id, UUID staffId, String staff) {
         db.update("UPDATE Reports SET claimed_by = NULL, claimed_uuid = NULL WHERE ID = ? AND closed_at IS NULL AND "
-                + "(claimed_uuid = ? OR (claimed_uuid IS NULL AND lower(claimed_by) = lower(?)))", id, staffId.toString(), staff);
+                + "(claimed_uuid = ? OR (claimed_uuid IS NULL AND claimed_by = ?::citext))", id, staffId, staff);
     }
 
     public boolean close(int id, UUID staffId, String staff) {
         return db.update("UPDATE Reports SET closed_at = CURRENT_TIMESTAMP, closed_by = ?, closed_uuid = ? WHERE ID = ? AND closed_at IS NULL",
-                staff, staffId.toString(), id) > 0;
+                staff, staffId, id) > 0;
     }
 }

@@ -1,10 +1,20 @@
 package me.blockcraft.common.db;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 
-/** Statements with {@code ?} parameters, each on its own through {@link Database} or together in a {@link Database#transaction}. */
+/**
+ * Statements with {@code ?} parameters, each on its own through {@link Database} or together in a
+ * {@link Database#transaction}. Compare a {@code citext} column with {@code ?::citext}: the driver binds a string as
+ * {@code varchar}, and {@code citext = varchar} falls back to case-sensitive {@code text} equality.
+ */
 public interface Sql {
+
+    /** A parameter that binds as {@code uuid[]}, for {@code = ANY(?)}. */
+    record UuidArray(Collection<UUID> values) {
+    }
 
     int update(String sql, Object... params);
 

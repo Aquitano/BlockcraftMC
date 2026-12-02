@@ -139,15 +139,15 @@ public final class CookieClicker implements Listener, AutoCloseable {
     }
 
     private Stored load(UUID id) {
-        database.update("INSERT INTO bc_lobby_cookies (player_uuid) VALUES (?) ON CONFLICT DO NOTHING", id.toString());
+        database.update("INSERT INTO bc_lobby_cookies (player_uuid) VALUES (?) ON CONFLICT DO NOTHING", id);
         return database.queryOne("SELECT cookies, upgrade_level, revision FROM bc_lobby_cookies WHERE player_uuid = ?",
                 row -> new Stored(new CookieProgress.Snapshot(row.getLong(1), row.getInt(2)), row.getLong(3)),
-                id.toString()).orElseThrow();
+                id).orElseThrow();
     }
 
     private Saved save(UUID id, Session session, CookieProgress.Snapshot snapshot) {
         if (database.update("UPDATE bc_lobby_cookies SET cookies = ?, upgrade_level = ?, revision = revision + 1 "
-                        + "WHERE player_uuid = ? AND revision = ?", snapshot.cookies(), snapshot.level(), id.toString(), session.revision) == 0) {
+                        + "WHERE player_uuid = ? AND revision = ?", snapshot.cookies(), snapshot.level(), id, session.revision) == 0) {
             session.conflicted = true;
             return new Saved(load(id), true);
         }

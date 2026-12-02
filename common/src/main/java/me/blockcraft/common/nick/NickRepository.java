@@ -16,7 +16,7 @@ public final class NickRepository {
 
     public Optional<Nick> get(UUID player) {
         return db.queryOne("SELECT nick, skin_owner, rank_group FROM bc_nicks WHERE player_uuid = ?",
-                row -> new Nick(row.getString("nick"), row.getString("skin_owner"), row.getString("rank_group")), player.toString());
+                row -> new Nick(row.getString("nick"), row.getString("skin_owner"), row.getString("rank_group")), player);
     }
 
     /**
@@ -27,13 +27,13 @@ public final class NickRepository {
     public boolean claim(UUID player, Nick nick) {
         try {
             return db.transaction(sql -> {
-                if (sql.queryOne("SELECT 1 FROM bc_players WHERE lower(name) = lower(?) AND uuid <> ?", row -> true,
-                        nick.name(), player.toString()).isPresent()) {
+                if (sql.queryOne("SELECT 1 FROM bc_players WHERE name = ?::citext AND uuid <> ?", row -> true,
+                        nick.name(), player).isPresent()) {
                     return false;
                 }
-                sql.update("DELETE FROM bc_nicks WHERE player_uuid = ?", player.toString());
+                sql.update("DELETE FROM bc_nicks WHERE player_uuid = ?", player);
                 if (sql.update("INSERT INTO bc_nicks (player_uuid, nick, skin_owner, rank_group) VALUES (?, ?, ?, ?) ON CONFLICT DO NOTHING",
-                        player.toString(), nick.name(), nick.skinOwner(), nick.rankGroup()) == 0) {
+                        player, nick.name(), nick.skinOwner(), nick.rankGroup()) == 0) {
                     throw new WornByAnother();
                 }
                 return true;
@@ -52,6 +52,6 @@ public final class NickRepository {
 
     /** Answers whether the player was wearing a nick at all. */
     public boolean clear(UUID player) {
-        return db.update("DELETE FROM bc_nicks WHERE player_uuid = ?", player.toString()) > 0;
+        return db.update("DELETE FROM bc_nicks WHERE player_uuid = ?", player) > 0;
     }
 }

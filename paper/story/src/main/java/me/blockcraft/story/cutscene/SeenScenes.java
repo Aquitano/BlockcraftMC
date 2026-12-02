@@ -31,7 +31,7 @@ public final class SeenScenes {
     public void load(Player player) {
         var id = player.getUniqueId();
         Tasks.async(plugin, () -> db.queryList("SELECT scene FROM bc_story_seen_scenes WHERE player_uuid = ?",
-                row -> row.getString("scene"), id.toString()), scenes -> seen.computeIfAbsent(id, ignored -> new HashSet<>()).addAll(scenes));
+                row -> row.getString("scene"), id), scenes -> seen.computeIfAbsent(id, ignored -> new HashSet<>()).addAll(scenes));
     }
 
     public boolean seen(Player player, String scene) {
@@ -42,7 +42,7 @@ public final class SeenScenes {
         var id = player.getUniqueId();
         var key = key(scene);
         if (!seen.computeIfAbsent(id, ignored -> new HashSet<>()).add(key)) return;
-        Tasks.async(plugin, () -> db.update("INSERT INTO bc_story_seen_scenes (player_uuid, scene) VALUES (?, ?) ON CONFLICT DO NOTHING", id.toString(), key));
+        Tasks.async(plugin, () -> db.update("INSERT INTO bc_story_seen_scenes (player_uuid, scene) VALUES (?, ?) ON CONFLICT DO NOTHING", id, key));
     }
 
     private String key(String scene) {

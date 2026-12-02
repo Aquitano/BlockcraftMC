@@ -18,25 +18,25 @@ public final class StrikeRepository {
 
     public void add(UUID player, String reason, PlayerReference issuer) {
         db.update("INSERT INTO bc_strikes (player_uuid, reason, issuer, issuer_uuid, created_at) VALUES (?, ?, ?, ?, NOW())",
-                player.toString(), reason, issuer.name(), PunishmentRepository.uuidOf(issuer));
+                player, reason, issuer.name(), PunishmentRepository.uuidOf(issuer));
     }
 
     public int count(UUID player) {
-        return db.queryOne("SELECT COUNT(*) FROM bc_strikes WHERE player_uuid = ?", row -> row.getInt(1), player.toString()).orElse(0);
+        return db.queryOne("SELECT COUNT(*) FROM bc_strikes WHERE player_uuid = ?", row -> row.getInt(1), player).orElse(0);
     }
 
     /** Oldest first, so index + 1 is the strike number shown to players. */
     public List<Strike> list(UUID player) {
         return db.queryList("SELECT id, player_uuid, reason, issuer, issuer_uuid, created_at FROM bc_strikes WHERE player_uuid = ? ORDER BY id ASC",
-                StrikeRepository::map, player.toString());
+                StrikeRepository::map, player);
     }
 
     public boolean removeLatest(UUID player) {
-        return db.update("DELETE FROM bc_strikes WHERE id = (SELECT max(id) FROM bc_strikes WHERE player_uuid = ?)", player.toString()) > 0;
+        return db.update("DELETE FROM bc_strikes WHERE id = (SELECT max(id) FROM bc_strikes WHERE player_uuid = ?)", player) > 0;
     }
 
     private static Strike map(ResultSet row) throws SQLException {
-        return new Strike(row.getLong("id"), UUID.fromString(row.getString("player_uuid")), row.getString("reason"),
+        return new Strike(row.getLong("id"), row.getObject("player_uuid", UUID.class), row.getString("reason"),
                 PunishmentRepository.reference(row, "issuer", "issuer_uuid"), row.getTimestamp("created_at").toInstant());
     }
 }

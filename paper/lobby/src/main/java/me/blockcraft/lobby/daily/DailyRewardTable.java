@@ -23,7 +23,7 @@ public final class DailyRewardTable {
     }
 
     public DailyRewards.Today today(UUID player, LocalDate today) {
-        return rewards.today(db.queryOne(LAST_CLAIM, DailyRewardTable::claimed, player.toString()), today);
+        return rewards.today(db.queryOne(LAST_CLAIM, DailyRewardTable::claimed, player), today);
     }
 
     /**
@@ -31,13 +31,13 @@ public final class DailyRewardTable {
      * so a second lobby claiming at the same moment waits and then finds the day taken. Empty when it already was.
      */
     public Optional<DailyRewards.Today> claim(UUID player, String name, LocalDate today) {
-        db.update("INSERT INTO bc_daily_rewards (player_uuid) VALUES (?) ON CONFLICT DO NOTHING", player.toString());
+        db.update("INSERT INTO bc_daily_rewards (player_uuid) VALUES (?) ON CONFLICT DO NOTHING", player);
         return db.transaction(sql -> {
-            var reward = rewards.today(sql.queryOne(LAST_CLAIM + " FOR UPDATE", DailyRewardTable::claimed, player.toString()), today);
+            var reward = rewards.today(sql.queryOne(LAST_CLAIM + " FOR UPDATE", DailyRewardTable::claimed, player), today);
             if (reward.claimed()) {
                 return Optional.empty();
             }
-            sql.update("UPDATE bc_daily_rewards SET streak = ?, last_claim = ? WHERE player_uuid = ?", reward.streak(), today, player.toString());
+            sql.update("UPDATE bc_daily_rewards SET streak = ?, last_claim = ? WHERE player_uuid = ?", reward.streak(), today, player);
             if (reward.coins() > 0) {
                 CoinsRepository.add(sql, player, name, reward.coins());
             }

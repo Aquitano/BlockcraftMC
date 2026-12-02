@@ -18,8 +18,25 @@ On the host that runs the network, from the checkout, with the old `mariadb` con
 4. Start the proxy on the empty PostgreSQL once (`docker compose up -d velocity`) and wait until it has started; it
    creates every table. Then stop everything but `postgres`. Compose leaves the old `mariadb` container running as an
    orphan; keep it until the end.
-5. Copy the rows. Both containers are on the project's network, both use `DB_PASSWORD`, and the PostgreSQL user owns
-   the database. The password comes from the running container, because `docker run` does not read `.env`:
+5. Check MariaDB's UUID columns first. PostgreSQL stores UUIDs as `uuid`, and the copy stops at the first value that
+   does not read as one. This lists every such value in a column of 36 characters, all of which hold UUIDs except
+   `bc_nicks.rank_group`; fix or delete those rows in MariaDB until it prints nothing:
+
+   ```sh
+   docker compose exec -T mariadb sh -c 'mariadb -uroot -p"$MARIADB_ROOT_PASSWORD" -NBr blockcraft' <<'SQL' \
+     | docker compose exec -T mariadb sh -c 'mariadb -uroot -p"$MARIADB_ROOT_PASSWORD" -t blockcraft'
+   SET SESSION group_concat_max_len = 1000000;
+   SELECT CONCAT(GROUP_CONCAT(CONCAT('SELECT ''', table_name, '.', column_name, ''' AS uuid_column, `', column_name,
+            '` AS value FROM `', table_name, '` WHERE `', column_name, '` NOT RLIKE ''^[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}$''')
+            SEPARATOR ' UNION ALL '), ';')
+   FROM information_schema.columns
+   WHERE table_schema = 'blockcraft' AND character_maximum_length = 36 AND table_name NOT LIKE 'luckperms%'
+     AND NOT (table_name = 'bc_nicks' AND column_name = 'rank_group');
+   SQL
+   ```
+
+   Then copy the rows. Both containers are on the project's network, both use `DB_PASSWORD`, and the PostgreSQL user
+   owns the database. The password comes from the running container, because `docker run` does not read `.env`:
 
    ```sh
    DB_PASSWORD=$(docker compose exec -T postgres printenv POSTGRES_PASSWORD)

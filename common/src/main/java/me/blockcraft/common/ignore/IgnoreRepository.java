@@ -22,23 +22,23 @@ public final class IgnoreRepository {
 
     public List<Ignored> list(UUID player) {
         return db.queryList("SELECT ignored_uuid, ignored_name FROM bc_ignores WHERE player_uuid = ? ORDER BY created_at",
-                row -> new Ignored(UUID.fromString(row.getString("ignored_uuid")), row.getString("ignored_name")),
-                player.toString());
+                row -> new Ignored(row.getObject("ignored_uuid", UUID.class), row.getString("ignored_name")),
+                player);
     }
 
     public boolean ignores(UUID player, UUID other) {
         return db.queryOne("SELECT 1 FROM bc_ignores WHERE player_uuid = ? AND ignored_uuid = ?",
-                row -> true, player.toString(), other.toString()).isPresent();
+                row -> true, player, other).isPresent();
     }
 
     /** False when the account was already ignored. */
     public boolean add(UUID player, Ignored ignored) {
         return db.update("INSERT INTO bc_ignores (player_uuid, ignored_uuid, ignored_name) VALUES (?, ?, ?) ON CONFLICT DO NOTHING",
-                player.toString(), ignored.uuid().toString(), ignored.name()) > 0;
+                player, ignored.uuid(), ignored.name()) > 0;
     }
 
     public boolean remove(UUID player, UUID ignored) {
         return db.update("DELETE FROM bc_ignores WHERE player_uuid = ? AND ignored_uuid = ?",
-                player.toString(), ignored.toString()) > 0;
+                player, ignored) > 0;
     }
 }

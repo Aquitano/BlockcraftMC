@@ -154,7 +154,7 @@ public final class QuestGivers implements AutoCloseable {
             case Quest.Task.Notes notes -> new Progress(
                     Math.min(notes.count(), api.unlocks().owned(player, LoreNotes.ITEM_PREFIX).size()), notes.count(), claimed);
             case Quest.Task.Parkour ignored -> new Progress(
-                    api.database().queryOne(PARKOUR_FINISHED, row -> 1, player.toString()).orElse(0), 1, claimed);
+                    api.database().queryOne(PARKOUR_FINISHED, row -> 1, player).orElse(0), 1, claimed);
             case Quest.Task.Play play -> {
                 var stats = new StatsRepository(api.database(), play.game()).get(player);
                 yield new Progress(stats.wins() + stats.losses() > 0 ? 1 : 0, 1, claimed);

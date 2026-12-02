@@ -20,15 +20,15 @@ public final class StaffInventoryRepository {
     public void save(UUID player, byte[] contents) {
         db.update("INSERT INTO bc_staff_inventories (player_uuid, server, contents) VALUES (?, ?, ?) "
                 + "ON CONFLICT (player_uuid) DO UPDATE SET server = EXCLUDED.server, contents = EXCLUDED.contents, saved_at = NOW()",
-                player.toString(), server, contents);
+                player, server, contents);
     }
 
     public Optional<byte[]> find(UUID player) {
         return db.queryOne("SELECT contents FROM bc_staff_inventories WHERE player_uuid = ? AND server IN (?, '')",
-                row -> row.getBytes("contents"), player.toString(), server);
+                row -> row.getBytes("contents"), player, server);
     }
 
     public void delete(UUID player) {
-        db.update("DELETE FROM bc_staff_inventories WHERE player_uuid = ? AND server IN (?, '')", player.toString(), server);
+        db.update("DELETE FROM bc_staff_inventories WHERE player_uuid = ? AND server IN (?, '')", player, server);
     }
 }

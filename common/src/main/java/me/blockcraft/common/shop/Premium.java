@@ -17,7 +17,7 @@ public final class Premium {
     }
 
     public boolean bought(UUID player) {
-        return db.queryOne("SELECT 1 FROM bc_unlocks WHERE player_uuid = ? AND item = ?", row -> true, player.toString(), ITEM)
+        return db.queryOne("SELECT 1 FROM bc_unlocks WHERE player_uuid = ? AND item = ?", row -> true, player, ITEM)
                 .isPresent();
     }
 }

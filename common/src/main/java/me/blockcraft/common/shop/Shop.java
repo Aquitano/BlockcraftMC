@@ -35,15 +35,15 @@ public final class Shop {
             throw new IllegalArgumentException("Invalid purchase");
         }
         return db.transaction(sql -> {
-            Optional<Integer> account = sql.queryOne("SELECT COINS FROM VCOINS WHERE UUID = ? FOR UPDATE", row -> row.getInt(1), player.toString());
+            Optional<Integer> account = sql.queryOne("SELECT COINS FROM VCOINS WHERE UUID = ? FOR UPDATE", row -> row.getInt(1), player);
             int balance = account.orElse(0);
-            if (sql.queryOne("SELECT 1 FROM bc_unlocks WHERE player_uuid = ? AND item = ?", row -> true, player.toString(), item).isPresent()) {
+            if (sql.queryOne("SELECT 1 FROM bc_unlocks WHERE player_uuid = ? AND item = ?", row -> true, player, item).isPresent()) {
                 return new Purchase(Outcome.ALREADY_OWNED, balance);
             }
             if (account.isEmpty() || balance < price) {
                 return new Purchase(Outcome.NOT_ENOUGH_COINS, balance);
             }
-            if (sql.update("INSERT INTO bc_unlocks (player_uuid, item) VALUES (?, ?) ON CONFLICT DO NOTHING", player.toString(), item) == 0) {
+            if (sql.update("INSERT INTO bc_unlocks (player_uuid, item) VALUES (?, ?) ON CONFLICT DO NOTHING", player, item) == 0) {
                 return new Purchase(Outcome.ALREADY_OWNED, balance);
             }
             CoinsRepository.add(sql, player, name, -price);

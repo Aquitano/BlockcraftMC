@@ -113,9 +113,8 @@ public final class Leaderboards {
         return Optional.ofNullable(boards.get(name)).flatMap(board -> tables.get(board.game()).placing(player, board.stat()));
     }
 
-    /** The face of a row's player: by UUID where the row has one, else by the name it was won under. */
     private static Component face(Leader entry) {
-        return Component.object(entry.player().map(ObjectContents::playerHead).orElseGet(() -> ObjectContents.playerHead(entry.name())));
+        return Component.object(ObjectContents.playerHead(entry.player()));
     }
 
     /** Games are named network-wide, the way the status signs and the profile card name them. */

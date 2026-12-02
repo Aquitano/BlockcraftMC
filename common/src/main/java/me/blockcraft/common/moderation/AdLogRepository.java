@@ -16,12 +16,12 @@ public final class AdLogRepository {
 
     public void add(UUID player, String server, String message) {
         db.update("INSERT INTO bc_ad_log (player_uuid, server, message, created_at) VALUES (?, ?, ?, NOW())",
-                player.toString(), server, message);
+                player, server, message);
     }
 
     public List<AdLog> list() {
         return db.queryList("SELECT id, player_uuid, server, message, created_at FROM bc_ad_log ORDER BY id ASC",
-                row -> new AdLog(row.getLong("id"), UUID.fromString(row.getString("player_uuid")), row.getString("server"),
+                row -> new AdLog(row.getLong("id"), row.getObject("player_uuid", UUID.class), row.getString("server"),
                         row.getString("message"), row.getTimestamp("created_at").toInstant()));
     }
 

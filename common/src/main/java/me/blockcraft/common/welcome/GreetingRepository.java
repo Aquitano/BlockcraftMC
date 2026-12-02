@@ -22,15 +22,15 @@ public final class GreetingRepository {
 
     public Outcome reward(UUID greeter, String shownName, String accountName, UUID newcomer, int amount, int dailyCap) {
         return db.transaction(sql -> {
-            if (sql.queryOne("SELECT 1 FROM bc_players WHERE uuid = ? FOR UPDATE", row -> true, greeter.toString()).isEmpty()) {
+            if (sql.queryOne("SELECT 1 FROM bc_players WHERE uuid = ? FOR UPDATE", row -> true, greeter).isEmpty()) {
                 return Outcome.ALREADY_GREETED;
             }
             if (sql.update("INSERT INTO bc_greetings (greeter_uuid, newcomer_uuid, greeter_name) VALUES (?, ?, ?) ON CONFLICT DO NOTHING",
-                    greeter.toString(), newcomer.toString(), shownName) == 0) {
+                    greeter, newcomer, shownName) == 0) {
                 return Outcome.ALREADY_GREETED;
             }
             int today = sql.queryOne("SELECT COUNT(*) FROM bc_greetings WHERE greeter_uuid = ? AND greeted_at >= CURRENT_DATE",
-                    row -> row.getInt(1), greeter.toString()).orElse(0);
+                    row -> row.getInt(1), greeter).orElse(0);
             if (today > dailyCap || amount <= 0) {
                 return Outcome.UNPAID;
             }
@@ -42,11 +42,11 @@ public final class GreetingRepository {
     /** The names the newcomer's greeters were seen under, first greeting first. */
     public List<String> greeters(UUID newcomer) {
         return db.queryList("SELECT greeter_name FROM bc_greetings WHERE newcomer_uuid = ? ORDER BY greeted_at, greeter_name",
-                row -> row.getString("greeter_name"), newcomer.toString());
+                row -> row.getString("greeter_name"), newcomer);
     }
 
     /** How many newcomers the player has greeted. */
     public int greetedBy(UUID greeter) {
-        return db.queryOne("SELECT COUNT(*) FROM bc_greetings WHERE greeter_uuid = ?", row -> row.getInt(1), greeter.toString()).orElse(0);
+        return db.queryOne("SELECT COUNT(*) FROM bc_greetings WHERE greeter_uuid = ?", row -> row.getInt(1), greeter).orElse(0);
     }
 }

@@ -3,7 +3,7 @@
 --
 -- pgloader loads everything into a schema `mariadb` first. Afterwards every table that also exists in `public` is
 -- emptied and filled from it, column by column under the shared names, so a column or table only MariaDB had is left
--- behind in `mariadb` for a look before it is dropped.
+-- behind in `mariadb` for a look before it is dropped. MariaDB kept UUIDs as text, which the copy casts to uuid.
 LOAD DATABASE
     FROM {{MARIADB_URL}}
     INTO {{POSTGRES_URL}}
@@ -22,6 +22,7 @@ AFTER LOAD DO
        DECLARE
            shared record;
            columns text;
+           selected text;
        BEGIN
            FOR shared IN
                SELECT source.table_name FROM information_schema.tables source
@@ -30,14 +31,17 @@ AFTER LOAD DO
                ORDER BY EXISTS (SELECT 1 FROM pg_constraint WHERE contype = 'f'
                                 AND conrelid = format('public.%I', source.table_name)::regclass)
            LOOP
-               SELECT string_agg(format('%I', source.column_name), ', ') INTO columns
+               SELECT string_agg(format('%I', source.column_name), ', ' ORDER BY source.ordinal_position),
+                      string_agg(format(CASE WHEN target.udt_name = 'uuid' THEN '%I::uuid' ELSE '%I' END, source.column_name), ', '
+                                 ORDER BY source.ordinal_position)
+               INTO columns, selected
                FROM information_schema.columns source
                JOIN information_schema.columns target ON target.table_schema = 'public'
                    AND target.table_name = source.table_name AND target.column_name = source.column_name
                WHERE source.table_schema = 'mariadb' AND source.table_name = shared.table_name;
                EXECUTE format('TRUNCATE public.%I CASCADE', shared.table_name);
                EXECUTE format('INSERT INTO public.%I (%s) SELECT %s FROM mariadb.%I',
-                              shared.table_name, columns, columns, shared.table_name);
+                              shared.table_name, columns, selected, shared.table_name);
            END LOOP;
        END $copy$; $$,
     $$ DO $identities$

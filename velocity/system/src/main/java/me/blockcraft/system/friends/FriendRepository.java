@@ -28,13 +28,13 @@ public final class FriendRepository {
         return db.queryList("SELECT p.uuid, p.name, f.created_at FROM bc_friends f "
                         + "JOIN bc_players p ON p.uuid = CASE WHEN f.first_player = ? THEN f.second_player ELSE f.first_player END "
                         + "WHERE f.status = '" + ACCEPTED + "' AND (f.first_player = ? OR f.second_player = ?) ORDER BY p.name",
-                FriendRepository::map, player.toString(), player.toString(), player.toString());
+                FriendRepository::map, player, player, player);
     }
 
     public List<UUID> friendUuidsOf(UUID player) {
         return db.queryList("SELECT CASE WHEN first_player = ? THEN second_player ELSE first_player END AS other FROM bc_friends "
                         + "WHERE status = '" + ACCEPTED + "' AND (first_player = ? OR second_player = ?)",
-                row -> UUID.fromString(row.getString("other")), player.toString(), player.toString(), player.toString());
+                row -> row.getObject("other", UUID.class), player, player, player);
     }
 
     /** The open requests waiting for {@code player} to answer, expired ones left out. */
@@ -43,13 +43,13 @@ public final class FriendRepository {
                         + "WHERE f.status = '" + PENDING + "' AND f.requester <> ? "
                         + "AND (f.first_player = ? OR f.second_player = ?) "
                         + "AND f.created_at > NOW() - make_interval(mins => ?) ORDER BY f.created_at",
-                FriendRepository::map, player.toString(), player.toString(), player.toString(), validMinutes);
+                FriendRepository::map, player, player, player, validMinutes);
     }
 
     public int countFriends(UUID player) {
         return db.queryOne("SELECT COUNT(*) FROM bc_friends WHERE status = '" + ACCEPTED + "' "
                         + "AND (first_player = ? OR second_player = ?)",
-                row -> row.getInt(1), player.toString(), player.toString()).orElse(0);
+                row -> row.getInt(1), player, player).orElse(0);
     }
 
     public boolean areFriends(UUID player, UUID other) {
@@ -73,7 +73,7 @@ public final class FriendRepository {
         var pair = PlayerPair.of(requester, target);
         db.update("INSERT INTO bc_friends (first_player, second_player, requester, status) VALUES (?, ?, ?, '" + PENDING + "') "
                         + "ON CONFLICT (first_player, second_player) DO UPDATE SET requester = EXCLUDED.requester, status = EXCLUDED.status, created_at = NOW()",
-                pair.first(), pair.second(), requester.toString());
+                pair.first(), pair.second(), requester);
     }
 
     /** False when there was no open request from {@code requester}. */
@@ -82,14 +82,14 @@ public final class FriendRepository {
         return db.update("UPDATE bc_friends SET status = '" + ACCEPTED + "', created_at = NOW() "
                         + "WHERE first_player = ? AND second_player = ? AND requester = ? AND status = '" + PENDING + "' "
                         + "AND created_at > NOW() - make_interval(mins => ?)",
-                pair.first(), pair.second(), requester.toString(), validMinutes) > 0;
+                pair.first(), pair.second(), requester, validMinutes) > 0;
     }
 
     public boolean deleteRequest(UUID requester, UUID target) {
         var pair = PlayerPair.of(requester, target);
         return db.update("DELETE FROM bc_friends WHERE first_player = ? AND second_player = ? AND requester = ? "
                         + "AND status = '" + PENDING + "'",
-                pair.first(), pair.second(), requester.toString()) > 0;
+                pair.first(), pair.second(), requester) > 0;
     }
 
     public boolean remove(UUID player, UUID other) {
@@ -105,6 +105,6 @@ public final class FriendRepository {
     }
 
     private static Friend map(ResultSet row) throws SQLException {
-        return new Friend(UUID.fromString(row.getString("uuid")), row.getString("name"), row.getTimestamp("created_at").toInstant());
+        return new Friend(row.getObject("uuid", UUID.class), row.getString("name"), row.getTimestamp("created_at").toInstant());
     }
 }

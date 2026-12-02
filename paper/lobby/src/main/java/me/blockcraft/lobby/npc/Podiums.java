@@ -66,7 +66,7 @@ public final class Podiums implements AutoCloseable {
 
     private static ResolvableProfile skin(Leader leader) {
         var profile = ResolvableProfile.resolvableProfile();
-        leader.player().ifPresentOrElse(profile::uuid, () -> profile.name(leader.name()));
+        profile.uuid(leader.player());
         return profile.build();
     }
 

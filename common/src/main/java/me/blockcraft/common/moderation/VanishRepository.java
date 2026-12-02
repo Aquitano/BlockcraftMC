@@ -16,19 +16,19 @@ public final class VanishRepository {
     }
 
     public boolean isVanished(UUID player) {
-        return db.queryOne("SELECT 1 FROM bc_vanished WHERE player_uuid = ?", row -> true, player.toString()).isPresent();
+        return db.queryOne("SELECT 1 FROM bc_vanished WHERE player_uuid = ?", row -> true, player).isPresent();
     }
 
     public Set<UUID> all() {
-        return db.queryList("SELECT player_uuid FROM bc_vanished", row -> UUID.fromString(row.getString("player_uuid"))).stream()
+        return db.queryList("SELECT player_uuid FROM bc_vanished", row -> row.getObject("player_uuid", UUID.class)).stream()
                 .collect(Collectors.toUnmodifiableSet());
     }
 
     public void set(UUID player, boolean vanished) {
         if (vanished) {
-            db.update("INSERT INTO bc_vanished (player_uuid) VALUES (?) ON CONFLICT DO NOTHING", player.toString());
+            db.update("INSERT INTO bc_vanished (player_uuid) VALUES (?) ON CONFLICT DO NOTHING", player);
         } else {
-            db.update("DELETE FROM bc_vanished WHERE player_uuid = ?", player.toString());
+            db.update("DELETE FROM bc_vanished WHERE player_uuid = ?", player);
         }
     }
 }

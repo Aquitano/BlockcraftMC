@@ -34,15 +34,14 @@ public final class StaffActionRepository {
 
     /** Actions by or on the player, newest first; {@code page} counts from zero. */
     public Page involving(UUID player, int page, int size) {
-        String id = player.toString();
-        int total = db.queryOne("SELECT COUNT(*)" + INVOLVING, row -> row.getInt(1), id, id).orElse(0);
+        int total = db.queryOne("SELECT COUNT(*)" + INVOLVING, row -> row.getInt(1), player, player).orElse(0);
         var entries = db.queryList("SELECT " + COLUMNS + INVOLVING + " ORDER BY id DESC LIMIT ? OFFSET ?",
-                StaffActionRepository::map, id, id, size, (long) page * size);
+                StaffActionRepository::map, player, player, size, (long) page * size);
         return new Page(entries, total);
     }
 
     private static StaffAction map(ResultSet row) throws SQLException {
-        var targetId = Optional.ofNullable(row.getString("target_uuid")).map(UUID::fromString);
+        var targetId = Optional.ofNullable(row.getObject("target_uuid", UUID.class));
         var target = Optional.ofNullable(row.getString("target_name")).map(name -> new PlayerReference(name, targetId));
         return new StaffAction(row.getLong("id"), PunishmentRepository.reference(row, "issuer_name", "issuer_uuid"),
                 row.getString("action"), target, Optional.ofNullable(row.getString("detail")), row.getString("server"),

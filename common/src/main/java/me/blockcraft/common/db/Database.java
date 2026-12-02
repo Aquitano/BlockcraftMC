@@ -183,7 +183,11 @@ public final class Database implements Sql, AutoCloseable {
 
         private void bind(PreparedStatement statement, Object... params) throws SQLException {
             for (int i = 0; i < params.length; i++) {
-                statement.setObject(i + 1, params[i]);
+                if (params[i] instanceof UuidArray(var values)) {
+                    statement.setArray(i + 1, connection.createArrayOf("uuid", values.toArray()));
+                } else {
+                    statement.setObject(i + 1, params[i]);
+                }
             }
         }
     }

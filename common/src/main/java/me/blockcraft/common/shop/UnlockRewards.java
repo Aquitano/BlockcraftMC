@@ -15,7 +15,7 @@ public final class UnlockRewards {
 
     public boolean grant(UUID player, String name, String item, int coins) {
         return db.transaction(sql -> {
-            if (sql.update("INSERT INTO bc_unlocks (player_uuid, item) VALUES (?, ?) ON CONFLICT DO NOTHING", player.toString(), item) == 0) {
+            if (sql.update("INSERT INTO bc_unlocks (player_uuid, item) VALUES (?, ?) ON CONFLICT DO NOTHING", player, item) == 0) {
                 return false;
             }
             if (coins > 0) {

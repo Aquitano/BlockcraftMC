@@ -14,13 +14,13 @@ public final class XpRepository {
     }
 
     public long get(UUID player) {
-        return db.queryOne("SELECT xp FROM bc_xp WHERE player_uuid = ?", row -> row.getLong("xp"), player.toString()).orElse(0L);
+        return db.queryOne("SELECT xp FROM bc_xp WHERE player_uuid = ?", row -> row.getLong("xp"), player).orElse(0L);
     }
 
     /** Returns the total after the change. */
     public long add(UUID player, long amount) {
         db.update("INSERT INTO bc_xp (player_uuid, xp) VALUES (?, ?) ON CONFLICT (player_uuid) DO UPDATE SET xp = bc_xp.xp + EXCLUDED.xp",
-                player.toString(), amount);
+                player, amount);
         return get(player);
     }
 }

@@ -39,10 +39,10 @@ final class ReplayRepository {
         db.transaction(sql -> {
             sql.update("INSERT INTO bc_replays (replay_uuid,game,map_name,started_at,duration_ticks,end_reason,bytes,minecraft) "
                             + "VALUES (?,?,?,?,?,?,?,?) ON CONFLICT (replay_uuid) DO UPDATE SET bytes=EXCLUDED.bytes",
-                    header.id().toString(), header.game(), header.map(), Timestamp.from(header.startedAt()),
+                    header.id(), header.game(), header.map(), Timestamp.from(header.startedAt()),
                     saved.durationTicks(), saved.endReason(), saved.bytes(), header.minecraft());
             sql.batch("INSERT INTO bc_replay_players (replay_uuid,player_uuid) VALUES (?,?) ON CONFLICT DO NOTHING",
-                    header.participants().stream().map(participant -> new Object[]{header.id().toString(), participant.id().toString()}).toList());
+                    header.participants().stream().map(participant -> new Object[]{header.id(), participant.id()}).toList());
             return null;
         });
     }
@@ -50,31 +50,31 @@ final class ReplayRepository {
     /** The viewer's favourites, all of them, then the latest {@code limit} other recordings they may watch. */
     List<Entry> history(UUID viewer, boolean staff, int limit) {
         var favourites = db.queryList(SELECT + "f.player_uuid IS NOT NULL ORDER BY r.started_at DESC",
-                ReplayRepository::entry, viewer.toString());
+                ReplayRepository::entry, viewer);
         var latest = db.queryList(SELECT + "f.player_uuid IS NULL AND " + (staff ? "1=1" : ACCESS)
                         + " ORDER BY r.started_at DESC LIMIT ?", ReplayRepository::entry,
-                staff ? new Object[]{viewer.toString(), limit} : new Object[]{viewer.toString(), viewer.toString(), limit});
+                staff ? new Object[]{viewer, limit} : new Object[]{viewer, viewer, limit});
         return Stream.concat(favourites.stream(), latest.stream()).toList();
     }
 
     Optional<Entry> accessible(UUID id, UUID viewer, boolean staff) {
         return db.queryOne(SELECT + "r.replay_uuid=? AND " + (staff ? "1=1" : ACCESS), ReplayRepository::entry,
-                staff ? new Object[]{viewer.toString(), id.toString()}
-                        : new Object[]{viewer.toString(), id.toString(), viewer.toString()});
+                staff ? new Object[]{viewer, id}
+                        : new Object[]{viewer, id, viewer});
     }
 
     /** Keeps or drops the viewer's favourite and reports whether anyone still keeps the recording. */
     boolean favourite(UUID viewer, UUID replay, boolean kept) {
         db.update(kept ? "INSERT INTO bc_replay_favourites (player_uuid,replay_uuid) VALUES (?,?) ON CONFLICT DO NOTHING"
-                : "DELETE FROM bc_replay_favourites WHERE player_uuid=? AND replay_uuid=?", viewer.toString(), replay.toString());
-        return db.queryOne("SELECT 1 FROM bc_replay_favourites WHERE replay_uuid=? LIMIT 1", row -> true, replay.toString())
+                : "DELETE FROM bc_replay_favourites WHERE player_uuid=? AND replay_uuid=?", viewer, replay);
+        return db.queryOne("SELECT 1 FROM bc_replay_favourites WHERE replay_uuid=? LIMIT 1", row -> true, replay)
                 .isPresent();
     }
 
     /** The recordings at least one player keeps. */
     Set<UUID> favourites() {
         return Set.copyOf(db.queryList("SELECT DISTINCT replay_uuid FROM bc_replay_favourites",
-                row -> UUID.fromString(row.getString("replay_uuid"))));
+                row -> row.getObject("replay_uuid", UUID.class)));
     }
 
     void request(UUID viewer, UUID replay, UUID request, String origin) {
@@ -82,30 +82,30 @@ final class ReplayRepository {
                         + "VALUES (?,?,?,?,NOW() + INTERVAL '60 seconds') "
                         + "ON CONFLICT (player_uuid) DO UPDATE SET replay_uuid=EXCLUDED.replay_uuid,request_uuid=EXCLUDED.request_uuid,"
                         + "origin=EXCLUDED.origin,expires_at=EXCLUDED.expires_at",
-                viewer.toString(), replay.toString(), request.toString(), origin);
+                viewer, replay, request, origin);
     }
 
     void cancelRequest(UUID viewer, UUID request) {
         db.update("DELETE FROM bc_replay_requests WHERE player_uuid=? AND request_uuid=?",
-                viewer.toString(), request.toString());
+                viewer, request);
     }
 
     Optional<Request> takeRequest(UUID viewer) {
         return db.transaction(sql -> {
             var request = sql.queryOne("SELECT replay_uuid,origin,expires_at > NOW() AS valid FROM bc_replay_requests WHERE player_uuid=? FOR UPDATE",
-                    row -> row.getBoolean("valid") ? new Request(UUID.fromString(row.getString("replay_uuid")),
-                            Optional.ofNullable(row.getString("origin"))) : null, viewer.toString());
-            sql.update("DELETE FROM bc_replay_requests WHERE player_uuid=?", viewer.toString());
+                    row -> row.getBoolean("valid") ? new Request(row.getObject("replay_uuid", UUID.class),
+                            Optional.ofNullable(row.getString("origin"))) : null, viewer);
+            sql.update("DELETE FROM bc_replay_requests WHERE player_uuid=?", viewer);
             return request;
         });
     }
 
     void remove(UUID replay) {
-        db.update("DELETE FROM bc_replays WHERE replay_uuid=?", replay.toString());
+        db.update("DELETE FROM bc_replays WHERE replay_uuid=?", replay);
     }
 
     private static Entry entry(ResultSet row) throws SQLException {
-        return new Entry(UUID.fromString(row.getString("replay_uuid")), row.getString("game"), row.getString("map_name"),
+        return new Entry(row.getObject("replay_uuid", UUID.class), row.getString("game"), row.getString("map_name"),
                 row.getTimestamp("started_at").toInstant(), row.getInt("duration_ticks"), row.getString("end_reason"),
                 row.getLong("bytes"), row.getString("minecraft"), row.getBoolean("favourite"));
     }
