@@ -185,6 +185,8 @@ public final class Database implements Sql, AutoCloseable {
             for (int i = 0; i < params.length; i++) {
                 if (params[i] instanceof UuidArray(var values)) {
                     statement.setArray(i + 1, connection.createArrayOf("uuid", values.toArray()));
+                } else if (params[i] instanceof TextArray(var values)) {
+                    statement.setArray(i + 1, connection.createArrayOf("text", values.toArray()));
                 } else {
                     statement.setObject(i + 1, params[i]);
                 }

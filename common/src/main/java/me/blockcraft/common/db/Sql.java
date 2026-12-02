@@ -16,6 +16,10 @@ public interface Sql {
     record UuidArray(Collection<UUID> values) {
     }
 
+    /** A parameter that binds as {@code text[]}, for {@code <> ALL(?)}. */
+    record TextArray(Collection<String> values) {
+    }
+
     int update(String sql, Object... params);
 
     <T> Optional<T> queryOne(String sql, RowMapper<T> mapper, Object... params);

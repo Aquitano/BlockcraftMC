@@ -1,6 +1,7 @@
 package me.blockcraft.common.network;
 
 import me.blockcraft.common.db.Database;
+import me.blockcraft.common.db.Sql;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -26,11 +27,7 @@ public final class GroupStateRepository {
 
     /** Forgets every group outside {@code groups}, so a group taken off on-demand, or the feature turned off, shows plainly again. */
     public void retain(Set<String> groups) {
-        for (var group : all().keySet()) {
-            if (!groups.contains(group)) {
-                db.update("DELETE FROM bc_server_groups WHERE group_name = ?", group);
-            }
-        }
+        db.update("DELETE FROM bc_server_groups WHERE group_name <> ALL(?)", new Sql.TextArray(groups));
     }
 
     /** A state this build does not know is left out, as if the group were not on demand. */
