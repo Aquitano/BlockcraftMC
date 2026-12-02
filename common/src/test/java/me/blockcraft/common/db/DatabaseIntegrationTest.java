@@ -294,6 +294,18 @@ public class DatabaseIntegrationTest {
     }
 
     @Test
+    public void aBalanceNeverGoesBelowZero() {
+        db.migrate();
+        var coins = new CoinsRepository(db);
+        var player = UUID.randomUUID();
+        coins.add(player, "Player", 10);
+        assertThrows(IllegalArgumentException.class, () -> coins.add(player, "Player", -5));
+        assertFalse(coins.withdraw(player, "Player", 11));
+        assertThrows(DatabaseException.class, () -> coins.set(player, "Player", -1));
+        assertEquals(10, coins.get(player));
+    }
+
+    @Test
     public void paymentFailureRollsBackUnlock() {
         db.migrate();
         var player = UUID.randomUUID();

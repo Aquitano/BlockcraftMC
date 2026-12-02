@@ -143,7 +143,7 @@ final class SharedSchema {
                     PRIMARY KEY (player_uuid, setting)
                 )""",
             "CREATE TABLE bc_xp (player_uuid UUID NOT NULL PRIMARY KEY, xp BIGINT NOT NULL DEFAULT 0)",
-            "CREATE TABLE vcoins (uuid UUID NOT NULL PRIMARY KEY, name CITEXT, coins INT NOT NULL DEFAULT 0)",
+            "CREATE TABLE vcoins (uuid UUID NOT NULL PRIMARY KEY, name CITEXT, coins INT NOT NULL DEFAULT 0 CHECK (coins >= 0))",
             """
                 CREATE TABLE bc_unlocks (
                     player_uuid UUID NOT NULL,

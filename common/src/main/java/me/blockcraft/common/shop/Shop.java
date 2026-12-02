@@ -46,7 +46,7 @@ public final class Shop {
             if (sql.update("INSERT INTO bc_unlocks (player_uuid, item) VALUES (?, ?) ON CONFLICT DO NOTHING", player, item) == 0) {
                 return new Purchase(Outcome.ALREADY_OWNED, balance);
             }
-            CoinsRepository.add(sql, player, name, -price);
+            CoinsRepository.withdraw(sql, player, name, price);
             return new Purchase(Outcome.BOUGHT, balance - price);
         });
     }

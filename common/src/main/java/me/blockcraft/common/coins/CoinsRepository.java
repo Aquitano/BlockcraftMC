@@ -67,19 +67,28 @@ public final class CoinsRepository {
                 player, name, coins);
     }
 
-    public void add(UUID player, String name, int delta) {
-        add(db, player, name, delta);
+    public void add(UUID player, String name, int amount) {
+        add(db, player, name, amount);
     }
 
-    /** Opens the account if needed; {@code sql} is the database or the transaction the change belongs to. */
-    public static void add(Sql sql, UUID player, String name, int delta) {
+    /**
+     * Credits {@code amount}, opening the account if needed; {@code sql} is the database or the transaction the credit
+     * belongs to. {@link #withdraw} takes coins away.
+     */
+    public static void add(Sql sql, UUID player, String name, int amount) {
+        if (amount < 0) {
+            throw new IllegalArgumentException("Cannot add " + amount + " coins; withdraw takes coins away");
+        }
         sql.update("INSERT INTO VCOINS (UUID, NAME, COINS) VALUES (?, ?, ?) "
-                + "ON CONFLICT (UUID) DO UPDATE SET NAME = EXCLUDED.NAME, COINS = VCOINS.COINS + EXCLUDED.COINS", player, name, delta);
+                + "ON CONFLICT (UUID) DO UPDATE SET NAME = EXCLUDED.NAME, COINS = VCOINS.COINS + EXCLUDED.COINS", player, name, amount);
+    }
+
+    public boolean withdraw(UUID player, String name, int amount) {
+        return withdraw(db, player, name, amount);
     }
 
     /** Returns false and leaves the balance untouched if the player cannot afford it. */
-    public boolean withdraw(UUID player, String name, int amount) {
-        return db.update("UPDATE VCOINS SET COINS = COINS - ?, NAME = ? WHERE UUID = ? AND COINS >= ?",
-                amount, name, player, amount) > 0;
+    public static boolean withdraw(Sql sql, UUID player, String name, int amount) {
+        return sql.update("UPDATE VCOINS SET COINS = COINS - ?, NAME = ? WHERE UUID = ? AND COINS >= ?", amount, name, player, amount) > 0;
     }
 }
