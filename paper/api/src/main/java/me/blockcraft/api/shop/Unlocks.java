@@ -10,6 +10,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.TreeMap;
 import java.util.UUID;
 
 /**
@@ -47,7 +48,9 @@ public final class Unlocks {
     public Map<UUID, Set<String>> unlock(Map<UUID, ? extends Collection<String>> items) {
         var players = new ArrayList<UUID>();
         var keys = new ArrayList<String>();
-        items.forEach((player, wanted) -> wanted.forEach(item -> {
+        var byPlayer = new TreeMap<UUID, Collection<String>>(Sql.LOCK_ORDER);
+        byPlayer.putAll(items);
+        byPlayer.forEach((player, wanted) -> wanted.stream().sorted().forEach(item -> {
             players.add(player);
             keys.add(item);
         }));

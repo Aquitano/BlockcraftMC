@@ -37,6 +37,6 @@ public final class DuelPairRepository {
                         + "RETURNING draws_in_a_row) "
                         + "INSERT INTO bc_unlocks (player_uuid, item) SELECT player, ? FROM pair, unnest(?) AS player "
                         + "WHERE pair.draws_in_a_row >= ? ON CONFLICT DO NOTHING",
-                pair.first(), pair.second(), draw ? 1 : 0, reward, new Sql.UuidArray(List.of(one, two)), rewardDraws) > 0;
+                pair.first(), pair.second(), draw ? 1 : 0, reward, new Sql.UuidArray(List.of(pair.first(), pair.second())), rewardDraws) > 0;
     }
 }

@@ -22,9 +22,11 @@ import org.bukkit.scheduler.BukkitTask;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.OptionalInt;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -38,7 +40,9 @@ public final class LobbyHud implements Listener {
     private final Sidebar sidebar;
     private final Map<UUID, Integer> shownCoins = new HashMap<>();
     private final List<BukkitTask> tasks = new ArrayList<>();
-    private boolean refreshing;
+    /** Whose balance is being read. A refresh asked for meanwhile reads once more afterwards, so an older read never lands last. */
+    private final Set<UUID> reading = new HashSet<>();
+    private final Set<UUID> readAgain = new HashSet<>();
 
     public LobbyHud(Plugin plugin, Messages messages) {
         this.plugin = plugin;
@@ -51,7 +55,7 @@ public final class LobbyHud implements Listener {
         database.listen("vcoins", account -> Tasks.sync(plugin, () -> {
             var player = Bukkit.getPlayer(UUID.fromString(account));
             if (player != null) {
-                refresh(List.of(player), () -> { });
+                refresh(List.of(player));
             }
         }), () -> Tasks.sync(plugin, this::refreshAll));
         tasks.add(Bukkit.getScheduler().runTaskTimer(plugin, this::redrawAll, redrawTicks, redrawTicks));
@@ -64,7 +68,7 @@ public final class LobbyHud implements Listener {
 
     @EventHandler
     public void onJoin(PlayerJoinEvent event) {
-        refresh(List.of(event.getPlayer()), () -> { });
+        refresh(List.of(event.getPlayer()));
     }
 
     @EventHandler
@@ -82,7 +86,7 @@ public final class LobbyHud implements Listener {
     @EventHandler
     public void onResourcePack(PlayerResourcePackStatusEvent event) {
         var player = event.getPlayer();
-        coins(player).ifPresentOrElse(coins -> show(player, coins), () -> refresh(List.of(player), () -> { }));
+        coins(player).ifPresentOrElse(coins -> show(player, coins), () -> refresh(List.of(player)));
     }
 
     private void redrawAll() {
@@ -94,17 +98,24 @@ public final class LobbyHud implements Listener {
         }
     }
 
-    /** One round at a time; a slow database must not pile up reads. */
     private void refreshAll() {
-        if (refreshing || Bukkit.getOnlinePlayers().isEmpty()) {
-            return;
-        }
-        refreshing = true;
-        refresh(List.copyOf(Bukkit.getOnlinePlayers()), () -> refreshing = false);
+        refresh(List.copyOf(Bukkit.getOnlinePlayers()));
     }
 
-    private void refresh(List<Player> players, Runnable done) {
-        var ids = players.stream().map(Player::getUniqueId).toList();
+    /** At most one read per player at a time, so a slow database does not pile up reads. */
+    private void refresh(List<Player> players) {
+        var ids = new ArrayList<UUID>();
+        for (var player : players) {
+            var id = player.getUniqueId();
+            if (reading.add(id)) {
+                ids.add(id);
+            } else {
+                readAgain.add(id);
+            }
+        }
+        if (ids.isEmpty()) {
+            return;
+        }
         var coins = BlockcraftApi.get().coins();
         Tasks.async(plugin, () -> {
             try {
@@ -113,15 +124,27 @@ public final class LobbyHud implements Listener {
                 plugin.getSLF4JLogger().warn("Could not refresh lobby balances", e);
                 return Map.<UUID, Integer>of();
             }
-        }, balances -> {
-            done.run();
-            for (var player : players) {
-                var balance = balances.get(player.getUniqueId());
-                if (player.isOnline() && balance != null) {
-                    show(player, balance);
-                }
+        }, balances -> read(ids, balances), () -> read(ids, Map.of()));
+    }
+
+    private void read(List<UUID> ids, Map<UUID, Integer> balances) {
+        var again = new ArrayList<Player>();
+        for (var id : ids) {
+            reading.remove(id);
+            boolean asked = readAgain.remove(id);
+            var player = Bukkit.getPlayer(id);
+            if (player == null) {
+                continue;
             }
-        });
+            var balance = balances.get(id);
+            if (balance != null) {
+                show(player, balance);
+            }
+            if (asked) {
+                again.add(player);
+            }
+        }
+        refresh(again);
     }
 
     private void show(Player player, int coins) {

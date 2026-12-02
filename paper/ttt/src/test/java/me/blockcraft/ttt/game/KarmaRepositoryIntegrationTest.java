@@ -26,8 +26,7 @@ public class KarmaRepositoryIntegrationTest {
             var ttt2 = new KarmaRepository(secondDb);
 
             ttt.add(Map.of(player, -100), RULES);
-            ttt2.add(Map.of(player, -40), RULES);
-            assertEquals(Optional.of(860), ttt.get(player));
+            assertEquals(Map.of(player, 860), ttt2.add(Map.of(player, -40), RULES));
 
             ttt.add(Map.of(player, 500), RULES);
             ttt2.add(Map.of(player, -2000), RULES);

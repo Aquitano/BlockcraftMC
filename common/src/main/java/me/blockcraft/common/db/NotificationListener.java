@@ -36,6 +36,11 @@ final class NotificationListener implements AutoCloseable {
     /** A connection that died without a word would otherwise wait forever. */
     private static final Duration PING_AFTER_SILENCE = Duration.ofSeconds(60);
     private static final int PING_TIMEOUT_SECONDS = 5;
+    /**
+     * The connection's read deadline, so a {@code LISTEN} or a login on a connection that went silent fails into the
+     * reconnect as well. The timed waits for notifications and the ping set their own, shorter ones.
+     */
+    static final Duration READ_TIMEOUT = PING_AFTER_SILENCE.plusSeconds(30);
     private static final Duration FIRST_RETRY = Duration.ofSeconds(1);
     private static final Duration LAST_RETRY = Duration.ofSeconds(30);
 

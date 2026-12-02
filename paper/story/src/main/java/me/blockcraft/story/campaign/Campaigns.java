@@ -8,7 +8,6 @@ import me.blockcraft.common.db.Sql;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.Collection;
-import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -69,7 +68,7 @@ public final class Campaigns {
                             + "saved_at = CURRENT_TIMESTAMP WHERE campaign_id = ? AND revision = ?",
                             next.revision(), facts, ending, writer, next.id(), saved.revision());
             if (rows == 1) {
-                var everyone = new Sql.UuidArray(List.copyOf(members));
+                var everyone = new Sql.UuidArray(members.stream().sorted(Sql.LOCK_ORDER).toList());
                 sql.update("WITH added AS (INSERT INTO bc_story_campaign_members (campaign_id, player_uuid) "
                                 + "SELECT ?, member FROM unnest(?) AS member ON CONFLICT DO NOTHING RETURNING player_uuid) "
                                 + "INSERT INTO bc_story_current_campaigns (player_uuid, mission, campaign_id) "

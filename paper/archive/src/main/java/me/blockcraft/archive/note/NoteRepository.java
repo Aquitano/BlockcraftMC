@@ -24,7 +24,7 @@ public final class NoteRepository {
     public Note add(String exhibit, Point at, PlayerReference author, String text) {
         return db.queryOne("INSERT INTO bc_archive_notes (exhibit, x, y, z, yaw, author_uuid, author_name, text) "
                         + "VALUES (?, ?, ?, ?, ?, ?, ?, ?) RETURNING " + COLUMNS, NoteRepository::note,
-                exhibit, at.x(), at.y(), at.z(), at.yaw(), author.uuid().map(UUID::toString).orElse(null), author.name(), text)
+                exhibit, at.x(), at.y(), at.z(), at.yaw(), author.uuid().orElse(null), author.name(), text)
                 .orElseThrow(() -> new IllegalStateException("The note was not stored"));
     }
 

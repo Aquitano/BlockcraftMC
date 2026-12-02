@@ -71,6 +71,7 @@ public final class Database implements Sql, AutoCloseable {
         properties.setProperty("user", dataSource.getUsername());
         properties.setProperty("password", dataSource.getPassword());
         properties.setProperty("connectTimeout", Long.toString(Duration.ofMillis(dataSource.getConnectionTimeout()).toSeconds()));
+        properties.setProperty("socketTimeout", Long.toString(NotificationListener.READ_TIMEOUT.toSeconds()));
         properties.setProperty("ApplicationName", dataSource.getPoolName() + " listener");
         return new Driver().connect(dataSource.getJdbcUrl(), properties);
     }

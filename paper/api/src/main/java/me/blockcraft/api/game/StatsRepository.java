@@ -1,8 +1,10 @@
 package me.blockcraft.api.game;
 
 import me.blockcraft.common.db.Database;
+import me.blockcraft.common.db.Sql;
 
 import java.util.Collection;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -41,8 +43,8 @@ public final class StatsRepository {
                         + "ON CONFLICT (UUID) DO UPDATE SET NAME = EXCLUDED.NAME, KILLS = " + table + ".KILLS + EXCLUDED.KILLS, "
                         + "DEATHS = " + table + ".DEATHS + EXCLUDED.DEATHS, WIN = " + table + ".WIN + EXCLUDED.WIN, "
                         + "LOSE = " + table + ".LOSE + EXCLUDED.LOSE, COINS = " + table + ".COINS + EXCLUDED.COINS",
-                rows.stream().map(row -> new Object[]{row.player(), row.name(), row.delta().kills(), row.delta().deaths(),
-                        row.delta().wins(), row.delta().losses(), row.delta().points()}).toList());
+                rows.stream().sorted(Comparator.comparing(Row::player, Sql.LOCK_ORDER)).map(row -> new Object[]{row.player(), row.name(),
+                        row.delta().kills(), row.delta().deaths(), row.delta().wins(), row.delta().losses(), row.delta().points()}).toList());
     }
 
     /** The top of the board with each row's player, for a face or a skin next to the name. */

@@ -33,7 +33,7 @@ public final class XpRepository {
     public Map<UUID, Long> add(Collection<UUID> players, long amount) {
         return db.queryList("INSERT INTO bc_xp (player_uuid, xp) SELECT id, ? FROM unnest(?) AS id " + ADD,
                         row -> Map.entry(row.getObject("player_uuid", UUID.class), row.getLong("xp")),
-                        amount, new Sql.UuidArray(players))
+                        amount, new Sql.UuidArray(players.stream().sorted(Sql.LOCK_ORDER).toList()))
                 .stream().collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue));
     }
 }

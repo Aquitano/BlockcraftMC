@@ -1,6 +1,7 @@
 package me.blockcraft.common.elo;
 
 import me.blockcraft.common.db.Database;
+import me.blockcraft.common.db.Sql;
 
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -9,6 +10,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 /**
  * Ranked ratings in {@code bc_elo}, one row per player and season. A season nobody played yet has no rows, so
@@ -47,10 +49,10 @@ public final class EloRepository {
     /** Blocking; both rows are locked while the step is computed, so concurrent rounds never lose a result. */
     public EloMatch settle(UUID winner, String winnerName, UUID loser, String loserName, Season season) {
         return db.transaction(sql -> {
-            sql.batch("INSERT INTO bc_elo (player_uuid, season, rating, name) VALUES (?, ?, ?, ?) ON CONFLICT DO NOTHING", List.of(
-                    new Object[]{winner, season.key(), formula.startRating(), winnerName},
-                    new Object[]{loser, season.key(), formula.startRating(), loserName}));
-            var before = sql.queryList("SELECT player_uuid, rating, wins, losses FROM bc_elo WHERE player_uuid IN (?, ?) AND season = ? FOR UPDATE",
+            sql.batch("INSERT INTO bc_elo (player_uuid, season, rating, name) VALUES (?, ?, ?, ?) ON CONFLICT DO NOTHING",
+                    Stream.of(Map.entry(winner, winnerName), Map.entry(loser, loserName)).sorted(Map.Entry.comparingByKey(Sql.LOCK_ORDER))
+                            .map(player -> new Object[]{player.getKey(), season.key(), formula.startRating(), player.getValue()}).toList());
+            var before = sql.queryList("SELECT player_uuid, rating, wins, losses FROM bc_elo WHERE player_uuid IN (?, ?) AND season = ? ORDER BY player_uuid FOR UPDATE",
                             row -> Map.entry(row.getObject("player_uuid", UUID.class), rating(row)), winner, loser, season.key())
                     .stream().collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue));
             var winnerBefore = before.get(winner);

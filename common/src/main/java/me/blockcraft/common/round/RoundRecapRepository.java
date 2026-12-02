@@ -1,6 +1,7 @@
 package me.blockcraft.common.round;
 
 import me.blockcraft.common.db.Database;
+import me.blockcraft.common.db.Sql;
 
 import java.time.Duration;
 import java.util.Map;
@@ -23,7 +24,7 @@ public final class RoundRecapRepository {
                         + "ON CONFLICT (player_uuid) DO UPDATE SET game = EXCLUDED.game, won = EXCLUDED.won, winners = EXCLUDED.winners, "
                         + "kills = EXCLUDED.kills, deaths = EXCLUDED.deaths, best_streak = EXCLUDED.best_streak, "
                         + "coins = EXCLUDED.coins, xp = EXCLUDED.xp, ended_at = NOW()",
-                recaps.entrySet().stream().map(entry -> {
+                recaps.entrySet().stream().sorted(Map.Entry.comparingByKey(Sql.LOCK_ORDER)).map(entry -> {
                     var recap = entry.getValue();
                     return new Object[]{entry.getKey(), recap.game(), recap.won(), recap.winners(), recap.kills(), recap.deaths(),
                             recap.bestStreak(), recap.coins(), recap.xp()};

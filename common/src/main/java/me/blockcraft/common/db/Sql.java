@@ -1,6 +1,7 @@
 package me.blockcraft.common.db;
 
 import java.util.Collection;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -11,6 +12,13 @@ import java.util.UUID;
  * {@code varchar}, and {@code citext = varchar} falls back to case-sensitive {@code text} equality.
  */
 public interface Sql {
+
+    /**
+     * PostgreSQL's order for uuids, which {@link UUID#compareTo} does not follow. A write to several players' rows
+     * takes its row locks in this order, so two servers writing overlapping players never wait on each other in a cycle.
+     */
+    Comparator<UUID> LOCK_ORDER = Comparator.comparing(UUID::getMostSignificantBits, Long::compareUnsigned)
+            .thenComparing(UUID::getLeastSignificantBits, Long::compareUnsigned);
 
     /** A parameter that binds as {@code uuid[]}, for {@code = ANY(?)}. */
     record UuidArray(Collection<UUID> values) {

@@ -122,11 +122,9 @@ public final class TttGame implements ShopMenu.Till, RoundConnections.Seating {
     private final Channels channels;
     private final CrimeScenes crimeScenes;
     private final Map<UUID, Role> roles = new HashMap<>();
-    private final Map<UUID, Integer> karma = new HashMap<>();
+    private final KarmaLedger karma;
     private final Map<UUID, Integer> points = new HashMap<>();
     private final Set<UUID> teamKillers = new HashSet<>();
-    /** Per loaded player, the stored karma their {@link #karma} counts from; what changed since is what gets saved. */
-    private final Map<UUID, Integer> karmaBase = new HashMap<>();
     private final Set<UUID> ownFault = new HashSet<>();
     private final Set<UUID> deserters = new HashSet<>();
     /** The name each player had when the roles were drawn, so a traitor who leaves is still named as seen. */
@@ -157,6 +155,7 @@ public final class TttGame implements ShopMenu.Till, RoundConnections.Seating {
         this.copies = copies;
         this.lobbySpawn = lobbySpawn;
         this.karmaRepository = karmaRepository;
+        this.karma = new KarmaLedger(config.karma());
         this.stats = stats;
         this.recapWrites = new SerialTasks<>(plugin);
         this.summary = nextSummary();
@@ -240,7 +239,7 @@ public final class TttGame implements ShopMenu.Till, RoundConnections.Seating {
     }
 
     public double damageFactor(Player attacker) {
-        return config.karma().damageFactor(karma(attacker.getUniqueId()));
+        return config.karma().damageFactor(karma.of(attacker.getUniqueId()));
     }
 
     @Override
@@ -267,8 +266,7 @@ public final class TttGame implements ShopMenu.Till, RoundConnections.Seating {
         boolean wasPlaying = round.leave(player);
         BlockcraftApi.get().tabTeams().clearColor(player);
         if (phase() == GamePhase.LOBBY) {
-            karma.remove(player.getUniqueId());
-            karmaBase.remove(player.getUniqueId());
+            karma.forget(player.getUniqueId());
             vote.withdraw(player);
         }
         if (phase() == GamePhase.INGAME && wasPlaying) {
@@ -293,15 +291,9 @@ public final class TttGame implements ShopMenu.Till, RoundConnections.Seating {
     private void loadKarma(Player player) {
         var id = player.getUniqueId();
         Tasks.async(plugin, () -> karmaRepository.get(id).orElse(config.karma().start()), value -> {
-            // Karma earned before the load counted from the start value, and keeps counting from it.
-            karmaBase.putIfAbsent(id, karma.containsKey(id) ? config.karma().start() : value);
-            karma.putIfAbsent(id, value);
+            karma.load(id, value);
             refreshAll();
         });
-    }
-
-    private int karma(UUID player) {
-        return karma.getOrDefault(player, config.karma().start());
     }
 
     /** A chosen map whose copy is still being made is waited for, so a forced map is not swapped for another. */
@@ -444,12 +436,12 @@ public final class TttGame implements ShopMenu.Till, RoundConnections.Seating {
             return;
         }
         var id = killer.getUniqueId();
-        int before = karma(id);
-        karma.put(id, config.karma().afterKill(before, killerRole.get(), victimRole));
+        int before = karma.of(id);
+        karma.set(id, config.karma().afterKill(before, killerRole.get(), victimRole));
         if (killerRole.get().sameSide(victimRole)) {
             teamKillers.add(id);
-            killer.sendMessage(PaperLanguage.messages(messages, killer).get("karma.team-kill", Formatter.number("karma", karma(id)),
-                    Formatter.number("lost", before - karma(id))));
+            killer.sendMessage(PaperLanguage.messages(messages, killer).get("karma.team-kill", Formatter.number("karma", karma.of(id)),
+                    Formatter.number("lost", before - karma.of(id))));
         } else {
             summary.awardKill(killer, victim, Defeat.OUT);
             if (killerRole.get() == Role.TRAITOR && round.isPlaying(killer)) {
@@ -811,13 +803,12 @@ public final class TttGame implements ShopMenu.Till, RoundConnections.Seating {
                 summary.awardWin(player);
             }
         }));
-        roles.keySet().forEach(id -> karma.put(id, config.karma().afterRound(karma(id), teamKillers.contains(id) || deserters.contains(id))));
-        var changes = new HashMap<UUID, Integer>();
-        roles.keySet().stream().filter(karmaBase::containsKey).forEach(id -> {
-            changes.put(id, karma(id) - karmaBase.get(id));
-            karmaBase.put(id, karma(id));
-        });
-        Tasks.async(plugin, () -> karmaRepository.add(changes, config.karma()));
+        roles.keySet().forEach(id -> karma.set(id, config.karma().afterRound(karma.of(id), teamKillers.contains(id) || deserters.contains(id))));
+        var changes = karma.send(roles.keySet());
+        Tasks.async(plugin, () -> karmaRepository.add(changes, config.karma()), totals -> {
+            karma.stored(changes, totals);
+            refreshAll();
+        }, () -> karma.failed(changes));
         Bukkit.broadcast(Component.empty());
         PaperLanguage.broadcast(language -> {
             var localized = messages.forLanguage(language);
@@ -868,7 +859,7 @@ public final class TttGame implements ShopMenu.Till, RoundConnections.Seating {
             }
             PlayerReset.reset(player, GameMode.ADVENTURE);
             hotbar.give(player);
-            if (!karmaBase.containsKey(player.getUniqueId())) {
+            if (!karma.isLoaded(player.getUniqueId())) {
                 loadKarma(player);
             }
         }
@@ -897,8 +888,7 @@ public final class TttGame implements ShopMenu.Till, RoundConnections.Seating {
         secondsLeft = config.roundSeconds();
         var online = Bukkit.getOnlinePlayers().stream().map(Player::getUniqueId).collect(Collectors.toSet());
         // Whoever left may play on TTT 2's server, which shares the karma, before coming back here.
-        karma.keySet().retainAll(online);
-        karmaBase.keySet().retainAll(online);
+        karma.retain(online);
     }
 
     /** After the round everyone meets in the lobby again, seen by all, with nothing but the way out. */
@@ -919,7 +909,7 @@ public final class TttGame implements ShopMenu.Till, RoundConnections.Seating {
         var icons = GameSidebar.icons(player);
         var mapName = town.<Component>map(each -> Component.text(each.name())).orElseGet(() -> localized.get("scoreboard.map-vote"));
         var karmaSection = new GameSidebar.Section(localized.get("scoreboard.karma", icons),
-                GameSidebar.value(Component.text(karma(player.getUniqueId()))));
+                GameSidebar.value(Component.text(karma.of(player.getUniqueId()))));
         switch (phase()) {
             case LOBBY -> sidebar.lobby(player, config.capacity(), mapName, List.of(karmaSection));
             case INGAME -> {
