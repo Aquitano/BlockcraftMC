@@ -25,12 +25,10 @@ import me.blockcraft.common.report.ReportRepository;
 import me.blockcraft.common.round.RoundRecap;
 import me.blockcraft.common.round.RoundRecapRepository;
 import me.blockcraft.common.shop.Shop;
-import org.junit.After;
-import org.junit.Assume;
 import org.junit.Before;
+import org.junit.Rule;
 import org.junit.Test;
 
-import java.sql.DriverManager;
 import java.sql.SQLException;
 import java.time.Duration;
 import java.time.LocalDate;
@@ -48,51 +46,32 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 
-/**
- * Runs against the PostgreSQL named by {@code BLOCKCRAFT_TEST_DB_PORT} and is skipped without it. Each test creates
- * and drops its own {@code bc_test_*} database.
- */
+/** Runs against the PostgreSQL named by {@code BLOCKCRAFT_TEST_DB_PORT} and is skipped without it. */
 public class DatabaseIntegrationTest {
 
-    private static final String HOST = "127.0.0.1";
-    private static final String USER = "postgres";
     private static final int APPLIED = SharedSchema.MIGRATIONS.size();
     private static final int NEXT = SharedSchema.MIGRATIONS.getLast().version() + 1;
 
-    private int port;
-    private String password;
-    private String url;
-    private String database;
+    @Rule
+    public final TestDatabase database = new TestDatabase();
+
     private Database db;
 
     @Before
-    public void createDatabase() throws SQLException {
-        String configuredPort = System.getenv("BLOCKCRAFT_TEST_DB_PORT");
-        Assume.assumeTrue("Set BLOCKCRAFT_TEST_DB_PORT to run PostgreSQL integration tests", configuredPort != null);
-        port = Integer.parseInt(configuredPort);
-        password = System.getenv().getOrDefault("BLOCKCRAFT_TEST_DB_PASSWORD", "blockcraft-test");
-        url = "jdbc:postgresql://" + HOST + ":" + port + "/";
-        database = "bc_test_" + UUID.randomUUID().toString().replace("-", "");
-        try (var connection = DriverManager.getConnection(url + "postgres", USER, password); var sql = connection.createStatement()) {
-            sql.executeUpdate("CREATE DATABASE " + database);
-        }
-        db = connect("test");
+    public void connect() {
+        db = database.db();
     }
 
-    @After
-    public void dropDatabase() throws SQLException {
-        if (db != null) {
-            db.close();
-        }
-        if (database != null) {
-            try (var connection = DriverManager.getConnection(url + "postgres", USER, password); var sql = connection.createStatement()) {
-                sql.executeUpdate("DROP DATABASE " + database + " WITH (FORCE)");
-            }
-        }
+    @Test
+    public void poolsLendRecentlyUsedConnectionsWithoutAPing() throws ReflectiveOperationException {
+        var pool = field(field(db, "dataSource"), "pool");
+        assertEquals(30_000L, field(pool, "aliveBypassWindowMs"));
     }
 
-    private Database connect(String poolName) {
-        return Database.connect(new DatabaseConfig(HOST, port, database, USER, password, "prefer", 4, Duration.ofSeconds(30)), poolName);
+    private static Object field(Object owner, String name) throws ReflectiveOperationException {
+        var field = owner.getClass().getDeclaredField(name);
+        field.setAccessible(true);
+        return field.get(owner);
     }
 
     private void failEvery(String event, String table) {
@@ -267,7 +246,7 @@ public class DatabaseIntegrationTest {
             var starts = new ArrayList<Callable<Void>>();
             for (int i = 0; i < 4; i++) {
                 starts.add(() -> {
-                    try (var other = connect("parallel")) {
+                    try (var other = database.connect("parallel")) {
                         other.migrate();
                     }
                     return null;
@@ -283,7 +262,7 @@ public class DatabaseIntegrationTest {
     @Test
     public void aFailedMigrationLeavesNothingAndAppliedChecksumsCannotChange() throws Exception {
         db.migrate();
-        try (var connection = DriverManager.getConnection(url + database, USER, password)) {
+        try (var connection = database.connection()) {
             String probe = "CREATE TABLE bc_probe (id INT PRIMARY KEY)";
             assertThrows(SQLException.class, () -> Migrations.apply(connection, List.of(new Migration(NEXT, List.of(probe, "INVALID SQL")))));
             assertEquals(0, count("SELECT COUNT(*) FROM bc_schema_migrations WHERE version = ?", NEXT));

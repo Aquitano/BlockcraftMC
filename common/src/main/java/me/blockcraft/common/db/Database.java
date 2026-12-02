@@ -7,6 +7,7 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -17,6 +18,13 @@ public final class Database implements AutoCloseable {
     /** unique_violation in a catalog table and duplicate_table. */
     private static final Set<String> CONCURRENT_DDL = Set.of("23505", "42P07");
 
+    /**
+     * Hikari pings a connection idle for longer than this before lending it, one more round trip per query on a quiet
+     * server; the keepalive already checks idle connections in the background.
+     */
+    private static final Duration UNCHECKED_IDLE = Duration.ofSeconds(30);
+    private static final Duration KEEPALIVE = Duration.ofSeconds(60);
+
     private final HikariDataSource dataSource;
     private boolean migrated;
 
@@ -25,6 +33,8 @@ public final class Database implements AutoCloseable {
     }
 
     public static Database connect(DatabaseConfig config, String poolName) {
+        // Each pool reads this when it is created. The proxy relocates Hikari, so the name follows its package.
+        System.setProperty(HikariConfig.class.getPackageName() + ".aliveBypassWindowMs", Long.toString(UNCHECKED_IDLE.toMillis()));
         var hikari = new HikariConfig();
         hikari.setPoolName(poolName);
         hikari.setJdbcUrl(config.jdbcUrl());
@@ -33,6 +43,8 @@ public final class Database implements AutoCloseable {
         hikari.setUsername(config.username());
         hikari.setPassword(config.password());
         hikari.setMaximumPoolSize(config.poolSize());
+        hikari.setMinimumIdle(1);
+        hikari.setKeepaliveTime(KEEPALIVE.toMillis());
         hikari.setConnectionTimeout(config.connectionTimeout().toMillis());
         hikari.addDataSourceProperty("sslmode", config.sslMode());
         return new Database(new HikariDataSource(hikari));

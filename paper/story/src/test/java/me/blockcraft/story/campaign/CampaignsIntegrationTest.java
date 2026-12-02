@@ -1,15 +1,12 @@
 package me.blockcraft.story.campaign;
 
 import me.blockcraft.common.db.Database;
-import me.blockcraft.common.db.DatabaseConfig;
-import org.junit.After;
-import org.junit.Assume;
+import me.blockcraft.common.db.TestDatabase;
 import org.junit.Before;
+import org.junit.Rule;
 import org.junit.Test;
 import org.slf4j.LoggerFactory;
 
-import java.sql.DriverManager;
-import java.sql.SQLException;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
@@ -25,38 +22,17 @@ import static org.junit.Assert.assertThrows;
 
 public class CampaignsIntegrationTest {
 
-    private String url;
-    private String password;
-    private String schema;
+    @Rule public final TestDatabase database = new TestDatabase();
+
     private Database db;
     private Campaigns campaigns;
     private final UUID writer = UUID.randomUUID();
 
     @Before
-    public void createSchema() throws SQLException {
-        String configuredPort = System.getenv("BLOCKCRAFT_TEST_DB_PORT");
-        Assume.assumeTrue("Set BLOCKCRAFT_TEST_DB_PORT to run PostgreSQL integration tests", configuredPort != null);
-        int port = Integer.parseInt(configuredPort);
-        password = System.getenv().getOrDefault("BLOCKCRAFT_TEST_DB_PASSWORD", "blockcraft-test");
-        url = "jdbc:postgresql://127.0.0.1:" + port + "/postgres";
-        String name = "bc_test_story_" + UUID.randomUUID().toString().replace("-", "");
-        try (var connection = DriverManager.getConnection(url, "postgres", password); var sql = connection.createStatement()) {
-            sql.executeUpdate("CREATE DATABASE " + name);
-        }
-        schema = name;
-        db = Database.connect(new DatabaseConfig("127.0.0.1", port, schema, "postgres", password, "prefer", 4, Duration.ofSeconds(30)), "story-test");
+    public void migrate() {
+        db = database.db();
         db.migrate();
         campaigns = new Campaigns(db, "tessar");
-    }
-
-    @After
-    public void dropSchema() throws SQLException {
-        if (db != null) db.close();
-        if (schema != null) {
-            try (var connection = DriverManager.getConnection(url, "postgres", password); var sql = connection.createStatement()) {
-                sql.executeUpdate("DROP DATABASE " + schema + " WITH (FORCE)");
-            }
-        }
     }
 
     @Test

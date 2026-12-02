@@ -21,6 +21,8 @@ x-luckperms: &luckperms
   LUCKPERMS_DATA_USERNAME: blockcraft
   LUCKPERMS_DATA_PASSWORD: blockcraft
   LUCKPERMS_MESSAGING_SERVICE: postgresql
+  LUCKPERMS_DATA_POOL_SETTINGS_MAXIMUM_POOL_SIZE: 3
+  LUCKPERMS_DATA_POOL_SETTINGS_MINIMUM_IDLE: 1
 
 # Docker keeps a container's console in json-file logs without a limit unless told, on a disk that was 86% full on
 # 2026-11-29. Five files of 20 MB hold over a week of the lobby's console at its usual rate and cap the 21 services at
@@ -85,12 +87,14 @@ services:
     volumes:
       - replays:/replays
 
+  # Every pool open at its maximum: 17 Paper servers with 4 plugin and 3 LuckPerms connections each and the proxy with
+  # 10 and 3 make 132, past the default of 100. Idle pools shrink to one connection each.
   postgres:
     <<: *logging
     image: postgres:18-alpine
     restart: unless-stopped
+    command: ["postgres", "-c", "max_connections=150"]
     environment:
-      TZ: Europe/Berlin
       POSTGRES_DB: blockcraft
       POSTGRES_USER: blockcraft
       POSTGRES_PASSWORD: blockcraft

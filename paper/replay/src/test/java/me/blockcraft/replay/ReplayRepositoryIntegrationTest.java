@@ -1,20 +1,16 @@
 package me.blockcraft.replay;
 
 import me.blockcraft.common.db.Database;
-import me.blockcraft.common.db.DatabaseConfig;
+import me.blockcraft.common.db.TestDatabase;
 import me.blockcraft.replay.data.ReplayHeader;
 import me.blockcraft.replay.data.ReplayLimits;
 import me.blockcraft.replay.storage.ReplayStore;
-import org.junit.After;
-import org.junit.Assume;
 import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
 import org.slf4j.helpers.NOPLogger;
 
-import java.sql.DriverManager;
-import java.sql.SQLException;
 import java.nio.file.Files;
 import java.time.Duration;
 import java.time.Instant;
@@ -34,38 +30,16 @@ public class ReplayRepositoryIntegrationTest {
 
     @Rule public TemporaryFolder files = new TemporaryFolder();
 
-    private String url;
-    private String password;
-    private String schema;
+    @Rule public final TestDatabase database = new TestDatabase();
+
     private Database db;
     private ReplayRepository repository;
 
     @Before
-    public void createSchema() throws SQLException {
-        String configuredPort = System.getenv("BLOCKCRAFT_TEST_DB_PORT");
-        Assume.assumeTrue("Set BLOCKCRAFT_TEST_DB_PORT to run PostgreSQL integration tests", configuredPort != null);
-        int port = Integer.parseInt(configuredPort);
-        password = System.getenv().getOrDefault("BLOCKCRAFT_TEST_DB_PASSWORD", "blockcraft-test");
-        url = "jdbc:postgresql://127.0.0.1:" + port + "/postgres";
-        String name = "bc_test_replay_" + UUID.randomUUID().toString().replace("-", "");
-        try (var connection = DriverManager.getConnection(url, "postgres", password); var sql = connection.createStatement()) {
-            sql.executeUpdate("CREATE DATABASE " + name);
-        }
-        schema = name;
-        db = Database.connect(new DatabaseConfig("127.0.0.1", port, schema, "postgres", password, "prefer", 4, Duration.ofSeconds(30)),
-                "replay-test");
+    public void createTables() {
+        db = database.db();
         repository = new ReplayRepository(db);
         repository.initialize();
-    }
-
-    @After
-    public void dropSchema() throws SQLException {
-        if (db != null) { db.close(); }
-        if (schema != null) {
-            try (var connection = DriverManager.getConnection(url, "postgres", password); var sql = connection.createStatement()) {
-                sql.executeUpdate("DROP DATABASE " + schema + " WITH (FORCE)");
-            }
-        }
     }
 
     @Test

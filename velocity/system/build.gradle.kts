@@ -7,6 +7,7 @@ dependencies {
     implementation(libs.hikaricp)
     implementation(libs.postgresql)
     compileOnly(libs.luckperms.api)
+    testImplementation(testFixtures(project(":common")))
 }
 
 tasks.shadowJar {

@@ -14,7 +14,7 @@ import com.velocitypowered.api.command.CommandSource;
 import com.velocitypowered.api.proxy.Player;
 import me.blockcraft.common.chat.ChatFilter;
 import me.blockcraft.common.db.Database;
-import me.blockcraft.common.db.DatabaseConfig;
+import me.blockcraft.common.db.TestDatabase;
 import me.blockcraft.common.ignore.IgnoreRepository;
 import me.blockcraft.common.message.Messages;
 import me.blockcraft.common.moderation.PlayerRepository;
@@ -31,14 +31,11 @@ import me.blockcraft.system.moderation.MuteGate;
 import me.blockcraft.system.moderation.PrivateChatGate;
 import me.blockcraft.system.network.ServerDirectory;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
-import org.junit.After;
-import org.junit.Assume;
 import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
 
-import java.sql.DriverManager;
 import java.time.Duration;
 import java.util.List;
 import java.util.Optional;
@@ -55,9 +52,9 @@ public class SocialCommandsIntegrationTest {
     @Rule
     public TemporaryFolder folder = new TemporaryFolder();
 
-    private String url;
-    private String password;
-    private String schema;
+    @Rule
+    public final TestDatabase database = new TestDatabase();
+
     private Database db;
     private FakeProxy proxy;
     private PlayerVisibility visibility;
@@ -70,16 +67,7 @@ public class SocialCommandsIntegrationTest {
 
     @Before
     public void createSchemaAndCommands() throws Exception {
-        String configuredPort = System.getenv("BLOCKCRAFT_TEST_DB_PORT");
-        Assume.assumeTrue("Set BLOCKCRAFT_TEST_DB_PORT to run PostgreSQL integration tests", configuredPort != null);
-        int port = Integer.parseInt(configuredPort);
-        password = System.getenv().getOrDefault("BLOCKCRAFT_TEST_DB_PASSWORD", "blockcraft-test");
-        url = "jdbc:postgresql://127.0.0.1:" + port + "/postgres";
-        schema = "bc_test_" + UUID.randomUUID().toString().replace("-", "");
-        try (var connection = DriverManager.getConnection(url, "postgres", password); var sql = connection.createStatement()) {
-            sql.executeUpdate("CREATE DATABASE " + schema);
-        }
-        db = Database.connect(new DatabaseConfig("127.0.0.1", port, schema, "postgres", password, "prefer", 4, Duration.ofSeconds(30)), "social-test");
+        db = database.db();
         db.migrate();
         proxy = new FakeProxy();
         visibility = new PlayerVisibility(proxy.server, null, null, null);
@@ -103,18 +91,6 @@ public class SocialCommandsIntegrationTest {
         commands.getRoot().addChild(messaging.msg().getNode());
         commands.getRoot().addChild(messaging.reply().getNode());
         commands.getRoot().addChild(new FriendCommand(support, friends).create().getNode());
-    }
-
-    @After
-    public void dropSchema() throws Exception {
-        if (db != null) {
-            db.close();
-        }
-        if (schema != null) {
-            try (var connection = DriverManager.getConnection(url, "postgres", password); var sql = connection.createStatement()) {
-                sql.executeUpdate("DROP DATABASE " + schema + " WITH (FORCE)");
-            }
-        }
     }
 
     @Test
