@@ -3,8 +3,9 @@ package me.blockcraft.api.achievement;
 import me.blockcraft.api.settings.PaperLanguage;
 import me.blockcraft.api.cosmetic.ChatTagChoice;
 import me.blockcraft.api.cosmetic.CosmeticReward;
+import me.blockcraft.api.game.PlayerTotals;
 import me.blockcraft.api.game.Stats;
-import me.blockcraft.api.game.StatsRepository;
+import me.blockcraft.api.game.StatsTable;
 import me.blockcraft.api.menu.AchievementsMenu;
 import me.blockcraft.api.notification.Notifications;
 import me.blockcraft.api.shop.Unlocks;
@@ -29,7 +30,6 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
-import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -38,6 +38,8 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Consumer;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 /**
  * The achievement catalog and what earns an entry of it. A game's entries are judged on its stats table after
@@ -63,6 +65,19 @@ public final class Achievements implements Listener {
     }
 
     private record Rewards(List<Achievement> achievements, List<CosmeticReward> cosmetics) {
+
+        List<String> items() {
+            return Stream.concat(achievements.stream().map(Achievement::item), cosmetics.stream().map(CosmeticReward::item)).toList();
+        }
+
+        Rewards only(Set<String> items) {
+            return new Rewards(achievements.stream().filter(achievement -> items.contains(achievement.item())).toList(),
+                    cosmetics.stream().filter(reward -> items.contains(reward.item())).toList());
+        }
+
+        boolean isEmpty() {
+            return achievements.isEmpty() && cosmetics.isEmpty();
+        }
     }
 
     private record Loaded(Snapshot snapshot, Set<String> sectionOwned) {
@@ -72,7 +87,8 @@ public final class Achievements implements Listener {
 
     private final Plugin plugin;
     private final List<Achievement> catalog;
-    private final Map<String, StatsRepository> games;
+    private final PlayerTotals totals;
+    private final Map<String, StatsTable> games;
     private final Unlocks unlocks;
     private final Xp xp;
     private final Messages messages;
@@ -80,10 +96,11 @@ public final class Achievements implements Listener {
     private final Notifications notifications;
     private Optional<AchievementSection> section = Optional.empty();
 
-    public Achievements(Plugin plugin, List<Achievement> catalog, Map<String, StatsRepository> games, Unlocks unlocks,
-                        Xp xp, Messages messages, PlayerTasks playerTasks, Notifications notifications) {
+    public Achievements(Plugin plugin, List<Achievement> catalog, PlayerTotals totals, Map<String, StatsTable> games,
+                        Unlocks unlocks, Xp xp, Messages messages, PlayerTasks playerTasks, Notifications notifications) {
         this.plugin = plugin;
         this.catalog = List.copyOf(catalog);
+        this.totals = totals;
         this.games = games;
         this.unlocks = unlocks;
         this.xp = xp;
@@ -225,12 +242,17 @@ public final class Achievements implements Listener {
         var uuid = player.getUniqueId();
         int level = xp.level(player);
         var shown = section;
+        var tables = new LinkedHashMap<String, StatsTable>();
+        games().forEach(game -> Optional.ofNullable(games.get(game)).ifPresent(table -> tables.put(game, table)));
+        var sectionPrefixes = shown.map(AchievementSection::prefixes).orElse(List.of());
+        var prefixes = new ArrayList<>(sectionPrefixes);
+        prefixes.add(Achievement.ITEM_PREFIX);
         playerTasks.latest(player, () -> {
+            var read = totals.of(uuid, tables.values(), prefixes);
             var stats = new LinkedHashMap<String, Stats>();
-            games().forEach(game -> Optional.ofNullable(games.get(game)).ifPresent(repository -> stats.put(game, repository.get(uuid))));
-            var sectionOwned = new HashSet<String>();
-            shown.ifPresent(extra -> extra.prefixes().forEach(prefix -> sectionOwned.addAll(unlocks.owned(uuid, prefix))));
-            return new Loaded(new Snapshot(stats, level, unlocks.owned(uuid, Achievement.ITEM_PREFIX)), sectionOwned);
+            tables.forEach((game, table) -> stats.put(game, read.stats(table)));
+            return new Loaded(new Snapshot(stats, level, under(read.owned(), List.of(Achievement.ITEM_PREFIX))),
+                    under(read.owned(), sectionPrefixes));
         }, loaded -> new AchievementsMenu(this, PaperLanguage.messages(messages, player), loaded.snapshot(),
                 shown.map(extra -> extra.rows(player, loaded.sectionOwned())).orElse(List.of()), back).open(player));
     }
@@ -239,29 +261,29 @@ public final class Achievements implements Listener {
         if (players.isEmpty() || of(game).isEmpty()) {
             return;
         }
-        var repository = games.get(game);
+        var table = Optional.ofNullable(games.get(game));
+        boolean network = game.equals(Achievement.NETWORK);
         var targets = players.stream().map(player -> new Target(player, xp.level(player))).toList();
         Tasks.async(plugin, () -> {
+            var read = totals.of(targets.stream().map(target -> target.player().getUniqueId()).toList(),
+                    table.stream().toList(), List.of(network ? "" : Achievement.ITEM_PREFIX));
+            var due = new LinkedHashMap<Player, Rewards>();
+            targets.forEach(target -> {
+                var owner = read.get(target.player().getUniqueId());
+                var stats = table.map(owner::stats).orElse(Stats.EMPTY);
+                due.put(target.player(), new Rewards(reached(catalog, game, stats, target.level(), owner.owned()),
+                        network ? missingCosmetics(catalog, target.level(), owner.owned()) : List.of()));
+            });
+            var items = new LinkedHashMap<UUID, List<String>>();
+            due.forEach((player, rewards) -> items.put(player.getUniqueId(), rewards.items()));
+            var fresh = unlocks.unlock(items);
             var unlocked = new LinkedHashMap<Player, Rewards>();
-            for (var target : targets) {
-                UUID uuid = target.player().getUniqueId();
-                try {
-                    var stats = repository == null ? Stats.EMPTY : repository.get(uuid);
-                    var owned = unlocks.owned(uuid, game.equals(Achievement.NETWORK) ? "" : Achievement.ITEM_PREFIX);
-                    var cosmetics = game.equals(Achievement.NETWORK)
-                            ? missingCosmetics(catalog, target.level(), owned).stream()
-                                    .filter(reward -> unlocks.unlock(uuid, reward.item())).toList()
-                            : List.<CosmeticReward>of();
-                    var fresh = reached(catalog, game, stats, target.level(), owned).stream()
-                            .filter(achievement -> unlocks.unlock(uuid, achievement.item()))
-                            .toList();
-                    if (!fresh.isEmpty() || !cosmetics.isEmpty()) {
-                        unlocked.put(target.player(), new Rewards(fresh, cosmetics));
-                    }
-                } catch (RuntimeException failure) {
-                    plugin.getSLF4JLogger().warn("Could not evaluate {} achievements for {}", game, uuid, failure);
+            due.forEach((player, rewards) -> {
+                var earned = rewards.only(fresh.getOrDefault(player.getUniqueId(), Set.of()));
+                if (!earned.isEmpty()) {
+                    unlocked.put(player, earned);
                 }
-            }
+            });
             return unlocked;
         }, unlocked -> unlocked.forEach((player, rewards) -> {
             if (!rewards.achievements().isEmpty()) {
@@ -308,6 +330,10 @@ public final class Achievements implements Listener {
                 Formatter.number("level", achievement.threshold()),
                 Placeholder.component("reward", achievement.cosmetic().map(reward -> reward.name(messages)).orElse(Component.empty())),
                 Placeholder.component("tag", achievement.tag().map(tag -> tag.text(messages)).orElse(Component.empty())));
+    }
+
+    private static Set<String> under(Set<String> items, List<String> prefixes) {
+        return items.stream().filter(item -> prefixes.stream().anyMatch(item::startsWith)).collect(Collectors.toUnmodifiableSet());
     }
 
     private static int number(Map<String, Object> entry, String key) {

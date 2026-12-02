@@ -20,7 +20,7 @@ import me.blockcraft.api.elo.Elo;
 import me.blockcraft.api.elo.SkillGroup;
 import me.blockcraft.api.game.CombatStyle;
 import me.blockcraft.api.game.RoundConfig;
-import me.blockcraft.api.game.StatsRepository;
+import me.blockcraft.api.game.PlayerTotals;
 import me.blockcraft.api.game.StatsTable;
 import me.blockcraft.api.game.Streaks;
 import me.blockcraft.api.ignore.Ignores;
@@ -164,10 +164,11 @@ public final class BlockcraftApiPlugin extends JavaPlugin {
         var playerTasks = new PlayerTasks(this, messages);
         var coins = new CoinsRepository(database);
         var unlocks = new Unlocks(database);
+        var totals = new PlayerTotals(database);
         var profileGames = profileGames(config.texts("profile.games"));
         var achievements = new Achievements(this, Achievements.parse(config.section("achievements").values()),
-                profileGames, unlocks, xp, messages, playerTasks, notifications);
-        var profiles = new Profiles(this, coins, profileGames, playerTasks, unlocks, achievements, xp, messages, realNames);
+                totals, profileGames, unlocks, xp, messages, playerTasks, notifications);
+        var profiles = new Profiles(this, totals, profileGames, playerTasks, unlocks, achievements, xp, messages, realNames);
         var nickStats = new NickStats(nickRanks, NickStats.Ranges.from(config.section("nick-stats")));
         var audit = new StaffAudit(this, new StaffActionRepository(database), realNames, self.name(),
                 StaffAudit.Notices.from(config.section("audit")), messages);
@@ -180,7 +181,7 @@ public final class BlockcraftApiPlugin extends JavaPlugin {
         var waiting = !waitingPath.isBlank()
                 ? waitingLobby(Path.of(waitingPath)) : Optional.<WaitingLobby>empty();
         var api = new BlockcraftApi(notifications, new NetworkOperations(this, messages), playerTasks, database, coins,
-                unlocks, new Shop(database), new RoundRecapRepository(database), streaks(config.section("streaks")),
+                unlocks, totals, new Shop(database), new RoundRecapRepository(database), streaks(config.section("streaks")),
                 settings, resourcePack, profiles, weapons, messages,
                 servers, self, groups, config.text("lobby-group"), presence, resources.tags(), List.copyOf(resources.network().addresses().values()), xp, map,
                 waiting, buildMode, flight, realNames, nickRanks, nickStats, achievements, elo, afk, ignores, vanished, audit, tabTeams,
@@ -281,10 +282,10 @@ public final class BlockcraftApiPlugin extends JavaPlugin {
     }
 
     /** The profile card's games by their key, in the configured order. */
-    private Map<String, StatsRepository> profileGames(List<String> keys) {
-        var games = new LinkedHashMap<String, StatsRepository>();
-        keys.forEach(key -> games.put(key, new StatsRepository(database, StatsTable.byKey(key)
-                .orElseThrow(() -> new IllegalStateException("config.yml: profile.games names an unknown game: " + key)))));
+    private static Map<String, StatsTable> profileGames(List<String> keys) {
+        var games = new LinkedHashMap<String, StatsTable>();
+        keys.forEach(key -> games.put(key, StatsTable.byKey(key)
+                .orElseThrow(() -> new IllegalStateException("config.yml: profile.games names an unknown game: " + key))));
         return games;
     }
 

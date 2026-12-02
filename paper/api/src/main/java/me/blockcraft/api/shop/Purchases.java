@@ -12,6 +12,7 @@ import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 
+import java.util.List;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
@@ -56,7 +57,10 @@ public final class Purchases {
             return;
         }
         var id = player.getUniqueId();
-        api.playerTasks().latest(player, () -> new Quote(api.coins().get(id), api.unlocks().owns(id, item)), quote -> {
+        api.playerTasks().latest(player, () -> {
+            var totals = api.totals().of(id, List.of(), List.of(item));
+            return new Quote(totals.coins(), totals.owned().contains(item));
+        }, quote -> {
             if (!available(player)) {
                 Menu.close(player);
                 return;

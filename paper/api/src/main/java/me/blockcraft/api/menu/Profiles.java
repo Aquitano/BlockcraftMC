@@ -2,23 +2,20 @@ package me.blockcraft.api.menu;
 
 import me.blockcraft.api.achievement.Achievement;
 import me.blockcraft.api.achievement.Achievements;
+import me.blockcraft.api.game.PlayerTotals;
 import me.blockcraft.api.game.Stats;
-import me.blockcraft.api.game.StatsRepository;
+import me.blockcraft.api.game.StatsTable;
 import me.blockcraft.api.player.RealNames;
 import me.blockcraft.api.shop.Unlocks;
 import me.blockcraft.api.task.PlayerTasks;
 import me.blockcraft.api.xp.Xp;
-import me.blockcraft.common.coins.CoinsRepository;
 import me.blockcraft.common.message.Messages;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.Plugin;
 
-import java.util.ArrayList;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.UUID;
 import java.util.function.Consumer;
 
 /**
@@ -37,8 +34,8 @@ public final class Profiles {
     private Optional<Consumer<Player>> advent = Optional.empty();
     private Optional<Consumer<Player>> shop = Optional.empty();
     private final Plugin plugin;
-    private final CoinsRepository coins;
-    private final Map<String, StatsRepository> games;
+    private final PlayerTotals totals;
+    private final Map<String, StatsTable> games;
     private final PlayerTasks playerTasks;
     private final Unlocks unlocks;
     private final Achievements achievements;
@@ -46,10 +43,10 @@ public final class Profiles {
     private final Messages messages;
     private final RealNames realNames;
 
-    public Profiles(Plugin plugin, CoinsRepository coins, Map<String, StatsRepository> games, PlayerTasks playerTasks,
+    public Profiles(Plugin plugin, PlayerTotals totals, Map<String, StatsTable> games, PlayerTasks playerTasks,
                     Unlocks unlocks, Achievements achievements, Xp xp, Messages messages, RealNames realNames) {
         this.plugin = plugin;
-        this.coins = coins;
+        this.totals = totals;
         this.games = games;
         this.playerTasks = playerTasks;
         this.unlocks = unlocks;
@@ -119,26 +116,21 @@ public final class Profiles {
     public void progression(Player player, Optional<Consumer<Player>> back) {
         var rewards = achievements.levelRewards();
         var uuid = player.getUniqueId();
-        playerTasks.latest(player, () -> {
-            var owned = new HashSet<String>();
-            rewards.stream().flatMap(reward -> reward.cosmetic().stream())
-                    .map(reward -> reward.item().substring(0, reward.item().lastIndexOf('.') + 1))
-                    .distinct().forEach(prefix -> owned.addAll(unlocks.owned(uuid, prefix)));
-            return owned;
-        }, owned -> new ProgressionMenu(this, player, rewards, owned, back).open(player));
+        var prefixes = rewards.stream().flatMap(reward -> reward.cosmetic().stream())
+                .map(reward -> reward.item().substring(0, reward.item().lastIndexOf('.') + 1))
+                .distinct().toList();
+        playerTasks.latest(player, () -> unlocks.owned(uuid, prefixes),
+                owned -> new ProgressionMenu(this, player, rewards, owned, back).open(player));
     }
 
     /** {@code cosmetics} is the cosmetics menu of whatever server the player is on, where there is one. */
     public void open(Player player, Optional<Consumer<Player>> cosmetics) {
         var uuid = player.getUniqueId();
-        playerTasks.latest(player,
-                () -> new Snapshot(coins.get(uuid), statsOf(uuid), unlocks.owned(uuid, Achievement.ITEM_PREFIX).size()),
-                snapshot -> new ProfileMenu(this, player, snapshot, cosmetics).open(player));
-    }
-
-    private List<GameStats> statsOf(UUID player) {
-        var loaded = new ArrayList<GameStats>(games.size());
-        games.forEach((key, repository) -> loaded.add(new GameStats(key, repository.get(player))));
-        return loaded;
+        playerTasks.latest(player, () -> {
+            var loaded = totals.of(uuid, games.values(), List.of(Achievement.ITEM_PREFIX));
+            var stats = games.entrySet().stream()
+                    .map(game -> new GameStats(game.getKey(), loaded.stats(game.getValue()))).toList();
+            return new Snapshot(loaded.coins(), stats, loaded.owned().size());
+        }, snapshot -> new ProfileMenu(this, player, snapshot, cosmetics).open(player));
     }
 }

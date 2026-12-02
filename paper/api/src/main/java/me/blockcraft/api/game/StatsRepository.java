@@ -2,12 +2,17 @@ package me.blockcraft.api.game;
 
 import me.blockcraft.common.db.Database;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
 /** One game's legacy stats table; they share a layout. */
 public final class StatsRepository {
+
+    /** One player's numbers from a round, to add to their row. */
+    public record Row(UUID player, String name, Stats delta) {
+    }
 
     private final Database db;
     private final String table;
@@ -30,13 +35,14 @@ public final class StatsRepository {
                 player, name, delta);
     }
 
-    /** Adds a whole round's numbers to the player's row in one statement. */
-    public void add(UUID player, String name, Stats delta) {
-        db.update("INSERT INTO " + table + " (UUID, NAME, KILLS, DEATHS, WIN, LOSE, COINS) VALUES (?, ?, ?, ?, ?, ?, ?) "
-                + "ON CONFLICT (UUID) DO UPDATE SET NAME = EXCLUDED.NAME, KILLS = " + table + ".KILLS + EXCLUDED.KILLS, "
-                + "DEATHS = " + table + ".DEATHS + EXCLUDED.DEATHS, WIN = " + table + ".WIN + EXCLUDED.WIN, "
-                + "LOSE = " + table + ".LOSE + EXCLUDED.LOSE, COINS = " + table + ".COINS + EXCLUDED.COINS",
-                player, name, delta.kills(), delta.deaths(), delta.wins(), delta.losses(), delta.points());
+    /** Adds a whole round's numbers to each player's row in one round trip, all rows or none. */
+    public void add(Collection<Row> rows) {
+        db.batch("INSERT INTO " + table + " (UUID, NAME, KILLS, DEATHS, WIN, LOSE, COINS) VALUES (?, ?, ?, ?, ?, ?, ?) "
+                        + "ON CONFLICT (UUID) DO UPDATE SET NAME = EXCLUDED.NAME, KILLS = " + table + ".KILLS + EXCLUDED.KILLS, "
+                        + "DEATHS = " + table + ".DEATHS + EXCLUDED.DEATHS, WIN = " + table + ".WIN + EXCLUDED.WIN, "
+                        + "LOSE = " + table + ".LOSE + EXCLUDED.LOSE, COINS = " + table + ".COINS + EXCLUDED.COINS",
+                rows.stream().map(row -> new Object[]{row.player(), row.name(), row.delta().kills(), row.delta().deaths(),
+                        row.delta().wins(), row.delta().losses(), row.delta().points()}).toList());
     }
 
     /** The top of the board with each row's player, for a face or a skin next to the name. */

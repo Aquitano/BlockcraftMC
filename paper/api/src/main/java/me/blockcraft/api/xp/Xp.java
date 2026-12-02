@@ -13,6 +13,8 @@ import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.plugin.Plugin;
 
+import java.util.Collection;
+import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
@@ -72,27 +74,45 @@ public final class Xp implements Listener {
         return amount;
     }
 
+    /** The same reward for every one of the players, stored in one statement; returns what it is worth to each. */
+    public int award(Collection<? extends Player> players, XpReward reward) {
+        int amount = rewards.getOrDefault(reward, 0);
+        if (amount <= 0 || players.isEmpty()) {
+            return amount;
+        }
+        var started = new HashMap<Player, Object>();
+        players.forEach(player -> started.put(player, sessions.get(player.getUniqueId())));
+        var ids = players.stream().map(Player::getUniqueId).distinct().toList();
+        awards.submit(ids, () -> repository.add(ids, amount),
+                stored -> started.forEach((player, session) -> awarded(player, session, amount, stored.get(player.getUniqueId()))),
+                () -> { });
+        return amount;
+    }
+
     public void award(Player player, int amount) {
         if (amount <= 0) {
             return;
         }
         var uuid = player.getUniqueId();
         var session = sessions.get(uuid);
-        awards.submit(uuid, () -> repository.add(uuid, amount), total -> {
-            var online = plugin.getServer().getPlayer(uuid);
-            if (online == null || !sessions.containsKey(uuid)) {
-                return;
-            }
-            long cached = totals.merge(uuid, total, Math::max);
-            int before = levels.levelFor(total - amount);
-            int after = levels.levelFor(total);
-            if (online == player && sessions.get(uuid) == session) {
-                notifications.xp(player, amount, after > before ? levels.levelFor(cached) : 0);
-            }
-            if (after > before) {
-                plugin.getServer().getPluginManager().callEvent(new LevelUpEvent(online, levels.levelFor(cached)));
-            }
-        }, () -> { });
+        awards.submit(uuid, () -> repository.add(uuid, amount), total -> awarded(player, session, amount, total), () -> { });
+    }
+
+    private void awarded(Player player, Object session, int amount, long total) {
+        var uuid = player.getUniqueId();
+        var online = plugin.getServer().getPlayer(uuid);
+        if (online == null || !sessions.containsKey(uuid)) {
+            return;
+        }
+        long cached = totals.merge(uuid, total, Math::max);
+        int before = levels.levelFor(total - amount);
+        int after = levels.levelFor(total);
+        if (online == player && sessions.get(uuid) == session) {
+            notifications.xp(player, amount, after > before ? levels.levelFor(cached) : 0);
+        }
+        if (after > before) {
+            plugin.getServer().getPluginManager().callEvent(new LevelUpEvent(online, levels.levelFor(cached)));
+        }
     }
 
     @EventHandler(priority = EventPriority.LOWEST)

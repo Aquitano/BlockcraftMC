@@ -26,6 +26,7 @@ import me.blockcraft.common.report.ReportRepository;
 import me.blockcraft.common.round.RoundRecap;
 import me.blockcraft.common.round.RoundRecapRepository;
 import me.blockcraft.common.shop.Shop;
+import me.blockcraft.common.xp.XpRepository;
 import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
@@ -399,6 +400,16 @@ public class DatabaseIntegrationTest {
         db.update("UPDATE bc_round_recaps SET ended_at = NOW() - INTERVAL '11 minutes' WHERE player_uuid = ?", player);
         assertTrue(recaps.take(player, Duration.ofMinutes(10)).isEmpty());
         assertEquals(0, count("SELECT COUNT(*) FROM bc_round_recaps"));
+    }
+
+    @Test
+    public void aRoundsXpReturnsEveryPlayersNewTotal() {
+        db.migrate();
+        var xp = new XpRepository(db);
+        var veteran = UUID.randomUUID();
+        var newcomer = UUID.randomUUID();
+        assertEquals(100L, xp.add(veteran, 100));
+        assertEquals(Map.of(veteran, 110L, newcomer, 10L), xp.add(List.of(veteran, newcomer), 10));
     }
 
     @Test

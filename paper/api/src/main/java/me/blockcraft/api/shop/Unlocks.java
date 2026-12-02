@@ -1,10 +1,16 @@
 package me.blockcraft.api.shop;
 
 import me.blockcraft.common.db.Database;
+import me.blockcraft.common.db.Sql;
 
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
-import java.util.stream.Collectors;
 
 /**
  * Everything a player has unlocked anywhere on the network, one row per item. Items are namespaced keys such as
@@ -24,9 +30,12 @@ public final class Unlocks {
 
     /** The full item keys the player owns under a namespace prefix such as {@code lobby.head.}. */
     public Set<String> owned(UUID player, String prefix) {
-        return db.queryList("SELECT item FROM bc_unlocks WHERE player_uuid = ? AND item LIKE ?", row -> row.getString("item"),
-                        player, escapeLike(prefix) + "%").stream()
-                .collect(Collectors.toUnmodifiableSet());
+        return owned(player, List.of(prefix));
+    }
+
+    public Set<String> owned(UUID player, Collection<String> prefixes) {
+        return Set.copyOf(db.queryList("SELECT item FROM bc_unlocks WHERE player_uuid = ? AND item ^@ ANY(?)",
+                row -> row.getString("item"), player, prefixes.toArray(String[]::new)));
     }
 
     /** Returns false if the player already owned the item. */
@@ -34,12 +43,27 @@ public final class Unlocks {
         return db.update("INSERT INTO bc_unlocks (player_uuid, item) VALUES (?, ?) ON CONFLICT DO NOTHING", player, item) > 0;
     }
 
-    void revoke(UUID player, String item) {
-        db.update("DELETE FROM bc_unlocks WHERE player_uuid = ? AND item = ?", player, item);
+    /** Unlocks every player's items in one statement and returns those each player did not own yet. */
+    public Map<UUID, Set<String>> unlock(Map<UUID, ? extends Collection<String>> items) {
+        var players = new ArrayList<UUID>();
+        var keys = new ArrayList<String>();
+        items.forEach((player, wanted) -> wanted.forEach(item -> {
+            players.add(player);
+            keys.add(item);
+        }));
+        var fresh = new HashMap<UUID, Set<String>>();
+        if (keys.isEmpty()) {
+            return fresh;
+        }
+        db.queryList("INSERT INTO bc_unlocks (player_uuid, item) SELECT * FROM unnest(?, ?::text[]) ON CONFLICT DO NOTHING "
+                        + "RETURNING player_uuid, item",
+                row -> Map.entry(row.getObject("player_uuid", UUID.class), row.getString("item")),
+                new Sql.UuidArray(players), keys.toArray(String[]::new))
+                .forEach(unlocked -> fresh.computeIfAbsent(unlocked.getKey(), ignored -> new HashSet<>()).add(unlocked.getValue()));
+        return fresh;
     }
 
-
-    private static String escapeLike(String text) {
-        return text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
+    void revoke(UUID player, String item) {
+        db.update("DELETE FROM bc_unlocks WHERE player_uuid = ? AND item = ?", player, item);
     }
 }

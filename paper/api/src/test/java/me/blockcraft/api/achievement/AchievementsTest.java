@@ -79,7 +79,7 @@ public class AchievementsTest {
             default -> throw new AssertionError(method.getName());
         });
         var xp = new Xp(plugin, null, new Levels(100), Map.of(), null);
-        var achievements = new Achievements(plugin, CATALOG, Map.of(), null, xp, null, null, null);
+        var achievements = new Achievements(plugin, CATALOG, null, Map.of(), null, xp, null, null, null);
         var field = Bukkit.class.getDeclaredField("server");
         field.setAccessible(true);
         var previous = field.get(null);

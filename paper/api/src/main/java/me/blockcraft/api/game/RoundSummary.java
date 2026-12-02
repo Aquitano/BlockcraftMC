@@ -101,9 +101,6 @@ public final class RoundSummary {
     private boolean returning;
     private ReturnHotbar returnHotbar;
 
-    private record Row(UUID player, String name, Stats delta) {
-    }
-
     /** {@code gameMessages} is the game's own file; it names the game as {@code game-name} and lends its prefix. */
     public RoundSummary(Plugin plugin, Messages gameMessages, Rewards rewards, StatsRepository stats) {
         this(plugin, gameMessages, rewards, stats,
@@ -354,7 +351,8 @@ public final class RoundSummary {
         if (api.roundConfig().nightOwl().includes(api.calendar().now().getHour())) {
             participants.forEach(player -> moment(player, Achievement.NETWORK, "nachteule"));
         }
-        participants.forEach(player -> score(player).xp += api.xp().award(player, XpReward.PARTICIPATION));
+        int participation = api.xp().award(participants, XpReward.PARTICIPATION);
+        participants.forEach(player -> score(player).xp += participation);
         var names = String.join(", ", winnerNames());
         store(names);
         book(participants);
@@ -488,29 +486,25 @@ public final class RoundSummary {
         var recaps = new LinkedHashMap<UUID, RoundRecap>();
         scores.forEach((id, score) -> recaps.put(id, new RoundRecap(api.server().group(), winners.containsKey(id), names,
                 score.kills, score.deaths, score.bestStreak, score.coins, score.xp)));
-        recaps.forEach((id, recap) -> recapWrites.run(id, () -> api.recaps().save(Map.of(id, recap))));
+        recapWrites.run(List.copyOf(recaps.keySet()), () -> api.recaps().save(recaps));
     }
 
     private void book(List<? extends Player> participants) {
-        var rows = new ArrayList<Row>();
+        var rows = new ArrayList<StatsRepository.Row>();
         scores.forEach((id, score) -> {
             var delta = score.stats(winners.containsKey(id), !winnerNames().isEmpty());
             if (!delta.equals(Stats.EMPTY)) {
-                rows.add(new Row(id, score.name, delta));
+                rows.add(new StatsRepository.Row(id, score.name, delta));
             }
         });
         Tasks.async(durable, () -> {
-            rows.forEach(this::bookRow);
+            try {
+                stats.add(rows);
+            } catch (DatabaseException e) {
+                plugin.getSLF4JLogger().warn("Could not book the round's stats", e);
+            }
             return participants;
         }, players -> api.achievements().afterRound(api.server().group(), players));
-    }
-
-    private void bookRow(Row row) {
-        try {
-            stats.add(row.player(), row.name(), row.delta());
-        } catch (DatabaseException e) {
-            plugin.getSLF4JLogger().warn("Could not book the round's stats of {}", row.name(), e);
-        }
     }
 
     private Component detailsButton(Player viewer, List<Component> lines) {

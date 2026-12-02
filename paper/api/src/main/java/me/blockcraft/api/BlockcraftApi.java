@@ -6,6 +6,7 @@ import me.blockcraft.api.audit.StaffAudit;
 import me.blockcraft.api.cosmetic.WeaponStyles;
 import me.blockcraft.api.presentation.VisualEffects;
 import me.blockcraft.api.elo.Elo;
+import me.blockcraft.api.game.PlayerTotals;
 import me.blockcraft.api.game.RoundConfig;
 import me.blockcraft.api.game.Streaks;
 import me.blockcraft.api.ignore.Ignores;
@@ -49,6 +50,7 @@ import java.util.Optional;
  * @param operations   typed requests to the proxy: reports and punishments, answered with a result
  * @param playerTasks  database work behind menus, delivered only to a player who is still there for it
  * @param unlocks      network-wide unlocks of cosmetics, kits, perks and secrets
+ * @param totals       a player's coins, stats and unlocks together, read in one query
  * @param shop         buys an unlock with coins, once, however many lobbies the player hops between
  * @param recaps       the recap of a player's last round, written by the game and taken by the lobby
  * @param settings     remembered per-player choices such as the chat tag or kill effect
@@ -82,6 +84,7 @@ public record BlockcraftApi(
         Database database,
         CoinsRepository coins,
         Unlocks unlocks,
+        PlayerTotals totals,
         Shop shop,
         RoundRecapRepository recaps,
         Streaks streaks,
