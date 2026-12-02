@@ -13,13 +13,20 @@ x-on-demand-groups: &on-demand-groups ${ON_DEMAND_GROUPS:-bedwars,mlgrush,duell,
 # 0,85s. Only the format category changes; the rest of the JVM's locale stays as the image sets it.
 x-german-formats: &german-formats "-Duser.language.format=de -Duser.country.format=DE"
 
-# A hosted database also needs LUCKPERMS_DATA_POOL_SETTINGS_PROPERTIES: sslmode=require (README, "Database").
-x-luckperms: &luckperms
+# The database of every plugin and LuckPerms: the postgres service, or the hosted one that .env names for
+# docker-compose.hosted-db.yml (README, "Database"). That overlay switches the service off, which is why nothing
+# requires it.
+x-database: &database
+  BLOCKCRAFT_DB_HOST: ${DB_HOST:-postgres}
+  BLOCKCRAFT_DB_NAME: ${DB_NAME:-blockcraft}
+  BLOCKCRAFT_DB_USER: ${DB_USER:-blockcraft}
+  BLOCKCRAFT_DB_SSL_MODE: ${DB_SSL_MODE:-prefer}
   LUCKPERMS_STORAGE_METHOD: postgresql
-  LUCKPERMS_DATA_ADDRESS: postgres:5432
-  LUCKPERMS_DATA_DATABASE: blockcraft
-  LUCKPERMS_DATA_USERNAME: blockcraft
+  LUCKPERMS_DATA_ADDRESS: ${DB_HOST:-postgres}:5432
+  LUCKPERMS_DATA_DATABASE: ${DB_NAME:-blockcraft}
+  LUCKPERMS_DATA_USERNAME: ${DB_USER:-blockcraft}
   LUCKPERMS_DATA_PASSWORD: blockcraft
+  LUCKPERMS_DATA_POOL_SETTINGS_PROPERTIES: sslmode=${DB_SSL_MODE:-prefer}
   LUCKPERMS_MESSAGING_SERVICE: postgresql
   LUCKPERMS_DATA_POOL_SETTINGS_MAXIMUM_POOL_SIZE: 3
   LUCKPERMS_DATA_POOL_SETTINGS_MINIMUM_IDLE: 1
@@ -54,11 +61,12 @@ x-paper: &paper
   depends_on:
     postgres:
       condition: service_healthy
+      required: false
     replay-storage:
       condition: service_completed_successfully
 
 x-paper-env: &paper-env
-  <<: *luckperms
+  <<: *database
   EULA: "TRUE"
   TZ: Europe/Berlin
   ONLINE_MODE: "FALSE"
@@ -74,7 +82,6 @@ x-paper-env: &paper-env
   JVM_XX_OPTS: "-XX:+ExitOnOutOfMemoryError"
   JVM_OPTS: *german-formats
   CREATE_CONSOLE_IN_PIPE: "true"
-  BLOCKCRAFT_DB_HOST: postgres
   BLOCKCRAFT_REPLAY_DIRECTORY: /replays
 
 services:
@@ -118,17 +125,17 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+        required: false
     ports:
       - "25565:25565"
       - "8080:8080"
     environment:
-      <<: *luckperms
+      <<: *database
       TYPE: VELOCITY
       TZ: Europe/Berlin
       MEMORY: 512m
       JVM_OPTS: *german-formats
       SYNC_SKIP_NEWER_IN_DESTINATION: "false"
-      BLOCKCRAFT_DB_HOST: postgres
       BLOCKCRAFT_WAKER_TOKEN: ${WAKER_TOKEN:-dev-waker-token}
       BLOCKCRAFT_ON_DEMAND_GROUPS: *on-demand-groups
       # The proxy's jars come only from build/docker/velocity: every start drops the old ones before copying, so a

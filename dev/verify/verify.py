@@ -35,12 +35,15 @@ ALL_SCALES = COMMON_SCALES + [(1366, 768, 2), (1920, 1080, 2), (1920, 1080, 3), 
 
 
 def compose(*args, capture=False, timeout=None):
-    env = {key: value for key, value in os.environ.items() if key != "COMPOSE_FILE"}
+    env = {key: value for key, value in os.environ.items()
+           if key not in ("COMPOSE_FILE", "DB_HOST", "DB_NAME", "DB_USER", "DB_SSL_MODE")}
     if "VERIFY_MAP" in env:
         env["VERIFY_TEMPLATES"] = ",".join(f"/worlds/{name.strip()}" for name in env["VERIFY_MAP"].split(","))
     if GAME not in STAR_WARS_GAMES:
         env.setdefault("VERIFY_PROXY_OVERRIDES", "proxy-plain-overrides.yml")
-    command = ["docker", "compose", "-p", PROJECT, "--project-directory", str(ROOT), "-f", "dev/verify/compose.yml", *args]
+    # The rig ignores the checkout's .env and the shell's database settings, which may name the production database.
+    command = ["docker", "compose", "-p", PROJECT, "--project-directory", str(ROOT), "--env-file", os.devnull,
+               "-f", "dev/verify/compose.yml", *args]
     return subprocess.run(command, cwd=ROOT, env=env, check=True, text=True, capture_output=capture, timeout=timeout)
 
 

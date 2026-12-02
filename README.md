@@ -27,6 +27,7 @@ Other guides: [lobby activities](EASTER_EGGS.md), [world templates](worlds/READM
 | `dev/`, `prod/` | Config templates for the local dev network and the public host |
 | `docker-compose.yml` | The local dev network: PostgreSQL, Velocity and one Paper server per game mode |
 | `docker-compose.prod.yml` | The same network on a public host, layered over the first; see [Deploy](#deploy) |
+| `docker-compose.hosted-db.yml` | A hosted PostgreSQL instead of the `postgres` service, layered over both; see [Database](#database) |
 
 ## Games
 
@@ -141,7 +142,8 @@ docker compose up -d
 ```
 
 `.env.example` explains each variable. `.env` also sets `COMPOSE_FILE`, so every `docker compose` command in that
-directory works on the production setup. That is why `.env` never belongs on a dev machine.
+directory works on the production setup. That is why `.env` never belongs on a dev machine. The database runs in the
+`postgres` container unless `.env` picks a [hosted one](#database).
 
 After the first start, [import the ranks](#importing-the-ranks) and set the first owner. Every game runs around the clock
 until you enable [game servers on demand](#game-servers-on-demand).
@@ -175,6 +177,7 @@ docker compose up -d --no-deps --force-recreate velocity lobby replay
 - With [game servers on demand](#game-servers-on-demand), a sleeping game starts with the new jars and image the next
   time a player wakes it. A plain `docker compose up -d` would start all of them at once and stall the lobby.
 - `--no-start` still stops a running game whose service changed, round and all.
+- With a hosted database, start only `waker`: naming `postgres` starts the container even though nothing uses it.
 - Without on-demand, every game runs around the clock, so add the games to the last command.
 - `BLOCKCRAFT_BUILD` puts the commit into the plugin versions, so the logs and `/serverinfo plugins` show which build runs.
 - A `restart` keeps the image, environment and `x-logging` limits a container was created with. Only recreating it, as
@@ -190,11 +193,15 @@ the group in `x-on-demand-groups`.
 ### Database
 
 Every plugin and LuckPerms share one PostgreSQL database. The proxy and every server bring all tables up to date at
-start, from the migrations in `SharedSchema`. A hosted one such as Neon replaces the `postgres` service:
+start, from the migrations in `SharedSchema`. Production runs it in one of two places:
 
-- Set `BLOCKCRAFT_DB_HOST`, `_NAME`, `_USER`, `_PASSWORD` and `BLOCKCRAFT_DB_SSL_MODE=require` for the plugins.
-- Set `LUCKPERMS_DATA_ADDRESS` (host:5432), `_DATABASE`, `_USERNAME`, `_PASSWORD` and
-  `LUCKPERMS_DATA_POOL_SETTINGS_PROPERTIES=sslmode=require` for LuckPerms.
+- The `postgres` container, as `.env.example` sets up. Its password is `DB_PASSWORD`.
+- A hosted one such as Neon. Add `docker-compose.hosted-db.yml` to `COMPOSE_FILE` and set `DB_HOST`, `DB_NAME`,
+  `DB_USER`, `DB_PASSWORD` and `DB_SSL_MODE=require` in `.env`. The `postgres` container then never starts, and
+  Compose hands the settings to every plugin (`BLOCKCRAFT_DB_*`) and to LuckPerms (`LUCKPERMS_DATA_*`).
+
+For a hosted database:
+
 - Give the plugins and LuckPerms the direct host, not Neon's `-pooler` one. Each plugin keeps one connection outside
   its pool that waits on LISTEN for changes, and so does LuckPerms' `postgresql` messaging service; a transaction-mode
   pooler passes neither on.
@@ -204,7 +211,7 @@ start, from the migrations in `SharedSchema`. A hosted one such as Neon replaces
 - Leave the database's time zone alone. pgjdbc starts every session in the JVM's zone, Europe/Berlin from `TZ` in
   `docker-compose.yml`, so calendar days such as the daily greeting cap count in Berlin either way.
 
-[dev/postgres](dev/postgres/README.md) copies a MariaDB database from before the switch into PostgreSQL.
+[dev/postgres](dev/postgres/README.md) copies a MariaDB database from before the switch into either of them.
 
 ### Alt detection secret
 
