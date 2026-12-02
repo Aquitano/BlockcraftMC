@@ -9,6 +9,7 @@ import me.blockcraft.api.rank.Ranks;
 import me.blockcraft.api.task.SerialTasks;
 import me.blockcraft.common.nick.Nick;
 import me.blockcraft.common.nick.NickRepository;
+import me.blockcraft.common.player.ArrivalRepository.Arrival;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
@@ -107,7 +108,8 @@ public final class Nicks {
      */
     public void applyStored(Player player, Consumer<Optional<Nick>> onDone) {
         var uuid = player.getUniqueId();
-        writes.submit(uuid, () -> repository.get(uuid).map(nick -> new Worn(nick, fetchSkin(nick.skinOwner()))),
+        var arrivedWith = BlockcraftApi.get().arrivals().of(player).flatMap(Arrival::nick);
+        writes.submit(uuid, () -> arrivedWith.map(nick -> new Worn(nick, fetchSkin(nick.skinOwner()))),
                 stored -> {
                     if (!player.isOnline()) {
                         return;

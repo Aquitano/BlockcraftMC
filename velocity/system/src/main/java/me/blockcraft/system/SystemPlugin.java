@@ -24,12 +24,12 @@ import me.blockcraft.common.db.DatabaseException;
 import me.blockcraft.common.discord.DiscordLinkRepository;
 import me.blockcraft.common.ignore.IgnoreRepository;
 import me.blockcraft.common.message.Messages;
+import me.blockcraft.common.moderation.LoginRepository;
 import me.blockcraft.common.moderation.ModerationRepositories;
 import me.blockcraft.common.moderation.PlayerAddressRepository;
 import me.blockcraft.common.moderation.PunishmentCatalogRepository;
 import me.blockcraft.common.moderation.PunishmentType;
 import me.blockcraft.common.moderation.StaffActionRepository;
-import me.blockcraft.common.nick.NickRepository;
 import me.blockcraft.common.network.GroupStateRepository;
 import me.blockcraft.common.network.RejoinRepository;
 import me.blockcraft.common.network.ServerRepository;
@@ -38,7 +38,6 @@ import me.blockcraft.common.settings.PlayerSettingRepository;
 import me.blockcraft.common.shop.Premium;
 import me.blockcraft.common.welcome.GreetingRepository;
 import me.blockcraft.system.alt.AddressHasher;
-import me.blockcraft.system.alt.AltListener;
 import me.blockcraft.system.command.CommandSupport;
 import me.blockcraft.system.command.moderation.CheckCommand;
 import me.blockcraft.system.command.moderation.HistoryCommand;
@@ -96,7 +95,6 @@ import me.blockcraft.system.listener.CommandListener;
 import me.blockcraft.system.listener.ClientVersionListener;
 import me.blockcraft.system.listener.FreezeQuitListener;
 import me.blockcraft.system.listener.FreezeSwitchListener;
-import me.blockcraft.system.listener.InitialServerListener;
 import me.blockcraft.system.listener.KickListener;
 import me.blockcraft.system.listener.LoginListener;
 import me.blockcraft.system.listener.OperationListener;
@@ -132,7 +130,6 @@ import me.blockcraft.system.task.AutoBroadcast;
 import me.blockcraft.system.task.DailySchedule;
 import me.blockcraft.system.welcome.Anniversaries;
 import me.blockcraft.system.welcome.Newcomers;
-import me.blockcraft.system.welcome.OgTag;
 import org.slf4j.Logger;
 
 import java.nio.file.Path;
@@ -183,7 +180,6 @@ public final class SystemPlugin {
         var incidents = new Incidents(dataDirectory.resolve("incidents"), config, messages, logger);
         this.incidents = Optional.of(incidents);
         var discordLinks = new DiscordLinkRepository(database);
-        var nicks = new NickRepository(database);
         var playerSettings = new PlayerSettingRepository(database);
         var friendships = new FriendRepository(database);
         var addresses = new PlayerAddressRepository(database);
@@ -195,9 +191,9 @@ public final class SystemPlugin {
         var settings = new ProxySettings(repositories.settings());
         var forcedOccasions = new ForcedOccasions(repositories.settings(), config.calendar());
         forcedOccasions.reload();
-        var visibility = new PlayerVisibility(proxy, repositories.vanish(), nicks, logger);
-        var choices = new PlayerChoices(playerSettings, logger, proxy::getPlayer);
-        var ignores = new IgnoreList(new IgnoreRepository(database), logger);
+        var visibility = new PlayerVisibility(proxy);
+        var choices = new PlayerChoices(playerSettings, proxy::getPlayer);
+        var ignores = new IgnoreList(new IgnoreRepository(database));
         var afk = new AfkPlayers();
         var directory = new ServerDirectory(proxy, config.lobbyGroup(), Duration.ofSeconds(config.discovery().seatSeconds()),
                 Duration.ofSeconds(config.discovery().maxSnapshotAgeSeconds()),
@@ -255,10 +251,11 @@ public final class SystemPlugin {
 
         var events = proxy.getEventManager();
         events.register(this, new ClientVersionListener(BuildConstants.MINECRAFT, messages));
-        var newcomers = new Newcomers(this, proxy, directory, repositories.players(), new GreetingRepository(database),
-                new OgTag(database), config.welcome(), messages, logger, choices);
-        events.register(this, new LoginListener(this, proxy, config, settings, repositories.players(), repositories.punishments(),
-                punishments, lobby, newcomers, anniversaries, messages, logger, choices));
+        var newcomers = new Newcomers(this, proxy, directory, new GreetingRepository(database), config.welcome(), messages, logger, choices);
+        var rejoins = new Rejoins(this, proxy, directory, new RejoinRepository(database), messages, logger, choices);
+        var addressHasher = AddressHasher.load(dataDirectory);
+        events.register(this, new LoginListener(this, proxy, config, settings, new LoginRepository(database), addressHasher,
+                punishments, lobby, rejoins, newcomers, anniversaries, messages, logger, choices, visibility, ignores));
         events.register(this, anniversaries);
         events.register(this, visibility);
         events.register(this, choices);
@@ -267,13 +264,10 @@ public final class SystemPlugin {
         events.register(this, tabHeader);
         events.register(this, new CommandListener(config, support::messages));
         events.register(this, new KickListener(lobby, support::messages));
-        var rejoins = new Rejoins(this, proxy, directory, new RejoinRepository(database), messages, logger, choices);
         events.register(this, rejoins);
         events.register(this, ranked);
         events.register(this, challenges);
-        events.register(this, new InitialServerListener(lobby, rejoins));
         events.register(this, new ProxyMessageListener(proxy, lobby, visibility, choices, afk, friends, tabHeader, logger, () -> pack, challenges));
-        var addressHasher = AddressHasher.load(dataDirectory);
         var returning = new ReturningPlayers(addressHasher, repositories.players(), choices, friends, config.serverListCache(), config.serverListFriends(), logger);
         events.register(this, new MotdListener(visibility, config, settings, returning, messages, dataDirectory, logger));
         events.register(this, directory);
@@ -282,10 +276,8 @@ public final class SystemPlugin {
         events.register(this, new FriendListener(friends, visibility, logger));
         events.register(this, spectating);
         events.register(this, new SupportListener(supportSessions, support));
-        events.register(this, new WatchListener(proxy, repositories.watches(), config.watchRecent(), config.alts().retention(),
+        events.register(this, new WatchListener(this, proxy, repositories.watches(), config.watchRecent(), config.alts().retention(),
                 support, staffButtons, logger));
-        var alts = new AltListener(addresses, addressHasher, config.alts(), messages, logger);
-        events.register(this, alts);
         events.register(this, new FreezeQuitListener(this, proxy, repositories.frozen(), punishments, moderationActions,
                 config.freeze(), support, staffButtons, logger));
         events.register(this, new FreezeSwitchListener(repositories.frozen(), support, logger));
@@ -414,7 +406,7 @@ public final class SystemPlugin {
                 .repeat(config.autoBroadcastMinutes(), TimeUnit.MINUTES)
                 .schedule();
         DailySchedule.at(config.joinMe().resetHour(), config.calendar().zone(), proxy.getScheduler(), this, joinMe::resetDailyUses);
-        DailySchedule.at(config.alts().purgeHour(), config.calendar().zone(), proxy.getScheduler(), this, alts::purgeExpired);
+        DailySchedule.at(config.alts().purgeHour(), config.calendar().zone(), proxy.getScheduler(), this, () -> purgeAddresses(addresses, config.alts().retention()));
         logger.info("BlockcraftSystem enabled");
     }
 
@@ -439,6 +431,15 @@ public final class SystemPlugin {
             servers.occupancy(counts);
         } catch (DatabaseException e) {
             logger.warn("Could not store how many players the proxy counts on {}", counts.keySet(), e);
+        }
+    }
+
+    private void purgeAddresses(PlayerAddressRepository addresses, Duration retention) {
+        try {
+            int removed = addresses.purge(retention);
+            logger.info("Purged {} address hashes older than {} days", removed, retention.toDays());
+        } catch (DatabaseException e) {
+            logger.warn("Could not purge expired address hashes", e);
         }
     }
 

@@ -1,15 +1,12 @@
 package me.blockcraft.api.xp;
 
 import me.blockcraft.api.notification.Notifications;
-import me.blockcraft.api.task.JoinRetry;
 import me.blockcraft.api.task.SerialTasks;
 import me.blockcraft.api.task.Tasks;
 import me.blockcraft.common.xp.XpRepository;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
-import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
-import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.plugin.Plugin;
 
@@ -49,7 +46,7 @@ public final class Xp implements Listener {
         return levels;
     }
 
-    /** The cached total, 0 until the join-time load finished. */
+    /** The cached total: what the player arrived with plus every award since. */
     public long total(Player player) {
         return totals.getOrDefault(player.getUniqueId(), 0L);
     }
@@ -115,23 +112,15 @@ public final class Xp implements Listener {
         }
     }
 
-    @EventHandler(priority = EventPriority.LOWEST)
-    public void onJoin(PlayerJoinEvent event) {
-        var session = new Object();
-        sessions.put(event.getPlayer().getUniqueId(), session);
-        load(event.getPlayer(), session, 0);
-    }
-
-    private void load(Player player, Object session, int failures) {
+    /** The total {@link me.blockcraft.api.player.Arrivals} read, cached as the player joins. */
+    public void loaded(Player player, long total) {
         var uuid = player.getUniqueId();
-        Tasks.async(plugin, () -> repository.get(uuid), total -> {
+        var session = new Object();
+        sessions.put(uuid, session);
+        totals.put(uuid, total);
+        Tasks.later(plugin, 1L, () -> {
             if (sessions.get(uuid) == session) {
-                totals.merge(uuid, total, Math::max);
                 plugin.getServer().getPluginManager().callEvent(new XpLoadedEvent(player));
-            }
-        }, () -> {
-            if (sessions.get(uuid) == session) {
-                JoinRetry.after(plugin, player, failures, () -> load(player, session, failures + 1));
             }
         });
     }

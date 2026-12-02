@@ -23,7 +23,7 @@ public class PlayerIdentityTest {
         var proxy = new FakeProxy();
         var viewer = proxy.join("Viewer");
         var target = proxy.join("Account");
-        var visibility = new PlayerVisibility(proxy.server, null, null, null);
+        var visibility = new PlayerVisibility(proxy.server);
         var lookup = new PlayerLookup(proxy.server, visibility, null, source -> null);
 
         visibility.setNick(target, Optional.of(new Nick("Nickname", "Notch", "default")));
@@ -45,7 +45,7 @@ public class PlayerIdentityTest {
     public void aRefusedDuplicateLoginLeavesTheLiveSessionVanished() {
         var proxy = new FakeProxy();
         var staff = proxy.join("Staff");
-        var visibility = new PlayerVisibility(proxy.server, null, null, null);
+        var visibility = new PlayerVisibility(proxy.server);
         visibility.setVanished(staff, true);
 
         visibility.onDisconnect(new DisconnectEvent(staff, DisconnectEvent.LoginStatus.CONFLICTING_LOGIN));
@@ -61,7 +61,7 @@ public class PlayerIdentityTest {
         var viewer = proxy.join("Viewer");
         proxy.join("Bob");
         var nicked = proxy.join("Account");
-        var visibility = new PlayerVisibility(proxy.server, null, null, null);
+        var visibility = new PlayerVisibility(proxy.server);
         var messages = Messages.load(Files.createTempDirectory("lookup-messages"), () -> PlayerIdentityTest.class.getResourceAsStream("/messages.yml"),
                 () -> PlayerIdentityTest.class.getResourceAsStream("/messages.en.yml"));
         var lookup = new PlayerLookup(proxy.server, visibility, null, source -> messages.forLanguage(Language.ENGLISH));

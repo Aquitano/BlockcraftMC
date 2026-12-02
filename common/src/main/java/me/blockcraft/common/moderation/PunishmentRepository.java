@@ -19,7 +19,7 @@ import java.util.UUID;
  */
 public final class PunishmentRepository {
 
-    private static final String COLUMNS = "id, player_uuid, type, reason, issuer, issuer_uuid, created_at, expires_at, revoked_at, "
+    static final String COLUMNS = "id, player_uuid, type, reason, issuer, issuer_uuid, created_at, expires_at, revoked_at, "
             + "revoked_by, revoked_by_uuid";
     static final String ACTIVE = "revoked_at IS NULL AND (expires_at IS NULL OR expires_at > NOW())";
     private static final String INSERT = "INSERT INTO bc_punishments (player_uuid, type, reason, issuer, issuer_uuid, expires_at) "
@@ -91,7 +91,7 @@ public final class PunishmentRepository {
         return db.queryOne("SELECT COUNT(*) FROM bc_punishments WHERE type = ? AND " + ACTIVE, row -> row.getInt(1), type.name()).orElse(0);
     }
 
-    private static Punishment map(ResultSet row) throws SQLException {
+    static Punishment map(ResultSet row) throws SQLException {
         return new Punishment(
                 row.getLong("id"),
                 row.getObject("player_uuid", UUID.class),

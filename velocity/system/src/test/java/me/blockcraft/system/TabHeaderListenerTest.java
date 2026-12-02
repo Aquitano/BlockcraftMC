@@ -9,7 +9,6 @@ import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.JoinConfiguration;
 import net.kyori.adventure.text.minimessage.tag.resolver.Formatter;
 import org.junit.Test;
-import org.slf4j.LoggerFactory;
 
 import java.nio.file.Files;
 
@@ -22,12 +21,12 @@ public class TabHeaderListenerTest {
         var viewer = proxy.join("Viewer");
         var hidden = proxy.join("Hidden");
         var staff = proxy.join("Staff", SystemPermissions.SEE_VANISHED);
-        var visibility = new PlayerVisibility(proxy.server, null, null, null);
+        var visibility = new PlayerVisibility(proxy.server);
         var directory = Files.createTempDirectory("tab-header");
         var config = SystemConfig.load(directory.resolve("config.yml"), () -> getClass().getResourceAsStream("/config.yml"));
         var messages = Messages.load(directory, () -> getClass().getResourceAsStream("/messages.yml"));
         var listener = new TabHeaderListener(proxy.server, visibility, config, messages,
-                new PlayerChoices(null, LoggerFactory.getLogger(TabHeaderListenerTest.class)));
+                new PlayerChoices(null));
 
         listener.refreshAll();
         listener.refreshAll();
@@ -52,12 +51,12 @@ public class TabHeaderListenerTest {
         var viewer = proxy.join("Viewer");
         var other = proxy.join("Other");
         var connection = proxy.connect(viewer, "lobby");
-        var visibility = new PlayerVisibility(proxy.server, null, null, null);
+        var visibility = new PlayerVisibility(proxy.server);
         var directory = Files.createTempDirectory("tab-header");
         var config = SystemConfig.load(directory.resolve("config.yml"), () -> getClass().getResourceAsStream("/config.yml"));
         var messages = Messages.load(directory, () -> getClass().getResourceAsStream("/messages.yml"));
         var listener = new TabHeaderListener(proxy.server, visibility, config, messages,
-                new PlayerChoices(null, LoggerFactory.getLogger(TabHeaderListenerTest.class)));
+                new PlayerChoices(null));
 
         listener.refreshAll();
         listener.onServerPostConnect(new ServerPostConnectEvent(viewer, connection.getServer()));
@@ -73,12 +72,12 @@ public class TabHeaderListenerTest {
         var english = proxy.join("English");
         proxy.connect(german, "lobby");
         proxy.connect(english, "lobby");
-        var visibility = new PlayerVisibility(proxy.server, null, null, null);
+        var visibility = new PlayerVisibility(proxy.server);
         var directory = Files.createTempDirectory("tab-languages");
         var config = SystemConfig.load(directory.resolve("config.yml"), () -> getClass().getResourceAsStream("/config.yml"));
         var messages = Messages.load(directory, () -> getClass().getResourceAsStream("/messages.yml"),
                 () -> getClass().getResourceAsStream("/messages.en.yml"));
-        var choices = new PlayerChoices(null, LoggerFactory.getLogger(TabHeaderListenerTest.class));
+        var choices = new PlayerChoices(null);
         choices.set(german, PlayerSetting.LANGUAGE, "de");
         choices.set(english, PlayerSetting.LANGUAGE, "en");
         var listener = new TabHeaderListener(proxy.server, visibility, config, messages, choices);

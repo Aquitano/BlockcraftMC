@@ -7,20 +7,19 @@ import me.blockcraft.api.task.SerialTasks;
 import me.blockcraft.api.settings.PaperLanguage;
 import me.blockcraft.common.message.Messages;
 import me.blockcraft.common.moderation.FreezeRepository;
+import me.blockcraft.common.player.ArrivalRepository.Arrival;
 import me.blockcraft.common.player.PlayerReference;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import net.kyori.adventure.title.Title;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
-import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.event.block.BlockPlaceEvent;
 import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.entity.EntityMountEvent;
 import org.bukkit.event.inventory.InventoryOpenEvent;
-import org.bukkit.event.player.AsyncPlayerPreLoginEvent;
 import org.bukkit.event.player.PlayerCommandPreprocessEvent;
 import org.bukkit.event.player.PlayerInteractEntityEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
@@ -56,7 +55,6 @@ public final class FreezeService implements Listener {
     private final Messages messages;
     private final SerialTasks<UUID> writes;
     private final Set<UUID> frozen = ConcurrentHashMap.newKeySet();
-    private final Set<UUID> pending = ConcurrentHashMap.newKeySet();
 
     public FreezeService(Plugin plugin, FreezeRepository repository, Messages messages) {
         this.plugin = plugin;
@@ -114,29 +112,10 @@ public final class FreezeService implements Listener {
         }
     }
 
-    @EventHandler(priority = EventPriority.LOWEST)
-    public void onPreLogin(AsyncPlayerPreLoginEvent event) {
-        var uuid = event.getUniqueId();
-        LoginLookup.run(plugin, messages, event, "freeze state", () -> {
-            if (repository.issuer(uuid).isPresent()) {
-                pending.add(uuid);
-            } else {
-                pending.remove(uuid);
-            }
-        });
-    }
-
-    @EventHandler(priority = EventPriority.MONITOR)
-    public void onPreLoginResult(AsyncPlayerPreLoginEvent event) {
-        if (event.getLoginResult() != AsyncPlayerPreLoginEvent.Result.ALLOWED) {
-            pending.remove(event.getUniqueId());
-        }
-    }
-
     @EventHandler
     public void onJoin(PlayerJoinEvent event) {
         var player = event.getPlayer();
-        if (pending.remove(player.getUniqueId())) {
+        if (BlockcraftApi.get().arrivals().of(player).filter(Arrival::frozen).isPresent()) {
             frozen.add(player.getUniqueId());
             player.leaveVehicle();
             Menu.close(player);

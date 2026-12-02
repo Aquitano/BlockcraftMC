@@ -1,6 +1,5 @@
 package me.blockcraft.system.listener;
 
-import com.velocitypowered.api.event.EventTask;
 import com.velocitypowered.api.event.Subscribe;
 import com.velocitypowered.api.event.connection.PostLoginEvent;
 import com.velocitypowered.api.proxy.Player;
@@ -23,6 +22,7 @@ import java.time.Duration;
  */
 public final class WatchListener {
 
+    private final Object plugin;
     private final ProxyServer proxy;
     private final WatchRepository watches;
     private final Duration recent;
@@ -31,8 +31,9 @@ public final class WatchListener {
     private final StaffButtons buttons;
     private final Logger logger;
 
-    public WatchListener(ProxyServer proxy, WatchRepository watches, Duration recent, Duration addressRetention, CommandSupport support,
+    public WatchListener(Object plugin, ProxyServer proxy, WatchRepository watches, Duration recent, Duration addressRetention, CommandSupport support,
                          StaffButtons buttons, Logger logger) {
+        this.plugin = plugin;
         this.proxy = proxy;
         this.watches = watches;
         this.recent = recent;
@@ -42,10 +43,11 @@ public final class WatchListener {
         this.logger = logger;
     }
 
+    /** The login does not wait for it. */
     @Subscribe
-    public EventTask onPostLogin(PostLoginEvent event) {
+    public void onPostLogin(PostLoginEvent event) {
         Player player = event.getPlayer();
-        return EventTask.async(() -> {
+        proxy.getScheduler().buildTask(plugin, () -> {
             try {
                 var watch = watches.of(player.getUniqueId(), player.getUsername(), recent, addressRetention);
                 if (watch.hasRecord()) {
@@ -57,7 +59,7 @@ public final class WatchListener {
             } catch (DatabaseException e) {
                 logger.warn("Could not look up reports and punishments of {}", player.getUsername(), e);
             }
-        });
+        }).schedule();
     }
 
     private void alert(Player player, WatchRepository.Watch watch) {

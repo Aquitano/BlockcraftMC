@@ -63,10 +63,10 @@ public class DuelChallengesTest {
         var data = folder.getRoot().toPath();
         var config = SystemConfig.load(data.resolve("config.yml"), () -> getClass().getResourceAsStream("/config.yml"));
         messages = Messages.load(data, () -> getClass().getResourceAsStream("/messages.yml"));
-        var visibility = new PlayerVisibility(proxy.server, null, null, null);
-        var choices = new PlayerChoices(null, null);
+        var visibility = new PlayerVisibility(proxy.server);
+        var choices = new PlayerChoices(null);
         choices.set(target, PlayerSetting.DUEL_INVITES, "on");
-        var ignores = new IgnoreList(null, null);
+        var ignores = new IgnoreList(null);
         var parties = new PartyManager(proxy.server, visibility, choices, ignores, directory, messages);
         var lobby = new LobbyConnector(directory, parties, config, messages, Optional.empty(), choices);
         var ranked = new RankedQueue(proxy.server, directory, lobby, parties, Optional.empty(), null,

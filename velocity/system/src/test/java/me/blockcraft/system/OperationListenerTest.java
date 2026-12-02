@@ -85,7 +85,7 @@ public class OperationListenerTest {
         var request = new NetworkRequest.SetLanguage(Language.ENGLISH);
         var visited = proxy.join("Traveler");
         var old = proxy.connect(visited, "lobby");
-        var choices = new PlayerChoices(null, LoggerFactory.getLogger(OperationListenerTest.class));
+        var choices = new PlayerChoices(null);
         var listener = listener((player, received) -> {
             assertEquals(request, received);
             choices.set(player, me.blockcraft.common.settings.PlayerSetting.LANGUAGE, "en");

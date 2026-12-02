@@ -1,13 +1,10 @@
 package me.blockcraft.system;
 
-import com.velocitypowered.api.event.Continuation;
-import com.velocitypowered.api.event.connection.PostLoginEvent;
 import com.velocitypowered.api.event.player.ServerPostConnectEvent;
 import me.blockcraft.common.message.Language;
 import me.blockcraft.common.network.ProxyMessage;
 import me.blockcraft.common.network.ProxyMessageCodec;
 import me.blockcraft.common.settings.PlayerSettingRepository;
-import org.slf4j.LoggerFactory;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.suggestion.Suggestion;
 import com.velocitypowered.api.command.CommandSource;
@@ -17,6 +14,7 @@ import me.blockcraft.common.db.Database;
 import me.blockcraft.common.db.TestDatabase;
 import me.blockcraft.common.ignore.IgnoreRepository;
 import me.blockcraft.common.message.Messages;
+import me.blockcraft.common.moderation.LoginRepository;
 import me.blockcraft.common.moderation.PlayerRepository;
 import me.blockcraft.common.moderation.PunishmentRepository;
 import me.blockcraft.common.nick.Nick;
@@ -69,15 +67,15 @@ public class SocialCommandsIntegrationTest {
         db = database.db();
         db.migrate();
         proxy = new FakeProxy();
-        visibility = new PlayerVisibility(proxy.server, null, null, null);
-        choices = new PlayerChoices(null, null);
+        visibility = new PlayerVisibility(proxy.server);
+        choices = new PlayerChoices(null);
         players = new PlayerRepository(db);
         repository = new FriendRepository(db);
         var data = folder.newFolder().toPath();
         var config = SystemConfig.load(data.resolve("config.yml"), () -> getClass().getResourceAsStream("/config.yml"));
         messages = Messages.load(data, () -> getClass().getResourceAsStream("/messages.yml"));
         var lookup = new PlayerLookup(proxy.server, visibility, players, messages);
-        var ignores = new IgnoreList(new IgnoreRepository(db), null);
+        var ignores = new IgnoreList(new IgnoreRepository(db));
         var directory = new ServerDirectory(proxy.server, "lobby", Duration.ofSeconds(15), counts -> { });
         friends = new FriendManager(proxy.server, lookup, visibility, choices, ignores, directory, null, repository, null, config, messages);
         var support = new CommandSupport(visibility, messages);
@@ -96,8 +94,7 @@ public class SocialCommandsIntegrationTest {
         var player = proxy.join("Traveler");
         var first = proxy.connect(player, "lobby");
         var repository = new PlayerSettingRepository(db);
-        var logger = LoggerFactory.getLogger(SocialCommandsIntegrationTest.class);
-        var beforeReconnect = new PlayerChoices(repository, logger);
+        var beforeReconnect = new PlayerChoices(repository);
 
         beforeReconnect.save(player, PlayerSetting.LANGUAGE, Language.ENGLISH.key());
         var next = proxy.connect(player, "quicksg");
@@ -106,17 +103,8 @@ public class SocialCommandsIntegrationTest {
         assertEquals(expected, ProxyMessageCodec.decode(proxy.sentTo(first).getFirst(), ProxyMessage.ToBackend.class).orElseThrow());
         assertEquals(expected, ProxyMessageCodec.decode(proxy.sentTo(next).getFirst(), ProxyMessage.ToBackend.class).orElseThrow());
 
-        var afterReconnect = new PlayerChoices(repository, logger);
-        afterReconnect.onPostLogin(new PostLoginEvent(player)).execute(new Continuation() {
-            @Override
-            public void resume() {
-            }
-
-            @Override
-            public void resumeWithException(Throwable exception) {
-                throw new AssertionError(exception);
-            }
-        });
+        var afterReconnect = new PlayerChoices(repository);
+        afterReconnect.loaded(player, new LoginRepository(db).profile(player.getUniqueId(), "Traveler").settings());
         assertEquals(Language.ENGLISH, afterReconnect.language(player));
     }
 
@@ -248,7 +236,7 @@ public class SocialCommandsIntegrationTest {
         var permissions = new java.util.ArrayList<>(List.of(additional));
         permissions.addAll(List.of(SystemPermissions.MSG, SystemPermissions.FRIENDS));
         var player = proxy.join(name, permissions.toArray(String[]::new));
-        players.upsert(player.getUniqueId(), name);
+        new LoginRepository(db).profile(player.getUniqueId(), name);
         choices.set(player, PlayerSetting.PRIVATE_MESSAGES, PlayerSetting.value(true));
         choices.set(player, PlayerSetting.SOUNDS, PlayerSetting.value(false));
         return player;

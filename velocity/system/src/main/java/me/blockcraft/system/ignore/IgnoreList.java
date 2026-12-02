@@ -1,24 +1,19 @@
 package me.blockcraft.system.ignore;
 
-import com.velocitypowered.api.event.EventTask;
 import com.velocitypowered.api.event.Subscribe;
 import com.velocitypowered.api.event.connection.DisconnectEvent;
-import com.velocitypowered.api.event.connection.PostLoginEvent;
 import com.velocitypowered.api.proxy.Player;
-import me.blockcraft.common.db.DatabaseException;
 import me.blockcraft.common.ignore.IgnoreRepository;
 import me.blockcraft.common.ignore.IgnoreRepository.Ignored;
 import me.blockcraft.common.network.ProxyMessage;
 import me.blockcraft.system.LiveSession;
 import me.blockcraft.system.network.ProxyChannel;
-import org.slf4j.Logger;
 
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.stream.Collectors;
 
 /**
  * Whom each player ignores, by account, so a nick changes nothing. The list of an online player is read once at
@@ -28,25 +23,17 @@ import java.util.stream.Collectors;
 public final class IgnoreList {
 
     private final IgnoreRepository repository;
-    private final Logger logger;
     private final Map<UUID, Set<UUID>> ignored = new ConcurrentHashMap<>();
 
-    public IgnoreList(IgnoreRepository repository, Logger logger) {
+    public IgnoreList(IgnoreRepository repository) {
         this.repository = repository;
-        this.logger = logger;
     }
 
-    @Subscribe
-    public EventTask onPostLogin(PostLoginEvent event) {
-        UUID player = event.getPlayer().getUniqueId();
-        return EventTask.async(() -> {
-            try {
-                ignored.put(player, repository.list(player).stream().map(Ignored::uuid)
-                        .collect(Collectors.toCollection(ConcurrentHashMap::newKeySet)));
-            } catch (DatabaseException e) {
-                logger.warn("Could not read the ignore list of {}", player, e);
-            }
-        });
+    /** The accounts the login read as ignored by the player. */
+    public void loaded(Player player, Set<UUID> accounts) {
+        var stored = ConcurrentHashMap.<UUID>newKeySet();
+        stored.addAll(accounts);
+        ignored.put(player.getUniqueId(), stored);
     }
 
     @Subscribe

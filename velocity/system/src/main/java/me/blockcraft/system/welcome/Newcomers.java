@@ -5,7 +5,6 @@ import com.velocitypowered.api.proxy.ProxyServer;
 import com.velocitypowered.api.proxy.server.RegisteredServer;
 import me.blockcraft.common.db.DatabaseException;
 import me.blockcraft.common.message.Messages;
-import me.blockcraft.common.moderation.PlayerRepository;
 import me.blockcraft.common.network.ProxyMessage;
 import me.blockcraft.common.welcome.GreetingRepository;
 import me.blockcraft.system.PlayerChoices;
@@ -41,35 +40,22 @@ public final class Newcomers {
     private final Object plugin;
     private final ProxyServer proxy;
     private final ServerDirectory directory;
-    private final PlayerRepository players;
     private final GreetingRepository greetings;
-    private final OgTag og;
     private final SystemConfig.Welcome config;
     private final Messages messages;
     private final PlayerChoices choices;
     private final Logger logger;
 
-    public Newcomers(Object plugin, ProxyServer proxy, ServerDirectory directory, PlayerRepository players, GreetingRepository greetings,
-                     OgTag og, SystemConfig.Welcome config, Messages messages, Logger logger, PlayerChoices choices) {
+    public Newcomers(Object plugin, ProxyServer proxy, ServerDirectory directory, GreetingRepository greetings,
+                     SystemConfig.Welcome config, Messages messages, Logger logger, PlayerChoices choices) {
         this.plugin = plugin;
         this.proxy = proxy;
         this.directory = directory;
-        this.players = players;
         this.greetings = greetings;
-        this.og = og;
         this.config = config;
         this.messages = messages;
         this.choices = choices;
         this.logger = logger;
-    }
-
-    /** Runs at login once the player's row exists; a database failure costs the newcomer a line, never the login. */
-    public Arrival arrive(Player player) {
-        return new Arrival(joinNumber(player), knownBefore(player));
-    }
-
-    public Arrival returning(Player player) {
-        return new Arrival(OptionalInt.empty(), knownBefore(player));
     }
 
     public void welcome(Player newcomer, Arrival arrival) {
@@ -127,23 +113,5 @@ public final class Newcomers {
 
     private boolean welcoming(RegisteredServer server) {
         return directory.groupOf(server.getServerInfo().getName()).map(config.groups()::contains).orElse(false);
-    }
-
-    private OptionalInt joinNumber(Player player) {
-        try {
-            return players.assignJoinNumber(player.getUniqueId());
-        } catch (DatabaseException e) {
-            logger.warn("Could not give {} a join number", player.getUsername(), e);
-            return OptionalInt.empty();
-        }
-    }
-
-    private boolean knownBefore(Player player) {
-        try {
-            return og.thankIfKnown(player.getUniqueId());
-        } catch (DatabaseException e) {
-            logger.warn("Could not read the OG reward for {}", player.getUsername(), e);
-            return false;
-        }
     }
 }

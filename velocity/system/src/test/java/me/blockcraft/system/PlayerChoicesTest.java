@@ -6,7 +6,6 @@ import me.blockcraft.common.network.ProxyMessage;
 import me.blockcraft.common.network.ProxyMessageCodec;
 import me.blockcraft.common.settings.PlayerSetting;
 import org.junit.Test;
-import org.slf4j.LoggerFactory;
 
 import java.util.Optional;
 
@@ -22,7 +21,7 @@ public class PlayerChoicesTest {
         var proxy = new FakeProxy();
         var player = proxy.join("Player");
         var backend = proxy.connect(player, "lobby");
-        var choices = new PlayerChoices(null, LoggerFactory.getLogger(PlayerChoicesTest.class));
+        var choices = new PlayerChoices(null);
         choices.set(player, PlayerSetting.LANGUAGE, "de");
 
         assertThrows(RuntimeException.class, () -> choices.save(player, PlayerSetting.LANGUAGE, "en"));
@@ -34,7 +33,7 @@ public class PlayerChoicesTest {
     @Test
     public void thePingLookupUsesTheStoredGreetingUntilLiveChoicesAreAvailable() {
         var player = new FakeProxy().join("Player");
-        var choices = new PlayerChoices(null, LoggerFactory.getLogger(PlayerChoicesTest.class));
+        var choices = new PlayerChoices(null);
         var greeting = PlayerSetting.SERVER_LIST_GREETING;
         var optedIn = Optional.of(PlayerSetting.ON);
 
@@ -48,7 +47,7 @@ public class PlayerChoicesTest {
     @Test
     public void kitChoicesReachTheNextBackendBeforeItsDatabaseReadCompletes() {
         var proxy = new FakeProxy();
-        var choices = new PlayerChoices(null, LoggerFactory.getLogger(PlayerChoicesTest.class));
+        var choices = new PlayerChoices(null);
         var player = proxy.join("Player");
         var previous = proxy.connect(player, "skywars-1");
         choices.set(player, PlayerSetting.SKYWARS_KIT, "skywars.kit.archer");
@@ -61,7 +60,7 @@ public class PlayerChoicesTest {
     @Test
     public void aSharedWeaponChoiceFollowsThePlayerToTheirNewBackend() {
         var proxy = new FakeProxy();
-        var choices = new PlayerChoices(null, LoggerFactory.getLogger(PlayerChoicesTest.class));
+        var choices = new PlayerChoices(null);
         var player = proxy.join("Player");
         var previous = proxy.connect(player, "bedwars");
         choices.set(player, PlayerSetting.WEAPON_STYLE, "bone");

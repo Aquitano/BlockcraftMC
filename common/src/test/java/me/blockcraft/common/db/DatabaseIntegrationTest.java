@@ -7,24 +7,32 @@ import me.blockcraft.common.anticheat.AnticheatEvidenceRepository;
 import me.blockcraft.common.duel.DuelPairRepository;
 import me.blockcraft.common.elo.EloRepository;
 import me.blockcraft.common.elo.Season;
+import me.blockcraft.common.ignore.IgnoreRepository;
+import me.blockcraft.common.moderation.FreezeRepository;
+import me.blockcraft.common.moderation.LoginRepository;
 import me.blockcraft.common.moderation.PlayerAddressRepository;
 import me.blockcraft.common.moderation.PlayerRepository;
 import me.blockcraft.common.moderation.PunishmentCatalogRepository;
 import me.blockcraft.common.moderation.PunishmentRepository;
 import me.blockcraft.common.moderation.PunishmentType;
+import me.blockcraft.common.moderation.VanishRepository;
 import me.blockcraft.common.moderation.WarnRepository;
 import me.blockcraft.common.moderation.WatchRepository;
 import me.blockcraft.common.nick.Nick;
 import me.blockcraft.common.nick.NickRepository;
+import me.blockcraft.common.network.RejoinRepository;
 import me.blockcraft.common.network.ServerIdentity;
 import me.blockcraft.common.network.ServerRecord;
 import me.blockcraft.common.network.ServerRepository;
 import me.blockcraft.common.network.ServerState;
 import me.blockcraft.common.network.ServerStatus;
+import me.blockcraft.common.player.ArrivalRepository;
 import me.blockcraft.common.player.PlayerReference;
 import me.blockcraft.common.report.ReportRepository;
 import me.blockcraft.common.round.RoundRecap;
 import me.blockcraft.common.round.RoundRecapRepository;
+import me.blockcraft.common.settings.PlayerSetting;
+import me.blockcraft.common.settings.PlayerSettingRepository;
 import me.blockcraft.common.shop.Shop;
 import me.blockcraft.common.xp.XpRepository;
 import org.junit.Before;
@@ -90,7 +98,7 @@ public class DatabaseIntegrationTest {
         db.migrate();
         var repository = new AnticheatEvidenceRepository(db);
         var player = UUID.randomUUID();
-        new PlayerRepository(db).upsert(player, "RealAccount");
+        new LoginRepository(db).profile(player, "RealAccount");
         var replay = new AnticheatEvidence.Replay(UUID.randomUUID(), 40);
         repository.append(new AnticheatEvidence(player, "FakeNick", "bw-1", Instant.now().minus(Duration.ofDays(8)),
                 "Simulation", "Movement", "2", "offset=0.1", Optional.empty()));
@@ -165,30 +173,85 @@ public class DatabaseIntegrationTest {
     }
 
     @Test
-    public void simultaneousNewcomersKeepDistinctJoinNumbers() throws Exception {
+    public void simultaneousNewcomersTakeEveryJoinNumberOnceEvenLoggingInTwice() throws Exception {
         db.migrate();
-        var players = new PlayerRepository(db);
+        var logins = new LoginRepository(db);
         var ids = java.util.stream.IntStream.range(0, 16).mapToObj(index -> UUID.randomUUID()).toList();
-        ids.forEach(id -> players.upsert(id, "Newcomer"));
-        var numbers = new java.util.HashSet<Integer>();
+        var numbers = new ArrayList<Integer>();
+        int firstJoins = 0;
         try (var pool = Executors.newVirtualThreadPerTaskExecutor()) {
-            var joins = ids.stream().<Callable<Integer>>map(id -> () -> players.assignJoinNumber(id).orElseThrow()).toList();
+            var joins = java.util.stream.Stream.concat(ids.stream(), ids.stream())
+                    .<Callable<LoginRepository.Profile>>map(id -> () -> logins.profile(id, "Newcomer")).toList();
             for (var join : pool.invokeAll(joins)) {
-                numbers.add(join.get());
+                var profile = join.get();
+                firstJoins += profile.firstJoin() ? 1 : 0;
+                profile.joinNumber().ifPresent(numbers::add);
             }
         }
-        assertEquals(ids.size(), numbers.size());
-        for (var id : ids) {
-            assertEquals(players.assignJoinNumber(id), players.assignJoinNumber(id));
-            assertTrue(players.verifiedFirstSeen(id));
-        }
+        assertEquals(ids.size(), firstJoins);
+        assertEquals(java.util.stream.IntStream.rangeClosed(1, ids.size()).boxed().toList(), numbers.stream().sorted().toList());
+        assertEquals(ids.size() + 1, count("SELECT next_number FROM bc_join_counter WHERE id = 1"));
+        var returning = logins.profile(ids.getFirst(), "Renamed");
+        assertFalse(returning.firstJoin());
+        assertTrue(returning.joinNumber().isEmpty());
+        assertTrue(returning.firstSeenVerified());
+    }
+
+    @Test
+    public void aLoginReadsWhatTheProxyKeepsAndThanksAnOgOnce() {
+        db.migrate();
+        var logins = new LoginRepository(db);
+        var player = UUID.randomUUID();
+        var ignored = UUID.randomUUID();
+        assertTrue(logins.profile(player, "Veteran").settings().isEmpty());
+        new PlayerSettingRepository(db).set(player, PlayerSetting.LANGUAGE, "en");
+        db.update("INSERT INTO bc_player_settings (player_uuid, setting, value) VALUES (?, 'retired', 'x')", player);
+        new IgnoreRepository(db).add(player, new IgnoreRepository.Ignored(ignored, "Spammer"));
+        new VanishRepository(db).set(player, true);
+        assertTrue(new NickRepository(db).claim(player, new Nick("Felix_HD", "Notch", "vip")));
+        new RejoinRepository(db).hold(player, "bedwars-1", 60);
+        db.update("INSERT INTO bc_unlocks (player_uuid, item) VALUES (?, 'tag.og')", player);
+
+        var profile = logins.profile(player, "Veteran");
+        assertEquals(Map.of(PlayerSetting.LANGUAGE, "en"), profile.settings());
+        assertEquals(java.util.Set.of(ignored), profile.ignored());
+        assertTrue(profile.vanished());
+        assertEquals(Optional.of("Felix_HD"), profile.nick().map(Nick::name));
+        assertEquals(Optional.of("bedwars-1"), profile.rejoinServer());
+        assertTrue(profile.ogThanked());
+        assertFalse(logins.profile(player, "Veteran").ogThanked());
+    }
+
+    @Test
+    public void anArrivalOpensTheCoinAccountOnceAndReadsWhatThisServerNeeds() {
+        db.migrate();
+        var lobby = new ArrivalRepository(db, "lobby-1");
+        var player = UUID.randomUUID();
+        var first = lobby.arrive(player, "Staffer", 50);
+        assertFalse(first.vanished() || first.frozen());
+        assertEquals(0, first.xp());
+        assertTrue(first.staffInventory().isEmpty() && first.settings().isEmpty() && first.ignored().isEmpty() && first.nick().isEmpty());
+
+        new CoinsRepository(db).add(player, "Staffer", 5);
+        new VanishRepository(db).set(player, true);
+        new FreezeRepository(db).freeze(player, PlayerReference.named("Console"));
+        db.update("INSERT INTO bc_xp (player_uuid, xp) VALUES (?, 120)", player);
+        db.update("INSERT INTO bc_staff_inventories (player_uuid, server, contents) VALUES (?, 'game-1', '\\x01')", player);
+        new PlayerSettingRepository(db).set(player, PlayerSetting.LANGUAGE, "en");
+        var arrival = lobby.arrive(player, "Staffer", 50);
+        assertEquals(55, new CoinsRepository(db).get(player));
+        assertTrue(arrival.vanished() && arrival.frozen());
+        assertEquals(120, arrival.xp());
+        assertEquals(Map.of(PlayerSetting.LANGUAGE, "en"), arrival.settings());
+        assertTrue(arrival.staffInventory().isEmpty());
+        assertEquals(1, new ArrivalRepository(db, "game-1").arrive(player, "Staffer", 50).staffInventory().orElseThrow().length);
     }
 
     @Test
     public void concurrentGreetingsPayAtMostTheDailyCapAndNeverPayTwice() throws Exception {
         db.migrate();
         var greeter = UUID.randomUUID();
-        new PlayerRepository(db).upsert(greeter, "Greeter");
+        new LoginRepository(db).profile(greeter, "Greeter");
         var greetings = new me.blockcraft.common.welcome.GreetingRepository(db);
         var newcomers = java.util.stream.IntStream.range(0, 8).mapToObj(index -> UUID.randomUUID()).toList();
         try (var pool = Executors.newVirtualThreadPerTaskExecutor()) {
@@ -431,30 +494,29 @@ public class DatabaseIntegrationTest {
     @Test
     public void accountsSharingAnAddressAreLinkedWithinRetentionOnly() {
         db.migrate();
-        var players = new PlayerRepository(db);
+        var logins = new LoginRepository(db);
         var addresses = new PlayerAddressRepository(db);
         var banned = UUID.randomUUID();
         var alt = UUID.randomUUID();
         var stranger = UUID.randomUUID();
-        players.upsert(banned, "Banned");
-        players.upsert(alt, "Alt");
-        players.upsert(stranger, "Stranger");
+        logins.profile(banned, "Banned");
+        logins.profile(alt, "Alt");
+        logins.profile(stranger, "Stranger");
         byte[] home = new byte[32];
         byte[] elsewhere = new byte[32];
         elsewhere[0] = 1;
-        addresses.record(banned, home);
-        addresses.record(alt, home);
-        addresses.record(alt, home);
-        addresses.record(stranger, elsewhere);
-        new PunishmentRepository(db).ban(banned, "Hacking", PlayerReference.named("Console"), Optional.empty());
         var retention = Duration.ofDays(90);
+        logins.gate(banned, home, retention);
+        new PunishmentRepository(db).ban(banned, "Hacking", PlayerReference.named("Console"), Optional.empty());
+        assertEquals("Hacking", logins.gate(banned, home, retention).ban().orElseThrow().reason());
+        assertTrue(logins.gate(alt, home, retention).bannedAlt());
+        assertTrue(logins.gate(alt, home, retention).ban().isEmpty());
+        assertFalse(logins.gate(stranger, elsewhere, retention).bannedAlt());
 
         var alts = addresses.alts(alt, retention);
         assertEquals(List.of(banned), alts.stream().map(PlayerAddressRepository.Alt::uuid).toList());
         assertTrue(alts.getFirst().banned());
         assertFalse(alts.getFirst().muted());
-        assertTrue(addresses.sharedWithBannedAccount(alt, home, retention));
-        assertFalse(addresses.sharedWithBannedAccount(stranger, elsewhere, retention));
         assertEquals(1, new WatchRepository(db).of(alt, "Alt", Duration.ofDays(30), retention).bannedAlts());
 
         db.update("UPDATE bc_player_addresses SET last_seen = NOW() - INTERVAL '91 days' WHERE player_uuid = ?", banned);
@@ -466,7 +528,7 @@ public class DatabaseIntegrationTest {
     public void aNickIsWornByOneAccountAndIsNeverAKnownPlayersName() {
         db.migrate();
         var nicks = new NickRepository(db);
-        new PlayerRepository(db).upsert(UUID.randomUUID(), "RealPlayer");
+        new LoginRepository(db).profile(UUID.randomUUID(), "RealPlayer");
         var one = UUID.randomUUID();
         var two = UUID.randomUUID();
 
@@ -475,7 +537,7 @@ public class DatabaseIntegrationTest {
         assertFalse(nicks.claim(two, new Nick("realplayer", "jeb_", "vip")));
         assertTrue(nicks.claim(one, new Nick("Timo_YT", "Notch", "vip")));
         assertFalse(nicks.claim(one, new Nick("RealPlayer", "Notch", "vip")));
-        assertEquals(Optional.of("Timo_YT"), nicks.get(one).map(Nick::name));
+        assertEquals(Optional.of("Timo_YT"), new LoginRepository(db).profile(one, "One").nick().map(Nick::name));
         assertTrue(nicks.claim(two, new Nick("Felix_HD", "jeb_", "vip")));
     }
 
@@ -483,7 +545,7 @@ public class DatabaseIntegrationTest {
     public void namesAreFoundWhateverTheirCase() {
         db.migrate();
         var player = UUID.randomUUID();
-        new PlayerRepository(db).upsert(player, "RealPlayer");
+        new LoginRepository(db).profile(player, "RealPlayer");
         assertEquals(player, new PlayerRepository(db).byName("realPLAYER").orElseThrow().uuid());
         var legacy = UUID.randomUUID();
         db.update("INSERT INTO VCOINS (UUID, NAME, COINS) VALUES (?, 'OldName', 5)", legacy);

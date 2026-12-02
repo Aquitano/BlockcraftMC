@@ -16,6 +16,7 @@ import me.blockcraft.api.network.ServerPresence;
 import me.blockcraft.api.notification.Notifications;
 import me.blockcraft.api.nick.NickStats;
 import me.blockcraft.api.pack.ResourcePacks;
+import me.blockcraft.api.player.Arrivals;
 import me.blockcraft.api.player.FlightGrants;
 import me.blockcraft.api.player.RealNames;
 import me.blockcraft.api.rank.NickRanks;
@@ -113,6 +114,7 @@ public record BlockcraftApi(
         Afk afk,
         Ignores ignores,
         VanishedPlayers vanished,
+        Arrivals arrivals,
         StaffAudit audit,
         TabTeams tabTeams,
         NetworkCalendar calendar,

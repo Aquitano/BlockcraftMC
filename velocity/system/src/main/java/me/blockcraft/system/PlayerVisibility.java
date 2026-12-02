@@ -1,17 +1,11 @@
 package me.blockcraft.system;
 
 import com.velocitypowered.api.command.CommandSource;
-import com.velocitypowered.api.event.EventTask;
 import com.velocitypowered.api.event.Subscribe;
 import com.velocitypowered.api.event.connection.DisconnectEvent;
-import com.velocitypowered.api.event.connection.PostLoginEvent;
 import com.velocitypowered.api.proxy.Player;
 import com.velocitypowered.api.proxy.ProxyServer;
-import me.blockcraft.common.db.DatabaseException;
-import me.blockcraft.common.moderation.VanishRepository;
 import me.blockcraft.common.nick.Nick;
-import me.blockcraft.common.nick.NickRepository;
-import org.slf4j.Logger;
 
 import java.util.Collection;
 import java.util.List;
@@ -32,30 +26,17 @@ import java.util.stream.Stream;
 public final class PlayerVisibility {
 
     private final ProxyServer proxy;
-    private final VanishRepository vanish;
-    private final NickRepository nicks;
-    private final Logger logger;
     private final Set<UUID> vanished = ConcurrentHashMap.newKeySet();
     private final Map<UUID, Nick> worn = new ConcurrentHashMap<>();
 
-    public PlayerVisibility(ProxyServer proxy, VanishRepository vanish, NickRepository nicks, Logger logger) {
+    public PlayerVisibility(ProxyServer proxy) {
         this.proxy = proxy;
-        this.vanish = vanish;
-        this.nicks = nicks;
-        this.logger = logger;
     }
 
-    @Subscribe
-    public EventTask onPostLogin(PostLoginEvent event) {
-        UUID player = event.getPlayer().getUniqueId();
-        return EventTask.async(() -> {
-            try {
-                setVanished(event.getPlayer(), vanish.isVanished(player));
-                nicks.get(player).ifPresent(nick -> worn.put(player, nick));
-            } catch (DatabaseException e) {
-                logger.warn("Could not read the vanish and nick state of {}", player, e);
-            }
-        });
+    /** What the login read: whether the player arrives vanished, and the nick they arrive wearing. */
+    public void loaded(Player player, boolean isVanished, Optional<Nick> nick) {
+        setVanished(player, isVanished);
+        nick.ifPresent(value -> worn.put(player.getUniqueId(), value));
     }
 
     @Subscribe

@@ -49,11 +49,16 @@ public final class Rejoins {
     /** The server that keeps the player's place, while it still runs. Blocks on the database. */
     public Optional<RegisteredServer> place(UUID player) {
         try {
-            return repository.find(player).filter(server -> directory.getForRouting(server).isPresent()).flatMap(proxy::getServer);
+            return repository.find(player).flatMap(this::running);
         } catch (DatabaseException e) {
             logger.warn("Could not look up a kept round place for {}", player, e);
             return Optional.empty();
         }
+    }
+
+    /** The server by that name while it still runs, as a place kept there is worth going back to. */
+    public Optional<RegisteredServer> running(String server) {
+        return directory.getForRouting(server).isPresent() ? proxy.getServer(server) : Optional.empty();
     }
 
     public void rejoin(Player player) {

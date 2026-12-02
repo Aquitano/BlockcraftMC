@@ -7,7 +7,6 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.Duration;
 import java.util.Optional;
-import java.util.OptionalInt;
 import java.util.UUID;
 
 /** Every timestamp is written and read on the database clock, so the proxy's own clock never shifts a login time. */
@@ -19,34 +18,6 @@ public final class PlayerRepository {
 
     public PlayerRepository(Database db) {
         this.db = db;
-    }
-
-    /** {@code first_seen} keeps the value the insert gave it, so a later login only moves {@code last_seen}. */
-    public void upsert(UUID player, String name) {
-        db.update("INSERT INTO bc_players (uuid, name, first_seen, last_seen, first_seen_verified) VALUES (?, ?, NOW(), NOW(), TRUE) "
-                + "ON CONFLICT (uuid) DO UPDATE SET name = EXCLUDED.name, last_seen = NOW()",
-                player, name);
-    }
-
-    public OptionalInt assignJoinNumber(UUID player) {
-        return db.transaction(sql -> {
-            int next = sql.queryOne("SELECT next_number FROM bc_join_counter WHERE id = 1 FOR UPDATE", row -> row.getInt(1)).orElseThrow();
-            var known = sql.queryOne("SELECT join_number FROM bc_players WHERE uuid = ?",
-                    row -> Optional.ofNullable(row.getObject(1, Integer.class)), player);
-            if (known.isEmpty()) {
-                return OptionalInt.empty();
-            }
-            if (known.get().isPresent()) {
-                return OptionalInt.of(known.get().get());
-            }
-            sql.update("UPDATE bc_players SET join_number = ? WHERE uuid = ?", next, player);
-            sql.update("UPDATE bc_join_counter SET next_number = next_number + 1 WHERE id = 1");
-            return OptionalInt.of(next);
-        });
-    }
-
-    public boolean verifiedFirstSeen(UUID player) {
-        return db.queryOne("SELECT first_seen_verified FROM bc_players WHERE uuid = ?", row -> row.getBoolean(1), player).orElse(false);
     }
 
     /** Called when a session ends, which is the last moment the player was seen. */

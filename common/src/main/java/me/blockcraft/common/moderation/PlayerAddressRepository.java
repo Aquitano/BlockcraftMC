@@ -29,23 +29,12 @@ public final class PlayerAddressRepository {
         this.db = db;
     }
 
-    public void record(UUID player, byte[] addressHash) {
-        db.update("INSERT INTO bc_player_addresses (player_uuid, address_hash, first_seen, last_seen) VALUES (?, ?, NOW(), NOW()) "
-                + "ON CONFLICT (player_uuid, address_hash) DO UPDATE SET last_seen = NOW()", player, addressHash);
-    }
-
     /** The other accounts that used one of the player's addresses, both within the retention window, last seen first. */
     public List<Alt> alts(UUID player, Duration retention) {
         return db.queryList("SELECT DISTINCT p.uuid, p.name, p.last_seen AS seen, "
                         + active("p.uuid", PunishmentType.BAN) + " AS banned, " + active("p.uuid", PunishmentType.MUTE) + " AS muted "
                         + SHARED_FROM + " JOIN bc_players p ON p.uuid = other.player_uuid WHERE " + SHARED_WHERE + " ORDER BY seen DESC",
                 PlayerAddressRepository::map, player, retention.toSeconds(), retention.toSeconds());
-    }
-
-    public boolean sharedWithBannedAccount(UUID player, byte[] addressHash, Duration retention) {
-        return db.queryOne("SELECT 1 FROM bc_player_addresses other WHERE other.address_hash = ? AND other.player_uuid <> ? "
-                        + "AND other.last_seen > NOW() - make_interval(secs => ?) AND " + active("other.player_uuid", PunishmentType.BAN) + " LIMIT 1",
-                row -> true, addressHash, player, retention.toSeconds()).isPresent();
     }
 
     public int purge(Duration retention) {
@@ -58,7 +47,7 @@ public final class PlayerAddressRepository {
                 + " AND " + active("other.player_uuid", PunishmentType.BAN);
     }
 
-    private static String active(String playerColumn, PunishmentType type) {
+    static String active(String playerColumn, PunishmentType type) {
         return "EXISTS (SELECT 1 FROM bc_punishments WHERE player_uuid = " + playerColumn + " AND type = '" + type.name() + "' AND "
                 + PunishmentRepository.ACTIVE + ")";
     }

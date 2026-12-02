@@ -38,10 +38,10 @@ public class PartyManagerTest {
     @Before
     public void setUp() throws Exception {
         proxy = new FakeProxy();
-        choices = new PlayerChoices(null, null);
-        visibility = new PlayerVisibility(proxy.server, null, null, null);
+        choices = new PlayerChoices(null);
+        visibility = new PlayerVisibility(proxy.server);
         messages = Messages.load(folder.newFolder().toPath(), () -> PartyManagerTest.class.getResourceAsStream("/messages.yml"));
-        parties = new PartyManager(proxy.server, visibility, choices, new IgnoreList(null, null),
+        parties = new PartyManager(proxy.server, visibility, choices, new IgnoreList(null),
                 new ServerDirectory(proxy.server, "lobby", Duration.ofSeconds(15), counts -> { }), messages);
     }
 

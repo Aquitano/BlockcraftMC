@@ -4,8 +4,8 @@ import me.blockcraft.common.message.Language;
 import me.blockcraft.api.BlockcraftApi;
 import me.blockcraft.api.player.PlayerCache;
 import me.blockcraft.api.proxy.ProxyMessaging;
-import me.blockcraft.api.task.JoinRetry;
 import me.blockcraft.api.task.SerialTasks;
+import me.blockcraft.api.task.Tasks;
 import me.blockcraft.common.message.Messages;
 import me.blockcraft.common.network.operation.NetworkRequest;
 import me.blockcraft.common.network.operation.OperationResult;
@@ -14,9 +14,7 @@ import me.blockcraft.common.settings.PlayerSettingRepository;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
-import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
-import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.plugin.Plugin;
 
@@ -30,8 +28,8 @@ import java.util.stream.Collectors;
 
 /**
  * {@link PlayerSettingRepository} cached per online player, so games can read a choice on the main thread
- * mid-fight. The cache fills right after the join event and {@link PlayerSettingsLoadedEvent} announces it;
- * a read before that answers with the default, not with something wrong. Every change is also reported to the
+ * mid-fight. The cache is filled from the pre-login's read as the join starts, and {@link PlayerSettingsLoadedEvent}
+ * follows a tick later for what waits until the player is in. Every change is also reported to the
  * proxy, which honours the same choices for private messages, party and friend invites.
  */
 public final class PlayerSettings implements Listener {
@@ -155,28 +153,16 @@ public final class PlayerSettings implements Listener {
         new PlayerSettingChangedEvent(player, setting).callEvent();
     }
 
-    @EventHandler(priority = EventPriority.LOWEST)
-    public void onJoin(PlayerJoinEvent event) {
-        var player = event.getPlayer();
+    /** The stored choices {@link me.blockcraft.api.player.Arrivals} read, put in place as the player joins. */
+    public void loaded(Player player, Map<PlayerSetting, String> stored) {
         var uuid = player.getUniqueId();
         var session = new EnumMap<PlayerSetting, Object>(PlayerSetting.class);
         revisions.put(uuid, session);
-        load(player, session, 0);
-    }
-
-    private void load(Player player, Map<PlayerSetting, Object> session, int failures) {
-        var uuid = player.getUniqueId();
-        writes.submit(uuid, () -> repository.all(uuid), loaded -> {
-            if (!player.isOnline() || revisions.get(uuid) != session) {
-                return;
-            }
-            cache.load(uuid, loaded.entrySet().stream()
-                    .collect(Collectors.toMap(Map.Entry::getKey, entry -> Optional.of(entry.getValue()))));
-            Bukkit.getPluginManager().callEvent(new PlayerSettingsLoadedEvent(player));
-        }, () -> {
-            if (player.isOnline() && revisions.get(uuid) == session
-                    && !JoinRetry.after(plugin, player, failures, () -> load(player, session, failures + 1))) {
-                player.sendMessage(PaperLanguage.messages(messages, player).get("operation.failed"));
+        cache.load(uuid, stored.entrySet().stream()
+                .collect(Collectors.toMap(Map.Entry::getKey, entry -> Optional.of(entry.getValue()))));
+        Tasks.later(plugin, 1L, () -> {
+            if (player.isOnline() && revisions.get(uuid) == session) {
+                Bukkit.getPluginManager().callEvent(new PlayerSettingsLoadedEvent(player));
             }
         });
     }

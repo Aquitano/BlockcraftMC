@@ -2,6 +2,8 @@ package me.blockcraft.common.settings;
 
 import me.blockcraft.common.db.Database;
 
+import java.sql.ResultSet;
+import java.sql.SQLException;
 import java.util.EnumMap;
 import java.util.Map;
 import java.util.Optional;
@@ -16,11 +18,18 @@ public final class PlayerSettingRepository {
         this.db = db;
     }
 
-    public Map<PlayerSetting, String> all(UUID player) {
+    /**
+     * The settings a row lists as {@code setting_keys} and {@code setting_values}, two arrays in the same order, as a login
+     * reads them together with everything else; a key this build does not know is skipped.
+     */
+    public static Map<PlayerSetting, String> fromArrays(ResultSet row) throws SQLException {
+        var keys = (String[]) row.getArray("setting_keys").getArray();
+        var values = (String[]) row.getArray("setting_values").getArray();
         var stored = new EnumMap<PlayerSetting, String>(PlayerSetting.class);
-        db.queryList("SELECT setting, value FROM bc_player_settings WHERE player_uuid = ?",
-                        row -> Map.entry(row.getString("setting"), row.getString("value")), player)
-                .forEach(row -> PlayerSetting.byKey(row.getKey()).ifPresent(setting -> stored.put(setting, row.getValue())));
+        for (int i = 0; i < keys.length; i++) {
+            var value = values[i];
+            PlayerSetting.byKey(keys[i]).ifPresent(setting -> stored.put(setting, value));
+        }
         return stored;
     }
 

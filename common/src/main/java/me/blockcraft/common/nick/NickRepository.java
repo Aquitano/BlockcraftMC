@@ -2,6 +2,8 @@ package me.blockcraft.common.nick;
 
 import me.blockcraft.common.db.Database;
 
+import java.sql.ResultSet;
+import java.sql.SQLException;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -14,9 +16,10 @@ public final class NickRepository {
         this.db = db;
     }
 
-    public Optional<Nick> get(UUID player) {
-        return db.queryOne("SELECT nick, skin_owner, rank_group FROM bc_nicks WHERE player_uuid = ?",
-                row -> new Nick(row.getString("nick"), row.getString("skin_owner"), row.getString("rank_group")), player);
+    /** The {@code nick}, {@code skin_owner} and {@code rank_group} of a row, empty where the player wears none. */
+    public static Optional<Nick> worn(ResultSet row) throws SQLException {
+        var nick = row.getString("nick");
+        return nick == null ? Optional.empty() : Optional.of(new Nick(nick, row.getString("skin_owner"), row.getString("rank_group")));
     }
 
     /**

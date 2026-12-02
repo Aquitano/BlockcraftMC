@@ -9,6 +9,7 @@ import me.blockcraft.api.task.SerialTasks;
 import me.blockcraft.api.task.Tasks;
 import me.blockcraft.api.settings.PaperLanguage;
 import me.blockcraft.common.message.Messages;
+import me.blockcraft.common.player.ArrivalRepository.Arrival;
 import me.blockcraft.common.moderation.PunishmentRepository;
 import me.blockcraft.common.report.ReportRepository;
 import me.blockcraft.core.command.FreezeCommand;
@@ -24,7 +25,6 @@ import org.bukkit.event.Listener;
 import org.bukkit.event.block.Action;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryDragEvent;
-import org.bukkit.event.player.AsyncPlayerPreLoginEvent;
 import org.bukkit.event.player.PlayerDropItemEvent;
 import org.bukkit.event.player.PlayerInteractEntityEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
@@ -67,7 +67,6 @@ public final class StaffMode implements Listener {
     private final StaffInventoryRepository inventories;
     private final SerialTasks<UUID> writes;
     private final Map<UUID, Session> sessions = new ConcurrentHashMap<>();
-    private final Map<UUID, byte[]> pendingRestore = new ConcurrentHashMap<>();
     private final Random random = new Random();
     private final StaffAudit audit;
     private final PlayerInfo info;
@@ -158,28 +157,14 @@ public final class StaffMode implements Listener {
         sessions.clear();
     }
 
-    @EventHandler(priority = EventPriority.LOWEST)
-    public void onPreLogin(AsyncPlayerPreLoginEvent event) {
-        var uuid = event.getUniqueId();
-        LoginLookup.run(plugin, messages, event, "staff-mode inventory", () -> inventories.find(uuid).ifPresentOrElse(
-                contents -> pendingRestore.put(uuid, contents), () -> pendingRestore.remove(uuid)));
-    }
-
-    @EventHandler(priority = EventPriority.MONITOR)
-    public void onPreLoginResult(AsyncPlayerPreLoginEvent event) {
-        if (event.getLoginResult() != AsyncPlayerPreLoginEvent.Result.ALLOWED) {
-            pendingRestore.remove(event.getUniqueId());
-        }
-    }
-
     @EventHandler
     public void onJoin(PlayerJoinEvent event) {
         var player = event.getPlayer();
-        byte[] saved = pendingRestore.remove(player.getUniqueId());
-        if (saved == null) {
+        var saved = BlockcraftApi.get().arrivals().of(player).flatMap(Arrival::staffInventory);
+        if (saved.isEmpty()) {
             return;
         }
-        player.getInventory().setContents(ItemStack.deserializeItemsFromBytes(saved));
+        player.getInventory().setContents(ItemStack.deserializeItemsFromBytes(saved.get()));
         var uuid = player.getUniqueId();
         writes.run(uuid, () -> inventories.delete(uuid));
         player.sendMessage(PaperLanguage.messages(messages, player).get("staff.inventory-restored"));

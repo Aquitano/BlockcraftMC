@@ -32,7 +32,7 @@ public class StaffNavigationTest {
         proxy.connect(staff, "lobby");
         proxy.connect(target, "lobby");
         var messages = Messages.load(folder.getRoot().toPath(), () -> getClass().getResourceAsStream("/messages.yml"));
-        var visibility = new PlayerVisibility(proxy.server, null, null, null);
+        var visibility = new PlayerVisibility(proxy.server);
         var lookup = new PlayerLookup(proxy.server, visibility, null, messages);
         var directory = new ServerDirectory(proxy.server, "lobby", Duration.ofSeconds(15), counts -> { });
         var dispatcher = new CommandDispatcher<CommandSource>();

@@ -6,7 +6,6 @@ import me.blockcraft.api.achievement.Achievements;
 import me.blockcraft.api.afk.Afk;
 import me.blockcraft.api.afk.AfkCommand;
 import me.blockcraft.api.audit.StaffAudit;
-import me.blockcraft.api.coins.CoinsJoinListener;
 import me.blockcraft.api.command.BuildCommand;
 import me.blockcraft.api.command.CoinsCommand;
 import me.blockcraft.api.command.CommandRegistry;
@@ -32,6 +31,7 @@ import me.blockcraft.api.network.ServerPresence;
 import me.blockcraft.api.nick.NickStats;
 import me.blockcraft.api.pack.ResourcePacks;
 import me.blockcraft.api.performance.SlowTicks;
+import me.blockcraft.api.player.Arrivals;
 import me.blockcraft.api.player.FlightGrants;
 import me.blockcraft.api.player.RealNames;
 import me.blockcraft.api.proxy.ProxyMessageListener;
@@ -66,13 +66,12 @@ import me.blockcraft.common.db.Database;
 import me.blockcraft.common.db.DatabaseConfig;
 import me.blockcraft.common.db.DatabaseException;
 import me.blockcraft.common.elo.EloRepository;
-import me.blockcraft.common.ignore.IgnoreRepository;
 import me.blockcraft.common.moderation.SettingsRepository;
-import me.blockcraft.common.moderation.VanishRepository;
 import me.blockcraft.common.moderation.StaffActionRepository;
 import me.blockcraft.common.network.GroupStateRepository;
 import me.blockcraft.common.network.ProxyMessageCodec;
 import me.blockcraft.common.network.ServerRepository;
+import me.blockcraft.common.player.ArrivalRepository;
 import me.blockcraft.common.round.RoundRecapRepository;
 import me.blockcraft.common.settings.PlayerSettingRepository;
 import me.blockcraft.common.shop.Shop;
@@ -159,8 +158,10 @@ public final class BlockcraftApiPlugin extends JavaPlugin {
                 SkillGroup.ladder(config.section("elo.groups")), messages);
         var afk = new Afk(this, notifications, messages,
                 Duration.ofMinutes(Math.max(1, config.integer("afk.idle-minutes"))));
-        var ignores = new Ignores(this, new IgnoreRepository(database));
-        var vanished = new VanishedPlayers(this, new VanishRepository(database), messages);
+        var ignores = new Ignores();
+        var vanished = new VanishedPlayers();
+        var arrivals = new Arrivals(this, new ArrivalRepository(database, self.name()), config.integer("starting-coins"), messages,
+                vanished, settings, xp, ignores);
         var playerTasks = new PlayerTasks(this, messages);
         var coins = new CoinsRepository(database);
         var unlocks = new Unlocks(database);
@@ -184,7 +185,7 @@ public final class BlockcraftApiPlugin extends JavaPlugin {
                 unlocks, totals, new Shop(database), new RoundRecapRepository(database), streaks(config.section("streaks")),
                 settings, resourcePack, profiles, weapons, messages,
                 servers, self, groups, config.text("lobby-group"), presence, resources.tags(), List.copyOf(resources.network().addresses().values()), xp, map,
-                waiting, buildMode, flight, realNames, nickRanks, nickStats, achievements, elo, afk, ignores, vanished, audit, tabTeams,
+                waiting, buildMode, flight, realNames, nickRanks, nickStats, achievements, elo, afk, ignores, vanished, arrivals, audit, tabTeams,
                 calendar, RoundConfig.from(config), visuals);
         BlockcraftApi.install(api);
         getServer().getScheduler().runTaskTimer(this, () -> LocalizedText.tick(this), 1L, 1L);
@@ -195,13 +196,12 @@ public final class BlockcraftApiPlugin extends JavaPlugin {
         waiting.ifPresent(lobby -> getServer().getPluginManager().registerEvents(
                 WorldProtection.in(lobby.world(), buildMode).rescue(() -> Optional.of(lobby.spawn())), this));
         getSLF4JLogger().info("Running map {}{}", map.name(), map.template().map(template -> " from " + template.directory()).orElse(""));
-        int startingCoins = config.integer("starting-coins");
         getServer().getPluginManager().registerEvents(realNames, this);
         getServer().getPluginManager().registerEvents(nickRanks, this);
         getServer().getPluginManager().registerEvents(vanished, this);
+        getServer().getPluginManager().registerEvents(arrivals, this);
         getServer().getPluginManager().registerEvents(xp, this);
         getServer().getPluginManager().registerEvents(achievements, this);
-        getServer().getPluginManager().registerEvents(new CoinsJoinListener(this, coins, realNames, startingCoins), this);
         getServer().getPluginManager().registerEvents(settings, this);
         getServer().getPluginManager().registerEvents(weapons, this);
         getServer().getPluginManager().registerEvents(resourcePack, this);

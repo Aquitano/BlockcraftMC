@@ -1,12 +1,9 @@
 package me.blockcraft.system;
 
-import com.velocitypowered.api.event.EventTask;
 import com.velocitypowered.api.event.Subscribe;
 import com.velocitypowered.api.event.connection.DisconnectEvent;
-import com.velocitypowered.api.event.connection.PostLoginEvent;
 import com.velocitypowered.api.event.player.ServerPostConnectEvent;
 import com.velocitypowered.api.proxy.Player;
-import me.blockcraft.common.db.DatabaseException;
 import me.blockcraft.common.message.Language;
 import me.blockcraft.common.message.Messages;
 import me.blockcraft.common.network.ProxyMessage;
@@ -14,7 +11,6 @@ import me.blockcraft.common.network.operation.OperationResult;
 import me.blockcraft.common.settings.PlayerSetting;
 import me.blockcraft.common.settings.PlayerSettingRepository;
 import me.blockcraft.system.network.ProxyChannel;
-import org.slf4j.Logger;
 
 import java.util.List;
 import java.util.Map;
@@ -31,40 +27,30 @@ import java.util.function.Function;
 public final class PlayerChoices {
 
     private final PlayerSettingRepository repository;
-    private final Logger logger;
     private final Function<UUID, Optional<Player>> online;
     private final Object publication = new Object();
     private final Map<UUID, Map<PlayerSetting, String>> choices = new ConcurrentHashMap<>();
 
-    public PlayerChoices(PlayerSettingRepository repository, Logger logger) {
-        this(repository, logger, ignored -> Optional.empty());
+    public PlayerChoices(PlayerSettingRepository repository) {
+        this(repository, ignored -> Optional.empty());
     }
 
-    public PlayerChoices(PlayerSettingRepository repository, Logger logger, Function<UUID, Optional<Player>> online) {
+    public PlayerChoices(PlayerSettingRepository repository, Function<UUID, Optional<Player>> online) {
         this.repository = repository;
-        this.logger = logger;
         this.online = online;
     }
 
-    @Subscribe
-    public EventTask onPostLogin(PostLoginEvent event) {
-        UUID player = event.getPlayer().getUniqueId();
-        return EventTask.async(() -> {
-            try {
-                var storedChoices = new ConcurrentHashMap<>(repository.all(player));
-                synchronized (publication) {
-                    if (online.apply(player).filter(current -> current != event.getPlayer()).isEmpty()
-                            && event.getPlayer().isActive()) {
-                        choices.merge(player, storedChoices, (live, stored) -> {
-                            stored.putAll(live);
-                            return stored;
-                        });
-                    }
-                }
-            } catch (DatabaseException e) {
-                logger.warn("Could not read the settings of {}", player, e);
+    /** The choices the login read; one the player changed since then wins. */
+    public void loaded(Player player, Map<PlayerSetting, String> stored) {
+        var uuid = player.getUniqueId();
+        synchronized (publication) {
+            if (online.apply(uuid).filter(current -> current != player).isEmpty() && player.isActive()) {
+                choices.merge(uuid, new ConcurrentHashMap<>(stored), (live, loaded) -> {
+                    loaded.putAll(live);
+                    return loaded;
+                });
             }
-        });
+        }
     }
 
     @Subscribe
