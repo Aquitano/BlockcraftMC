@@ -28,6 +28,8 @@ paper-api = { module = "io.papermc.paper:paper-api", version.ref = "paper-api" }
 velocity-api = { module = "com.velocitypowered:velocity-api", version.ref = "velocity-api" }
 hikaricp = { module = "com.zaxxer:HikariCP", version.ref = "hikaricp" }
 postgresql = { module = "org.postgresql:postgresql", version.ref = "postgresql" }
+# The annotations on pgjdbc's classes, which its published dependencies leave out; javac warns without them.
+checker-qual = { module = "org.checkerframework:checker-qual", version = "3.55.1" }
 adventure-minimessage = { module = "net.kyori:adventure-text-minimessage", version.ref = "adventure" }
 adventure-nbt = { module = "net.kyori:adventure-nbt", version.ref = "adventure" }
 snakeyaml = { module = "org.yaml:snakeyaml", version.ref = "snakeyaml" }

@@ -395,11 +395,34 @@ final class SharedSchema {
                     name VARCHAR(16) NOT NULL,
                     ticks INT NOT NULL
                 )""",
-            "CREATE TABLE bc_ttt_karma (uuid UUID NOT NULL PRIMARY KEY, karma INT NOT NULL)"
+            "CREATE TABLE bc_ttt_karma (uuid UUID NOT NULL PRIMARY KEY, karma INT NOT NULL)",
+            """
+                CREATE FUNCTION bc_notify() RETURNS trigger LANGUAGE plpgsql AS $$
+                BEGIN
+                    PERFORM pg_notify(TG_TABLE_NAME, to_jsonb(CASE TG_OP WHEN 'DELETE' THEN OLD ELSE NEW END) ->> TG_ARGV[0]);
+                    RETURN NULL;
+                END $$""",
+            notifyOn("bc_settings", "INSERT OR UPDATE OR DELETE", "key"),
+            notifyOn("bc_server_groups", "INSERT OR UPDATE OR DELETE", "group_name"),
+            notifyOn("bc_servers", "INSERT OR DELETE", "name"),
+            """
+                CREATE TRIGGER bc_servers_update_notify AFTER UPDATE ON bc_servers FOR EACH ROW
+                WHEN ((OLD.group_name, OLD.host, OLD.port, OLD.state, OLD.max_players)
+                    IS DISTINCT FROM (NEW.group_name, NEW.host, NEW.port, NEW.state, NEW.max_players))
+                EXECUTE FUNCTION bc_notify('name')""",
+            notifyOn("vcoins", "INSERT", "uuid"),
+            """
+                CREATE TRIGGER vcoins_update_notify AFTER UPDATE ON vcoins FOR EACH ROW WHEN (OLD.coins <> NEW.coins)
+                EXECUTE FUNCTION bc_notify('uuid')"""
         ), Stream.of("qsg_stats", "em_stats", "duell_stats", "bw_stats", "mlgrush_stats", "knockbackffa_stats", "bc_zombies_stats",
                 "bc_cores_stats", "bc_sternenfront_stats", "bc_endergames_stats", "bc_ttt_stats", "bc_skywars_stats", "bc_story_stats")
                 .map(SharedSchema::statsTable)).toList())
     );
+
+    /** Tells the listeners of the channel named after the table which row changed, by its {@code column}, once committed. */
+    private static String notifyOn(String table, String events, String column) {
+        return "CREATE TRIGGER " + table + "_notify AFTER " + events + " ON " + table + " FOR EACH ROW EXECUTE FUNCTION bc_notify('" + column + "')";
+    }
 
     private static String statsTable(String name) {
         return "CREATE TABLE " + name + " (uuid UUID NOT NULL PRIMARY KEY, name VARCHAR(16), kills INT NOT NULL DEFAULT 0, "

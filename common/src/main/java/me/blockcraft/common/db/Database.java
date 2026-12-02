@@ -2,6 +2,8 @@ package me.blockcraft.common.db;
 
 import com.zaxxer.hikari.HikariConfig;
 import com.zaxxer.hikari.HikariDataSource;
+import org.postgresql.Driver;
+import org.slf4j.LoggerFactory;
 
 import java.sql.Connection;
 import java.sql.PreparedStatement;
@@ -10,6 +12,8 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.Properties;
+import java.util.function.Consumer;
 import java.util.function.Function;
 
 public final class Database implements Sql, AutoCloseable {
@@ -23,6 +27,7 @@ public final class Database implements Sql, AutoCloseable {
 
     private final HikariDataSource dataSource;
     private boolean migrated;
+    private NotificationListener listener;
 
     private Database(HikariDataSource dataSource) {
         this.dataSource = dataSource;
@@ -45,6 +50,29 @@ public final class Database implements Sql, AutoCloseable {
         hikari.addDataSourceProperty("sslmode", config.sslMode());
         hikari.addDataSourceProperty("reWriteBatchedInserts", "true");
         return new Database(new HikariDataSource(hikari));
+    }
+
+    /**
+     * Calls {@code onNotify} with the payload of every {@code NOTIFY} on {@code channel}, and {@code resync} once the
+     * channel is listened to and again after every reconnect, as notifications sent in between are lost. Both run on
+     * the listener's thread, one at a time, so a slow callback delays the others.
+     */
+    public synchronized void listen(String channel, Consumer<String> onNotify, Runnable resync) {
+        if (listener == null) {
+            String name = dataSource.getPoolName() + " listener";
+            listener = new NotificationListener(this::openUnpooled, LoggerFactory.getLogger(name), name);
+        }
+        listener.subscribe(channel, onNotify, resync);
+    }
+
+    private Connection openUnpooled() throws SQLException {
+        var properties = new Properties();
+        properties.putAll(dataSource.getDataSourceProperties());
+        properties.setProperty("user", dataSource.getUsername());
+        properties.setProperty("password", dataSource.getPassword());
+        properties.setProperty("connectTimeout", Long.toString(Duration.ofMillis(dataSource.getConnectionTimeout()).toSeconds()));
+        properties.setProperty("ApplicationName", dataSource.getPoolName() + " listener");
+        return new Driver().connect(dataSource.getJdbcUrl(), properties);
     }
 
     /** Brings the shared {@code bc_*} tables up to date; the runtime plugin calls it once before any repository runs. */
@@ -113,7 +141,10 @@ public final class Database implements Sql, AutoCloseable {
     }
 
     @Override
-    public void close() {
+    public synchronized void close() {
+        if (listener != null) {
+            listener.close();
+        }
         dataSource.close();
     }
 
