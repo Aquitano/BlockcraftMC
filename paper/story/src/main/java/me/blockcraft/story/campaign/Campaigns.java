@@ -8,6 +8,7 @@ import me.blockcraft.common.db.Sql;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.Collection;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -68,15 +69,13 @@ public final class Campaigns {
                             + "saved_at = CURRENT_TIMESTAMP WHERE campaign_id = ? AND revision = ?",
                             next.revision(), facts, ending, writer, next.id(), saved.revision());
             if (rows == 1) {
-                for (var member : members) {
-                    int added = sql.update("INSERT INTO bc_story_campaign_members (campaign_id, player_uuid) VALUES (?, ?) ON CONFLICT DO NOTHING",
-                            next.id(), member);
-                    if (joining || added == 1) {
-                        sql.update("INSERT INTO bc_story_current_campaigns (player_uuid, mission, campaign_id) VALUES (?, ?, ?) "
-                                        + "ON CONFLICT (player_uuid, mission) DO UPDATE SET campaign_id = EXCLUDED.campaign_id",
-                                member, mission, next.id());
-                    }
-                }
+                var everyone = new Sql.UuidArray(List.copyOf(members));
+                sql.update("WITH added AS (INSERT INTO bc_story_campaign_members (campaign_id, player_uuid) "
+                                + "SELECT ?, member FROM unnest(?) AS member ON CONFLICT DO NOTHING RETURNING player_uuid) "
+                                + "INSERT INTO bc_story_current_campaigns (player_uuid, mission, campaign_id) "
+                                + "SELECT member, ?, ? FROM unnest(?) AS member WHERE ? OR member IN (SELECT player_uuid FROM added) "
+                                + "ON CONFLICT (player_uuid, mission) DO UPDATE SET campaign_id = EXCLUDED.campaign_id",
+                        next.id(), everyone, mission, next.id(), everyone, joining);
             }
             return rows;
         });

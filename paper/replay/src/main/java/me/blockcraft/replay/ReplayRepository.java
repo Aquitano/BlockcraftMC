@@ -91,13 +91,9 @@ final class ReplayRepository {
     }
 
     Optional<Request> takeRequest(UUID viewer) {
-        return db.transaction(sql -> {
-            var request = sql.queryOne("SELECT replay_uuid,origin,expires_at > NOW() AS valid FROM bc_replay_requests WHERE player_uuid=? FOR UPDATE",
-                    row -> row.getBoolean("valid") ? new Request(row.getObject("replay_uuid", UUID.class),
-                            Optional.ofNullable(row.getString("origin"))) : null, viewer);
-            sql.update("DELETE FROM bc_replay_requests WHERE player_uuid=?", viewer);
-            return request;
-        });
+        return db.queryOne("DELETE FROM bc_replay_requests WHERE player_uuid=? RETURNING replay_uuid,origin,expires_at > NOW() AS valid",
+                row -> row.getBoolean("valid") ? new Request(row.getObject("replay_uuid", UUID.class),
+                        Optional.ofNullable(row.getString("origin"))) : null, viewer);
     }
 
     void remove(UUID replay) {

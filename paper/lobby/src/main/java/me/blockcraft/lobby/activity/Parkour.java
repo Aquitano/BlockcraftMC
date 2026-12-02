@@ -85,11 +85,9 @@ public final class Parkour implements Listener, AutoCloseable {
                 event.setCancelled(true);
                 returnTo(player, checkpoint.orElseThrow());
                 var name = BlockcraftApi.get().realName(player);
-                Tasks.async(plugin, () -> {
-                    db.update("INSERT INTO bc_parkour (player_uuid, name, falls) VALUES (?, ?, 1) "
-                            + "ON CONFLICT (player_uuid) DO UPDATE SET name = EXCLUDED.name, falls = bc_parkour.falls + 1", id, name);
-                    return db.queryOne("SELECT falls FROM bc_parkour WHERE player_uuid = ?", row -> row.getInt(1), id).orElse(0);
-                }, falls -> {
+                Tasks.async(plugin, () -> db.queryOne("INSERT INTO bc_parkour (player_uuid, name, falls) VALUES (?, ?, 1) "
+                        + "ON CONFLICT (player_uuid) DO UPDATE SET name = EXCLUDED.name, falls = bc_parkour.falls + 1 RETURNING falls",
+                        row -> row.getInt(1), id, name).orElse(0), falls -> {
                     if (player.isOnline() && falls >= config.perseveranceFalls()) {
                         BlockcraftApi.get().achievements().grant(player, "network", "ausdauer");
                     }
@@ -128,12 +126,10 @@ public final class Parkour implements Listener, AutoCloseable {
         long time = run.millis(System.nanoTime());
         var id = player.getUniqueId();
         var name = BlockcraftApi.get().realName(player);
-        Tasks.async(plugin, () -> {
-            db.update("INSERT INTO bc_parkour (player_uuid, name, best_millis) VALUES (?, ?, ?) "
-                    + "ON CONFLICT (player_uuid) DO UPDATE SET name = EXCLUDED.name, best_millis = LEAST(bc_parkour.best_millis, EXCLUDED.best_millis)",
-                    id, name, time);
-            return db.queryOne("SELECT best_millis FROM bc_parkour WHERE player_uuid = ?", row -> row.getLong(1), id).orElse(time);
-        }, best -> {
+        Tasks.async(plugin, () -> db.queryOne("INSERT INTO bc_parkour (player_uuid, name, best_millis) VALUES (?, ?, ?) "
+                + "ON CONFLICT (player_uuid) DO UPDATE SET name = EXCLUDED.name, "
+                + "best_millis = LEAST(bc_parkour.best_millis, EXCLUDED.best_millis) RETURNING best_millis",
+                row -> row.getLong(1), id, name, time).orElse(time), best -> {
             BlockcraftApi.get().achievements().grant(player, "network", "parkour-finish");
             if (player.isOnline()) {
                 player.sendMessage(PaperLanguage.messages(messages, player).get("parkour.finish", Placeholder.unparsed("time", ParkourRun.time(time)),

@@ -1,6 +1,5 @@
 package me.blockcraft.lobby.daily;
 
-import me.blockcraft.common.coins.CoinsRepository;
 import me.blockcraft.common.db.Database;
 
 import java.sql.ResultSet;
@@ -27,22 +26,25 @@ public final class DailyRewardTable {
     }
 
     /**
-     * Pays today's reward and moves the streak on in one transaction; the player's row stays locked until it commits,
-     * so a second lobby claiming at the same moment waits and then finds the day taken. Empty when it already was.
+     * Pays today's reward and moves the streak on in one statement, which only claims while the row still holds the
+     * claim the reward was judged on; a second lobby claiming at the same moment waits for the first one's row lock and
+     * then finds the day taken. Empty when it already was.
      */
     public Optional<DailyRewards.Today> claim(UUID player, String name, LocalDate today) {
-        db.update("INSERT INTO bc_daily_rewards (player_uuid) VALUES (?) ON CONFLICT DO NOTHING", player);
-        return db.transaction(sql -> {
-            var reward = rewards.today(sql.queryOne(LAST_CLAIM + " FOR UPDATE", DailyRewardTable::claimed, player), today);
-            if (reward.claimed()) {
-                return Optional.empty();
-            }
-            sql.update("UPDATE bc_daily_rewards SET streak = ?, last_claim = ? WHERE player_uuid = ?", reward.streak(), today, player);
-            if (reward.coins() > 0) {
-                CoinsRepository.add(sql, player, name, reward.coins());
-            }
-            return Optional.of(reward);
-        });
+        var last = db.queryOne(LAST_CLAIM, DailyRewardTable::claimed, player);
+        var reward = rewards.today(last, today);
+        if (reward.claimed()) {
+            return Optional.empty();
+        }
+        boolean claimed = db.queryOne("WITH claim AS (INSERT INTO bc_daily_rewards (player_uuid, streak, last_claim) VALUES (?, ?, ?) "
+                        + "ON CONFLICT (player_uuid) DO UPDATE SET streak = EXCLUDED.streak, last_claim = EXCLUDED.last_claim "
+                        + "WHERE bc_daily_rewards.last_claim IS NOT DISTINCT FROM ?::date RETURNING player_uuid), "
+                        + "paid AS (INSERT INTO VCOINS (UUID, NAME, COINS) SELECT player_uuid, ?, ? FROM claim WHERE ? > 0 "
+                        + "ON CONFLICT (UUID) DO UPDATE SET NAME = EXCLUDED.NAME, COINS = VCOINS.COINS + EXCLUDED.COINS) "
+                        + "SELECT EXISTS (SELECT 1 FROM claim)",
+                row -> row.getBoolean(1), player, reward.streak(), today, last.map(DailyRewards.Claimed::day).orElse(null),
+                name, reward.coins(), reward.coins()).orElse(false);
+        return claimed ? Optional.of(reward) : Optional.empty();
     }
 
     private static DailyRewards.Claimed claimed(ResultSet row) throws SQLException {

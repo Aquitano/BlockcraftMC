@@ -27,11 +27,10 @@ public final class AnticheatEvidenceRepository {
     }
 
     public void append(AnticheatEvidence evidence) {
-        String name = db.queryOne("SELECT name FROM bc_players WHERE uuid = ?", row -> row.getString(1),
-                evidence.player()).orElse(evidence.name());
         db.update("INSERT INTO bc_anticheat_evidence (player_uuid, player_name, server, recorded_at, check_name, "
-                        + "description, violations, \"verbose\", replay_uuid, replay_tick) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-                evidence.player(), name, evidence.server(), Timestamp.from(evidence.recordedAt()),
+                        + "description, violations, \"verbose\", replay_uuid, replay_tick) "
+                        + "VALUES (?, COALESCE((SELECT name FROM bc_players WHERE uuid = ?), ?), ?, ?, ?, ?, ?, ?, ?, ?)",
+                evidence.player(), evidence.player(), evidence.name(), evidence.server(), Timestamp.from(evidence.recordedAt()),
                 evidence.check(), evidence.description(), evidence.violations(), evidence.verbose(),
                 evidence.replay().map(replay -> replay.id()).orElse(null),
                 evidence.replay().map(AnticheatEvidence.Replay::tick).orElse(null));
