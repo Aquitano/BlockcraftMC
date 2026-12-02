@@ -6,6 +6,7 @@ import me.blockcraft.api.game.ArenaProtection;
 import me.blockcraft.api.game.ForceMapCommand;
 import me.blockcraft.api.game.GameConfig;
 import me.blockcraft.api.game.GameServices;
+import me.blockcraft.api.game.StatsTable;
 import me.blockcraft.api.game.LootChests;
 import me.blockcraft.api.game.SetupCommand;
 import me.blockcraft.api.game.StartCommand;
@@ -39,10 +40,9 @@ public final class DuellPlugin extends JavaPlugin {
         var config = DuellConfig.from(getConfig());
         var api = BlockcraftApi.get();
         var spawns = Spawns.load(api.map().file(this, "locations.yml"));
-        var services = GameServices.ranked(this, gameConfig, "duell_stats");
+        var services = GameServices.ranked(this, gameConfig, StatsTable.DUELL);
         var messages = services.messages();
         var pairs = new DuelPairRepository(api.database());
-        pairs.createTable();
 
         var items = new GameItems(messages);
         var rushConfig = RushConfig.from(getConfig().getConfigurationSection("mlgrush"));

@@ -6,6 +6,7 @@ import me.blockcraft.api.game.ArenaProtection;
 import me.blockcraft.api.game.GameConfig;
 import me.blockcraft.api.game.GamePhase;
 import me.blockcraft.api.game.GameServices;
+import me.blockcraft.api.game.StatsTable;
 import me.blockcraft.api.game.RoundConnections;
 import me.blockcraft.api.game.StartCommand;
 import me.blockcraft.api.world.WorldProtection;
@@ -62,7 +63,7 @@ public final class Story {
         }
         var api = BlockcraftApi.get();
         var gameConfig = GameConfig.from(config, 1);
-        var services = GameServices.load(plugin, gameConfig, "bc_story_stats", CoreDefaults.underMessages(plugin, api.tags()));
+        var services = GameServices.load(plugin, gameConfig, StatsTable.STORY, CoreDefaults.underMessages(plugin, api.tags()));
         var world = Bukkit.getWorlds().getFirst();
         ChapterWorlds.settle(world);
         var mission = BundledDefaults.strict(config).text("mission.name");

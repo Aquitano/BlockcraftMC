@@ -36,10 +36,10 @@ public class ReplayRepositoryIntegrationTest {
     private ReplayRepository repository;
 
     @Before
-    public void createTables() {
+    public void migrate() {
         db = database.db();
+        db.migrate();
         repository = new ReplayRepository(db);
-        repository.initialize();
     }
 
     @Test

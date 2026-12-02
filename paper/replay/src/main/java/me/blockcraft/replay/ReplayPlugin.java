@@ -5,7 +5,6 @@ import me.blockcraft.api.config.BundledDefaults;
 import me.blockcraft.api.BlockcraftApi;
 import me.blockcraft.api.replay.ReplayRecording;
 import me.blockcraft.api.command.CommandRegistry;
-import me.blockcraft.api.task.Tasks;
 import me.blockcraft.common.message.Messages;
 import me.blockcraft.replay.playback.PlaybackManager;
 import me.blockcraft.replay.recording.MatchRecorder;
@@ -38,20 +37,14 @@ public final class ReplayPlugin extends JavaPlugin {
         var controls = new ReplayControls(service, playback);
         getLifecycleManager().registerEventHandler(LifecycleEvents.COMMANDS, event ->
                 new CommandRegistry(event.registrar(), messages).register(ReplayCommand.create(service, messages)));
-        Tasks.async(this, () -> {
-            repository.initialize();
-            return true;
-        }, initialized -> {
-            service.ready();
-            getServer().getPluginManager().registerEvents(controls, this);
-            if (!BlockcraftApi.get().server().group().equals(config.playbackGroup())) {
-                recorder = new MatchRecorder(this, store, config.limits(), service::publish);
-                getServer().getServicesManager().register(ReplayRecording.class, recorder, this, ServicePriority.Normal);
-                getServer().getPluginManager().registerEvents(recorder, this);
-            }
-            getServer().getScheduler().runTaskTimer(this, service::maintenance, 20L,
-                    config.cleanupInterval().toSeconds() * 20);
-        }, () -> getServer().getPluginManager().disablePlugin(this));
+        service.ready();
+        getServer().getPluginManager().registerEvents(controls, this);
+        if (!BlockcraftApi.get().server().group().equals(config.playbackGroup())) {
+            recorder = new MatchRecorder(this, store, config.limits(), service::publish);
+            getServer().getServicesManager().register(ReplayRecording.class, recorder, this, ServicePriority.Normal);
+            getServer().getPluginManager().registerEvents(recorder, this);
+        }
+        getServer().getScheduler().runTaskTimer(this, service::maintenance, 20L, config.cleanupInterval().toSeconds() * 20);
     }
 
     @Override

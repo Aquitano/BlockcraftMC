@@ -14,11 +14,6 @@ final class KesselTimes {
         this.db = db;
     }
 
-    void createTable() {
-        db.execute("CREATE TABLE IF NOT EXISTS bc_sternenfront_kessel (player_uuid VARCHAR(36) NOT NULL PRIMARY KEY, "
-                + "name VARCHAR(16) NOT NULL, ticks INT NOT NULL)");
-    }
-
     List<BestTimes.Entry> best(int limit) {
         return db.queryList("SELECT player_uuid, name, ticks FROM bc_sternenfront_kessel ORDER BY ticks, name LIMIT ?",
                 row -> new BestTimes.Entry(UUID.fromString(row.getString("player_uuid")), row.getString("name"), row.getLong("ticks")),

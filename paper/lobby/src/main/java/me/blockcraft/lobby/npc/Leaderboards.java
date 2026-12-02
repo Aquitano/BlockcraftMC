@@ -4,6 +4,7 @@ import me.blockcraft.common.message.Language;
 import me.blockcraft.api.game.Leader;
 import me.blockcraft.api.game.Placing;
 import me.blockcraft.api.game.StatsRepository;
+import me.blockcraft.api.game.StatsTable;
 import me.blockcraft.common.db.Database;
 import me.blockcraft.common.db.DatabaseException;
 import me.blockcraft.common.message.Messages;
@@ -27,7 +28,7 @@ import java.util.stream.Collectors;
 /**
  * The top ten of a stats table as the lines of a hologram, read from the database on a timer, each line led by the
  * player's face, which the client draws from the UUID without the pack. A board that cannot be read keeps the places
- * it last showed; the table of a game that never ran is created empty.
+ * it last showed.
  */
 public final class Leaderboards {
 
@@ -37,7 +38,7 @@ public final class Leaderboards {
     private final Messages messages;
     private final Messages shared;
     private final Map<String, Leaderboard> boards;
-    private final Map<String, StatsRepository> tables;
+    private final Map<StatsTable, StatsRepository> tables;
     private volatile Map<String, List<Leader>> places = Map.of();
 
     public Leaderboards(Plugin plugin, Database database, Messages messages, Messages shared, Map<String, Leaderboard> boards) {
@@ -45,9 +46,8 @@ public final class Leaderboards {
         this.messages = messages;
         this.shared = shared;
         this.boards = boards;
-        this.tables = boards.values().stream().map(Leaderboard::table).distinct()
-                .collect(Collectors.toUnmodifiableMap(table -> table, table -> new StatsRepository(database, table)));
-        tables.values().forEach(StatsRepository::createTable);
+        this.tables = boards.values().stream().map(Leaderboard::game).distinct()
+                .collect(Collectors.toUnmodifiableMap(game -> game, game -> new StatsRepository(database, game)));
     }
 
     public Set<String> names() {
@@ -56,7 +56,7 @@ public final class Leaderboards {
 
     /** The game a board ranks, whose icon hovers above it. */
     public Optional<String> game(String name) {
-        return Optional.ofNullable(boards.get(name)).map(Leaderboard::game);
+        return Optional.ofNullable(boards.get(name)).map(board -> board.game().key());
     }
 
     /** A title and ten places, so the icon above a board keeps its height however full the table is today. */
@@ -73,7 +73,7 @@ public final class Leaderboards {
         var loaded = new HashMap<>(places);
         boards.forEach((name, board) -> {
             try {
-                loaded.put(name, tables.get(board.table()).leaders(board.stat(), PLACES));
+                loaded.put(name, tables.get(board.game()).leaders(board.stat(), PLACES));
             } catch (DatabaseException e) {
                 plugin.getSLF4JLogger().warn("Could not read the {} leaderboard", name, e);
             }
@@ -85,7 +85,7 @@ public final class Leaderboards {
         var messages = this.messages.forLanguage(language);
         var lines = new ArrayList<Component>();
         lines.add(messages.get("holo.leaderboard.title",
-                Placeholder.component("game", gameName(board.game(), language)),
+                Placeholder.component("game", gameName(board.game().key(), language)),
                 Placeholder.component("stat", messages.get("holo.leaderboard.stat." + board.stat().key()))));
         var top = places.getOrDefault(name, List.of());
         if (top.isEmpty()) {
@@ -110,7 +110,7 @@ public final class Leaderboards {
 
     /** Where {@code player} stands on the board; blocking, the caller runs it off the main thread. */
     public Optional<Placing> placing(String name, UUID player) {
-        return Optional.ofNullable(boards.get(name)).flatMap(board -> tables.get(board.table()).placing(player, board.stat()));
+        return Optional.ofNullable(boards.get(name)).flatMap(board -> tables.get(board.game()).placing(player, board.stat()));
     }
 
     /** The face of a row's player: by UUID where the row has one, else by the name it was won under. */

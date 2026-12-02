@@ -21,6 +21,7 @@ import me.blockcraft.api.elo.SkillGroup;
 import me.blockcraft.api.game.CombatStyle;
 import me.blockcraft.api.game.RoundConfig;
 import me.blockcraft.api.game.StatsRepository;
+import me.blockcraft.api.game.StatsTable;
 import me.blockcraft.api.game.Streaks;
 import me.blockcraft.api.ignore.Ignores;
 import me.blockcraft.api.menu.MenuListener;
@@ -163,7 +164,7 @@ public final class BlockcraftApiPlugin extends JavaPlugin {
         var playerTasks = new PlayerTasks(this, messages);
         var coins = new CoinsRepository(database);
         var unlocks = new Unlocks(database);
-        var profileGames = profileGames(config.section("profile.games"));
+        var profileGames = profileGames(config.texts("profile.games"));
         var achievements = new Achievements(this, Achievements.parse(config.section("achievements").values()),
                 profileGames, unlocks, xp, messages, playerTasks, notifications);
         var profiles = new Profiles(this, coins, profileGames, playerTasks, unlocks, achievements, xp, messages, realNames);
@@ -279,17 +280,11 @@ public final class BlockcraftApiPlugin extends JavaPlugin {
         }
     }
 
-    /**
-     * The profile card's games: menu key to legacy stats table, as configured. The table of a game the network does
-     * not run yet is created here, so it reads as zeroes instead of failing the whole card.
-     */
-    private Map<String, StatsRepository> profileGames(StrictConfig section) {
+    /** The profile card's games by their key, in the configured order. */
+    private Map<String, StatsRepository> profileGames(List<String> keys) {
         var games = new LinkedHashMap<String, StatsRepository>();
-        section.keys().forEach(key -> {
-            var repository = new StatsRepository(database, section.text(key));
-            repository.createTable();
-            games.put(key, repository);
-        });
+        keys.forEach(key -> games.put(key, new StatsRepository(database, StatsTable.byKey(key)
+                .orElseThrow(() -> new IllegalStateException("config.yml: profile.games names an unknown game: " + key)))));
         return games;
     }
 

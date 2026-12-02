@@ -36,11 +36,6 @@ public final class Career {
         this.ranks = ranks;
     }
 
-    public void createTable() {
-        db.execute("CREATE TABLE IF NOT EXISTS bc_sternenfront_career (player_uuid VARCHAR(36) NOT NULL PRIMARY KEY, "
-                + "name VARCHAR(16) NOT NULL, points BIGINT NOT NULL, best_round INT NOT NULL)");
-    }
-
     /** The highest rank that {@code points} reach. */
     static int rankOf(long points, List<Long> ranks) {
         int rank = 0;

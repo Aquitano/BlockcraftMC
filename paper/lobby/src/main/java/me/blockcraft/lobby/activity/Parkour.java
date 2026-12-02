@@ -61,9 +61,6 @@ public final class Parkour implements Listener, AutoCloseable {
         this.config = config;
         this.messages = messages;
         db = BlockcraftApi.get().database();
-        db.execute("CREATE TABLE IF NOT EXISTS bc_parkour (player_uuid VARCHAR(36) NOT NULL PRIMARY KEY, "
-                + "name VARCHAR(16) NOT NULL, best_millis BIGINT NULL, falls INT NOT NULL DEFAULT 0)");
-        db.execute("CREATE INDEX IF NOT EXISTS idx_bc_parkour_best ON bc_parkour (best_millis, player_uuid)");
         Bukkit.getScheduler().runTaskTimer(plugin, this::tick, 10L, 10L);
         Bukkit.getScheduler().runTaskTimer(plugin, this::refresh, 20L, 1200L);
     }

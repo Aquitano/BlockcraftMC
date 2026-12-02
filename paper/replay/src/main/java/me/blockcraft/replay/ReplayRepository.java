@@ -34,25 +34,6 @@ final class ReplayRepository {
         this.db = db;
     }
 
-    void initialize() {
-        db.execute("CREATE TABLE IF NOT EXISTS bc_replays (replay_uuid VARCHAR(36) PRIMARY KEY, "
-                + "game VARCHAR(64) NOT NULL, map_name VARCHAR(255) NOT NULL, started_at TIMESTAMPTZ NOT NULL, "
-                + "duration_ticks INT NOT NULL, end_reason VARCHAR(64) NOT NULL, bytes BIGINT NOT NULL, "
-                + "minecraft VARCHAR(32) NOT NULL)");
-        db.execute("CREATE INDEX IF NOT EXISTS replays_started ON bc_replays (started_at)");
-        db.execute("CREATE TABLE IF NOT EXISTS bc_replay_players (replay_uuid VARCHAR(36) NOT NULL, player_uuid VARCHAR(36) NOT NULL, "
-                + "PRIMARY KEY (replay_uuid, player_uuid), "
-                + "FOREIGN KEY (replay_uuid) REFERENCES bc_replays(replay_uuid) ON DELETE CASCADE)");
-        db.execute("CREATE INDEX IF NOT EXISTS replay_player ON bc_replay_players (player_uuid)");
-        db.execute("CREATE TABLE IF NOT EXISTS bc_replay_requests (player_uuid VARCHAR(36) PRIMARY KEY, replay_uuid VARCHAR(36) NOT NULL, "
-                + "request_uuid VARCHAR(36) NOT NULL, expires_at TIMESTAMPTZ NOT NULL, origin VARCHAR(64) NULL, "
-                + "FOREIGN KEY (replay_uuid) REFERENCES bc_replays(replay_uuid) ON DELETE CASCADE)");
-        db.execute("CREATE TABLE IF NOT EXISTS bc_replay_favourites (player_uuid VARCHAR(36) NOT NULL, replay_uuid VARCHAR(36) NOT NULL, "
-                + "PRIMARY KEY (player_uuid, replay_uuid), "
-                + "FOREIGN KEY (replay_uuid) REFERENCES bc_replays(replay_uuid) ON DELETE CASCADE)");
-        db.execute("CREATE INDEX IF NOT EXISTS favourite_replay ON bc_replay_favourites (replay_uuid)");
-    }
-
     void save(ReplayStore.Saved saved) {
         var header = saved.header();
         db.transaction(sql -> {

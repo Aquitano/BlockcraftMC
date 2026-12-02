@@ -120,7 +120,6 @@ public final class BlockcraftCorePlugin extends JavaPlugin {
         getServer().getServicesManager().register(FreezeState.class, freeze::isFrozen, this, ServicePriority.Normal);
         freeze.start();
         var staffInventories = new StaffInventoryRepository(api.database(), api.server().name());
-        staffInventories.createTable();
         var audit = api.audit();
         if (config.flag("troll.enabled")) {
             trolls = new TrollMode(this, messages);

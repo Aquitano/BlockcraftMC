@@ -1,6 +1,7 @@
 package me.blockcraft.lobby.config;
 
 import me.blockcraft.api.game.Stat;
+import me.blockcraft.api.game.StatsTable;
 import me.blockcraft.common.config.StrictConfig;
 import org.bukkit.util.Vector;
 
@@ -100,12 +101,10 @@ public record LobbyConfig(
     }
 
     private static Optional<Leaderboard> leaderboard(Object value) {
-        if (!(value instanceof Map<?, ?> board)
-                || !(board.get("game") instanceof String game)
-                || !(board.get("table") instanceof String table)) {
+        if (!(value instanceof Map<?, ?> board) || !(board.get("game") instanceof String key)) {
             return Optional.empty();
         }
-        return Stat.parse(String.valueOf(board.get("stat"))).map(stat -> new Leaderboard(game, table, stat));
+        return StatsTable.byKey(key).flatMap(game -> Stat.parse(String.valueOf(board.get("stat"))).map(stat -> new Leaderboard(game, stat)));
     }
 
     private static double number(Map<?, ?> section, String key, double fallback) {

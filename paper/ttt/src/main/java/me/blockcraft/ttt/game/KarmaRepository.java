@@ -15,10 +15,6 @@ public final class KarmaRepository {
         this.db = db;
     }
 
-    public void createTable() {
-        db.execute("CREATE TABLE IF NOT EXISTS bc_ttt_karma (UUID VARCHAR(36) NOT NULL PRIMARY KEY, KARMA INT NOT NULL)");
-    }
-
     public Optional<Integer> get(UUID player) {
         return db.queryOne("SELECT KARMA FROM bc_ttt_karma WHERE UUID = ?", row -> row.getInt("KARMA"), player.toString());
     }

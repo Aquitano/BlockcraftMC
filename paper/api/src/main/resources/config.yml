@@ -35,22 +35,10 @@ group-status:
   refresh-ticks: 50
   stale-seconds: 20
 
-# The games the profile card lists: the menu key (its name is profile.games.<key> in messages.yml) and the
-# stats table it reads. A game the network does not run yet simply shows zeroes.
+# The games the profile card lists, in order, each with its name at profile.games.<game> in messages.yml. A game the
+# network does not run yet simply shows zeroes.
 profile:
-  games:
-    quicksg: qsg_stats
-    emeraldrush: em_stats
-    duell: duell_stats
-    bedwars: bw_stats
-    mlgrush: mlgrush_stats
-    knockbackffa: knockbackffa_stats
-    zombies: bc_zombies_stats
-    cores: bc_cores_stats
-    sternenfront: bc_sternenfront_stats
-    endergames: bc_endergames_stats
-    ttt: bc_ttt_stats
-    skywars: bc_skywars_stats
+  games: [quicksg, emeraldrush, duell, bedwars, mlgrush, knockbackffa, zombies, cores, sternenfront, endergames, ttt, skywars]
 
 # Network XP (bc_xp). Each level costs level-step more XP than the one before: level 2 at 100, level 3 at 300,
 # level 10 at 4500. rewards are what every game hands out per kill, per win and to every player who is still

@@ -7,10 +7,10 @@ import me.blockcraft.api.game.ForceMapCommand;
 import me.blockcraft.api.game.GameConfig;
 import me.blockcraft.api.game.GamePhase;
 import me.blockcraft.api.game.GameServices;
+import me.blockcraft.api.game.StatsTable;
 import me.blockcraft.api.game.RoundConnections;
 import me.blockcraft.api.game.RoundHost;
 import me.blockcraft.api.game.StartCommand;
-import me.blockcraft.api.task.Tasks;
 import me.blockcraft.api.world.WaitingLobby;
 import me.blockcraft.api.world.WorldProtection;
 import me.blockcraft.sternenfront.appearance.BodyRigs;
@@ -50,7 +50,7 @@ public final class SternenfrontPlugin extends JavaPlugin {
         var heroConfig = HeroConfig.from(getConfig());
         var feel = FeelConfig.from(getConfig());
         var api = BlockcraftApi.get();
-        var services = GameServices.load(this, gameConfig, "bc_sternenfront_stats");
+        var services = GameServices.load(this, gameConfig, StatsTable.STERNENFRONT);
         var messages = services.messages();
         var maps = new FrontMaps(this, messages);
         if (!maps.copied()) {
@@ -60,7 +60,6 @@ public final class SternenfrontPlugin extends JavaPlugin {
         lobby.getWorld().setSpawnLocation(lobby);
         int voteClosesAt = read.integer("countdown.vote-closes-at");
         var career = new Career(this, messages, api.database(), getConfig().getLongList("career.ranks"));
-        Tasks.async(this, career::createTable);
         api.presence().maxPlayers(config.capacity());
         var riggedSides = EnumSet.noneOf(Faction.class);
         if (read.flag("appearance.droids")) {

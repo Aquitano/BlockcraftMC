@@ -9,6 +9,7 @@ import me.blockcraft.api.game.ArenaProtection;
 import me.blockcraft.api.game.ForceMapCommand;
 import me.blockcraft.api.game.GameConfig;
 import me.blockcraft.api.game.GameServices;
+import me.blockcraft.api.game.StatsTable;
 import me.blockcraft.api.game.RoundConnections;
 import me.blockcraft.api.game.RoundHost;
 import me.blockcraft.api.game.SetupCommand;
@@ -73,7 +74,7 @@ public final class ZombiesPlugin extends JavaPlugin {
         if (!arena.prepare()) {
             throw new IllegalStateException("Zombies arena is not ready. Starter generation needs an empty region; configure " + arenaFile);
         }
-        var services = GameServices.load(this, gameConfig, "bc_zombies_stats");
+        var services = GameServices.load(this, gameConfig, StatsTable.ZOMBIES);
         var messages = services.messages().with(
                 Formatter.number("max-waves", config.waves().total()),
                 Formatter.number("heal-delay", config.healthRegenTicks() / 20));

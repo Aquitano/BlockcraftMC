@@ -17,14 +17,6 @@ public final class StaffInventoryRepository {
         this.server = server;
     }
 
-    public void createTable() {
-        db.execute("CREATE TABLE IF NOT EXISTS bc_staff_inventories ("
-                + "player_uuid VARCHAR(36) NOT NULL PRIMARY KEY, "
-                + "contents BYTEA NOT NULL, "
-                + "saved_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP, "
-                + "server VARCHAR(64) NOT NULL DEFAULT '')");
-    }
-
     public void save(UUID player, byte[] contents) {
         db.update("INSERT INTO bc_staff_inventories (player_uuid, server, contents) VALUES (?, ?, ?) "
                 + "ON CONFLICT (player_uuid) DO UPDATE SET server = EXCLUDED.server, contents = EXCLUDED.contents, saved_at = NOW()",

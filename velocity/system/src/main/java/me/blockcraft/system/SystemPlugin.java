@@ -187,7 +187,6 @@ public final class SystemPlugin {
         var playerSettings = new PlayerSettingRepository(database);
         var friendships = new FriendRepository(database);
         var addresses = new PlayerAddressRepository(database);
-        friendships.createTable();
         var catalog = new PunishmentCatalogRepository(database);
         catalog.replace(config.punishments().entrySet().stream()
                 .map(preset -> new PunishmentCatalogRepository.Entry(preset.getKey(), preset.getValue().type(), preset.getValue().reason()))

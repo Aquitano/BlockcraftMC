@@ -68,11 +68,6 @@ public final class AnticheatEvidenceRepository {
         if (rows.stream().noneMatch(entry -> entry.evidence().replay().isPresent())) {
             return rows;
         }
-        boolean tablesExist = db.queryOne("SELECT to_regclass('bc_replays') IS NOT NULL AND to_regclass('bc_replay_players') IS NOT NULL",
-                row -> row.getBoolean(1)).orElse(false);
-        if (!tablesExist) {
-            return rows;
-        }
         var replays = rows.stream().flatMap(entry -> entry.evidence().replay().stream())
                 .map(replay -> replay.id().toString()).distinct().toList();
         var published = new HashMap<Participant, Integer>();

@@ -8,6 +8,7 @@ import me.blockcraft.api.game.ForceMapCommand;
 import me.blockcraft.api.game.GameConfig;
 import me.blockcraft.api.game.GamePhase;
 import me.blockcraft.api.game.GameServices;
+import me.blockcraft.api.game.StatsTable;
 import me.blockcraft.api.game.RoundConnections;
 import me.blockcraft.api.game.RoundHost;
 import me.blockcraft.api.game.StartCommand;
@@ -37,7 +38,7 @@ public final class SkyWarsPlugin extends JavaPlugin {
         var gameConfig = GameConfig.from(getConfig());
         var config = SkyWarsConfig.from(getConfig());
         var api = BlockcraftApi.get();
-        var services = GameServices.load(this, gameConfig, "bc_skywars_stats");
+        var services = GameServices.load(this, gameConfig, StatsTable.SKYWARS);
         var messages = services.messages();
 
         // The lobby is built anew at every start and the islands' world for every round, so nothing of the last

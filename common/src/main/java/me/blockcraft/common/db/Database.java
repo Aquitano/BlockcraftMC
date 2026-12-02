@@ -10,13 +10,9 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
-import java.util.Set;
 import java.util.function.Function;
 
 public final class Database implements Sql, AutoCloseable {
-
-    /** unique_violation in a catalog table and duplicate_table. */
-    private static final Set<String> CONCURRENT_DDL = Set.of("23505", "42P07");
 
     /**
      * Hikari pings a connection idle for longer than this before lending it, one more round trip per query on a quiet
@@ -49,22 +45,6 @@ public final class Database implements Sql, AutoCloseable {
         hikari.addDataSourceProperty("sslmode", config.sslMode());
         hikari.addDataSourceProperty("reWriteBatchedInserts", "true");
         return new Database(new HikariDataSource(hikari));
-    }
-
-    /**
-     * Runs {@code ddl} such as {@code CREATE TABLE IF NOT EXISTS}. When two servers create the same table at once,
-     * PostgreSQL fails the second with a duplicate in its catalog despite {@code IF NOT EXISTS}; by then the first has
-     * committed, so running it again succeeds.
-     */
-    public void execute(String ddl) {
-        try {
-            update(ddl);
-        } catch (DatabaseException e) {
-            if (!(e.getCause() instanceof SQLException sql && CONCURRENT_DDL.contains(sql.getSQLState()))) {
-                throw e;
-            }
-            update(ddl);
-        }
     }
 
     /** Brings the shared {@code bc_*} tables up to date; the runtime plugin calls it once before any repository runs. */

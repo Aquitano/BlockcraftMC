@@ -7,6 +7,7 @@ import me.blockcraft.api.game.EnchantingLapis;
 import me.blockcraft.api.game.GameConfig;
 import me.blockcraft.api.game.GamePhase;
 import me.blockcraft.api.game.GameServices;
+import me.blockcraft.api.game.StatsTable;
 import me.blockcraft.api.game.RoundConnections;
 import me.blockcraft.api.game.RoundHost;
 import me.blockcraft.api.game.StartCommand;
@@ -36,7 +37,7 @@ public final class EnderGamesPlugin extends JavaPlugin {
         var gameConfig = GameConfig.from(getConfig());
         var config = EnderGamesConfig.from(getConfig());
         var api = BlockcraftApi.get();
-        var services = GameServices.load(this, gameConfig, "bc_endergames_stats");
+        var services = GameServices.load(this, gameConfig, StatsTable.ENDERGAMES);
         var messages = services.messages();
 
         var lobbySpawn = api.waitingLobby().map(WaitingLobby::spawn)

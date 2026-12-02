@@ -18,14 +18,6 @@ public final class DuelPairRepository {
         this.db = db;
     }
 
-    public void createTable() {
-        db.execute("CREATE TABLE IF NOT EXISTS bc_duel_pairs ("
-                + "first_uuid VARCHAR(36) NOT NULL, "
-                + "second_uuid VARCHAR(36) NOT NULL, "
-                + "draws_in_a_row INT NOT NULL DEFAULT 0, "
-                + "PRIMARY KEY (first_uuid, second_uuid))");
-    }
-
     public boolean met(UUID one, UUID two) {
         var pair = PlayerPair.of(one, two);
         return db.queryOne("SELECT 1 FROM bc_duel_pairs WHERE first_uuid = ? AND second_uuid = ?",

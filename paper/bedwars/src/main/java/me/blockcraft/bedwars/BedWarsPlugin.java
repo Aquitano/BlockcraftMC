@@ -9,6 +9,7 @@ import me.blockcraft.api.game.ForceMapCommand;
 import me.blockcraft.api.game.GameConfig;
 import me.blockcraft.api.game.GamePhase;
 import me.blockcraft.api.game.GameServices;
+import me.blockcraft.api.game.StatsTable;
 import me.blockcraft.api.game.RoundConnections;
 import me.blockcraft.api.game.RoundHost;
 import me.blockcraft.api.game.StartCommand;
@@ -39,7 +40,7 @@ public final class BedWarsPlugin extends JavaPlugin {
         var gameConfig = GameConfig.from(getConfig());
         var config = BedWarsConfig.from(getConfig());
         var api = BlockcraftApi.get();
-        var services = GameServices.load(this, gameConfig, "bw_stats");
+        var services = GameServices.load(this, gameConfig, StatsTable.BEDWARS);
         var messages = services.messages();
         var catalog = ShopCatalog.parse(getConfig().getMapList("shop"));
 

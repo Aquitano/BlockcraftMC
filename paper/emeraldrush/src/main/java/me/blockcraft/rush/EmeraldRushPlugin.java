@@ -7,6 +7,7 @@ import me.blockcraft.api.game.ArenaProtection;
 import me.blockcraft.api.game.CompassTracker;
 import me.blockcraft.api.game.GameConfig;
 import me.blockcraft.api.game.GameServices;
+import me.blockcraft.api.game.StatsTable;
 import me.blockcraft.api.game.RoundConnections;
 import me.blockcraft.api.game.RoundHost;
 import me.blockcraft.api.game.SetupCommand;
@@ -41,7 +42,7 @@ public final class EmeraldRushPlugin extends JavaPlugin {
         var config = RushConfig.from(getConfig());
         var api = BlockcraftApi.get();
         var locations = Locations.load(api.map().file(this, "locations.yml"), SpawnPoint::key);
-        var services = GameServices.load(this, gameConfig, "em_stats");
+        var services = GameServices.load(this, gameConfig, StatsTable.EMERALDRUSH);
         var messages = services.messages();
         var arenas = new ArenaCopies(this);
 

@@ -24,17 +24,6 @@ public final class FriendRepository {
         this.db = db;
     }
 
-    public void createTable() {
-        db.execute("CREATE TABLE IF NOT EXISTS bc_friends ("
-                + "first_player VARCHAR(36) NOT NULL, "
-                + "second_player VARCHAR(36) NOT NULL, "
-                + "requester VARCHAR(36) NOT NULL, "
-                + "status VARCHAR(16) NOT NULL, "
-                + "created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP, "
-                + "PRIMARY KEY (first_player, second_player))");
-        db.execute("CREATE INDEX IF NOT EXISTS idx_bc_friends_second ON bc_friends (second_player)");
-    }
-
     public List<Friend> friendsOf(UUID player) {
         return db.queryList("SELECT p.uuid, p.name, f.created_at FROM bc_friends f "
                         + "JOIN bc_players p ON p.uuid = CASE WHEN f.first_player = ? THEN f.second_player ELSE f.first_player END "

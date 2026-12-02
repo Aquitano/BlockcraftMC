@@ -39,7 +39,6 @@ import org.junit.rules.TemporaryFolder;
 import java.time.Duration;
 import java.util.List;
 import java.util.Optional;
-import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 
 import static org.junit.Assert.assertEquals;
@@ -74,7 +73,6 @@ public class SocialCommandsIntegrationTest {
         choices = new PlayerChoices(null, null);
         players = new PlayerRepository(db);
         repository = new FriendRepository(db);
-        repository.createTable();
         var data = folder.newFolder().toPath();
         var config = SystemConfig.load(data.resolve("config.yml"), () -> getClass().getResourceAsStream("/config.yml"));
         messages = Messages.load(data, () -> getClass().getResourceAsStream("/messages.yml"));

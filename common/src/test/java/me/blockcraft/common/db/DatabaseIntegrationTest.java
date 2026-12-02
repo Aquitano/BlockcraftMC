@@ -74,9 +74,9 @@ public class DatabaseIntegrationTest {
     }
 
     private void failEvery(String event, String table) {
-        db.execute("CREATE OR REPLACE FUNCTION bc_test_failure() RETURNS trigger LANGUAGE plpgsql AS $$ "
+        db.update("CREATE OR REPLACE FUNCTION bc_test_failure() RETURNS trigger LANGUAGE plpgsql AS $$ "
                 + "BEGIN RAISE EXCEPTION 'injected failure'; END $$");
-        db.execute("CREATE TRIGGER bc_test_failure BEFORE " + event + " ON " + table + " FOR EACH ROW EXECUTE FUNCTION bc_test_failure()");
+        db.update("CREATE TRIGGER bc_test_failure BEFORE " + event + " ON " + table + " FOR EACH ROW EXECUTE FUNCTION bc_test_failure()");
     }
 
     private int count(String sql, Object... params) {
@@ -104,9 +104,8 @@ public class DatabaseIntegrationTest {
         assertEquals(replay, entry.evidence().replay().orElseThrow());
         assertFalse(entry.replayPublished());
 
-        db.update("CREATE TABLE bc_replays (replay_uuid CHAR(36) PRIMARY KEY, duration_ticks INT NOT NULL)");
-        db.update("CREATE TABLE bc_replay_players (replay_uuid CHAR(36), player_uuid CHAR(36))");
-        db.update("INSERT INTO bc_replays VALUES (?, 100)", replay.id().toString());
+        db.update("INSERT INTO bc_replays (replay_uuid, game, map_name, started_at, duration_ticks, end_reason, bytes, minecraft) "
+                + "VALUES (?, 'bedwars', 'map', NOW(), 100, 'end', 0, '26.3')", replay.id().toString());
         assertFalse(repository.latest(Optional.of(player), 7, 20).getFirst().replayPublished());
         db.update("INSERT INTO bc_replay_players VALUES (?, ?)", replay.id().toString(), player.toString());
         assertTrue(repository.latest(Optional.of(player), 7, 20).getFirst().replayPublished());
@@ -149,7 +148,6 @@ public class DatabaseIntegrationTest {
     public void aDuelPairRewardsBothPlayersOnceWhenItsDrawsInARowReachTheCount() {
         db.migrate();
         var pairs = new DuelPairRepository(db);
-        pairs.createTable();
         var one = UUID.randomUUID();
         var two = UUID.randomUUID();
 
@@ -221,22 +219,6 @@ public class DatabaseIntegrationTest {
         assertThrows(DatabaseException.class, () -> rewards.grant(player, "Player", "calendar.advent.2026.2", 25));
         assertEquals(0, count("SELECT COUNT(*) FROM bc_unlocks WHERE item = 'calendar.advent.2026.2'"));
         assertEquals(25, count("SELECT COINS FROM VCOINS WHERE UUID = ?", player.toString()));
-    }
-
-    @Test
-    public void serversCreatingTheSameTableAtOnceAllSucceed() throws Exception {
-        try (var pool = Executors.newVirtualThreadPerTaskExecutor()) {
-            for (int table = 0; table < 10; table++) {
-                String ddl = "CREATE TABLE IF NOT EXISTS bc_probe_" + table + " (id INT PRIMARY KEY)";
-                var creates = java.util.stream.IntStream.range(0, 4).<Callable<Void>>mapToObj(index -> () -> {
-                    db.execute(ddl);
-                    return null;
-                }).toList();
-                for (var create : pool.invokeAll(creates)) {
-                    create.get();
-                }
-            }
-        }
     }
 
     @Test

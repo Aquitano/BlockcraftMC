@@ -7,6 +7,7 @@ import me.blockcraft.api.game.ArenaProtection;
 import me.blockcraft.api.game.CompassTracker;
 import me.blockcraft.api.game.GameConfig;
 import me.blockcraft.api.game.GameServices;
+import me.blockcraft.api.game.StatsTable;
 import me.blockcraft.api.game.LootChests;
 import me.blockcraft.api.game.RoundConnections;
 import me.blockcraft.api.game.RoundHost;
@@ -39,7 +40,7 @@ public final class QuickSGPlugin extends JavaPlugin {
         var gameConfig = GameConfig.from(getConfig());
         var config = QuickSGConfig.from(getConfig());
         var api = BlockcraftApi.get();
-        var services = GameServices.load(this, gameConfig, "qsg_stats");
+        var services = GameServices.load(this, gameConfig, StatsTable.QUICKSG);
         var messages = services.messages();
         var stats = services.stats();
         var locations = Locations.load(api.map().file(this, "locations.yml"), LocationKey::key);

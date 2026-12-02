@@ -7,7 +7,6 @@ import org.junit.Rule;
 import org.junit.Test;
 import org.slf4j.LoggerFactory;
 
-import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -139,12 +138,12 @@ public class CampaignsIntegrationTest {
             assertEquals(Saves.Outcome.SAVED, saves.save(Map.of("stage", "relay"), Optional.empty(), List.of(member)).get(5, TimeUnit.SECONDS));
             var other = Campaign.fresh();
             campaigns.save(other, other.next(Map.of("stage", "done"), Optional.of("gefangene")), List.of(member), writer);
-            db.execute("CREATE FUNCTION reject_selection() RETURNS trigger LANGUAGE plpgsql AS $$ "
+            db.update("CREATE FUNCTION reject_selection() RETURNS trigger LANGUAGE plpgsql AS $$ "
                     + "BEGIN RAISE EXCEPTION 'test selection failure'; END $$");
-            db.execute("CREATE TRIGGER reject_selection BEFORE INSERT ON bc_story_current_campaigns "
+            db.update("CREATE TRIGGER reject_selection BEFORE INSERT ON bc_story_current_campaigns "
                     + "FOR EACH ROW EXECUTE FUNCTION reject_selection()");
             assertThrows(ExecutionException.class, () -> saves.rejoin(member).get(5, TimeUnit.SECONDS));
-            db.execute("DROP TRIGGER reject_selection ON bc_story_current_campaigns");
+            db.update("DROP TRIGGER reject_selection ON bc_story_current_campaigns");
 
             assertEquals(Saves.Outcome.SAVED, saves.save(Map.of("stage", "defense"), Optional.empty(), List.of(member)).get(5, TimeUnit.SECONDS));
             assertEquals(Optional.of("defense"), campaigns.unfinished(member).map(Campaign::stage));

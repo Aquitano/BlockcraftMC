@@ -6,21 +6,15 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
-/** One legacy per-game stats table ({@code duell_stats}, {@code qsg_stats}, {@code em_stats}); they share a layout. */
+/** One game's legacy stats table; they share a layout. */
 public final class StatsRepository {
 
     private final Database db;
     private final String table;
 
-    public StatsRepository(Database db, String table) {
+    public StatsRepository(Database db, StatsTable game) {
         this.db = db;
-        this.table = table;
-    }
-
-    public void createTable() {
-        db.execute("CREATE TABLE IF NOT EXISTS " + table + " (UUID VARCHAR(36) NOT NULL PRIMARY KEY, NAME VARCHAR(16), "
-                + "KILLS INT NOT NULL DEFAULT 0, DEATHS INT NOT NULL DEFAULT 0, WIN INT NOT NULL DEFAULT 0, LOSE INT NOT NULL DEFAULT 0, "
-                + "COINS INT NOT NULL DEFAULT 0)");
+        this.table = game.table;
     }
 
     public Stats get(UUID player) {

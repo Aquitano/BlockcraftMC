@@ -22,12 +22,11 @@ public final class GameServices {
     private final TopList topList;
     private final StatsMenus menus;
 
-    private GameServices(JavaPlugin plugin, GameConfig config, String statsTable, boolean ranked, Messages messages) {
+    private GameServices(JavaPlugin plugin, GameConfig config, StatsTable statsTable, boolean ranked, Messages messages) {
         var api = BlockcraftApi.get();
         this.plugin = plugin;
         this.messages = messages;
         this.stats = new StatsRepository(api.database(), statsTable);
-        stats.createTable();
         this.topList = new TopList(plugin, stats, messages);
         this.menus = ranked
                 ? StatsMenus.ranked(messages, stats, topList, config.globalStatsHead())
@@ -36,17 +35,17 @@ public final class GameServices {
         ServerRestart.whenIdle(plugin, config.idleRestartMinutes());
     }
 
-    public static GameServices load(JavaPlugin plugin, GameConfig config, String statsTable) {
+    public static GameServices load(JavaPlugin plugin, GameConfig config, StatsTable statsTable) {
         return new GameServices(plugin, config, statsTable, false, bundled(plugin));
     }
 
     /** As {@link #load}, for a game whose texts do not all come from its own {@code messages.yml}. */
-    public static GameServices load(JavaPlugin plugin, GameConfig config, String statsTable, Messages messages) {
+    public static GameServices load(JavaPlugin plugin, GameConfig config, StatsTable statsTable, Messages messages) {
         return new GameServices(plugin, config, statsTable, false, messages);
     }
 
     /** As {@link #load}, with stats screens that show each player's rating of the season. */
-    public static GameServices ranked(JavaPlugin plugin, GameConfig config, String statsTable) {
+    public static GameServices ranked(JavaPlugin plugin, GameConfig config, StatsTable statsTable) {
         return new GameServices(plugin, config, statsTable, true, bundled(plugin));
     }
 

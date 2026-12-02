@@ -6,6 +6,7 @@ import me.blockcraft.api.game.ArenaProtection;
 import me.blockcraft.api.game.ForceMapCommand;
 import me.blockcraft.api.game.GameConfig;
 import me.blockcraft.api.game.GameServices;
+import me.blockcraft.api.game.StatsTable;
 import me.blockcraft.api.game.MapVote;
 import me.blockcraft.api.game.StartCommand;
 import me.blockcraft.api.game.rush.RushArena;
@@ -45,7 +46,7 @@ public final class MlgRushPlugin extends JavaPlugin {
         var map = maps.choose(ThreadLocalRandom.current());
         getSLF4JLogger().info("MLG Rush map: {} ({})", map.key(), map.name());
         var api = BlockcraftApi.get();
-        var services = GameServices.load(this, gameConfig, "mlgrush_stats");
+        var services = GameServices.load(this, gameConfig, StatsTable.MLGRUSH);
         var arena = new RushArena(map);
         var vote = new MapVote(services.messages(), maps.maps().stream()
                 .filter(candidate -> maps.selection().equals("random") || candidate.key().equals(maps.selection()))

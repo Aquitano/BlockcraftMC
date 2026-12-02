@@ -61,8 +61,6 @@ public final class CookieClicker implements Listener, AutoCloseable {
         this.database = database;
         this.messages = messages;
         this.rules = rules;
-        database.execute("CREATE TABLE IF NOT EXISTS bc_lobby_cookies (player_uuid VARCHAR(36) PRIMARY KEY, "
-                + "cookies BIGINT NOT NULL DEFAULT 0, upgrade_level INT NOT NULL DEFAULT 0, revision BIGINT NOT NULL DEFAULT 0)");
     }
 
     void open(Player player) {

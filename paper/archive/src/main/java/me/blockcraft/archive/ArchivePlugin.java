@@ -30,7 +30,6 @@ public final class ArchivePlugin extends JavaPlugin {
         var api = BlockcraftApi.get();
         var messages = Messages.load(getDataPath(), () -> getResource("messages.yml"), () -> getResource("messages.en.yml"), api.tags());
         var notes = new NoteRepository(api.database());
-        notes.createTable();
 
         var pool = new ExhibitPool(config.exhibits(), getSLF4JLogger());
         var worlds = new ExhibitWorlds(this, pool, notes, messages, config.unloadAfter());

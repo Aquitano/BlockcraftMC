@@ -15,9 +15,9 @@ On the host that runs the network, from the checkout, with the old `mariadb` con
    `docker compose exec -T mariadb sh -c 'mariadb-dump -uroot -p"$MARIADB_ROOT_PASSWORD" blockcraft' > blockcraft.sql`.
 2. Export LuckPerms on the proxy: `lp export luckperms-move`. The file lands in the proxy's `plugins/luckperms/`.
 3. Stop every server and the proxy, then check out the PostgreSQL branch and stage the plugins.
-4. Start the network on the empty PostgreSQL once (`docker compose up -d`) and wait until every server has registered
-   with the proxy. Each plugin creates its tables at start, and only tables that exist receive rows. Then stop
-   everything but `postgres`. Compose leaves the old `mariadb` container running as an orphan; keep it until the end.
+4. Start the proxy on the empty PostgreSQL once (`docker compose up -d velocity`) and wait until it has started; it
+   creates every table. Then stop everything but `postgres`. Compose leaves the old `mariadb` container running as an
+   orphan; keep it until the end.
 5. Copy the rows. Both containers are on the project's network, both use `DB_PASSWORD`, and the PostgreSQL user owns
    the database. The password comes from the running container, because `docker run` does not read `.env`:
 

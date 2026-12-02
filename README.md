@@ -189,8 +189,8 @@ the group in `x-on-demand-groups`.
 
 ### Database
 
-Every plugin and LuckPerms share one PostgreSQL database. The plugins create their tables at start. A hosted one such
-as Neon replaces the `postgres` service:
+Every plugin and LuckPerms share one PostgreSQL database. The proxy and every server bring all tables up to date at
+start, from the migrations in `SharedSchema`. A hosted one such as Neon replaces the `postgres` service:
 
 - Set `BLOCKCRAFT_DB_HOST`, `_NAME`, `_USER`, `_PASSWORD` and `BLOCKCRAFT_DB_SSL_MODE=require` for the plugins.
 - Set `LUCKPERMS_DATA_ADDRESS` (host:5432), `_DATABASE`, `_USERNAME`, `_PASSWORD` and

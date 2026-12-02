@@ -9,6 +9,7 @@ import me.blockcraft.api.world.WorldProtection;
 import me.blockcraft.api.game.ServerRestart;
 import me.blockcraft.api.game.StatsCommand;
 import me.blockcraft.api.game.StatsRepository;
+import me.blockcraft.api.game.StatsTable;
 import me.blockcraft.api.game.TopCommand;
 import me.blockcraft.api.game.TopList;
 import me.blockcraft.common.message.Messages;
@@ -24,8 +25,7 @@ public final class KnockbackFfaPlugin extends JavaPlugin {
         BundledDefaults.apply(this);
         var api = BlockcraftApi.get();
         var messages = Messages.load(getDataPath(), () -> getResource("messages.yml"), () -> getResource("messages.en.yml"), api.tags());
-        var stats = new StatsRepository(api.database(), "knockbackffa_stats");
-        stats.createTable();
+        var stats = new StatsRepository(api.database(), StatsTable.KNOCKBACKFFA);
         var arena = new FfaArena();
         game = new FfaGame(this, FfaConfig.from(getConfig()), messages, arena, stats);
         getServer().getPluginManager().registerEvents(new ArenaProtection(() -> false), this);

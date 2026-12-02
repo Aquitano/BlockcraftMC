@@ -1,5 +1,7 @@
 package me.blockcraft.lobby.config;
 
+import me.blockcraft.api.game.StatsTable;
+
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -22,8 +24,8 @@ public record Quest(String key, String skin, int reward, Task task) {
         record Parkour() implements Task {
         }
 
-        /** Play a round of a game, which leaves a row in its stats {@code table}. */
-        record Play(String table) implements Task {
+        /** Play a round of a game, which leaves a row in its stats table. */
+        record Play(StatsTable game) implements Task {
         }
     }
 
@@ -43,8 +45,7 @@ public record Quest(String key, String skin, int reward, Task task) {
         return switch (String.valueOf(task.get("type"))) {
             case "notes" -> Optional.of(new Task.Notes(Math.max(1, task.get("count") instanceof Number number ? number.intValue() : 1)));
             case "parkour" -> Optional.of(new Task.Parkour());
-            case "play" -> Optional.ofNullable(task.get("table")).map(String::valueOf)
-                    .filter(table -> table.matches("[A-Za-z0-9_]+")).map(Task.Play::new);
+            case "play" -> StatsTable.byKey(String.valueOf(task.get("game"))).map(Task.Play::new);
             default -> Optional.empty();
         };
     }

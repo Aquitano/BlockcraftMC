@@ -20,8 +20,6 @@ public final class DailyRewardTable {
     public DailyRewardTable(Database db, DailyRewards rewards) {
         this.db = db;
         this.rewards = rewards;
-        db.execute("CREATE TABLE IF NOT EXISTS bc_daily_rewards (player_uuid VARCHAR(36) NOT NULL PRIMARY KEY, "
-                + "streak INT NOT NULL DEFAULT 0, last_claim DATE NULL)");
     }
 
     public DailyRewards.Today today(UUID player, LocalDate today) {

@@ -83,7 +83,7 @@ public class ParkourRetryTest {
             assertSame(run, runs.get(fixture.id));
             assertEquals(72_000, run.millis(73_000_000_000L));
             assertEquals(1, run.fall());
-            assertEquals(2, fixture.databaseWrites);
+            assertEquals(0, fixture.databaseWrites);
 
             fixture.teleportAllowed = false;
             fixture.parkour.retry(fixture.player);

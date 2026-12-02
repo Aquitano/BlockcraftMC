@@ -25,27 +25,21 @@ leaderboards:
   holograms:
     quicksg-kills:
       game: quicksg
-      table: qsg_stats
       stat: kills
     quicksg-wins:
       game: quicksg
-      table: qsg_stats
       stat: wins
     emeraldrush-kills:
       game: emeraldrush
-      table: em_stats
       stat: kills
     emeraldrush-wins:
       game: emeraldrush
-      table: em_stats
       stat: wins
     duell-kills:
       game: duell
-      table: duell_stats
       stat: kills
     duell-wins:
       game: duell
-      table: duell_stats
       stat: wins
 fireworks:
   - { x: -65, y: 22.5, z: 56 }
@@ -651,7 +645,7 @@ ambience:
     archive: WHITE_ASH
 
 # One-off quests from figures at the map's quest-<key> spots (/lobbyset quest-<key>, where you stand). A task is
-# notes (find count lore notes), parkour (finish it once) or play (a row in the game's stats table). The reward is
+# notes (find count lore notes), parkour (finish it once) or play (a round of the game, a row in its stats table). The reward is
 # paid once, with the unlock lobby.quest.<key>.
 quests:
   archivarin:
@@ -665,7 +659,7 @@ quests:
   kundschafter:
     skin: ""
     reward: 50
-    task: {type: play, table: bc_skywars_stats}
+    task: {type: play, game: skywars}
 
 # The daily login reward, paid on the first lobby arrival of a day; /daily and a figure at the optional /lobbyset daily
 # spot show the streak and the coming days. One claim per day in the network's calendar zone; consecutive days raise

@@ -7,6 +7,7 @@ import me.blockcraft.api.game.EnchantingLapis;
 import me.blockcraft.api.game.GameConfig;
 import me.blockcraft.api.game.GamePhase;
 import me.blockcraft.api.game.GameServices;
+import me.blockcraft.api.game.StatsTable;
 import me.blockcraft.api.game.RoundConnections;
 import me.blockcraft.api.game.RoundHost;
 import me.blockcraft.api.game.StartCommand;
@@ -33,7 +34,7 @@ public final class CoresPlugin extends JavaPlugin {
         var gameConfig = GameConfig.from(getConfig());
         var config = CoresConfig.from(getConfig());
         var api = BlockcraftApi.get();
-        var services = GameServices.load(this, gameConfig, "bc_cores_stats");
+        var services = GameServices.load(this, gameConfig, StatsTable.CORES);
         var messages = services.messages();
         var arena = SkyArena.build(this, config.chests(), api.waitingLobby().map(WaitingLobby::spawn));
         api.presence().maxPlayers(config.capacity());
