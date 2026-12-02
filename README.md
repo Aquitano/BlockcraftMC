@@ -448,18 +448,6 @@ The tests connect as `postgres`, create a fresh `bc_test_*` database per test an
 The icon is `server-icon.png` in BlockcraftSystem's data folder, and any 64x64 PNG replaces it. The MOTD's greeting
 needs the player's `server-list-greeting` setting, off by default, and friend counts need `server-list.show-friends`.
 
-## Discord linking
-
-The Discord bot lives outside this repository and shares the table `bc_discord_links` (`player_uuid`, `code`,
-`code_expires_at`, `discord_id`, `linked_at`) with BlockcraftSystem. Nothing else writes the table.
-
-- `/discord link` writes a fresh six-character `code` with a `code_expires_at` ten minutes out (`discord-code-minutes`)
-  and replaces whatever code the row held.
-- The bot looks the code up (`code = ? AND code_expires_at > NOW()`). On a match it sets `discord_id` and `linked_at` and
-  clears `code` and `code_expires_at`.
-- `discord_id` is unique, so one Discord account links to one player.
-- `/discord unlink` clears `discord_id` and `linked_at` again.
-
 ## Resource pack
 
 `resourcepack/src` holds the accepted client assets. `stagePlugins` packages the two

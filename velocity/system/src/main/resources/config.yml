@@ -144,8 +144,6 @@ auto-broadcast-minutes: 5
 tab:
   refresh-seconds: 5
 
-# How long a code from /discord link stays valid; the invite itself is network.yml's network.discord.
-discord-code-minutes: 10
 
 joinme:
   daily-limit: 6

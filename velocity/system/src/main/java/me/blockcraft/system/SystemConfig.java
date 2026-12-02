@@ -118,7 +118,6 @@ public final class SystemConfig {
     private final Alts alts;
     private final Freeze freeze;
     private final int tabRefreshSeconds;
-    private final int discordCodeMinutes;
     private final JoinMe joinMe;
     private final Friends friends;
     private final int maxIgnored;
@@ -204,7 +203,6 @@ public final class SystemConfig {
         var freeze = root.section("freeze");
         this.freeze = new Freeze(freeze.integer("quit-punishment"), Duration.ofSeconds(freeze.integer("quit-grace-seconds")));
         this.tabRefreshSeconds = root.integer("tab.refresh-seconds");
-        this.discordCodeMinutes = root.integer("discord-code-minutes");
         var joinMe = root.section("joinme");
         this.joinMe = new JoinMe(joinMe.integer("daily-limit"), joinMe.integer("reset-hour"));
         var friends = root.section("friends");
@@ -318,10 +316,6 @@ public final class SystemConfig {
 
     public int tabRefreshSeconds() {
         return tabRefreshSeconds;
-    }
-
-    public int discordCodeMinutes() {
-        return discordCodeMinutes;
     }
 
     public JoinMe joinMe() {

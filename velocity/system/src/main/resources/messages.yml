@@ -940,13 +940,6 @@ party:
 
 discord:
   invite: "<prefix><muted>Unser Discord: <accent><discord>"
-  status-linked: "<prefix><muted>Dein Account ist mit Discord <accent><id> <muted>verknüpft. Lösen mit <accent>/discord unlink<muted>."
-  status-pending: "<prefix><muted>Dein Code <accent><code> <muted>wartet noch auf den Bot. Sende ihm <accent>/link <code><muted>."
-  status-unlinked: "<prefix><muted>Dein Account ist noch nicht mit Discord verknüpft. Starte mit <accent>/discord link<muted>."
-  code: "<prefix><success>Sende <accent>/link <code> <success>innerhalb von <accent><minutes> Minuten <success>an unseren Discord-Bot."
-  already-linked: "<prefix><error>Dein Account ist bereits mit Discord verknüpft. Nutze zuerst <accent>/discord unlink<error>."
-  unlinked: "<prefix><success>Die Verknüpfung mit Discord wurde gelöst."
-  not-linked: "<prefix><error>Dein Account ist nicht mit Discord verknüpft."
 
 # Text for the Discord webhook in config.yml, plain: it never reaches a Minecraft chat.
 alerts:

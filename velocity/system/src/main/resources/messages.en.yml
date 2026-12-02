@@ -941,13 +941,6 @@ joinme:
     skywars: <arrow><accent><player><muted> is playing <skywars>SkyWars<muted>!
 discord:
   invite: '<prefix><muted>Our Discord: <accent><discord>'
-  status-linked: <prefix><muted>Your account is linked to Discord <accent><id><muted>. Use <accent>/discord unlink <muted>to remove the link.
-  status-pending: <prefix><muted>Code <accent><code> <muted>is waiting for the bot. Send it <accent>/link <code><muted>.
-  status-unlinked: <prefix><muted>Your account is not linked to Discord yet. Start with <accent>/discord link<muted>.
-  code: <prefix><success>Send <accent>/link <code> <success>to our Discord bot within <accent><minutes> minutes<success>.
-  already-linked: <prefix><error>Your account is already linked. Use <accent>/discord unlink <error>first.
-  unlinked: <prefix><success>Your Discord account was unlinked.
-  not-linked: <prefix><error>Your account is not linked to Discord.
 alerts:
   no-lobby: 'No lobby is reachable on <ip>! Players online: <online>.'
   lobby-back: 'A lobby is reachable again on <ip>. Players online: <online>.'

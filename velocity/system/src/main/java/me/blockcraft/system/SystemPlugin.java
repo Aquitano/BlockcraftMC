@@ -21,7 +21,6 @@ import me.blockcraft.common.coins.CoinsRepository;
 import me.blockcraft.common.db.Database;
 import me.blockcraft.common.elo.EloRepository;
 import me.blockcraft.common.db.DatabaseException;
-import me.blockcraft.common.discord.DiscordLinkRepository;
 import me.blockcraft.common.ignore.IgnoreRepository;
 import me.blockcraft.common.message.Messages;
 import me.blockcraft.common.moderation.LoginRepository;
@@ -179,7 +178,6 @@ public final class SystemPlugin {
         var servers = new ServerRepository(database);
         var incidents = new Incidents(dataDirectory.resolve("incidents"), config, messages, logger);
         this.incidents = Optional.of(incidents);
-        var discordLinks = new DiscordLinkRepository(database);
         var playerSettings = new PlayerSettingRepository(database);
         var friendships = new FriendRepository(database);
         var addresses = new PlayerAddressRepository(database);
@@ -347,7 +345,7 @@ public final class SystemPlugin {
         register(new SupportCommand(support, proxy, supportSessions, muteGate, messages).create());
         register(new YouTuberCommand(support).create(), "youtube", "yt");
         register(new PremiumCommand(support).create(), "shop");
-        register(new DiscordCommand(support, discordLinks, config).create());
+        register(new DiscordCommand(support).create());
         register(new PingCommand(support).create());
         register(new ModCommand(support, proxy).create());
         register(new OnlineCommand(support, visibility).create());
