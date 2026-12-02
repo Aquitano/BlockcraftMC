@@ -8,6 +8,7 @@ import com.velocitypowered.api.command.BrigadierCommand;
 import com.velocitypowered.api.command.CommandSource;
 import com.velocitypowered.api.proxy.Player;
 import me.blockcraft.common.db.DatabaseException;
+import me.blockcraft.common.message.Language;
 import me.blockcraft.common.moderation.StaffActionRepository;
 import me.blockcraft.common.player.PlayerReference;
 import me.blockcraft.common.shop.Premium;
@@ -34,7 +35,9 @@ import java.time.Instant;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.Comparator;
+import java.util.EnumMap;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
@@ -57,7 +60,7 @@ public final class RankCommand {
     private final PlayerLookup lookup;
     private final StaffActionRepository actions;
     private final Premium premium;
-    private final ZoneId zone;
+    private final Map<Language, DateTimeFormatter> dates = new EnumMap<>(Language.class);
     private final Logger logger;
     private final LuckPerms luckPerms = LuckPermsProvider.get();
 
@@ -66,8 +69,10 @@ public final class RankCommand {
         this.lookup = lookup;
         this.actions = actions;
         this.premium = premium;
-        this.zone = zone;
         this.logger = logger;
+        for (var language : Language.values()) {
+            dates.put(language, DateTimeFormatter.ofPattern(support.messages(language).raw("rank.date-format")).withZone(zone));
+        }
     }
 
     public BrigadierCommand create() {
@@ -203,8 +208,7 @@ public final class RankCommand {
     }
 
     private TagResolver until(CommandSource viewer, Instant expiry) {
-        var dates = DateTimeFormatter.ofPattern(support.messages(viewer).raw("rank.date-format")).withZone(zone);
-        return Placeholder.unparsed("until", dates.format(expiry));
+        return Placeholder.unparsed("until", dates.get(support.language(viewer)).format(expiry));
     }
 
     private void audit(CommandSource source, Target target, String detail) {
