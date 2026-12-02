@@ -51,7 +51,6 @@ val verifyAssets = tasks.register<Exec>("verifyAssets") {
     inputs.dir("catalogs")
     inputs.dir("../nexo/items")
     inputs.file("../paper/api/src/main/java/me/blockcraft/api/pack/PackModel.java")
-    inputs.file("../CREDITS.md")
     outputs.file(passed)
     workingDir(layout.projectDirectory)
     commandLine(assetCommand("assets.py", "check"))
@@ -75,7 +74,6 @@ val packSplit = tasks.register<Exec>("packSplit") {
     val target = layout.buildDirectory.dir("split")
     inputs.dir(packSource)
     inputs.file("split_pack.py")
-    inputs.files(fileTree(packSource.parentFile.parentFile) { include("CREDITS.md") })
     outputs.files(listOf("base", "starwars", "language-de", "language-en").map {
         target.map { directory -> directory.file("blockcraft-$it.zip") }
     })

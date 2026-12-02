@@ -92,7 +92,7 @@ def source_inputs(root: Path) -> dict[str, str]:
              *(root / 'resourcepack/catalogs').glob('*.json'),
              *(root / 'paper/sternenfront/src/main/resources').glob('*.yml')]
     paths.extend(root / p for p in ('resourcepack/finished-weapons.txt', 'resourcepack/pyproject.toml',
-                                    'resourcepack/uv.lock', 'CREDITS.md',
+                                    'resourcepack/uv.lock',
                                     'paper/api/src/main/java/me/blockcraft/api/pack/PackModel.java'))
     return {p.relative_to(root).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest()
             for p in sorted(paths) if p.is_file()}
@@ -127,7 +127,6 @@ def prepare(output: Path) -> None:
                      'resourcepack/art', 'nexo/items', 'paper/sternenfront/src/main/resources',
                      'paper/api/src/main/resources'):
         shutil.copytree(ROOT / relative, output / relative)
-    shutil.copy2(ROOT / 'CREDITS.md', output / 'CREDITS.md')
     registry = Path('paper/api/src/main/java/me/blockcraft/api/pack/PackModel.java')
     (output / registry).parent.mkdir(parents=True)
     shutil.copy2(ROOT / registry, output / registry)

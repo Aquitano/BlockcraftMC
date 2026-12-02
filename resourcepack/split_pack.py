@@ -209,17 +209,6 @@ def main():
         parser.error('Output must be outside the source tree')
     files, packs = build(source)
     external = verify(files, packs)
-    # Players get credits for what the pack contains; map provenance and open questions stay in the repository.
-    credits = source.parent.parent / 'CREDITS.md'
-    if credits.is_file():
-        shipped = True
-        lines = []
-        for line in credits.read_text().splitlines():
-            if line.startswith('## '):
-                shipped = line[3:] in ('Music', 'Sound effects', 'Models and textures')
-            if shipped:
-                lines.append(line)
-        packs['base']['credits/CREDITS.md'] = ('\n'.join(lines) + '\n').encode()
     for language, argument in (('de', 1), ('en', 2)):
         packs[f'language-{language}'] = {
             'pack.mcmeta': files['pack.mcmeta'],

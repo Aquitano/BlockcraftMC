@@ -1,7 +1,7 @@
 # Resource pack layers
 
-The builder packages the generated assets into two archives; it runs no art generator. The base archive carries the
-pack's credits. The stacks, from lowest to highest client priority:
+The builder packages the generated assets into two archives; it runs no art generator. The stacks, from lowest to
+highest client priority:
 
 | Destination | Archives |
 | --- | --- |
