@@ -39,6 +39,7 @@ public record LobbyConfig(
         int trailViewDistance,
         int cosmeticPreviewTicks,
         int hudRefreshSeconds,
+        int hudBalanceSeconds,
         Duration recapMaxAge,
         long friendsTimeoutTicks,
         Duration talkCooldown
@@ -94,6 +95,7 @@ public record LobbyConfig(
                 Math.clamp(effects.integer("trail-view-distance"), 1, 128),
                 Math.clamp(effects.integer("preview-ticks"), 20, 200),
                 Math.max(1, root.integer("hud.refresh-seconds")),
+                Math.max(1, root.integer("hud.balance-seconds")),
                 Duration.ofMinutes(root.integer("recap.max-age-minutes")),
                 Math.max(20L, root.integer("friends.timeout-ticks")),
                 Duration.ofMillis(Math.max(0L, root.integer("talk.cooldown-millis")))

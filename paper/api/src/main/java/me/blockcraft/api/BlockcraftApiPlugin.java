@@ -233,7 +233,8 @@ public final class BlockcraftApiPlugin extends JavaPlugin {
         int heartbeatSeconds = config.integer("heartbeat-seconds");
         heartbeat.start(Duration.ofSeconds(heartbeatSeconds));
         getServer().getPluginManager().registerEvents(heartbeat, this);
-        groups.start(groupStatus.integer("refresh-ticks"));
+        groups.start(database, groupStatus.integer("refresh-ticks"), groupStatus.integer("states-refresh-ticks"));
+        forcedOccasions.follow(database);
         long occasionTicks = resources.network().calendarPollSeconds() * 20L;
         getServer().getScheduler().runTaskTimerAsynchronously(this, () -> {
             try {

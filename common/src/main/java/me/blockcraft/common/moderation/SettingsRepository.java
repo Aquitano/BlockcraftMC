@@ -1,8 +1,12 @@
 package me.blockcraft.common.moderation;
 
 import me.blockcraft.common.db.Database;
+import me.blockcraft.common.db.Sql;
 
+import java.util.EnumMap;
+import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
 public final class SettingsRepository {
 
@@ -14,6 +18,16 @@ public final class SettingsRepository {
 
     public Optional<String> get(Setting setting) {
         return db.queryOne("SELECT value FROM bc_settings WHERE key = ?", row -> row.getString("value"), setting.key());
+    }
+
+    /** The stored values of {@code wanted} in one statement; a setting without a row is left out. */
+    public Map<Setting, String> get(Set<Setting> wanted) {
+        var values = new EnumMap<Setting, String>(Setting.class);
+        db.queryList("SELECT key, value FROM bc_settings WHERE key = ANY(?)", row -> Map.entry(row.getString("key"), row.getString("value")),
+                        new Sql.TextArray(wanted.stream().map(Setting::key).toList()))
+                .forEach(row -> wanted.stream().filter(setting -> setting.key().equals(row.getKey()))
+                        .forEach(setting -> values.put(setting, row.getValue())));
+        return values;
     }
 
     public void set(Setting setting, String value) {

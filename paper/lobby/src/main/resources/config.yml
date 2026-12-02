@@ -65,8 +65,11 @@ effects:
   preview-ticks: 60
 gadgets:
   cooldown-seconds: 5
+# The sidebar is redrawn every refresh-seconds. A balance is read again whenever the database announces a change to it,
+# and every balance-seconds in case a change went unheard.
 hud:
   refresh-seconds: 5
+  balance-seconds: 60
 # The last round remains available in the profile; automatic dialogs require the player's auto-recap setting.
 recap:
   max-age-minutes: 10

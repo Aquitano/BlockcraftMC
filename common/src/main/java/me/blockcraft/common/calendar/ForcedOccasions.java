@@ -1,6 +1,7 @@
 package me.blockcraft.common.calendar;
 
 import me.blockcraft.common.calendar.NetworkCalendar.Occasion;
+import me.blockcraft.common.db.Database;
 import me.blockcraft.common.moderation.Setting;
 import me.blockcraft.common.moderation.SettingsRepository;
 
@@ -29,6 +30,15 @@ public final class ForcedOccasions {
     /** Synchronized with {@link #set}, so a reload that read the row before a change cannot undo it. */
     public synchronized void reload() {
         calendar.force(settings.get(Setting.FORCED_OCCASIONS).map(ForcedOccasions::parse));
+    }
+
+    /** Reloads whenever {@code bc_settings} announces a change to the occasions. */
+    public void follow(Database database) {
+        database.listen("bc_settings", key -> {
+            if (Setting.FORCED_OCCASIONS.key().equals(key)) {
+                reload();
+            }
+        }, this::reload);
     }
 
     public synchronized void set(Optional<Set<Occasion>> occasions) {

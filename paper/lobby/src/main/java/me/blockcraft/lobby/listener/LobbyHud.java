@@ -5,6 +5,7 @@ import me.blockcraft.api.BlockcraftApi;
 import me.blockcraft.api.rank.Ranks;
 import me.blockcraft.api.scoreboard.Sidebar;
 import me.blockcraft.api.task.Tasks;
+import me.blockcraft.common.db.Database;
 import me.blockcraft.common.db.DatabaseException;
 import me.blockcraft.common.message.Messages;
 import net.kyori.adventure.text.minimessage.tag.resolver.Formatter;
@@ -19,6 +20,7 @@ import org.bukkit.event.player.PlayerResourcePackStatusEvent;
 import org.bukkit.plugin.Plugin;
 import org.bukkit.scheduler.BukkitTask;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -35,7 +37,7 @@ public final class LobbyHud implements Listener {
     private final Messages messages;
     private final Sidebar sidebar;
     private final Map<UUID, Integer> shownCoins = new HashMap<>();
-    private BukkitTask task;
+    private final List<BukkitTask> tasks = new ArrayList<>();
     private boolean refreshing;
 
     public LobbyHud(Plugin plugin, Messages messages) {
@@ -44,20 +46,25 @@ public final class LobbyHud implements Listener {
         this.sidebar = new Sidebar(messages.get("sidebar.title"));
     }
 
-    public void start(long intervalTicks) {
-        task = Bukkit.getScheduler().runTaskTimer(plugin, this::refreshAll, 1L, intervalTicks);
+    /** Redraws every {@code redrawTicks} from what is shown, and reads every balance again every {@code balanceTicks}. */
+    public void start(Database database, long redrawTicks, long balanceTicks) {
+        database.listen("vcoins", account -> Tasks.sync(plugin, () -> {
+            var player = Bukkit.getPlayer(UUID.fromString(account));
+            if (player != null) {
+                refresh(List.of(player), () -> { });
+            }
+        }), () -> Tasks.sync(plugin, this::refreshAll));
+        tasks.add(Bukkit.getScheduler().runTaskTimer(plugin, this::redrawAll, redrawTicks, redrawTicks));
+        tasks.add(Bukkit.getScheduler().runTaskTimer(plugin, this::refreshAll, balanceTicks, balanceTicks));
     }
 
     public void stop() {
-        if (task != null) {
-            task.cancel();
-        }
+        tasks.forEach(BukkitTask::cancel);
     }
 
     @EventHandler
     public void onJoin(PlayerJoinEvent event) {
-        // The API loads XP and creates a first-time coin account independently of the join event.
-        Tasks.later(plugin, 20L, () -> refresh(List.of(event.getPlayer()), () -> { }));
+        refresh(List.of(event.getPlayer()), () -> { });
     }
 
     @EventHandler
@@ -65,7 +72,7 @@ public final class LobbyHud implements Listener {
         shownCoins.remove(event.getPlayer().getUniqueId());
     }
 
-    /** The balance the sidebar shows, at most one refresh old; empty until the first refresh after the join. */
+    /** The balance the sidebar shows; empty until the read at the join came back. */
     public OptionalInt coins(Player player) {
         var coins = shownCoins.get(player.getUniqueId());
         return coins == null ? OptionalInt.empty() : OptionalInt.of(coins);
@@ -74,7 +81,17 @@ public final class LobbyHud implements Listener {
     /** The proxy's word on the pack arrives after the join, and the icons depend on it. */
     @EventHandler
     public void onResourcePack(PlayerResourcePackStatusEvent event) {
-        refresh(List.of(event.getPlayer()), () -> { });
+        var player = event.getPlayer();
+        coins(player).ifPresentOrElse(coins -> show(player, coins), () -> refresh(List.of(player), () -> { }));
+    }
+
+    private void redrawAll() {
+        for (var player : Bukkit.getOnlinePlayers()) {
+            var coins = shownCoins.get(player.getUniqueId());
+            if (coins != null) {
+                show(player, coins);
+            }
+        }
     }
 
     /** One round at a time; a slow database must not pile up reads. */

@@ -98,7 +98,7 @@ public final class BlockcraftCorePlugin extends JavaPlugin {
         var pluginManager = getServer().getPluginManager();
         pluginManager.registerEvents(new MuteListener(this, moderation.punishments(), messages), this);
         var networkChat = new NetworkChat(moderation.settings(), getSLF4JLogger());
-        networkChat.start(this, chat.networkRefresh());
+        networkChat.start(this, api.database(), chat.networkRefresh());
         pluginManager.registerEvents(new GlobalMuteListener(this, networkChat, messages), this);
         pluginManager.registerEvents(new ChatCooldownListener(this, chat.cooldown(), networkChat, messages), this);
         pluginManager.registerEvents(new ChatFilterListener(this, ChatFilter.load(getDataPath(), api.addresses()), api.server().name(), moderation.adLog(), messages), this);

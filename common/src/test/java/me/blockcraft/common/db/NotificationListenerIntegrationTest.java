@@ -51,15 +51,17 @@ public class NotificationListenerIntegrationTest {
     }
 
     @Test
-    public void serversNotifyOnWhatTheProxyRoutesByButNotOnHeartbeats() throws InterruptedException {
+    public void serversNotifyOnWhatTheProxyRoutesByAndPlayerCountsButNotOnHeartbeats() throws InterruptedException {
         listen("bc_servers");
         var servers = new ServerRepository(db);
         var lobby = new ServerIdentity("lobby-1", "lobby", "10.0.0.2", 25565);
 
         servers.heartbeat(lobby, new ServerStatus(ServerState.LOBBY, 0, 100, 20, 1));
         assertEquals("lobby-1", payloads.poll(10, SECONDS));
-        servers.heartbeat(lobby, new ServerStatus(ServerState.LOBBY, 3, 100, 19.5, 4));
+        servers.heartbeat(lobby, new ServerStatus(ServerState.LOBBY, 0, 100, 19.5, 4));
         servers.occupancy(Map.of("lobby-1", 4));
+        servers.heartbeat(lobby, new ServerStatus(ServerState.LOBBY, 3, 100, 19.5, 4));
+        assertEquals("lobby-1", payloads.poll(10, SECONDS));
         servers.heartbeat(lobby, new ServerStatus(ServerState.INGAME, 3, 100, 20, 1));
         assertEquals("lobby-1", payloads.poll(10, SECONDS));
         servers.delete("lobby-1");

@@ -68,7 +68,8 @@ docker compose exec -T postgres pg_dump -U blockcraft -Fc blockcraft > blockcraf
 pg_restore --no-owner --no-acl -d "postgresql://<user>:<password>@<host>/<database>?sslmode=require" blockcraft.dump
 ```
 
-LuckPerms' tables travel inside the dump, so the import in step 7 happens once, on the local database.
+LuckPerms' tables travel inside the dump, so the import in step 7 happens once, on the local database. `<host>` is the
+direct host, not Neon's `-pooler` one, the same the plugins use ([Database](../../README.md#database)).
 
 ## Limits
 

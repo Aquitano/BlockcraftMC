@@ -30,6 +30,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.OptionalLong;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -65,7 +66,7 @@ public final class ReportService {
         this.visibility = visibility;
     }
 
-    public synchronized OperationResult submit(Player reporter, String targetName, String reason) {
+    public OperationResult submit(Player reporter, String targetName, String reason) {
         if (!PlayerReference.isName(targetName)) {
             reporter.sendMessage(choices.messages(messages, reporter).get("report.invalid-player"));
             return OperationResult.REJECTED;
@@ -86,26 +87,24 @@ public final class ReportService {
             reporter.sendMessage(choices.messages(messages, reporter).get("report.self"));
             return OperationResult.REJECTED;
         }
-        lastReport.entrySet().removeIf(entry -> !entry.getValue().plus(cooldown).isAfter(Instant.now()));
-        var last = lastReport.get(reporter.getUniqueId());
-        if (last != null) {
-            long secondsLeft = Duration.between(Instant.now(), last.plus(cooldown)).toSeconds();
-            if (secondsLeft > 0) {
-                reporter.sendMessage(choices.messages(messages, reporter).get("report.cooldown", Formatter.number("seconds", secondsLeft)));
-                return OperationResult.REJECTED;
-            }
+        var now = Instant.now();
+        var secondsLeft = reserveCooldown(reporter.getUniqueId(), now);
+        if (secondsLeft.isPresent()) {
+            reporter.sendMessage(choices.messages(messages, reporter).get("report.cooldown", Formatter.number("seconds", secondsLeft.getAsLong())));
+            return OperationResult.REJECTED;
         }
         var server = target.flatMap(Player::getCurrentServer).map(ServerConnection::getServerInfo).map(ServerInfo::getName);
         int count;
         try {
             if (!reports.insert(PlayerReference.known(reporter.getUniqueId(), reporter.getUsername()),
                     PlayerReference.known(account.uuid(), account.name()), reason, server.orElseGet(() -> messages.raw("report.offline-server")))) {
+                lastReport.remove(reporter.getUniqueId(), now);
                 reporter.sendMessage(choices.messages(messages, reporter).get("report.exists"));
                 return OperationResult.REJECTED;
             }
             count = reports.countByReported(account.uuid(), account.name());
-            lastReport.put(reporter.getUniqueId(), Instant.now());
         } catch (DatabaseException exception) {
+            lastReport.remove(reporter.getUniqueId(), now);
             logger.error("Report of {} by {} failed", reported, reporter.getUsername(), exception);
             reporter.sendMessage(choices.messages(messages, reporter).get("report.error"));
             return OperationResult.FAILED;
@@ -113,6 +112,23 @@ public final class ReportService {
         notifyStaff(reporter, reported, reason, server, count);
         reporter.sendMessage(choices.messages(messages, reporter).get("report.success", Placeholder.unparsed("player", shown)));
         return OperationResult.APPLIED;
+    }
+
+    /**
+     * Takes the reporter's cooldown from {@code now} unless an earlier report still holds it, in which case the seconds
+     * left come back. Only this is locked, so two reports at once cannot both pass while the database work runs freely.
+     */
+    private OptionalLong reserveCooldown(UUID reporter, Instant now) {
+        synchronized (lastReport) {
+            lastReport.values().removeIf(at -> !at.plus(cooldown).isAfter(now));
+            var last = lastReport.get(reporter);
+            long secondsLeft = last == null ? 0 : Duration.between(now, last.plus(cooldown)).toSeconds();
+            if (secondsLeft > 0) {
+                return OptionalLong.of(secondsLeft);
+            }
+            lastReport.put(reporter, now);
+            return OptionalLong.empty();
+        }
     }
 
     public OperationResult claim(Player staff, int reportId) {

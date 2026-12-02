@@ -407,8 +407,8 @@ final class SharedSchema {
             notifyOn("bc_servers", "INSERT OR DELETE", "name"),
             """
                 CREATE TRIGGER bc_servers_update_notify AFTER UPDATE ON bc_servers FOR EACH ROW
-                WHEN ((OLD.group_name, OLD.host, OLD.port, OLD.state, OLD.max_players)
-                    IS DISTINCT FROM (NEW.group_name, NEW.host, NEW.port, NEW.state, NEW.max_players))
+                WHEN ((OLD.group_name, OLD.host, OLD.port, OLD.state, OLD.online, OLD.max_players)
+                    IS DISTINCT FROM (NEW.group_name, NEW.host, NEW.port, NEW.state, NEW.online, NEW.max_players))
                 EXECUTE FUNCTION bc_notify('name')""",
             notifyOn("vcoins", "INSERT", "uuid"),
             """

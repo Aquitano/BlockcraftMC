@@ -29,10 +29,13 @@ starting-coins: 10
 # How often this server announces itself to the proxy (bc_servers).
 heartbeat-seconds: 5
 
-# How often this server re-reads every group's status (navigator, status signs) from bc_servers; a server whose
-# heartbeat is older than stale-seconds counts as offline, as on the proxy.
+# Every group's status (navigator, status signs, player counts) is re-read when the database announces a change to
+# bc_servers or bc_server_groups. A server whose heartbeat is older than stale-seconds counts as offline, as on the
+# proxy, and a crashed one announces nothing, so bc_servers is also re-read every refresh-ticks; bc_server_groups every
+# states-refresh-ticks in case a change went unheard.
 group-status:
-  refresh-ticks: 50
+  refresh-ticks: 200
+  states-refresh-ticks: 1200
   stale-seconds: 20
 
 # The games the profile card lists, in order, each with its name at profile.games.<game> in messages.yml. A game the

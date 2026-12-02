@@ -195,10 +195,14 @@ start, from the migrations in `SharedSchema`. A hosted one such as Neon replaces
 - Set `BLOCKCRAFT_DB_HOST`, `_NAME`, `_USER`, `_PASSWORD` and `BLOCKCRAFT_DB_SSL_MODE=require` for the plugins.
 - Set `LUCKPERMS_DATA_ADDRESS` (host:5432), `_DATABASE`, `_USERNAME`, `_PASSWORD` and
   `LUCKPERMS_DATA_POOL_SETTINGS_PROPERTIES=sslmode=require` for LuckPerms.
-- Give LuckPerms the direct host, not Neon's `-pooler` one. Its `postgresql` messaging service waits on LISTEN, which a
-  transaction-mode pooler does not pass on.
-- Run `ALTER DATABASE <name> SET timezone = 'Europe/Berlin'` once. The daily greeting cap counts calendar days on the
-  database clock, and a hosted database runs on UTC.
+- Give the plugins and LuckPerms the direct host, not Neon's `-pooler` one. Each plugin keeps one connection outside
+  its pool that waits on LISTEN for changes, and so does LuckPerms' `postgresql` messaging service; a transaction-mode
+  pooler passes neither on.
+- Size the compute for the connections. With every service up the pools hold at most 150, as `docker-compose.yml`
+  counts them, and about 54 while idle. Neon keeps 7 for itself, so 0.25 CU (105 left) fits an idle network and
+  0.5 CU (218) every pool at its maximum.
+- Leave the database's time zone alone. pgjdbc starts every session in the JVM's zone, Europe/Berlin from `TZ` in
+  `docker-compose.yml`, so calendar days such as the daily greeting cap count in Berlin either way.
 
 [dev/postgres](dev/postgres/README.md) copies a MariaDB database from before the switch into PostgreSQL.
 

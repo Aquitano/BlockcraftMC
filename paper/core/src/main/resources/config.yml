@@ -13,8 +13,9 @@ near:
 # Blocked words and advertisement terms live in chat-filter.yml, which the proxy's private chat checks too.
 chat:
   cooldown-seconds: 3
-  # How often global mute and /chatslow, both switched on the proxy, are re-read from the database.
-  network-refresh-seconds: 3
+  # Global mute and /chatslow, both switched on the proxy, are re-read whenever the database announces a change, and
+  # every network-refresh-seconds in case a change went unheard.
+  network-refresh-seconds: 60
 
 # GrimAC's staff notices (README, "Anticheat"): at most one per player and check within this many seconds.
 anticheat:

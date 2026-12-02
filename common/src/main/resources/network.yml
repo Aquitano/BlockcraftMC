@@ -44,7 +44,8 @@ palette:
 # The days the network celebrates, counted in zone. Easter runs from days-before Easter Sunday to days-after it,
 # Halloween and winter from one month-day to the other (winter may run across New Year); founded is the yyyy-MM-dd
 # the network opened, and empty means it has no birthday to celebrate. OG has no date; staff switch it on with the
-# proxy's /event. poll-seconds is how often the occasions staff force with /event are read back.
+# proxy's /event. The occasions staff force with /event are read back whenever the database announces a change, and
+# every poll-seconds in case a change went unheard.
 calendar:
   zone: Europe/Berlin
   easter:
@@ -57,7 +58,7 @@ calendar:
     from: "12-01"
     to: "02-29"
   founded: ""
-  poll-seconds: 5
+  poll-seconds: 60
 
 # Ranked 1vs1 (bc_elo). A season is three months from January, April, July or October and starts everyone at
 # start-rating; a win moves k-factor points times how unexpected it was.

@@ -364,10 +364,12 @@ public final class SystemPlugin {
 
         var lobbyAlert = new LobbyAlert(proxy, directory, config, messages, incidents, logger);
         var lagAlert = new LagAlert(config, messages, incidents, logger);
-        proxy.getScheduler().buildTask(this, new ServerDiscovery(proxy, servers, directory, lobbyAlert, lagAlert, incidents,
-                        config.discovery().staleSeconds(), () -> onDemand.ifPresent(OnDemandServers::poll), logger))
-                .repeat(config.discovery().pollSeconds(), TimeUnit.SECONDS)
-                .schedule();
+        var discovery = new ServerDiscovery(proxy, servers, directory, lobbyAlert, lagAlert, incidents,
+                config.discovery().staleSeconds(), () -> onDemand.ifPresent(OnDemandServers::poll), logger);
+        proxy.getScheduler().buildTask(this, discovery).repeat(config.discovery().pollSeconds(), TimeUnit.SECONDS).schedule();
+        Runnable discoverNow = () -> proxy.getScheduler().buildTask(this, discovery).schedule();
+        database.listen("bc_servers", server -> discoverNow.run(), discoverNow);
+        forcedOccasions.follow(database);
         proxy.getScheduler().buildTask(this, new HostMemory(config.alerts(), incidents, logger))
                 .repeat(config.alerts().pollSeconds(), TimeUnit.SECONDS)
                 .schedule();

@@ -238,7 +238,7 @@ public final class LobbyPlugin extends JavaPlugin {
         messenger.registerIncomingPluginChannel(this, WorldDownloaderListener.INIT_CHANNEL, new WorldDownloaderListener(messages));
 
         var hud = new LobbyHud(this, messages);
-        hud.start(config.hudRefreshSeconds() * 20L);
+        hud.start(api.database(), config.hudRefreshSeconds() * 20L, config.hudBalanceSeconds() * 20L);
         closables.add(hud::stop);
         var activeTeamBoard = api.map().file(this, "team-board.yml");
         var teamBoardSource = api.map().template()

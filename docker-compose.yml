@@ -88,12 +88,13 @@ services:
       - replays:/replays
 
   # Every pool open at its maximum: 17 Paper servers with 4 plugin and 3 LuckPerms connections each and the proxy with
-  # 10 and 3 make 132, past the default of 100. Idle pools shrink to one connection each.
+  # 10 and 3 make 132, and each of the 18 keeps one more for LISTEN: 150, past the default of 100. Idle pools shrink to
+  # one connection each.
   postgres:
     <<: *logging
     image: postgres:18-alpine
     restart: unless-stopped
-    command: ["postgres", "-c", "max_connections=150"]
+    command: ["postgres", "-c", "max_connections=170"]
     environment:
       POSTGRES_DB: blockcraft
       POSTGRES_USER: blockcraft
