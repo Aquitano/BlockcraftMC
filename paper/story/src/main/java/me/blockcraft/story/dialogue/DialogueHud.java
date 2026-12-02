@@ -4,6 +4,8 @@ import net.kyori.adventure.sound.Sound;
 import net.kyori.adventure.sound.SoundStop;
 import net.kyori.adventure.text.Component;
 import me.blockcraft.api.scene.Scenes;
+import me.blockcraft.api.settings.PlayerSettingChangedEvent;
+import me.blockcraft.common.settings.PlayerSetting;
 import org.bukkit.Location;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.entity.Player;
@@ -110,6 +112,7 @@ public final class DialogueHud implements Listener, AutoCloseable {
         final int previousSlot;
         final Location openedAt;
         final Map<Player, Reading> audience = new LinkedHashMap<>();
+        Function<Player, Reading> readingFor;
         Reading speaker;
         int pageCount;
         int pageLength;
@@ -205,9 +208,10 @@ public final class DialogueHud implements Listener, AutoCloseable {
             listeners(view).forEach(listener -> silence(listener, previous));
         }
         Function<Player, Reading> readingFor = member -> new Reading(lineFor.apply(member), answersFor.apply(member));
+        view.readingFor = readingFor;
         view.speaker = readingFor.apply(player);
         view.audience.replaceAll((member, previous) -> readingFor.apply(member));
-        gather(view, readingFor);
+        gather(view);
         view.reply = reply;
         view.page = 0;
         view.pageAge = 0;
@@ -236,7 +240,7 @@ public final class DialogueHud implements Listener, AutoCloseable {
     }
 
     /** The members near {@code view}'s speaker who are free to watch: not talking, not watching anyone else, not in a scene. */
-    private void gather(Showing view, Function<Player, Reading> readingFor) {
+    private void gather(Showing view) {
         var at = view.player.getLocation();
         for (var member : party.get()) {
             if (member.equals(view.player) || view.audience.containsKey(member) || !member.isOnline() || !member.getWorld().equals(at.getWorld())
@@ -244,7 +248,7 @@ public final class DialogueHud implements Listener, AutoCloseable {
                     || showing.containsKey(member.getUniqueId()) || watching.containsKey(member.getUniqueId()) || Scenes.isViewing(member)) {
                 continue;
             }
-            view.audience.put(member, readingFor.apply(member));
+            view.audience.put(member, view.readingFor.apply(member));
             watching.put(member.getUniqueId(), view);
             StorySound.DIALOGUE_OPEN.play(member);
         }
@@ -413,6 +417,24 @@ public final class DialogueHud implements Listener, AutoCloseable {
         view.selected = Math.floorMod(view.selected + step, view.speaker.answers().size());
         StorySound.DIALOGUE_SELECT.play(view.player, 1 + view.selected * 0.06f);
         draw(view, false);
+    }
+
+    @EventHandler
+    public void onSettingChanged(PlayerSettingChangedEvent event) {
+        if (event.setting() != PlayerSetting.LANGUAGE) return;
+        var player = event.getPlayer();
+        var view = showing.getOrDefault(player.getUniqueId(), watching.get(player.getUniqueId()));
+        if (view == null) return;
+        var reading = view.readingFor.apply(player);
+        if (view.player.equals(player)) {
+            view.speaker = reading;
+        } else {
+            view.audience.put(player, reading);
+        }
+        double fraction = view.pageRevealed() ? 1 : view.revealed / view.pageLength;
+        view.measurePage();
+        view.revealed = fraction * view.pageLength;
+        draw(view, true);
     }
 
     @EventHandler
