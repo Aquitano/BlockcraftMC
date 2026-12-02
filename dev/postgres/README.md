@@ -11,18 +11,21 @@ MariaDB, so they come along.
 
 On the host that runs the network, from the checkout, with the old `mariadb` container still running:
 
-1. Back up MariaDB: `docker compose exec -T mariadb mariadb-dump -uroot -p"$DB_ROOT_PASSWORD" blockcraft > blockcraft.sql`.
+1. Back up MariaDB with the root password the container already has:
+   `docker compose exec -T mariadb sh -c 'mariadb-dump -uroot -p"$MARIADB_ROOT_PASSWORD" blockcraft' > blockcraft.sql`.
 2. Export LuckPerms on the proxy: `lp export luckperms-move`. The file lands in the proxy's `plugins/luckperms/`.
 3. Stop every server and the proxy, then check out the PostgreSQL branch and stage the plugins.
 4. Start the network on the empty PostgreSQL once (`docker compose up -d`) and wait until every server has registered
    with the proxy. Each plugin creates its tables at start, and only tables that exist receive rows. Then stop
    everything but `postgres`. Compose leaves the old `mariadb` container running as an orphan; keep it until the end.
-5. Copy the rows. Both containers are on the project's network, and the PostgreSQL user owns the database:
+5. Copy the rows. Both containers are on the project's network, both use `DB_PASSWORD`, and the PostgreSQL user owns
+   the database. The password comes from the running container, because `docker run` does not read `.env`:
 
    ```sh
+   DB_PASSWORD=$(docker compose exec -T postgres printenv POSTGRES_PASSWORD)
    docker run --rm --network blockcraftmc_default -v "$PWD/dev/postgres:/load:ro" \
-     -e MARIADB_URL="mysql://blockcraft:$DB_PASSWORD@mariadb:3306/blockcraft" \
-     -e POSTGRES_URL="postgresql://blockcraft:$DB_PASSWORD@postgres:5432/blockcraft" \
+     -e MARIADB_URL="mysql://blockcraft:${DB_PASSWORD:?}@mariadb:3306/blockcraft" \
+     -e POSTGRES_URL="postgresql://blockcraft:${DB_PASSWORD:?}@postgres:5432/blockcraft" \
      ghcr.io/dimitri/pgloader:latest pgloader /load/mariadb.load
    ```
 

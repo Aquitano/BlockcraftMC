@@ -14,7 +14,7 @@ public final class ReportRepository {
 
     /** The age is measured on the database clock, so the reading server's time zone cannot shift it. */
     private static final String COLUMNS = "ID, Reportername, Reportedname, Grund, Server, Status, claimed_by, reporter_uuid, reported_uuid, claimed_uuid, "
-            + "EXTRACT(EPOCH FROM CURRENT_TIMESTAMP - created_at)::bigint AS age_seconds";
+            + "trunc(EXTRACT(EPOCH FROM CURRENT_TIMESTAMP - created_at))::bigint AS age_seconds";
 
     /** Whoever still has to look at a report is shown it first, newest one on top. */
     private static final String ORDER = " ORDER BY claimed_by IS NULL DESC, ID DESC";

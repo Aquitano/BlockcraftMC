@@ -22,7 +22,7 @@ public final class ServerRepository {
     }
 
     private static final String COLUMNS = "name, group_name, host, port, state, online, max_players, tps, mspt, occupancy, "
-            + "EXTRACT(EPOCH FROM CURRENT_TIMESTAMP - heartbeat)::bigint AS heartbeat_age";
+            + "trunc(EXTRACT(EPOCH FROM CURRENT_TIMESTAMP - heartbeat))::bigint AS heartbeat_age";
 
     private final Database db;
 
