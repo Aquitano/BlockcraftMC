@@ -29,6 +29,7 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -94,12 +95,11 @@ public final class ReportService {
                 return OperationResult.REJECTED;
             }
         }
-        String server = target.flatMap(Player::getCurrentServer).map(ServerConnection::getServerInfo).map(ServerInfo::getName)
-                .orElseGet(() -> messages.raw("report.offline-server"));
+        var server = target.flatMap(Player::getCurrentServer).map(ServerConnection::getServerInfo).map(ServerInfo::getName);
         int count;
         try {
             if (!reports.insert(PlayerReference.known(reporter.getUniqueId(), reporter.getUsername()),
-                    PlayerReference.known(account.uuid(), account.name()), reason, server)) {
+                    PlayerReference.known(account.uuid(), account.name()), reason, server.orElseGet(() -> messages.raw("report.offline-server")))) {
                 reporter.sendMessage(choices.messages(messages, reporter).get("report.exists"));
                 return OperationResult.REJECTED;
             }
@@ -138,18 +138,20 @@ public final class ReportService {
         return OperationResult.APPLIED;
     }
 
-    private void notifyStaff(Player reporter, String reported, String reason, String server, int count) {
+    private void notifyStaff(Player reporter, String reported, String reason, Optional<String> server, int count) {
         var details = TagResolver.resolver(
                 Placeholder.unparsed("reporter", reporter.getUsername()),
                 Placeholder.unparsed("reported", reported),
                 Placeholder.unparsed("reason", reason),
-                Placeholder.unparsed("server", server),
                 Formatter.number("count", count));
         for (Player staff : proxy.getAllPlayers()) {
             if (!staff.hasPermission(SystemPermissions.REPORT_NOTIFY) || !preferences.enabled(staff)) {
                 continue;
             }
-            notice(choices.messages(messages, staff), details, count, staff.hasPermission(SystemPermissions.GOTO)).forEach(staff::sendMessage);
+            var localized = choices.messages(messages, staff);
+            var location = Placeholder.unparsed("server", server.orElseGet(() -> localized.raw("report.offline-server")));
+            notice(localized, TagResolver.resolver(details, location), count, server.isPresent() && staff.hasPermission(SystemPermissions.GOTO))
+                    .forEach(staff::sendMessage);
         }
     }
 

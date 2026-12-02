@@ -34,6 +34,7 @@ public final class ReplayPlugin extends JavaPlugin {
         var repository = new ReplayRepository(BlockcraftApi.get().database());
         playback = new PlaybackManager(this, config.limits(), messages);
         service = new ReplayService(this, repository, store, playback, config, messages);
+        getServer().getPluginManager().registerEvents(service, this);
         var controls = new ReplayControls(service, playback);
         getLifecycleManager().registerEventHandler(LifecycleEvents.COMMANDS, event ->
                 new CommandRegistry(event.registrar(), messages).register(ReplayCommand.create(service, messages)));
@@ -42,7 +43,6 @@ public final class ReplayPlugin extends JavaPlugin {
             return true;
         }, initialized -> {
             service.ready();
-            getServer().getPluginManager().registerEvents(service, this);
             getServer().getPluginManager().registerEvents(controls, this);
             if (!BlockcraftApi.get().server().group().equals(config.playbackGroup())) {
                 recorder = new MatchRecorder(this, store, config.limits(), service::publish);

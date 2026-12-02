@@ -95,6 +95,7 @@ public final class CoresGame implements RoundHost.Game {
     private final SpawnProtection spawnProtection = new SpawnProtection();
     private BukkitTask watch;
     private long watches;
+    private long previousWatch;
     private Optional<Side> winner = Optional.empty();
     private int secondsLeft;
 
@@ -312,7 +313,7 @@ public final class CoresGame implements RoundHost.Game {
             if (core.isDestroyed()) {
                 continue;
             }
-            boolean wasAttacked = core.isUnderAttack(now);
+            boolean wasAttacked = core.isUnderAttack(previousWatch);
             var center = core.center();
             for (var enemy : members(core.side().enemy())) {
                 if (!enemy.getWorld().equals(center.getWorld()) || enemy.isDead()) {
@@ -333,6 +334,7 @@ public final class CoresGame implements RoundHost.Game {
             }
             changed |= wasAttacked != core.isUnderAttack(now);
         }
+        previousWatch = now;
         if (changed) {
             refreshAll();
         }

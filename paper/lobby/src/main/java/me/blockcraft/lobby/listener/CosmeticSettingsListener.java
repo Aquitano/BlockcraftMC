@@ -76,7 +76,7 @@ public final class CosmeticSettingsListener implements Listener {
             case HEAD, HAT -> player.getInventory().setHelmet(helmet(player));
             case SHIRT -> player.getInventory().setChestplate(value.flatMap(Shirt::byKey)
                     .map(shirt -> Items.of(Material.LEATHER_CHESTPLATE).color(shirt.color())
-                            .name(messages.get("shirts.name." + shirt.key())).build())
+                            .name(messages.clientSelected("shirts.name." + shirt.key(), " / ")).build())
                     .orElse(null));
             case TRAIL -> {
                 var selected = value.flatMap(Trail::byKey).filter(trail -> !trail.premium() || player.hasPermission(LobbyPermissions.PREMIUM));
@@ -102,9 +102,9 @@ public final class CosmeticSettingsListener implements Listener {
     private ItemStack helmet(Player player) {
         var settings = BlockcraftApi.get().settings();
         return settings.get(player, PlayerSetting.HAT).flatMap(Hat::byKey)
-                .map(hat -> hat.stack(messages.get("hats.name." + hat.key())))
+                .map(hat -> hat.stack(messages.clientSelected("hats.name." + hat.key(), " / ")))
                 .or(() -> settings.get(player, PlayerSetting.HEAD).flatMap(Head::byKey)
-                        .map(head -> Items.head(head.owner()).name(messages.get("heads.name." + head.key())).build()))
+                        .map(head -> Items.head(head.owner()).name(messages.clientSelected("heads.name." + head.key(), " / ")).build()))
                 .orElse(null);
     }
 }

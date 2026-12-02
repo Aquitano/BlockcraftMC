@@ -49,10 +49,10 @@ public final class MapVote {
         return Arrays.stream(Theme.values()).map(Theme::key).toList();
     }
 
-    public Optional<Component> force(String key) {
+    public Optional<Component> force(String key, Messages localized) {
         var theme = Theme.byKey(key);
         theme.ifPresent(chosen -> forced = Optional.of(chosen));
-        return theme.map(this::name);
+        return theme.map(chosen -> name(localized, chosen));
     }
 
     /** The map of the round: the forced one, else the vote's winner; the next lobby votes afresh. */

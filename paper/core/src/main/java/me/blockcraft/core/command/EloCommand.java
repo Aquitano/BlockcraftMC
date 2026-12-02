@@ -35,7 +35,7 @@ public final class EloCommand {
                     var player = context.getSource().getPlayerOrThrow();
                     var uuid = player.getUniqueId();
                     Tasks.async(plugin, () -> elo.rating(uuid),
-                            rating -> player.sendMessage(PaperLanguage.messages(messages, player).get("elo.self", describe(elo, rating))), () -> failed(player));
+                            rating -> player.sendMessage(PaperLanguage.messages(messages, player).get("elo.self", describe(elo, rating, player))), () -> failed(player));
                     return Command.SINGLE_SUCCESS;
                 })
                 .then(Commands.literal("top")
@@ -56,40 +56,44 @@ public final class EloCommand {
                             var player = context.getSource().getPlayerOrThrow();
                             String name = StringArgumentType.getString(context, "player");
                             var target = Placeholder.unparsed("player", name);
-                            Tasks.async(plugin, () -> elo.ratingByName(name), rating -> player.sendMessage(rating
-                                    .map(found -> messages.get("elo.other", describe(elo, found), target))
-                                    .orElseGet(() -> messages.get("elo.unknown", target))), () -> failed(player));
+                            Tasks.async(plugin, () -> elo.ratingByName(name), rating -> {
+                                var localized = PaperLanguage.messages(messages, player);
+                                player.sendMessage(rating.map(found -> localized.get("elo.other", describe(elo, found, player), target))
+                                        .orElseGet(() -> localized.get("elo.unknown", target)));
+                            }, () -> failed(player));
                             return Command.SINGLE_SUCCESS;
                         }))
                 .build();
     }
 
     private static void failed(Player player) {
-        player.sendMessage(BlockcraftApi.get().messages().get("operation.failed"));
+        player.sendMessage(PaperLanguage.messages(BlockcraftApi.get().messages(), player).get("operation.failed"));
     }
 
-    private static TagResolver describe(Elo elo, EloRating rating) {
-        return TagResolver.resolver(elo.placeholders(rating),
+    private static TagResolver describe(Elo elo, EloRating rating, Player player) {
+        return TagResolver.resolver(elo.placeholders(rating, PaperLanguage.of(player)),
                 Formatter.number("wins", rating.wins()),
                 Formatter.number("losses", rating.losses()),
                 Placeholder.unparsed("season", elo.season().key()));
     }
 
-    private static void sendTop(Player player, Elo elo, Messages messages, List<EloEntry> entries) {
-        player.sendMessage(PaperLanguage.messages(messages, player).get("elo.top.separator"));
-        player.sendMessage(PaperLanguage.messages(messages, player).get("elo.top.title", Placeholder.unparsed("season", elo.season().key())));
+    private static void sendTop(Player player, Elo elo, Messages catalog, List<EloEntry> entries) {
+        var language = PaperLanguage.of(player);
+        var messages = catalog.forLanguage(language);
+        player.sendMessage(messages.get("elo.top.separator"));
+        player.sendMessage(messages.get("elo.top.title", Placeholder.unparsed("season", elo.season().key())));
         if (entries.isEmpty()) {
-            player.sendMessage(PaperLanguage.messages(messages, player).get("elo.top.empty"));
+            player.sendMessage(messages.get("elo.top.empty"));
         }
         int rank = 0;
         for (var entry : entries) {
             rank++;
-            player.sendMessage(PaperLanguage.messages(messages, player).get(rank == 1 ? "elo.top.first" : "elo.top.entry",
+            player.sendMessage(messages.get(rank == 1 ? "elo.top.first" : "elo.top.entry",
                     Formatter.number("rank", rank),
                     Placeholder.unparsed("name", entry.name()),
                     Formatter.number("rating", entry.rating()),
-                    Placeholder.component("group", elo.groupName(entry.rating()))));
+                    Placeholder.component("group", elo.groupName(entry.rating(), language))));
         }
-        player.sendMessage(PaperLanguage.messages(messages, player).get("elo.top.separator"));
+        player.sendMessage(messages.get("elo.top.separator"));
     }
 }

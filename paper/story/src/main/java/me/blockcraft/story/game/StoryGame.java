@@ -19,6 +19,7 @@ import me.blockcraft.api.sound.Sounds;
 import me.blockcraft.api.task.Tasks;
 import me.blockcraft.api.world.WaitingLobby;
 import me.blockcraft.common.message.Messages;
+import me.blockcraft.common.message.Language;
 import me.blockcraft.story.CoreDefaults;
 import me.blockcraft.story.campaign.Campaign;
 import me.blockcraft.story.campaign.Campaigns;
@@ -65,6 +66,7 @@ import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.scheduler.BukkitTask;
 
 import java.time.Duration;
+import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -179,11 +181,16 @@ public final class StoryGame implements RoundConnections.Seating, Party, Listene
         this.voices = Voices.load(plugin);
         warnLongVoices();
         this.seen = seen;
+        var hints = new EnumMap<Language, DialogueHud.Settings.Hints>(Language.class);
+        for (var language : Language.values()) {
+            var catalog = messages.forLanguage(language);
+            hints.put(language, new DialogueHud.Settings.Hints(plain(catalog.get("dialogue.hint.advance")),
+                    plain(catalog.get("dialogue.hint.choose")), plain(catalog.get("dialogue.hint.close")),
+                    speaker -> plain(catalog.get("dialogue.hint.watching", Placeholder.unparsed("player", speaker.getName())))));
+        }
         var dialogueSettings = DialogueHud.Settings.from(config.getConfigurationSection("dialogue"),
-                new DialogueHud.Settings.Hints(plain("dialogue.hint.advance"), plain("dialogue.hint.choose"), plain("dialogue.hint.close"),
-                        speaker -> PlainTextComponentSerializer.plainText().serialize(
-                                messages.get("dialogue.hint.watching", Placeholder.unparsed("player", speaker.getName())))));
-        this.dialogue = new DialogueHud(plugin, dialogueSettings, round::players);
+                hints.get(Language.GERMAN));
+        this.dialogue = new DialogueHud(plugin, dialogueSettings, round::players, viewer -> hints.get(PaperLanguage.of(viewer)));
         this.scenes = new Cutscenes(plugin, messages, voices, seen, dialogueSettings.typing(), Cutscenes.Settings.from(config.getConfigurationSection("cutscenes")));
         this.npcs = new StoryNpcs(plugin);
         this.hold = new Hold(plugin, round::players);
@@ -217,8 +224,8 @@ public final class StoryGame implements RoundConnections.Seating, Party, Listene
                         line.text(), voice.ticks(), line.ticks(), cutscene.name()))));
     }
 
-    private String plain(String key) {
-        return PlainTextComponentSerializer.plainText().serialize(messages.get(key));
+    private static String plain(Component text) {
+        return PlainTextComponentSerializer.plainText().serialize(text);
     }
 
     private static Map<String, Cutscene> loadCutscenes(World world, ConfigurationSection section) {
@@ -613,7 +620,8 @@ public final class StoryGame implements RoundConnections.Seating, Party, Listene
         facts.set(Facts.STAGE, stage.name(), cause);
         save(Optional.empty(), "stage " + stage.name(), ignored -> { });
         quests.nextStage();
-        if (messages.has("stage." + stage.name())) bar.name(messages.get("stage." + stage.name()));
+        var label = "stage." + stage.name();
+        bar.name(messages.has(label) ? messages.clientSelected(label, " / ") : Component.text(stage.name()));
         bar.progress(Math.clamp(stage.progress(), 0, 1));
         bar.color(stage.bar());
         if (messages.has("stage-start." + stage.name())) PaperLanguage.broadcast(language -> messages.forLanguage(language).get("stage-start." + stage.name()));

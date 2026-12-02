@@ -138,7 +138,7 @@ public final class StatsMenus {
                 .resolver(Placeholder.unparsed("player", player.getName()))
                 .resolver((own ? loaded.stats() : api.nickStats().stats(player, loaded.stats())).placeholders());
         loaded.rating().ifPresent(rating ->
-                numbers.resolver(api.elo().placeholders(own ? rating : api.nickStats().rating(player, rating))));
+                numbers.resolver(api.elo().placeholders(own ? rating : api.nickStats().rating(player, rating), PaperLanguage.of(viewer))));
         return numbers.build();
     }
 

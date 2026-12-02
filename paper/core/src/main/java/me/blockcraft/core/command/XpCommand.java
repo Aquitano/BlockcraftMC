@@ -96,9 +96,10 @@ public final class XpCommand {
     private static int query(CommandContext<CommandSourceStack> context, Unit unit, Messages messages) throws CommandSyntaxException {
         var target = Players.resolve(context, "target");
         var player = Placeholder.unparsed("player", target.getName());
-        context.getSource().getSender().sendMessage(unit == Unit.LEVELS
-                ? messages.get("xp.query-levels", player, Formatter.number("amount", target.getLevel()))
-                : messages.get("xp.query-points", player, Formatter.number("amount", Math.round(target.getExp() * target.getExpToLevel()))));
+        var sender = context.getSource().getSender();
+        int amount = unit == Unit.LEVELS ? target.getLevel() : Math.round(target.getExp() * target.getExpToLevel());
+        sender.sendMessage(PaperLanguage.messages(messages, sender).get(unit == Unit.LEVELS ? "xp.query-levels" : "xp.query-points",
+                player, Formatter.number("amount", amount)));
         return Command.SINGLE_SUCCESS;
     }
 }

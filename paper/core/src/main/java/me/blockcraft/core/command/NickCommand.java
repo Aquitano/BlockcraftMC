@@ -61,9 +61,10 @@ public final class NickCommand {
         player.sendMessage(PaperLanguage.messages(messages, player).get("nick.loading"));
         nicks.assign(player, rank, nick -> {
             nick.ifPresent(worn -> audit.record(player, "nick.on", worn.name()));
+            var localized = PaperLanguage.messages(messages, player);
             player.sendMessage(nick
-                    .map(worn -> messages.get("nick.assigned", Nicks.shown(player, worn)))
-                    .orElseGet(() -> messages.get("nick.failed")));
+                    .map(worn -> localized.get("nick.assigned", Nicks.shown(player, worn)))
+                    .orElseGet(() -> localized.get("nick.failed")));
         });
         return Command.SINGLE_SUCCESS;
     }

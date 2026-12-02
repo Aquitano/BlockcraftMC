@@ -124,16 +124,19 @@ public class MessagesTest {
     }
 
     @Test
-    public void englishUsesGermanOverridesForMissingKeys() throws Exception {
+    public void englishLoadsItsOwnOverridesAndUsesGermanOverridesForMissingKeys() throws Exception {
         var directory = folder.newFolder("languages").toPath();
         Files.writeString(directory.resolve("messages.yml"), "missing: 'Eigener Text'");
+        Files.writeString(directory.resolve("messages.en.yml"), "edited: 'Custom text'");
         var messages = Messages.load(directory,
-                () -> yaml("welcome: 'Hallo <player>'\nmissing: 'Standard'"),
-                () -> yaml("welcome: 'Hello <player>'"));
+                () -> yaml("welcome: 'Hallo <player>'\nmissing: 'Standard'\nedited: 'Deutsch'"),
+                () -> yaml("welcome: 'Hello <player>'\nedited: 'Original'"));
         var english = messages.forLanguage(Language.ENGLISH);
 
         assertEquals(Component.text("Hello Builder"), english.get("welcome", Placeholder.unparsed("player", "Builder")));
         assertEquals("Eigener Text", english.raw("missing"));
+        assertEquals("Custom text", english.raw("edited"));
+        assertEquals("Deutsch", messages.raw("edited"));
         assertEquals("Hallo <player>", messages.raw("welcome"));
     }
 

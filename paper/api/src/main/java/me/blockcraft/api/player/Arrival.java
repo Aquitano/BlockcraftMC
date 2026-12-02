@@ -1,6 +1,5 @@
 package me.blockcraft.api.player;
 
-import me.blockcraft.api.settings.PaperLanguage;
 import me.blockcraft.api.BlockcraftApi;
 import me.blockcraft.api.sound.Sounds;
 import net.kyori.adventure.text.Component;
@@ -25,11 +24,11 @@ public final class Arrival {
     public static void show(Player player, Component where, Sounds sound) {
         var api = BlockcraftApi.get();
         var map = api.map();
-        var messages = PaperLanguage.messages(api.messages(), player);
+        var messages = api.messages();
         var name = Placeholder.unparsed("map", map.name());
         var subtitle = map.builders().isEmpty()
-                ? messages.get("arrival.subtitle", name)
-                : messages.get("arrival.subtitle-credits", name, Placeholder.unparsed("builders", String.join(", ", map.builders())));
-        api.notifications().reward(player, Title.title(messages.get("arrival.title", Placeholder.component("where", where)), subtitle, TIMES), sound);
+                ? messages.clientSelected("arrival.subtitle", " / ", name)
+                : messages.clientSelected("arrival.subtitle-credits", " / ", name, Placeholder.unparsed("builders", String.join(", ", map.builders())));
+        api.notifications().reward(player, Title.title(messages.clientSelected("arrival.title", " / ", Placeholder.component("where", where)), subtitle, TIMES), sound);
     }
 }

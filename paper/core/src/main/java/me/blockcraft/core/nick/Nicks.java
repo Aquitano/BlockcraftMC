@@ -2,6 +2,7 @@ package me.blockcraft.core.nick;
 
 import com.destroystokyo.paper.profile.PlayerProfile;
 import me.blockcraft.api.BlockcraftApi;
+import me.blockcraft.api.settings.PaperLanguage;
 import me.blockcraft.api.nick.NickChangeEvent;
 import me.blockcraft.api.proxy.ProxyMessaging;
 import me.blockcraft.api.rank.Ranks;
@@ -115,7 +116,7 @@ public final class Nicks {
                     onDone.accept(stored.map(Worn::nick));
                 }, () -> {
                     if (player.isOnline()) {
-                        player.sendMessage(BlockcraftApi.get().messages().get("operation.failed"));
+                        player.sendMessage(PaperLanguage.messages(BlockcraftApi.get().messages(), player).get("operation.failed"));
                     }
                 });
     }

@@ -1,15 +1,14 @@
 package me.blockcraft.archive;
 
 import me.blockcraft.api.BlockcraftApi;
-import me.blockcraft.api.game.LobbyHotbar;
 import me.blockcraft.api.item.HotbarItem;
 import me.blockcraft.api.pack.MenuIcon;
 import me.blockcraft.api.proxy.ProxyMessaging;
 import me.blockcraft.api.sound.Sounds;
 import me.blockcraft.archive.command.NoteCommand;
 import me.blockcraft.archive.menu.ArchiveMenus;
-import me.blockcraft.api.settings.PaperLanguage;
 import me.blockcraft.common.message.Messages;
+import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
@@ -47,18 +46,19 @@ final class ArchiveHotbar implements Listener {
     }
 
     void give(Player player) {
-        var localized = PaperLanguage.messages(messages, player);
+        var shared = BlockcraftApi.get().messages();
         var inventory = player.getInventory();
         inventory.setItem(GUIDE_SLOT, Item.GUIDE.build(MenuIcon.ARCHIVE.item()
-                .name(localized.get("hotbar.guide")).lore(localized.getLines("hotbar.guide-lore"))));
+                .name(messages.clientSelected("hotbar.guide", " / ")).lore(messages.clientSelectedLines("hotbar.guide-lore", " / "))));
         if (player.hasPermission(NoteCommand.PERMISSION)) {
             inventory.setItem(NOTE_SLOT, Item.NOTE.build(MenuIcon.ARCHIVE_NOTE.item()
-                    .name(localized.get("hotbar.note")).lore(localized.getLines("hotbar.note-lore"))));
+                    .name(messages.clientSelected("hotbar.note", " / ")).lore(messages.clientSelectedLines("hotbar.note-lore", " / "))));
         } else if (HotbarItem.of(inventory.getItem(NOTE_SLOT), Item.class).orElse(null) == Item.NOTE) {
             inventory.setItem(NOTE_SLOT, null);
         }
         inventory.setItem(HUB_SLOT, Item.HUB.build(MenuIcon.TOOL_HOME.item()
-                .name(LobbyHotbar.prompt(BlockcraftApi.get().messages().get("hotbar.hub")))));
+                .name(shared.clientSelected("hotbar.prompt", " / ",
+                        Placeholder.component("action", shared.clientSelected("hotbar.hub", " / "))))));
         inventory.setHeldItemSlot(GUIDE_SLOT);
     }
 

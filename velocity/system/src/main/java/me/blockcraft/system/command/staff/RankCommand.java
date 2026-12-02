@@ -8,7 +8,6 @@ import com.velocitypowered.api.command.BrigadierCommand;
 import com.velocitypowered.api.command.CommandSource;
 import com.velocitypowered.api.proxy.Player;
 import me.blockcraft.common.db.DatabaseException;
-import me.blockcraft.common.message.Messages;
 import me.blockcraft.common.moderation.StaffActionRepository;
 import me.blockcraft.common.player.PlayerReference;
 import me.blockcraft.common.shop.Premium;
@@ -20,6 +19,7 @@ import me.blockcraft.system.moderation.Durations;
 import me.blockcraft.system.rank.ProxyRanks;
 import net.kyori.adventure.text.minimessage.tag.resolver.Formatter;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
+import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
 import net.luckperms.api.LuckPerms;
 import net.luckperms.api.LuckPermsProvider;
 import net.luckperms.api.model.group.Group;
@@ -57,20 +57,17 @@ public final class RankCommand {
     private final PlayerLookup lookup;
     private final StaffActionRepository actions;
     private final Premium premium;
-    private final Messages messages;
+    private final ZoneId zone;
     private final Logger logger;
     private final LuckPerms luckPerms = LuckPermsProvider.get();
-    private final DateTimeFormatter dates;
 
-    public RankCommand(CommandSupport support, PlayerLookup lookup, StaffActionRepository actions, Premium premium, ZoneId zone,
-                       Messages messages, Logger logger) {
+    public RankCommand(CommandSupport support, PlayerLookup lookup, StaffActionRepository actions, Premium premium, ZoneId zone, Logger logger) {
         this.support = support;
         this.lookup = lookup;
         this.actions = actions;
         this.premium = premium;
-        this.messages = messages;
+        this.zone = zone;
         this.logger = logger;
-        this.dates = DateTimeFormatter.ofPattern(messages.raw("rank.date-format")).withZone(zone);
     }
 
     public BrigadierCommand create() {
@@ -119,7 +116,7 @@ public final class RankCommand {
         heaviest(parents(user)).filter(Node::hasExpiry).ifPresentOrElse(
                 temporary -> source.sendMessage(support.messages(source).get("rank.current-temporary", player,
                         Placeholder.unparsed("rank", temporary.getGroupName()),
-                        Placeholder.unparsed("until", dates.format(temporary.getExpiry())),
+                        until(source, temporary.getExpiry()),
                         Placeholder.unparsed("fallback", permanent))),
                 () -> source.sendMessage(support.messages(source).get("rank.current", player, Placeholder.unparsed("rank", permanent))));
     }
@@ -171,9 +168,9 @@ public final class RankCommand {
             return;
         }
         if (until.isPresent()) {
-            var end = Placeholder.unparsed("until", dates.format(until.get()));
-            source.sendMessage(support.messages(source).get("rank.done-temporary", player, rank, end, Placeholder.unparsed("fallback", permanent)));
-            target.online().ifPresent(online -> online.sendMessage(support.messages(online).get("rank.received-temporary", rank, end)));
+            var end = until.orElseThrow();
+            source.sendMessage(support.messages(source).get("rank.done-temporary", player, rank, until(source, end), Placeholder.unparsed("fallback", permanent)));
+            target.online().ifPresent(online -> online.sendMessage(support.messages(online).get("rank.received-temporary", rank, until(online, end))));
         } else {
             var held = Placeholder.unparsed("rank", permanent);
             source.sendMessage(support.messages(source).get("rank.done", player, held));
@@ -203,6 +200,11 @@ public final class RankCommand {
             return false;
         }
         return true;
+    }
+
+    private TagResolver until(CommandSource viewer, Instant expiry) {
+        var dates = DateTimeFormatter.ofPattern(support.messages(viewer).raw("rank.date-format")).withZone(zone);
+        return Placeholder.unparsed("until", dates.format(expiry));
     }
 
     private void audit(CommandSource source, Target target, String detail) {

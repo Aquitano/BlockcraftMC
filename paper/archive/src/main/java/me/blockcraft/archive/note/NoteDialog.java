@@ -35,7 +35,7 @@ public final class NoteDialog {
                         return;
                     }
                     leave.accept(viewer, text);
-                })), Dialogs.button(BlockcraftApi.get().messages().get("menu.cancel"))));
+                })), Dialogs.button(BlockcraftApi.get().messages().clientSelected("menu.cancel", " / "))));
     }
 
     public void open(Player player) {

@@ -55,7 +55,7 @@ final class PlayerInfo {
                     if (standing.ban().isEmpty() && standing.mute().isEmpty()) {
                         lines.add(localized.get("staff.info.clean"));
                     }
-                    new PlayerInfoDialog(localized.get("staff.info.title", Placeholder.unparsed("player", name)), lines)
+                    new PlayerInfoDialog(staff, localized.get("staff.info.title", Placeholder.unparsed("player", name)), lines)
                             .open(staff, eligible);
                 });
     }

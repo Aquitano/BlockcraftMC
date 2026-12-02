@@ -118,7 +118,10 @@ public final class LocalizedText {
             var viewers = german.getWorld().getPlayers();
             for (var former : new ArrayList<>(pair.viewers().keySet())) {
                 if (!former.isOnline() || !former.getWorld().equals(german.getWorld())) {
-                    pair.viewers().remove(former);
+                    var language = pair.viewers().remove(former);
+                    if (former.isOnline()) {
+                        former.hideEntity(plugin, language == Language.ENGLISH ? pair.english() : german);
+                    }
                 }
             }
             for (var viewer : viewers) {

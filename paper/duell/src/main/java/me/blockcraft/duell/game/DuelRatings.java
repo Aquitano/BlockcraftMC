@@ -52,7 +52,7 @@ public final class DuelRatings {
 
     /** {@code <rating>} and {@code <group>} as the sidebar shows them: a nick wears its own, the start rating until the load finished. */
     public TagResolver placeholders(Player player) {
-        return elo.placeholders(shown(player));
+        return elo.placeholders(shown(player), PaperLanguage.of(player));
     }
 
     /** A nick change swaps the numbers the tab list shows, and the name they hang on. */
@@ -83,7 +83,7 @@ public final class DuelRatings {
             return;
         }
         remember(player, rating);
-        var placeholders = elo.placeholders(rating);
+        var placeholders = elo.placeholders(rating, PaperLanguage.of(player));
         player.sendMessage(PaperLanguage.messages(messages, player).get("elo.changed", placeholders, Placeholder.unparsed("delta", (delta > 0 ? "+" : "") + delta)));
         var from = elo.group(before);
         var to = elo.group(rating.rating());

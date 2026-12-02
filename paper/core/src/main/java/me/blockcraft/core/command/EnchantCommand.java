@@ -56,7 +56,7 @@ public final class EnchantCommand {
         var targets = TargetGuard.permitted(sender, Players.entities(context, "targets"), messages);
         int enchanted = 0;
         for (Entity target : targets) {
-            var refusal = refusal(target, enchantment, messages);
+            var refusal = refusal(target, enchantment, PaperLanguage.messages(messages, sender));
             if (refusal.isPresent()) {
                 if (targets.size() == 1) {
                     sender.sendMessage(refusal.get());

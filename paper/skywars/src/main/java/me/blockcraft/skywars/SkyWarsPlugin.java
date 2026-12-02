@@ -69,7 +69,7 @@ public final class SkyWarsPlugin extends JavaPlugin {
         services.commands(commands -> {
             commands.register(StartCommand.of(host).build());
             commands.register(ForceMapCommand.create(messages, () -> host.current().vote().keys(),
-                    () -> host.current().isLobby(), key -> host.current().forceMap(key)));
+                    () -> host.current().isLobby(), (key, localized) -> host.current().forceMap(key, localized)));
         });
 
         Bukkit.getOnlinePlayers().forEach(player -> host.current().join(player));

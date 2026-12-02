@@ -1,8 +1,6 @@
 package me.blockcraft.sternenfront.bot;
 
 import me.blockcraft.api.display.LocalizedText;
-import org.bukkit.entity.Display;
-import org.bukkit.entity.TextDisplay;
 import net.kyori.adventure.text.Component;
 import me.blockcraft.common.message.Messages;
 import io.papermc.paper.datacomponent.DataComponentTypes;
@@ -137,7 +135,6 @@ public final class Bots implements Listener {
         private final CombatClass role;
         private final Temperament temperament = new Temperament(ThreadLocalRandom.current().nextDouble(-1, 1));
         private Mob body;
-        private TextDisplay nameplate;
         private Life life;
         private long deployAt;
         private Fireteam team;
@@ -277,7 +274,7 @@ public final class Bots implements Listener {
     private final WeaponHandling handling;
     private final List<Soldier> soldiers = new ArrayList<>();
     private final Map<UUID, Soldier> bodies = new HashMap<>();
-    private final Map<UUID, Faction> identities = new HashMap<>();
+    private final Map<UUID, Soldier> identities = new HashMap<>();
     private final Map<UUID, Long> identitiesUntil = new HashMap<>();
     private final List<Fireteam> teams = new ArrayList<>();
     private final Map<UUID, Fireteam> squads = new HashMap<>();
@@ -412,7 +409,7 @@ public final class Bots implements Listener {
     }
 
     public Optional<Faction> faction(Entity entity) {
-        return Optional.ofNullable(identities.get(entity.getUniqueId()));
+        return Optional.ofNullable(identities.get(entity.getUniqueId())).map(soldier -> soldier.faction);
     }
 
     public boolean protectedFromDamage(Entity entity) {
@@ -511,10 +508,6 @@ public final class Bots implements Listener {
                 soldier.deployAt = tick + game.config().respawn().seconds() * 20L;
                 continue;
             }
-            var labelAt = soldier.body.getLocation().add(0, soldier.body.getHeight() + 0.35, 0);
-            LocalizedText.configure(soldier.nameplate, display -> {
-                if (!display.getLocation().equals(labelAt)) display.teleport(labelAt);
-            });
             soldier.life.heat.tick(tick);
             if (soldier.life.catchingVent) {
                 catchVent(soldier.life, tick);
@@ -558,7 +551,7 @@ public final class Bots implements Listener {
     }
 
     public Optional<java.util.function.Function<Messages, Component>> nameRenderer(Entity actor) {
-        return Optional.ofNullable(bodies.get(actor.getUniqueId())).map(soldier -> messages -> label(soldier, messages));
+        return Optional.ofNullable(identities.get(actor.getUniqueId())).map(soldier -> messages -> label(soldier, messages));
     }
 
     private static Component label(Soldier soldier, Messages messages) {
@@ -601,18 +594,13 @@ public final class Bots implements Listener {
         });
         Bukkit.getMobGoals().removeAllGoals(mob);
         soldier.body = mob;
-        soldier.nameplate = LocalizedText.spawn(at.clone().add(0, mob.getHeight() + 0.35, 0),
-                language -> label(soldier, game.messages().forLanguage(language)), display -> {
-                    display.setBillboard(Display.Billboard.CENTER);
-                    display.setShadowed(true);
-                    display.setTeleportDuration(1);
-                }, viewer -> viewer.canSee(mob));
+        LocalizedText.follow(mob, language -> label(soldier, game.messages().forLanguage(language)), viewer -> true);
 
         soldier.life = new Life(new Heat(game.config().heat()), at, tick,
                 tick + game.config().respawn().protectionSeconds() * 20L);
         soldier.guarding = -1;
         bodies.put(mob.getUniqueId(), soldier);
-        identities.put(mob.getUniqueId(), soldier.faction);
+        identities.put(mob.getUniqueId(), soldier);
         game.analytics().botDeployed(mob, soldier.role);
     }
 
@@ -2079,6 +2067,7 @@ public final class Bots implements Listener {
         }
         event.getDrops().clear();
         event.setDroppedExp(0);
+        identitiesUntil.put(event.getEntity().getUniqueId(), game.tick() + IDENTITY_AFTER_DEATH_TICKS);
         soldier.body = null;
         soldier.life.recovery.clear();
         soldier.life.patients.clear();
@@ -2137,7 +2126,6 @@ public final class Bots implements Listener {
             game.support().removed(soldier.body);
             bodies.remove(soldier.body.getUniqueId());
             identitiesUntil.put(soldier.body.getUniqueId(), game.tick() + IDENTITY_AFTER_DEATH_TICKS);
-            soldier.nameplate.remove();
             soldier.body.remove();
             soldier.body = null;
         }

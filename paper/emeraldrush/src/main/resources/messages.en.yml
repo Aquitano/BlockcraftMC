@@ -24,7 +24,7 @@ search:
     - "<prefix><muted>The <white>mining phase <muted>ends in <accent><minutes><muted> minutes!"
   ends-minutes: "<prefix><muted>The <white>mining phase <muted>ends in <accent><minutes><muted> minutes!"
   ends-minute: "<prefix><muted>The <white>mining phase <muted>ends in <accent>1<muted> minute!"
-  ends-seconds: "<prefix><muted>The <white>mining phase <muted>ends in <accent><seconds> <muted>Sekunden!"
+  ends-seconds: "<prefix><muted>The <white>mining phase <muted>ends in <accent><seconds><muted> seconds!"
   actionbar: "<arrow><success>Emeralds: <muted><emeralds>"
 shopping:
   title: "<white><emeralds>"

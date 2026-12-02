@@ -88,7 +88,8 @@ public final class ReportCommand {
         return true;
     }
 
-    private static void ask(Player player, String target, List<String> reasons, Messages messages) {
+    private static void ask(Player player, String target, List<String> reasons, Messages catalog) {
+        var messages = PaperLanguage.messages(catalog, player);
         var name = Placeholder.unparsed("player", target);
         if (!reasons.isEmpty()) {
             var prompt = new ChatPrompt(player);
@@ -97,10 +98,10 @@ public final class ReportCommand {
                 return prompt.button(messages.get("report.reason-button", named), messages.get("report.reason-hover", name, named),
                         reporter -> send(reporter, target, reason));
             }).toList();
-            player.sendMessage(PaperLanguage.messages(messages, player).get("report.prompt", name,
+            player.sendMessage(messages.get("report.prompt", name,
                     Placeholder.component("reasons", Component.join(JoinConfiguration.spaces(), buttons))));
         }
-        player.sendMessage(PaperLanguage.messages(messages, player).get(reasons.isEmpty() ? "report.details-only" : "report.details-hint", name)
+        player.sendMessage(messages.get(reasons.isEmpty() ? "report.details-only" : "report.details-hint", name)
                 .hoverEvent(HoverEvent.showText(messages.get("report.details-hover")))
                 .clickEvent(ClickEvent.suggestCommand("/report " + target + " ")));
     }

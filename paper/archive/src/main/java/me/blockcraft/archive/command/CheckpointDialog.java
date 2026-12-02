@@ -30,7 +30,7 @@ final class CheckpointDialog {
                         .build()),
                 Dialogs.actions(List.of(Dialogs.button(messages.get("setup.checkpoint.save"), (viewer, response) ->
                         save.accept(viewer, Dialogs.text(response, DESCRIPTION, MAX_LENGTH).orElse("")))),
-                        Dialogs.button(BlockcraftApi.get().messages().get("menu.cancel"))));
+                        Dialogs.button(BlockcraftApi.get().messages().clientSelected("menu.cancel", " / "))));
     }
 
     void open(Player player) {
