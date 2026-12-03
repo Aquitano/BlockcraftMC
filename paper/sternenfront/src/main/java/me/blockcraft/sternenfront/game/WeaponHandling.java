@@ -64,10 +64,6 @@ public record WeaponHandling(Map<Blaster, Handling.Factors> blasters, double fal
         return blasters.get(blaster).lowered(sprintedAt, tick);
     }
 
-    public int sprintRecoveryTicks(Blaster blaster) {
-        return blasters.get(blaster).sprintRecoveryTicks();
-    }
-
     public double damage(double base, double travelled, double range) {
         double start = range * falloffFrom;
         if (travelled <= start || range <= start) {
