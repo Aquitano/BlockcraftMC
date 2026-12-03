@@ -232,6 +232,24 @@ their own bolt, trail, beam or shot sound, and tells the mod how far out each bo
 ends there too. Hit markers, hit sounds and the headshot rattle stay the server's. While a
 blaster is in hand the client draws no block outline.
 
+The mod also draws the light of every bolt and blade, its own and everyone else's. It knows them by the pack model their
+item names in `custom_model_data` and takes their colour from the item's first `custom_model_data` colour, which the
+server sets to the faction's `bolt` colour on a bolt and to the blade's colour on a saber or the relic blade:
+
+- A bolt or beam display shows a white core in a glow of its colour instead of its model, with a trail behind a moving
+  bolt as long as it flies in under half a tick. The server's dust trail and scorch marks still show under it.
+- A lit blade, in first person, held in third person or on a rig, keeps its pack model and gets a white core, a glow in
+  its colour and a ribbon through where it was over the last eighth of a second. The relic blade is black and has no
+  core. A held blade hums the pack's `saber.hum` on a loop, louder and higher the faster its tip moves; the server no
+  longer plays the hum.
+- A bolt or beam that ends on a block sparks there and leaves a mark on the face that glows in its colour and fades.
+- A bolt blocked or parried by a blade sends every mod in the world `Deflected`, which sparks and flashes there in the
+  blade's colour.
+
+All of it is drawn with vanilla's lightning render type: unlit, additive and without a texture, which Iris shader packs
+draw as they draw lightning. None of it goes into Iris's shadow map. Sizes, lengths, counts and the hum's levels are
+constants in the mod's `Tuning`.
+
 A blaster item is a stick that the pack draws by the hoe's item model, since a stick does nothing of its own on a
 click. Each Sternenfront map carries the datapack `datapacks/sternenfront`, which sets the overworld's
 `fog_end_distance` to 65536. Without it the overworld's own fog, which ends 1024 blocks out, hazes the far side of a
