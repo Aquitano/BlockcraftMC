@@ -1581,8 +1581,10 @@ public final class SternenfrontGame implements RoundHost.Game {
     }
 
     /**
-     * A bolt flying along {@code direction} hurts its victim without the vanilla knockback, which would throw them about,
-     * and pushes a bot a little along its flight instead. A headshot rattles a player's view; any hit throws a bot's aim off.
+     * A bolt flying along {@code direction} hurts its victim and pushes a bot a little along its flight. The map's
+     * datapack tags arrow damage {@code no_impact} and {@code no_knockback}, so the hurt neither knocks anyone back nor
+     * sends a player the server's velocity, which would replace the run their own client moves them by. A headshot
+     * rattles a player's view; any hit throws a bot's aim off.
      */
     public void boltHit(LivingEntity shooter, Blaster blaster, LivingEntity victim, double damage, boolean headshot, Vector direction) {
         if (isProtected(victim)) {
@@ -1592,20 +1594,21 @@ public final class SternenfrontGame implements RoundHost.Game {
         if (victim instanceof Player) {
             lastBolt.put(victim.getUniqueId(), blaster);
         }
-        var velocity = victim.getVelocity();
         hurt(shooter, victim, damage, DamageSource.builder(DamageType.ARROW), headshot);
         if (victim.isDead() || speeders.faction(victim).isPresent()) {
-            victim.setVelocity(velocity);
             return;
         }
-        // A player's own client runs them, and the server's velocity does not follow that run, so a push would replace it.
-        // The damage sends a player the server's velocity anyway; putting it back keeps the vanilla knockback out of it.
-        victim.setVelocity(victim instanceof Player ? velocity : velocity.add(hitPush.of(victim, direction, damage)));
-        if (!(victim instanceof Player player)) {
-            bots.hit(victim, headshot, tick);
-        } else if (headshot) {
-            feedback.headshotTaken(player, direction);
+        if (victim instanceof Player player) {
+            if (headshot) {
+                feedback.headshotTaken(player, direction);
+            }
+            return;
         }
+        var push = hitPush.of(victim, direction, damage);
+        if (push.lengthSquared() > 0) {
+            victim.setVelocity(victim.getVelocity().add(push));
+        }
+        bots.hit(victim, headshot, tick);
     }
 
     /** Hurts the victim in {@code by}'s name, so the kill is theirs, and shows them the hit. */

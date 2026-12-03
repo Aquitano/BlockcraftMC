@@ -235,7 +235,9 @@ blaster is in hand the client draws no block outline.
 A blaster item is a stick that the pack draws by the hoe's item model, since a stick does nothing of its own on a
 click. Each Sternenfront map carries the datapack `datapacks/sternenfront`, which sets the overworld's
 `fog_end_distance` to 65536. Without it the overworld's own fog, which ends 1024 blocks out, hazes the far side of a
-battlefield.
+battlefield. The same datapack adds `minecraft:arrow`, the damage every bolt deals, to the `no_impact` and
+`no_knockback` damage type tags. A bolt hit then sends a player no velocity, so it never replaces the run their own
+client moves them by; without the tags every hit stalls a running player.
 
 Music and cantina audio use the Music category, and combat effects use the Players category. Rockets and orbital strikes
 continue after their owner falls, and lightning ends with the caster.
