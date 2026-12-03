@@ -144,9 +144,10 @@ public final class Combat {
 
     /**
      * Right click, on its press and each time the game repeats it. With a block under the crosshair while sneaking, the
-     * press stays the game's. Otherwise it aims, and a block within reach or an entity under the crosshair still gets
-     * its use, so the battlefield's devices and secrets answer and a speeder boards, which ends the aim. True when the
-     * game should not use anything.
+     * press stays the game's. Otherwise it aims, and a block within reach still gets its use, so the battlefield's
+     * devices and secrets answer. An entity under the crosshair gets the press that goes down on it, so a speeder
+     * boards, which ends the aim, but not the repeats of a held aim swept across one. True when the game should not use
+     * anything.
      */
     public boolean use(Minecraft client) {
         if (!controls(client)) {
@@ -154,10 +155,11 @@ public final class Combat {
         }
         var target = client.hitResult;
         boolean atBlock = target instanceof BlockHitResult block && block.getType() != HitResult.Type.MISS;
-        if (press == Press.UNDECIDED) {
+        boolean pressed = press == Press.UNDECIDED;
+        if (pressed) {
             press = atBlock && client.player.isShiftKeyDown() ? Press.GAME : Press.AIM;
         }
-        return press == Press.AIM && !atBlock && !(target instanceof EntityHitResult);
+        return press == Press.AIM && !atBlock && !(pressed && target instanceof EntityHitResult);
     }
 
     /** Whether the player fires or aims now, which keeps them from sprinting. */
