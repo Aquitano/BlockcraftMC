@@ -180,7 +180,8 @@ public final class Bolts {
         var world = bolt.position.getWorld();
         double step = Math.min(bolt.shot.speed(), bolt.left);
         var start = bolt.position.toVector();
-        var wall = FurnitureSolids.rayTrace(bolt.position, bolt.direction, step);
+        var solid = FurnitureSolids.trace(bolt.position, bolt.direction, step);
+        var wall = solid == null ? null : solid.result();
         double reach = wall == null ? step : wall.getHitPosition().distance(start);
         var struck = reach <= 0 ? Struck.NOTHING : struck(bolt, start, reach);
         var mark = struck.mark();
@@ -211,7 +212,7 @@ public final class Bolts {
             if (wall != null) {
                 var face = wall.getHitBlockFace();
                 var normal = face == null ? bolt.direction.clone().multiply(-1) : face.getDirection();
-                if (face != null && face.isCartesian()) {
+                if (face != null && face.isCartesian() && !solid.furniture()) {
                     game.link().impact(at, face, bolt.shot.faction());
                 }
                 boolean shield = game.gadgets().impact(wall.getHitBlock(), at, bolt.direction)
