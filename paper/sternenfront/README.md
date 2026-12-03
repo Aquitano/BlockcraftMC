@@ -352,7 +352,8 @@ the feedback. What their comments leave out:
   guard and parry stay in the present, and bots' shots see only the present.
 - A saber swing (`combat.melee`) sweeps through every enemy ahead, including when aimed at air, and each enemy takes
   damage or blocks once per swing. The sweep keeps the heading of the click but moves with the hero, so a hero who
-  runs into reach during it still cuts. Switching weapons or guarding cancels the rest of the sweep. A viewer who sees a
+  runs into reach during it still cuts. A click up to three ticks before the next swing is ready swings as soon as it
+  is, unless the guard goes up first. Switching weapons or guarding cancels the rest of the sweep. A viewer who sees a
   hero's body rig hears the saber's sounds on its torso, because a client drops a sound on an entity it does not draw.
 
 ## What keeps a player going

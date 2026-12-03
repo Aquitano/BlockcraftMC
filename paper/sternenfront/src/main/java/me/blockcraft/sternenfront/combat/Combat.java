@@ -31,11 +31,13 @@ public final class Combat {
     private static final double SWING_PITCH_SPREAD = 0.06;
     private static final double BLADE_BELOW_EYE = 0.3;
     private static final int GUARD_AFTER_CLICK_TICKS = 3;
+    private static final int SWING_HELD_TICKS = 3;
     private static final int HUD_REFRESH_TICKS = 4;
 
     private static final class State {
         private final Guard guard;
         private long nextSwing;
+        private boolean swingHeld;
         private SaberSweep sweep;
         private boolean reverseSwing;
         private long raiseUntil;
@@ -122,6 +124,7 @@ public final class Combat {
         if (game.onField(player) && wieldsBlade(player)) {
             var state = state(player);
             state.sweep = null;
+            state.swingHeld = false;
             state.raiseUntil = game.tick() + GUARD_AFTER_CLICK_TICKS;
             state.guard.tick(game.tick(), true);
             player.startUsingItem(EquipmentSlot.HAND);
@@ -130,6 +133,10 @@ public final class Combat {
 
     public void tick(Player player) {
         var state = state(player);
+        if (state.swingHeld && game.tick() >= state.nextSwing) {
+            state.swingHeld = false;
+            swing(player);
+        }
         advanceSweep(player, state);
         if (player.isInsideVehicle()) {
             state.guard.tick(game.tick(), false);
@@ -203,8 +210,10 @@ public final class Combat {
         }
         var state = state(player);
         if (game.tick() < state.nextSwing) {
+            state.swingHeld |= state.nextSwing - game.tick() <= SWING_HELD_TICKS;
             return;
         }
+        state.swingHeld = false;
         state.nextSwing = game.tick() + config.swingTicks();
         state.raiseUntil = 0;
         player.clearActiveItem();
