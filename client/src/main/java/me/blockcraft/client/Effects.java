@@ -39,7 +39,7 @@ import java.util.concurrent.ThreadLocalRandom;
 
 /**
  * What the shooter sees and hears of their own shot the moment it leaves: the shot's sound, a muzzle flash, the gun
- * kicking back and the bolt, drawn as the same model in the same colour others see. The bolt is an item display that
+ * kicking back into its firing pose and the bolt, drawn as the same model in the same colour others see. The bolt is an item display that
  * only this client has, moved each tick and drawn between ticks where it is by then. It flies from the muzzle onto the
  * line from the eyes that the server's bolt takes, and stops at the first block or living thing that line meets.
  */
@@ -119,6 +119,8 @@ public final class Effects {
         var hand = weapon.report().alternating() && leftNext ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND;
         leftNext = weapon.report().alternating() && !leftNext;
         kickedAt.put(hand, System.nanoTime());
+        // The pack draws a gun on cooldown in its firing pose.
+        player.getCooldowns().addCooldown(player.getItemInHand(hand), KICK_TICKS);
         float shift = 1 + (float) ThreadLocalRandom.current().nextDouble(-SHOT_SHIFT, SHOT_SHIFT);
         for (var cue : weapon.report().sounds()) {
             level.playLocalSound(player, SoundEvent.createVariableRangeEvent(Identifier.parse(cue.sound())), SoundSource.PLAYERS,

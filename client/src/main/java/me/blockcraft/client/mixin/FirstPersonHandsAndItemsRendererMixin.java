@@ -20,9 +20,9 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 abstract class FirstPersonHandsAndItemsRendererMixin {
 
     @Unique
-    private static final float KICK_BACK = 0.12f;
+    private static final float KICK_BACK = 0.08f;
     @Unique
-    private static final float KICK_DEGREES = 9;
+    private static final float KICK_DEGREES = 6;
 
     @Inject(method = "submitArmWithItem", at = @At(value = "INVOKE", shift = At.Shift.AFTER,
             target = "Lnet/minecraft/client/renderer/FirstPersonHandsAndItemsRenderer;applyItemArmTransform(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/world/entity/HumanoidArm;F)V"))
