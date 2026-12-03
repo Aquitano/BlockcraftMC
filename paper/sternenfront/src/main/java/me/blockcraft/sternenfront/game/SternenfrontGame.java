@@ -1329,10 +1329,17 @@ public final class SternenfrontGame implements RoundHost.Game {
         }
     }
 
-    /** A fresh pull of the trigger during a vent tries the vent's window. */
+    /**
+     * A fresh pull of the trigger during a vent tries the vent's window. Every pull gets the gun's state back, since the
+     * client may still show a vent that has ended here.
+     */
     public void clientTrigger(Player player, boolean down) {
         var fighter = fighters.get(player.getUniqueId());
-        if (fighter == null || !down || !onField(player) || !fighter.heat().venting(tick)) {
+        if (fighter == null || !down) {
+            return;
+        }
+        fighter.shots().changed();
+        if (!onField(player) || !fighter.heat().venting(tick)) {
             return;
         }
         switch (fighter.heat().pull(tick, link.shotRules().ventSeenAt(tick, player.getPing()))) {
