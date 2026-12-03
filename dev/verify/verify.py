@@ -285,8 +285,8 @@ def as_trooper(client):
 
 
 def blaster(item):
-    """A class's blaster, which is a light item so that its trigger can be held."""
-    return item == "light"
+    """A class's blaster, which is a stick that the pack draws as the gun."""
+    return item == "stick"
 
 
 def at_headquarters(client, x, z):
