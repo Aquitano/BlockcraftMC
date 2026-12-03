@@ -42,6 +42,7 @@ public final class BlockcraftClient implements ClientModInitializer {
     }
 
     private static void restart() {
+        combat.logLife();
         combat.effects().clear();
         combat = fresh();
     }

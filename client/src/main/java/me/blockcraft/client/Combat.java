@@ -12,6 +12,8 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.util.ArrayDeque;
 import java.util.Deque;
@@ -35,6 +37,7 @@ public final class Combat {
     private static final int HELLO_EVERY_TICKS = 20;
     private static final long LONG_AGO = Long.MIN_VALUE / 2;
     private static final String HOTBAR_ITEM = "blockcraft:hotbar_item";
+    private static final Logger LOG = LoggerFactory.getLogger("blockcraft");
 
     /** What a press of right click with a blaster turned out to be, decided as it went down. */
     private enum Press { UNDECIDED, AIM, GAME }
@@ -62,7 +65,8 @@ public final class Combat {
     private long queuedPull = Long.MAX_VALUE;
     private int followUpsLeft;
     private long nextFollowUp;
-    private int shotsSent;
+    private int lifeShots;
+    private int lifeRefused;
 
     Combat(Consumer<ToServer> send) {
         this.send = send;
@@ -76,19 +80,28 @@ public final class Combat {
         return effects;
     }
 
-    int shotsSent() {
-        return shotsSent;
+    /** While the mod is tested, the log says how many of a life's shots the server refused. */
+    void logLife() {
+        if (lifeShots > 0) {
+            LOG.info("Blockcraft: {} shots sent last life, {} refused", lifeShots, lifeRefused);
+        }
+        lifeShots = 0;
+        lifeRefused = 0;
     }
 
     void receive(ToClient message) {
         switch (message) {
             case ToClient.Arsenal received -> {
+                if (arsenal.isEmpty()) {
+                    LOG.info("Blockcraft: the server sent an arsenal of {} blasters", received.weapons().size());
+                }
                 arsenal = Optional.of(received);
                 if (heat.isEmpty()) {
                     heat = Optional.of(new Heat(received.heat()));
                 }
             }
             case ToClient.Life received -> {
+                logLife();
                 life = Optional.of(received);
                 nextSequence = received.nextSequence();
                 heat = arsenal.map(known -> new Heat(known.heat()));
@@ -265,7 +278,7 @@ public final class Combat {
         float yaw = player.getYRot();
         float pitch = player.getXRot();
         send.accept(new ToServer.Shot(sequence, followUp, yaw, pitch));
-        shotsSent++;
+        lifeShots++;
         double spread = Handling.spread(weapon.spread(), weapon.handling(), posture(player, weapon), gun.level());
         var direction = Spread.scatter(Spread.Direction.look(yaw, pitch), shown.spreadSeed(), sequence, spread);
         var bolt = effects.shoot(client, weapon, shown, arsenal.orElseThrow().look(), direction);
@@ -334,6 +347,7 @@ public final class Combat {
         unanswered.removeIf(sent -> {
             boolean gone = refused.contains(sent.sequence());
             if (gone) {
+                lifeRefused++;
                 sent.bolt().ifPresent(effects::cancel);
             }
             return gone || sent.sequence() <= state.acknowledged();

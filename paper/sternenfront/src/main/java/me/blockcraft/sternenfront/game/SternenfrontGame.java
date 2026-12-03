@@ -738,8 +738,10 @@ public final class SternenfrontGame implements RoundHost.Game {
         feedback.forget(player);
         boolean wasPlaying = round.leave(player);
         teams.leave(player.getUniqueId());
-        fighters.remove(player.getUniqueId());
-        link.forget(player.getUniqueId());
+        var fighter = fighters.remove(player.getUniqueId());
+        if (fighter != null) {
+            link.forget(player, fighter);
+        }
         heroes.forget(player);
         BlockcraftApi.get().tabTeams().clearColor(player);
         if (phase() == GamePhase.INGAME && wasPlaying) {

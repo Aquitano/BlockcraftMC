@@ -15,6 +15,7 @@ import me.blockcraft.system.listener.LoginListener;
 import me.blockcraft.system.welcome.Anniversaries;
 import org.junit.Rule;
 import org.junit.Test;
+import org.slf4j.helpers.NOPLogger;
 import org.junit.rules.TemporaryFolder;
 import org.slf4j.LoggerFactory;
 
@@ -44,7 +45,7 @@ public class LoginListenerTest {
         var messages = Messages.load(folder.getRoot().toPath(), () -> getClass().getResourceAsStream("/messages.yml"));
         var choices = new PlayerChoices(null);
         var lobby = new LobbyConnector(directory, null, config, messages, Optional.empty(), choices,
-                new ClientModGate(Set.of(), directory, messages, choices));
+                new ClientModGate(Set.of(), directory, messages, choices, NOPLogger.NOP_LOGGER));
         var listener = new LoginListener(this, proxy.server, config, null, null, null, null, lobby, null,
                 null, new Anniversaries(config.calendar(), null), messages, LoggerFactory.getLogger(LoginListenerTest.class), choices,
                 null, null);

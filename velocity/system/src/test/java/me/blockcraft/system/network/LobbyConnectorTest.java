@@ -28,6 +28,7 @@ import net.kyori.adventure.text.Component;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
+import org.slf4j.helpers.NOPLogger;
 
 import java.io.ByteArrayInputStream;
 import java.lang.reflect.Proxy;
@@ -62,6 +63,7 @@ public class LobbyConnectorTest {
     private final Player player = (Player) Proxy.newProxyInstance(Player.class.getClassLoader(), new Class<?>[]{Player.class},
             (fake, method, args) -> switch (method.getName()) {
                 case "getUniqueId" -> playerId;
+                case "getUsername" -> "Steve";
                 case "getEffectiveLocale" -> null;
                 case "getCurrentServer" -> connection();
                 case "sendMessage" -> received.add(args[0]);
@@ -210,7 +212,7 @@ public class LobbyConnectorTest {
                 """));
         var parties = new PartyManager(proxy, null, null, null, directory, messages);
         var choices = new PlayerChoices(null);
-        var gate = new ClientModGate(config.clientModGroups(), directory, messages, choices);
+        var gate = new ClientModGate(config.clientModGroups(), directory, messages, choices, NOPLogger.NOP_LOGGER);
         return new Fixture(new LobbyConnector(directory, parties, config, messages, Optional.empty(), choices, gate), directory, messages, gate);
     }
 

@@ -88,6 +88,7 @@ public final class ClientLink {
 
     /** A fresh deployment as {@code faction}, with the fighter's new seed. */
     public void life(Player player, Fighter fighter, Faction faction) {
+        logTally(player, fighter);
         var bolt = faction == Faction.KOLONIEN ? PackModel.STERNENFRONT_BOLT_KOLONIEN : PackModel.STERNENFRONT_BOLT_HEGEMONIE;
         send(player, new ToClient.Life(fighter.spreadSeed(), fighter.shots().expected(), bolt.key(),
                 "blockcraft:sternenfront/fx/flash_" + faction.key(), faction.bolt().asRGB()));
@@ -102,8 +103,18 @@ public final class ClientLink {
         fighter.shots().report(fighter.heat(), tick).ifPresent(state -> send(player, state));
     }
 
-    void forget(UUID player) {
-        sieging.remove(player);
+    void forget(Player player, Fighter fighter) {
+        sieging.remove(player.getUniqueId());
+        logTally(player, fighter);
+    }
+
+    /** While the mod is tested, the log says how many of a life's shots the server refused, and why. */
+    private void logTally(Player player, Fighter fighter) {
+        var tally = fighter.shots().tally();
+        if (!tally.empty()) {
+            game.plugin().getSLF4JLogger().info("{} fired {} client shots last life, refused {}", player.getName(), tally.fired(),
+                    tally.refused());
+        }
     }
 
     private void send(Player player, ToClient message) {

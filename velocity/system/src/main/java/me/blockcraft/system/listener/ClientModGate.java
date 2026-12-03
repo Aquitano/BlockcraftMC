@@ -11,6 +11,7 @@ import me.blockcraft.common.message.Messages;
 import me.blockcraft.system.LobbyConnector;
 import me.blockcraft.system.PlayerChoices;
 import me.blockcraft.system.network.ServerDirectory;
+import org.slf4j.Logger;
 
 import java.util.Set;
 import java.util.UUID;
@@ -31,18 +32,20 @@ public final class ClientModGate {
     private final Messages messages;
     private final PlayerChoices choices;
     private final Set<UUID> modded = ConcurrentHashMap.newKeySet();
+    private final Logger logger;
 
-    public ClientModGate(Set<String> groups, ServerDirectory directory, Messages messages, PlayerChoices choices) {
+    public ClientModGate(Set<String> groups, ServerDirectory directory, Messages messages, PlayerChoices choices, Logger logger) {
         this.groups = Set.copyOf(groups);
         this.directory = directory;
         this.messages = messages;
         this.choices = choices;
+        this.logger = logger;
     }
 
     @Subscribe
     public void onRegister(PlayerChannelRegisterEvent event) {
-        if (event.getChannels().contains(MOD)) {
-            modded.add(event.getPlayer().getUniqueId());
+        if (event.getChannels().contains(MOD) && modded.add(event.getPlayer().getUniqueId())) {
+            logger.info("{} plays with the Blockcraft mod", event.getPlayer().getUsername());
         }
     }
 

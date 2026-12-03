@@ -7,7 +7,9 @@ import me.blockcraft.client.protocol.ToClient;
 import me.blockcraft.client.protocol.ToServer;
 
 import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 /**
@@ -49,19 +51,33 @@ public final class ClientShots {
     private int followUpsLeft;
     private final List<Integer> rejected = new ArrayList<>();
     private boolean reportDue;
+    private int fired;
+    private final Map<Verdict, Integer> refused = new EnumMap<>(Verdict.class);
+
+    /** How many shots fired since the last tally, and how many were refused for each reason. */
+    public record Tally(int fired, Map<Verdict, Integer> refused) {
+
+        public boolean empty() {
+            return fired == 0 && refused.isEmpty();
+        }
+    }
 
     /** {@code gun} is empty when the shooter holds no blaster of theirs. */
     public Verdict check(ToServer.Shot shot, Shooter shooter, Optional<Gun> gun, Rules rules) {
         reportDue = true;
         if (shot.sequence() != expected) {
             reject(shot.sequence());
+            refused.merge(Verdict.OUT_OF_TURN, 1, Integer::sum);
             return Verdict.OUT_OF_TURN;
         }
         expected++;
         acknowledged = shot.sequence();
         var verdict = judge(shot, shooter, gun, rules);
-        if (!verdict.fires()) {
+        if (verdict.fires()) {
+            fired++;
+        } else {
             reject(shot.sequence());
+            refused.merge(verdict, 1, Integer::sum);
         }
         return verdict;
     }
@@ -116,6 +132,14 @@ public final class ClientShots {
         if (rejected.size() < MAX_REJECTED) {
             rejected.add(sequence);
         }
+    }
+
+    /** What happened to the shots since the last tally, once. */
+    public Tally tally() {
+        var tally = new Tally(fired, Map.copyOf(refused));
+        fired = 0;
+        refused.clear();
+        return tally;
     }
 
     /** The number the client's next shot carries. */

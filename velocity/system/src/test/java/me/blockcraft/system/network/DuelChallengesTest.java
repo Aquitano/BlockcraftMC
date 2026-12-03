@@ -23,6 +23,7 @@ import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
+import org.slf4j.helpers.NOPLogger;
 import org.junit.rules.TemporaryFolder;
 
 import java.time.*;
@@ -71,7 +72,7 @@ public class DuelChallengesTest {
         var ignores = new IgnoreList(null);
         var parties = new PartyManager(proxy.server, visibility, choices, ignores, directory, messages);
         var lobby = new LobbyConnector(directory, parties, config, messages, Optional.empty(), choices,
-                new ClientModGate(Set.of(), directory, messages, choices));
+                new ClientModGate(Set.of(), directory, messages, choices, NOPLogger.NOP_LOGGER));
         var ranked = new RankedQueue(proxy.server, directory, lobby, parties, Optional.empty(), null,
                 config.ranked().queue(), messages, null, clock, choices);
         challenges = new DuelChallenges(proxy.server, directory, lobby, parties, ranked, visibility, choices,
