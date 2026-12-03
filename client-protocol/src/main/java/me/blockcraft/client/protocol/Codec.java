@@ -79,11 +79,12 @@ public final class Codec {
                     out.writeFloat(look.trailStep());
                     out.writeInt(look.flashTicks());
                 }
-                case ToClient.Life(long spreadSeed, int nextSequence, String boltModel, int boltColour) -> {
+                case ToClient.Life(long spreadSeed, int nextSequence, String boltModel, String flashModel, int boltColour) -> {
                     out.writeByte(1);
                     out.writeLong(spreadSeed);
                     out.writeInt(nextSequence);
                     writeText(out, boltModel);
+                    writeText(out, flashModel);
                     out.writeInt(boltColour);
                 }
                 case ToClient.WeaponState(float heat, int ventTicks, Optional<Heat.Window> window, int acknowledged,
@@ -114,7 +115,7 @@ public final class Codec {
                 var look = new ToClient.Look(in.readFloat(), in.readFloat(), in.readFloat(), in.readFloat(), in.readInt());
                 yield new ToClient.Arsenal(weapons, heat, look);
             }
-            case 1 -> new ToClient.Life(in.readLong(), in.readInt(), readText(in), in.readInt());
+            case 1 -> new ToClient.Life(in.readLong(), in.readInt(), readText(in), readText(in), in.readInt());
             case 2 -> {
                 float heat = in.readFloat();
                 int ventTicks = in.readInt();

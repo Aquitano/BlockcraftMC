@@ -56,7 +56,7 @@ public record SternenfrontConfig(int playersPerTeam, int fullSeconds, int roundS
 
         public Blaster.Stats apply(Blaster.Stats stats) {
             return new Blaster.Stats(stats.damage(), stats.headshot(), stats.heat() * heatScale, cooldownTicks, bolts,
-                    stats.burstTicks(), stats.spread(), stats.speed(), stats.range(), stats.mode());
+                    stats.burstTicks(), stats.spread(), stats.speed(), stats.range(), stats.mode(), stats.recoil());
         }
     }
 
@@ -171,7 +171,8 @@ public record SternenfrontConfig(int playersPerTeam, int fullSeconds, int roundS
                 Math.max(0, section.decimal("spread")),
                 Math.max(0.5, section.decimal("speed")),
                 Math.max(1, section.decimal("range")),
-                FireMode.of(section.text("mode")));
+                FireMode.of(section.text("mode")),
+                Math.clamp(section.decimal("recoil"), 0, 10));
     }
 
     public ClassStats stats(Faction faction, CombatClass combatClass) {

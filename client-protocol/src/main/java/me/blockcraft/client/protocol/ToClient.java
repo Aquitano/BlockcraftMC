@@ -53,9 +53,10 @@ public sealed interface ToClient {
 
     /**
      * A fresh deployment: shots of this life scatter by {@code spreadSeed}, number on from {@code nextSequence} and fly
-     * as the faction's {@code boltModel} in {@code boltColour}.
+     * in the faction's {@code boltColour}. {@code boltModel} is the custom model data an end rod is drawn by as the bolt,
+     * and {@code flashModel} the item model of the muzzle flash.
      */
-    record Life(long spreadSeed, int nextSequence, String boltModel, int boltColour) implements ToClient {
+    record Life(long spreadSeed, int nextSequence, String boltModel, String flashModel, int boltColour) implements ToClient {
     }
 
     /**

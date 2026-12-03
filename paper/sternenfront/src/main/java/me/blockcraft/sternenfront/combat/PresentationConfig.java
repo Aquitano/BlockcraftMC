@@ -25,12 +25,12 @@ public record PresentationConfig(boolean effects, Gameplay gameplay, Deployment 
 
     public record SaberMark(int cooldownTicks, int glowTicks, int ticks, int fadeTicks, float scale, double tiltDegrees) { }
 
-    public record MuzzleFlash(int ticks, float scale, float heavyScale) { }
+    public record MuzzleFlash(int ticks, float scale, float heavyScale, float ownScale) { }
 
     public record Bolt(float width, float length, float trailSize, double trailStep, int farEvery, float impactFlash,
                        int impactTicks, float impactDust, float ownTrailSize, float ownFlash) { }
 
-    public record HeavyBlaster(int impactSparks, int impactSmoke, float thumpVolume, float impactVolume, float kickDegrees) { }
+    public record HeavyBlaster(int impactSparks, int impactSmoke, float thumpVolume, float impactVolume) { }
 
     public record Explosion(int smokePuffs, int smokeTicks, int debris) { }
 
@@ -72,7 +72,8 @@ public record PresentationConfig(boolean effects, Gameplay gameplay, Deployment 
                 Math.clamp(config.integer("saber-trail-ticks"), 1, 6),
                 new MuzzleFlash(Math.max(1, config.integer("muzzle-flash.ticks")),
                         (float) config.decimal("muzzle-flash.scale"),
-                        (float) config.decimal("muzzle-flash.heavy-scale")),
+                        (float) config.decimal("muzzle-flash.heavy-scale"),
+                        (float) Math.max(0, config.decimal("muzzle-flash.own-scale"))),
                 new Bolt((float) config.decimal("bolt.width"),
                         (float) config.decimal("bolt.length"),
                         (float) config.decimal("bolt.trail-size"),
@@ -86,8 +87,7 @@ public record PresentationConfig(boolean effects, Gameplay gameplay, Deployment 
                 new HeavyBlaster(Math.max(0, config.integer("heavy-blaster.impact-sparks")),
                         Math.max(0, config.integer("heavy-blaster.impact-smoke")),
                         (float) Math.max(0, config.decimal("heavy-blaster.thump-volume")),
-                        (float) Math.max(0, config.decimal("heavy-blaster.impact-volume")),
-                        (float) Math.clamp(config.decimal("heavy-blaster.kick-degrees"), 0, 5)),
+                        (float) Math.max(0, config.decimal("heavy-blaster.impact-volume"))),
                 new Explosion(Math.max(0, config.integer("explosion.smoke-puffs")),
                         Math.max(1, config.integer("explosion.smoke-ticks")),
                         Math.max(0, config.integer("explosion.debris"))),

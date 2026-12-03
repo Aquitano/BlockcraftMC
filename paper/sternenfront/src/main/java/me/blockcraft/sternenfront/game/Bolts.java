@@ -22,7 +22,6 @@ import org.joml.Vector3f;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
-import java.util.concurrent.ThreadLocalRandom;
 import java.util.function.Predicate;
 
 /**
@@ -30,7 +29,8 @@ import java.util.function.Predicate;
  * enemy on the way and shows as a bright model in its faction's colour with a trail of the same colour. Teammates,
  * deploying players and spectators are not in the way; a marked target of the map is, and hears of it through a
  * {@link TargetShotEvent}. A player's bolt meets the fighters where that player saw them, as {@link LagCompensation}
- * rewinds.
+ * rewinds. A player's blaster bolt was drawn by their client mod the moment they fired, so that player is shown none of
+ * it.
  */
 public final class Bolts {
 
@@ -56,8 +56,12 @@ public final class Bolts {
         static final Struck NOTHING = new Struck(null, Optional.empty());
     }
 
-    /** {@code rewind} is how many ticks behind the server the shooter saw the other fighters. */
-    private record Shot(Faction faction, Blaster blaster, double damage, double headshot, double speed, double rewind) { }
+    /**
+     * {@code rewind} is how many ticks behind the server the shooter saw the other fighters; {@code drawn} when the
+     * shooter's client drew the bolt itself.
+     */
+    private record Shot(Faction faction, Blaster blaster, double damage, double headshot, double speed, double rewind,
+                        boolean drawn) { }
 
     private static final class Bolt {
         private final LivingEntity shooter;
@@ -95,33 +99,22 @@ public final class Bolts {
         lag = new LagCompensation(LagCompensation.Settings.from(game.plugin().getConfig().getConfigurationSection("combat.lag-compensation")));
     }
 
-    /** One bolt from the shooter's eyes, off their aim by up to the blaster's spread. */
-    public void fire(Player shooter, Faction faction, Blaster blaster, Blaster.Stats stats) {
-        var eye = shooter.getEyeLocation();
-        var direction = eye.getDirection();
-        double spread = handling.spread(blaster, stats.spread(), game.posture(shooter), game.fighter(shooter).heat().level());
-        if (spread > 0) {
-            var random = ThreadLocalRandom.current();
-            direction.add(new Vector(random.nextDouble(-spread, spread), random.nextDouble(-spread, spread),
-                    random.nextDouble(-spread, spread))).normalize();
-        }
-        if (blaster.isLongRifle() && game.combat().config().precisionHitscan()) {
-            launch(shooter, new Shot(faction, blaster, stats.damage(), stats.headshot(), stats.range(), lag.rewind(shooter)),
-                    shooter.getEyeLocation(), direction, stats.range(), true);
-        } else {
-            fire(shooter, faction, blaster, stats, direction);
-        }
+    /** One bolt a player's client mod fired and drew along {@code direction}; a precise long rifle's arrives at once. */
+    public void fireClientShot(Player shooter, Faction faction, Blaster blaster, Blaster.Stats stats, Vector direction) {
+        boolean hitscan = blaster.isLongRifle() && game.combat().config().precisionHitscan();
+        launch(shooter, new Shot(faction, blaster, stats.damage(), stats.headshot(), hitscan ? stats.range() : stats.speed(),
+                lag.rewind(shooter), true), shooter.getEyeLocation(), direction, stats.range(), hitscan);
     }
 
     public void fire(LivingEntity shooter, Faction faction, Blaster blaster, Blaster.Stats stats, Vector direction) {
-        launch(shooter, new Shot(faction, blaster, stats.damage(), stats.headshot(), stats.speed(), lag.rewind(shooter)),
+        launch(shooter, new Shot(faction, blaster, stats.damage(), stats.headshot(), stats.speed(), lag.rewind(shooter), false),
                 shooter.getEyeLocation(), direction, stats.range());
     }
 
     /** One bolt from a muzzle other than the shooter's eyes, as a vehicle's gun has. */
     public void fire(LivingEntity shooter, Faction faction, Blaster blaster, Blaster.Stats stats, Location muzzle, Vector direction) {
-        launch(shooter, new Shot(faction, blaster, stats.damage(), stats.headshot(), stats.speed(), lag.rewind(shooter)), muzzle,
-                direction, stats.range());
+        launch(shooter, new Shot(faction, blaster, stats.damage(), stats.headshot(), stats.speed(), lag.rewind(shooter), false),
+                muzzle, direction, stats.range());
     }
 
     private void launch(LivingEntity shooter, Shot shot, Location from, Vector direction, double range) {
@@ -148,9 +141,12 @@ public final class Bolts {
             spawned.setTeleportDuration(1);
             spawned.setTransformation(new Transformation(new Vector3f(), new Quaternionf(),
                     new Vector3f(look.width(), look.width(), look.length()), new Quaternionf().rotationY((float) Math.PI)));
+            if (shot.drawn() && shooter instanceof Player player) {
+                player.hideEntity(game.plugin(), spawned);
+            }
         });
         flying.add(new Bolt(shooter, shot, from.clone(), direction.clone(), range, display, seen));
-        if (shooter instanceof Player player) {
+        if (!shot.drawn() && shooter instanceof Player player) {
             game.effects().ownBolt(player, shown, shot.faction());
         }
     }
@@ -254,7 +250,7 @@ public final class Bolts {
                     ? bolt.shooter.getEyeLocation().toVector().subtract(at.toVector()).normalize()
                     : bolt.direction.clone().multiply(-1);
             var faction = game.factionOf(victim).orElse(bolt.shot.faction().enemy());
-            var shot = new Shot(faction, bolt.shot.blaster(), bolt.shot.damage(), bolt.shot.headshot(), bolt.shot.speed(), 0);
+            var shot = new Shot(faction, bolt.shot.blaster(), bolt.shot.damage(), bolt.shot.headshot(), bolt.shot.speed(), 0, false);
             launch(victim, shot, at.clone().add(back.clone().multiply(PARRY_CLEARANCE)), back, game.config().stats(shot.blaster()).range());
             game.deflected(player, at);
             return;
@@ -287,13 +283,14 @@ public final class Bolts {
         boolean hitscan = bolt.display == null;
         if (hitscan && length > TRAIL_CLEAR_OF_EYES) {
             var end = bolt.position.clone().add(bolt.direction.clone().multiply(length));
-            game.effects().tracer(bolt.shooter, bolt.direction, model(bolt.shot.faction()).item().build(), MODEL_LENGTH, end);
+            game.effects().tracer(bolt.shooter, bolt.direction, model(bolt.shot.faction()).item().build(), MODEL_LENGTH, end,
+                    bolt.shot.drawn());
         }
         double step = hitscan ? look.trailStep() * 2 : look.trailStep();
         var dust = new Particle.DustOptions(bolt.shot.faction().bolt(), look.trailSize());
         var viewers = bolt.position.getWorld().getPlayers().stream().filter(viewer -> !viewer.equals(bolt.shooter))
                 .map(viewer -> new Viewer(viewer, viewer.getEyeLocation())).toList();
-        var own = bolt.shooter instanceof Player shooter && !hitscan ? Optional.of(shooter) : Optional.<Player>empty();
+        var own = bolt.shooter instanceof Player shooter && !hitscan && !bolt.shot.drawn() ? Optional.of(shooter) : Optional.<Player>empty();
         var glow = own.map(shooter -> new Particle.DustTransition(Color.WHITE, bolt.shot.faction().bolt(), look.ownTrailSize()));
         double flown = bolt.range - bolt.left;
         double along = bolt.nextDot;

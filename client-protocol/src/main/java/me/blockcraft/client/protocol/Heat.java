@@ -68,6 +68,10 @@ public final class Heat {
             return Trigger.TOO_SOON;
         }
         lastShot = Math.max(tick, lastShot + minTicksBetween);
+        if (venting(tick)) {
+            ventedUntil = tick;
+            window = Optional.empty();
+        }
         heat = Math.min(FULL, heat + heatPerShot);
         if (heat < FULL) {
             return Trigger.FIRED;

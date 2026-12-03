@@ -44,7 +44,7 @@ public record SpeederConfig(boolean enabled, double health, int respawnTicks, do
                         Math.max(0, read.decimal("speeders.cannon.heat")),
                         Math.max(1, read.integer("speeders.cannon.cooldown-ticks")), 1, 0, 0,
                         Math.max(0.5, read.decimal("speeders.cannon.speed")),
-                        Math.max(1, read.decimal("speeders.cannon.range")), FireMode.AUTOMATIC),
+                        Math.max(1, read.decimal("speeders.cannon.range")), FireMode.AUTOMATIC, 0),
                         read.decimal("speeders.cannon.muzzle-ahead"),
                         read.decimal("speeders.cannon.muzzle-height")),
                 new Ram(Math.max(0, read.decimal("speeders.ram.minimum-speed")),

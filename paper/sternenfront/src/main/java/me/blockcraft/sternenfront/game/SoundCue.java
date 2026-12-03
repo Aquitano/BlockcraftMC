@@ -68,6 +68,10 @@ public enum SoundCue {
         this.key = "blockcraft:sternenfront." + key;
     }
 
+    public String key() {
+        return key;
+    }
+
     public void play(Location at, float volume) {
         play(at, volume, 1f);
     }
@@ -93,10 +97,15 @@ public enum SoundCue {
 
     /** As {@link #play(Location, float, float)} from {@code source}'s eyes, except that a player hears their own at full volume. */
     public void playFrom(LivingEntity source, float volume, float shift) {
-        var at = source.getEyeLocation();
         if (source instanceof Player player) {
             playTo(player, 1f, shift);
         }
+        playAround(source, volume, shift);
+    }
+
+    /** As {@link #playFrom}, but {@code source} does not hear it, as a player whose own client played it already. */
+    public void playAround(LivingEntity source, float volume, float shift) {
+        var at = source.getEyeLocation();
         listenersInReach(at, volume).filter(listener -> !listener.equals(source))
                 .forEach(listener -> listener.playSound(at, key, SoundCategory.PLAYERS, volume, shift));
     }

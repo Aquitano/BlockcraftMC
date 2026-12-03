@@ -13,6 +13,7 @@ import me.blockcraft.api.game.RoundHost;
 import me.blockcraft.api.game.StartCommand;
 import me.blockcraft.api.world.WaitingLobby;
 import me.blockcraft.api.world.WorldProtection;
+import me.blockcraft.client.protocol.Channels;
 import me.blockcraft.sternenfront.appearance.BodyRigs;
 import me.blockcraft.sternenfront.appearance.TargetOutlines;
 import me.blockcraft.sternenfront.arena.FrontChoice;
@@ -99,6 +100,11 @@ public final class SternenfrontPlugin extends JavaPlugin {
                     game.fieldObjectives());
             return game;
         });
+
+        var messenger = getServer().getMessenger();
+        messenger.registerOutgoingPluginChannel(this, Channels.STATE);
+        messenger.registerIncomingPluginChannel(this, Channels.INPUT,
+                (channel, player, bytes) -> host.current().link().receive(player, bytes));
 
         services.commands(commands -> {
             commands.register(StartCommand.of(host).build());

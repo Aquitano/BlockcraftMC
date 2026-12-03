@@ -1,0 +1,148 @@
+package me.blockcraft.sternenfront.game;
+
+import me.blockcraft.client.protocol.Handling;
+import me.blockcraft.client.protocol.Heat;
+import me.blockcraft.client.protocol.Spread;
+import me.blockcraft.client.protocol.ToClient;
+import me.blockcraft.client.protocol.ToServer;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+
+/**
+ * The shots a player's client mod says it fired, each checked against the server's rules before it fires. The client
+ * times its shots on its own clock, so a shot may arrive up to {@link Rules#graceTicks} early without being refused,
+ * and the gun still waits whole intervals between them. Shots are numbered; one out of turn is refused and leaves the
+ * count where it was, and every other shot, fired or not, moves it on.
+ */
+public final class ClientShots {
+
+    /** How early a shot may come, and how far its look may stray from the last look the server heard of. */
+    public record Rules(int graceTicks, double offViewDegrees) {
+    }
+
+    /** What the server knows of the shooter as a shot arrives. */
+    public record Shooter(long tick, boolean onField, boolean riding, float yaw, float pitch, boolean sprinting,
+                          long sprintedAt) {
+    }
+
+    /** The blaster the shooter holds, as it fires now. */
+    public record Gun(Blaster.Stats stats, Handling.Factors handling, Heat heat) {
+    }
+
+    public enum Verdict {
+        FIRED, OVERHEATED, FOLLOWED, OUT_OF_TURN, OFF_FIELD, UNARMED, RIDING, BAD_LOOK, OFF_VIEW, LOWERED, TOO_SOON,
+        VENTING, NO_BURST;
+
+        public boolean fires() {
+            return this == FIRED || this == OVERHEATED || this == FOLLOWED;
+        }
+    }
+
+    private static final int MAX_REJECTED = 64;
+
+    private int expected;
+    private int acknowledged = -1;
+    private long burstFrom;
+    private int followUps;
+    private int followUpsLeft;
+    private final List<Integer> rejected = new ArrayList<>();
+    private boolean reportDue;
+
+    /** {@code gun} is empty when the shooter holds no blaster of theirs. */
+    public Verdict check(ToServer.Shot shot, Shooter shooter, Optional<Gun> gun, Rules rules) {
+        reportDue = true;
+        if (shot.sequence() != expected) {
+            reject(shot.sequence());
+            return Verdict.OUT_OF_TURN;
+        }
+        expected++;
+        acknowledged = shot.sequence();
+        var verdict = judge(shot, shooter, gun, rules);
+        if (!verdict.fires()) {
+            reject(shot.sequence());
+        }
+        return verdict;
+    }
+
+    private Verdict judge(ToServer.Shot shot, Shooter shooter, Optional<Gun> held, Rules rules) {
+        long tick = shooter.tick();
+        if (!shooter.onField()) {
+            return Verdict.OFF_FIELD;
+        }
+        if (held.isEmpty()) {
+            return Verdict.UNARMED;
+        }
+        var stats = held.get().stats();
+        if (shooter.riding()) {
+            return Verdict.RIDING;
+        }
+        if (!Float.isFinite(shot.yaw()) || !Float.isFinite(shot.pitch()) || Math.abs(shot.pitch()) > 90) {
+            return Verdict.BAD_LOOK;
+        }
+        if (degreesBetween(shot.yaw(), shot.pitch(), shooter.yaw(), shooter.pitch()) > rules.offViewDegrees()) {
+            return Verdict.OFF_VIEW;
+        }
+        if (shooter.sprinting() || held.get().handling().lowered(shooter.sprintedAt(), tick + rules.graceTicks())) {
+            return Verdict.LOWERED;
+        }
+        if (shot.followUp()) {
+            if (followUpsLeft <= 0) {
+                return Verdict.NO_BURST;
+            }
+            if (tick + rules.graceTicks() < burstFrom + (long) (followUps + 1) * stats.burstTicks()) {
+                return Verdict.TOO_SOON;
+            }
+            followUps++;
+            followUpsLeft--;
+            return Verdict.FOLLOWED;
+        }
+        var verdict = switch (held.get().heat().fire(tick, stats.cooldownTicks(), stats.heat(), rules.graceTicks())) {
+            case TOO_SOON -> Verdict.TOO_SOON;
+            case VENTING -> Verdict.VENTING;
+            case FIRED -> Verdict.FIRED;
+            case OVERHEATED -> Verdict.OVERHEATED;
+        };
+        if (verdict.fires()) {
+            burstFrom = tick;
+            followUps = 0;
+            followUpsLeft = stats.bolts() - 1;
+        }
+        return verdict;
+    }
+
+    private void reject(int sequence) {
+        if (rejected.size() < MAX_REJECTED) {
+            rejected.add(sequence);
+        }
+    }
+
+    /** The number the client's next shot carries. */
+    public int expected() {
+        return expected;
+    }
+
+    /** The gun changed outside a shot, as a caught vent does, so the client hears of it with the next report. */
+    public void changed() {
+        reportDue = true;
+    }
+
+    /** What the client has not heard yet, once. */
+    public Optional<ToClient.WeaponState> report(Heat heat, long tick) {
+        if (!reportDue) {
+            return Optional.empty();
+        }
+        reportDue = false;
+        var state = new ToClient.WeaponState(heat.level(), heat.ventTicks(tick), heat.window(tick), acknowledged, rejected);
+        rejected.clear();
+        return Optional.of(state);
+    }
+
+    private static double degreesBetween(float yaw, float pitch, float otherYaw, float otherPitch) {
+        var one = Spread.Direction.look(yaw, pitch);
+        var other = Spread.Direction.look(otherYaw, otherPitch);
+        double cosine = one.x() * other.x() + one.y() * other.y() + one.z() * other.z();
+        return Math.toDegrees(Math.acos(Math.clamp(cosine, -1, 1)));
+    }
+}

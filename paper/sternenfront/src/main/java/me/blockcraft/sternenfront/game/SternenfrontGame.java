@@ -1,6 +1,5 @@
 package me.blockcraft.sternenfront.game;
 
-import io.papermc.paper.math.Angle;
 import me.blockcraft.api.BlockcraftApi;
 import me.blockcraft.api.config.BundledDefaults;
 import me.blockcraft.api.game.Arena;
@@ -35,9 +34,10 @@ import me.blockcraft.api.sound.Sounds;
 import me.blockcraft.api.scene.Scenes;
 import me.blockcraft.api.task.Tasks;
 import me.blockcraft.api.settings.PaperLanguage;
-import me.blockcraft.client.protocol.FireMode;
 import me.blockcraft.client.protocol.Handling;
 import me.blockcraft.client.protocol.Heat;
+import me.blockcraft.client.protocol.Spread;
+import me.blockcraft.client.protocol.ToServer;
 import me.blockcraft.common.message.Language;
 import me.blockcraft.common.message.Messages;
 import me.blockcraft.common.settings.PlayerSetting;
@@ -138,19 +138,15 @@ public final class SternenfrontGame implements RoundHost.Game {
     private static final float SHOT_VOLUME = 2f;
     private static final float BOT_SHOT_VOLUME = 1.5f;
     private static final float SHOT_SHIFT = 0.06f;
-    /** A click this many ticks before the gun is ready fires once it is, rather than going unanswered. */
-    private static final int PULL_BUFFER_TICKS = 3;
-    private static final double MS_PER_TICK = 1000.0 / TICKS_PER_SECOND;
-    /** A client answers on its next tick, and the server reads that answer on its next. */
-    private static final int ANSWER_MARGIN_TICKS = 2;
     private static final NamespacedKey AIM = new NamespacedKey("sternenfront", "aim");
-    private static final NamespacedKey BRACE = new NamespacedKey("sternenfront", "brace");
-    /** What a sprint adds to the vanilla walking pace. */
-    private static final double SPRINT_BOOST = 0.3;
+    /**
+     * The pace a sprint lost to a raised gun before the client mod ended sprints itself. A crash could save it with the
+     * player, so joining still takes it off.
+     */
+    private static final NamespacedKey LEGACY_BRACE = new NamespacedKey("sternenfront", "brace");
+    private static final float NORMAL_WALK = 0.2f;
     private static final int BANNER_TICKS = 55;
     private static final String FIELD_OBJECTIVES = "field-objectives.yml";
-
-    private record Burst(Player shooter, Blaster blaster, long at) { }
 
     private final Plugin plugin;
     private final RoundScope scope;
@@ -175,8 +171,7 @@ public final class SternenfrontGame implements RoundHost.Game {
     private Posts posts;
     private final WeaponHandling handling;
     private final Bolts bolts;
-    private final TriggerCells triggerCells = new TriggerCells();
-    private final TriggerBox triggerBox;
+    private final ClientLink link;
     private final PresentationConfig presentationConfig;
     private final BattleEffects effects;
     private final Spectacle spectacle;
@@ -222,7 +217,6 @@ public final class SternenfrontGame implements RoundHost.Game {
     private final Map<UUID, Faction> roster = new HashMap<>();
     private final Map<UUID, Blaster> lastBolt = new HashMap<>();
     private final Set<UUID> strikesReady = new HashSet<>();
-    private final List<Burst> bursts = new ArrayList<>();
     private Reinforcements reinforcements;
     private RoundActs acts;
     /** From the assault on, who trails and which post they land next to. */
@@ -272,7 +266,7 @@ public final class SternenfrontGame implements RoundHost.Game {
         this.handling = WeaponHandling.from(plugin.getConfig().getConfigurationSection("combat.handling"));
         this.presentationConfig = PresentationConfig.from(plugin.getConfig());
         this.bolts = new Bolts(this);
-        this.triggerBox = new TriggerBox(plugin);
+        this.link = new ClientLink(this, ClientLink.Settings.from(plugin.getConfig()));
         this.effects = new BattleEffects(this);
         this.spectacle = new Spectacle(this);
         this.music = new BattleMusic(this, BattleMusic.Settings.from(plugin.getConfig()));
@@ -340,6 +334,10 @@ public final class SternenfrontGame implements RoundHost.Game {
 
     public Messages messages(Player viewer) {
         return PaperLanguage.messages(messages, viewer);
+    }
+
+    public FeelConfig feel() {
+        return feel;
     }
 
     public SternenfrontConfig config() {
@@ -639,8 +637,12 @@ public final class SternenfrontGame implements RoundHost.Game {
         if (!scope.reseating()) {
             career.greet(player);
         }
-        // Player data saved during a crash keeps a raised scope's walk speed, which would hold the player still.
         lowerAim(player);
+        AttributeScale.remove(player, Attribute.MOVEMENT_SPEED, LEGACY_BRACE);
+        // The long rifle's scope once narrowed the view by a negative walk speed, which a crash could save.
+        if (player.getWalkSpeed() < 0) {
+            player.setWalkSpeed(NORMAL_WALK);
+        }
         if (intro.running()) {
             if (round.rejoin(player)) {
                 PlayerReset.reset(player, GameMode.ADVENTURE);
@@ -737,8 +739,7 @@ public final class SternenfrontGame implements RoundHost.Game {
         boolean wasPlaying = round.leave(player);
         teams.leave(player.getUniqueId());
         fighters.remove(player.getUniqueId());
-        triggerCells.forget(player.getUniqueId());
-        triggerBox.forget(player.getUniqueId());
+        link.forget(player.getUniqueId());
         heroes.forget(player);
         BlockcraftApi.get().tabTeams().clearColor(player);
         if (phase() == GamePhase.INGAME && wasPlaying) {
@@ -1108,16 +1109,16 @@ public final class SternenfrontGame implements RoundHost.Game {
         heroes.tick(tick);
         speeders.tick(tick);
         battlefield.tick(tick);
-        fireBursts();
         for (var player : round.players()) {
             var fighter = fighters.get(player.getUniqueId());
             if (fighter == null) {
                 continue;
             }
             if (fighter.onField()) {
-                brace(player, fighter);
+                if (player.isSprinting()) {
+                    fighter.sprinted(tick);
+                }
                 fighter.heat().tick(tick);
-                trigger(player, fighter);
                 player.setExp(fighter.heat().level());
                 aim(player, fighter);
                 combat.tick(player);
@@ -1126,6 +1127,7 @@ public final class SternenfrontGame implements RoundHost.Game {
             } else {
                 deployment.deployWhenDue(player, fighter);
             }
+            link.tick(player, fighter, tick);
         }
         minimap.tick(tick);
         if (tick % TICKS_PER_SECOND == 0) {
@@ -1308,163 +1310,78 @@ public final class SternenfrontGame implements RoundHost.Game {
         dirty = true;
     }
 
-    /**
-     * The client began breaking one of its {@link TriggerCells}: the trigger went down, or carries on after a restart.
-     * It plays the cell's hit sound each time, which only it knows of and which is cut short here.
-     */
-    public void triggerStarted(Player player) {
+    /** The client mod is there: it gets the arsenal, and a life if its player is on the field already. */
+    public void clientHello(Player player) {
+        link.arsenal(player);
         var fighter = fighters.get(player.getUniqueId());
-        player.stopSound(TriggerCells.HIT, SoundCategory.BLOCKS);
-        if (fighter != null && fighter.trigger().started(tick, answerTicks(player))) {
-            pull(player, true);
+        if (fighter != null && onField(player)) {
+            factionOf(player).ifPresent(faction -> link.life(player, fighter, faction));
         }
     }
 
-    /** A left click's swing, which a held trigger repeats every tick. */
-    public void triggerSwung(Player player) {
-        var fighter = fighters.get(player.getUniqueId());
-        if (fighter != null && fighter.trigger().swung(tick)) {
-            pull(player, true);
-        }
-    }
-
-    public void triggerStopped(Player player) {
+    public void clientAim(Player player, boolean raised) {
         var fighter = fighters.get(player.getUniqueId());
         if (fighter != null) {
-            fighter.trigger().stopped(tick);
-            fighter.stoppedBreaking(tick);
+            fighter.aim(raised);
         }
     }
 
-    public TriggerCells triggerCells() {
-        return triggerCells;
-    }
-
-    public TriggerBox triggerBox() {
-        return triggerBox;
-    }
-
-    /** How long after the server sends something a client's answer to it may take to arrive. */
-    private static int answerTicks(Player player) {
-        return (int) Math.ceil(player.getPing() / MS_PER_TICK) + ANSWER_MARGIN_TICKS;
-    }
-
-    /**
-     * Fires a click that was held over, keeps an automatic blaster firing while its trigger is held, and shows the
-     * trigger's cells only from a click until the client lets go, since every renderer outlines the cell around the eyes.
-     * Between holds a click meets the {@link TriggerBox} instead, and the cells it brings reach the client while the
-     * button is still down. A venting gun has no cells: a trigger held through the vent would only sound the cells'
-     * hits, and its clicks still try the vent's window. A client that breaks a cell sends no use, so every half second
-     * of a held trigger the cells go away for a tick, which lets it say whether it aims.
-     */
-    private void trigger(Player player, Fighter fighter) {
-        var trigger = fighter.trigger();
-        trigger.tick(tick);
-        var held = factionOf(player).flatMap(fighter::blaster)
-                .filter(blaster -> HotbarItem.of(player.getInventory().getItemInMainHand(), Blaster.class).isPresent());
-        if (held.isEmpty() || player.isInsideVehicle()) {
-            trigger.release();
-            fighter.dropPull();
-            triggerCells.hide(player);
-            triggerBox.hide(player);
-            return;
-        }
-        boolean automatic = firing(player, held.get()).mode() == FireMode.AUTOMATIC;
-        boolean holding = automatic && trigger.held(tick);
-        if (holding) {
-            fighter.holdAim(tick);
-        }
-        if (fighter.pullDue(tick)) {
-            pull(player, true);
-        } else if (holding && pull(player, false) && fighter.askAim(tick)) {
-            // Right after a shot the gun waits out its cooldown anyway, so the client's stop and restart cost no shot.
-            triggerCells.hide(player);
-            triggerBox.show(player, true);
-            return;
-        }
-        int answer = answerTicks(player);
-        if (automatic && BlockcraftApi.get().resourcePack().applied(player) && !fighter.heat().venting(tick)
-                && (trigger.answering(tick, answer) || fighter.askingAim(tick, answer))) {
-            triggerCells.show(player, tick);
-            if (trigger.unstarted(tick)) {
-                var item = player.getInventory().getItemInMainHand();
-                Blaster.regrip(item);
-                player.getInventory().setItemInMainHand(item);
-            }
-        } else {
-            triggerCells.hide(player);
-        }
-        triggerBox.show(player, !triggerCells.shown(player));
-    }
-
-    /**
-     * One pull of the trigger. A fresh one, a click, tries a vent's window and is held over when the gun is nearly ready
-     * or still coming up from a sprint; a held trigger only fires whenever the gun is ready. True when a shot left.
-     */
-    private boolean pull(Player player, boolean fresh) {
+    /** A fresh pull of the trigger during a vent tries the vent's window. */
+    public void clientTrigger(Player player, boolean down) {
         var fighter = fighters.get(player.getUniqueId());
-        var faction = factionOf(player);
-        var held = fighter == null ? Optional.<Blaster>empty() : faction.flatMap(fighter::blaster);
-        if (!onField(player) || held.isEmpty() || faction.isEmpty() || player.isInsideVehicle()) {
-            return false;
+        if (fighter == null || !down || !onField(player) || !fighter.heat().venting(tick)) {
+            return;
         }
-        var blaster = held.get();
-        fighter.brace(tick);
-        if (lowered(player)) {
-            if (fresh) {
-                fighter.queuePull(Math.max(tick, fighter.sprintedAt() + handling.sprintRecoveryTicks(blaster)) + 1);
-            }
-            return false;
+        switch (fighter.heat().pull(tick)) {
+            case CAUGHT -> vented(player);
+            case MISSED -> ventMissed(player);
+            case NOT_COUNTED -> { }
         }
-        var stats = firing(player, blaster);
-        var heat = fighter.heat();
-        if (!fresh && (heat.venting(tick) || tick < heat.readyAt(stats.cooldownTicks()))) {
-            return false;
-        }
-        var trigger = heat.fire(tick, stats.cooldownTicks(), stats.heat());
-        if (trigger == Heat.Trigger.TOO_SOON) {
-            long ready = heat.readyAt(stats.cooldownTicks());
-            if (ready - tick <= PULL_BUFFER_TICKS) {
-                fighter.queuePull(ready);
-            }
-            return false;
-        }
-        if (!heatAllows(player, fighter, trigger)) {
-            return false;
-        }
-        fighter.endProtection();
-        Bukkit.getPluginManager().callEvent(new ShotEvent(player));
-        shoot(player, faction.get(), blaster);
-        for (int bolt = 1; bolt < stats.bolts(); bolt++) {
-            bursts.add(new Burst(player, blaster, tick + (long) bolt * stats.burstTicks()));
-        }
-        player.setExp(heat.level());
-        return true;
+        fighter.shots().changed();
     }
 
     /**
-     * A sprint lowers the gun, and a pull of the trigger or a look down the sights brings it back up: the client goes on
-     * sprinting, since only it can end a sprint, so its pace is taken back to a walk for as long as the gun is up.
+     * A bolt the client mod fired and drew already. Checked against the rules, it fires along the client's look, off it
+     * by this life's seeded spread, and everyone but the shooter sees and hears it.
      */
-    private void brace(Player player, Fighter fighter) {
-        boolean braced = fighter.braced(tick) && HotbarItem.of(player.getInventory().getItemInMainHand(), Blaster.class).isPresent();
-        if (player.isSprinting() && !braced) {
-            fighter.sprinted(tick);
+    public void clientShot(Player player, ToServer.Shot shot) {
+        var fighter = fighters.get(player.getUniqueId());
+        if (fighter == null) {
+            return;
         }
-        boolean slowed = braced && player.isSprinting();
-        var speed = Objects.requireNonNull(player.getAttribute(Attribute.MOVEMENT_SPEED));
-        if (slowed != (speed.getModifier(BRACE) != null)) {
-            AttributeScale.remove(player, Attribute.MOVEMENT_SPEED, BRACE);
-            if (slowed) {
-                AttributeScale.apply(player, Attribute.MOVEMENT_SPEED, BRACE, 1 / (1 + SPRINT_BOOST) - 1);
+        var faction = factionOf(player);
+        var blaster = faction.flatMap(fighter::blaster)
+                .filter(held -> HotbarItem.of(player.getInventory().getItemInMainHand(), Blaster.class).filter(held::equals).isPresent());
+        var view = player.getLocation();
+        var shooter = new ClientShots.Shooter(tick, onField(player), player.isInsideVehicle(), view.getYaw(), view.getPitch(),
+                player.isSprinting(), fighter.sprintedAt());
+        var gun = blaster.map(held -> new ClientShots.Gun(firing(player, held), handling.factors(held), fighter.heat()));
+        var verdict = fighter.shots().check(shot, shooter, gun, link.shotRules());
+        if (!verdict.fires() || faction.isEmpty() || blaster.isEmpty()) {
+            return;
+        }
+        if (verdict != ClientShots.Verdict.FOLLOWED) {
+            fighter.endProtection();
+            Bukkit.getPluginManager().callEvent(new ShotEvent(player));
+            if (verdict == ClientShots.Verdict.OVERHEATED) {
+                overheated(player);
             }
         }
+        var stats = firing(player, blaster.get());
+        double spread = handling.spread(blaster.get(), stats.spread(), posture(player), fighter.heat().level());
+        var aimed = Spread.scatter(Spread.Direction.look(shot.yaw(), shot.pitch()), fighter.spreadSeed(), shot.sequence(), spread);
+        shoot(player, faction.get(), blaster.get(), new Vector(aimed.x(), aimed.y(), aimed.z()));
+        player.setExp(fighter.heat().level());
+    }
+
+    public ClientLink link() {
+        return link;
     }
 
     /** Whether {@code player}'s gun is down from a sprint, which it holds until its blaster's recovery has passed. */
     public boolean lowered(Player player) {
         var fighter = fighters.get(player.getUniqueId());
-        return fighter != null && (player.isSprinting() && !fighter.braced(tick) || factionOf(player).flatMap(fighter::blaster)
+        return fighter != null && (player.isSprinting() || factionOf(player).flatMap(fighter::blaster)
                 .filter(blaster -> handling.lowered(blaster, fighter.sprintedAt(), tick)).isPresent());
     }
 
@@ -1512,13 +1429,13 @@ public final class SternenfrontGame implements RoundHost.Game {
         };
     }
 
-    private void shoot(Player player, Faction faction, Blaster blaster) {
-        effects.fire(player, faction, blaster, player.getEyeLocation().getDirection(), fighter(player).heat().level());
-        var stats = config.stats(blaster);
-        bolts.fire(player, faction, blaster, stats);
-        shotSound(player, blaster, SHOT_VOLUME);
+    private void shoot(Player player, Faction faction, Blaster blaster, Vector direction) {
+        effects.fire(player, faction, blaster, direction, fighter(player).heat().level());
+        bolts.fireClientShot(player, faction, blaster, firing(player, blaster), direction);
+        float shift = 1 + (float) ThreadLocalRandom.current().nextDouble(-SHOT_SHIFT, SHOT_SHIFT);
+        blaster.shotSound().playAround(player, SHOT_VOLUME, shift);
         if (blaster.repeater()) {
-            kick(player);
+            SoundCue.BLASTER_HEAVY_THUMP.playAround(player, SHOT_VOLUME * effects.config().heavyBlaster().thumpVolume(), shift);
         }
     }
 
@@ -1528,33 +1445,6 @@ public final class SternenfrontGame implements RoundHost.Game {
         if (blaster.repeater()) {
             SoundCue.BLASTER_HEAVY_THUMP.playFrom(shooter, volume * effects.config().heavyBlaster().thumpVolume(), shift);
         }
-    }
-
-    /** Turns the view up and back a tick later; a relative turn is no teleport, so it does not hold the walk. */
-    private void kick(Player player) {
-        float degrees = effects.config().heavyBlaster().kickDegrees();
-        if (degrees > 0) {
-            player.setRotation(Angle.relative(0), Angle.relative(-degrees));
-            Tasks.later(plugin, 1, () -> {
-                if (player.isOnline()) {
-                    player.setRotation(Angle.relative(0), Angle.relative(degrees));
-                }
-            });
-        }
-    }
-
-    private void fireBursts() {
-        bursts.removeIf(burst -> {
-            if (burst.at() > tick) {
-                return false;
-            }
-            var fighter = fighters.get(burst.shooter().getUniqueId());
-            if (onField(burst.shooter()) && fighter != null) {
-                factionOf(burst.shooter()).filter(faction -> fighter.blaster(faction).filter(burst.blaster()::equals).isPresent())
-                        .ifPresent(faction -> shoot(burst.shooter(), faction, burst.blaster()));
-            }
-            return true;
-        });
     }
 
     private void overheated(Player player) {
@@ -2075,10 +1965,7 @@ public final class SternenfrontGame implements RoundHost.Game {
             loop.cancel();
             loop = null;
         }
-        bursts.clear();
         bolts.clear();
-        triggerCells.clear();
-        triggerBox.clear();
         glint.clear();
         effects.clear();
         spectacle.clear();
@@ -2171,35 +2058,18 @@ public final class SternenfrontGame implements RoundHost.Game {
         BlockcraftApi.get().notifications().reward(killer, messages(killer).get("streak.earned", Formatter.number("kills", feel.orbitalStreak())));
     }
 
-    /**
-     * A held right click aims a blaster, and the slower walk that comes with it narrows a client's view a little. A long
-     * rifle walks slower still and looks through its {@link RifleScope}.
-     */
+    /** A held right click aims a blaster and slows the walk; a long rifle walks slower still in its scope. */
     private void aim(Player player, Fighter fighter) {
         boolean aiming = aiming(player);
         boolean scoped = aiming && longRifleInHand(player);
         fighter.scoping(tick, scoped);
-        slowForAim(player, aiming ? OptionalDouble.of((scoped ? feel.aim().scopedWalk() : feel.aim().speedShare()) - 1) : OptionalDouble.empty());
-        if (scoped) {
-            RifleScope.raise(player, feel.aim().scopeZoom(), BlockcraftApi.get().resourcePack().applied(player));
-        } else {
-            RifleScope.lower(player);
-        }
-    }
-
-    /** A right click with a blaster, which the client repeats while it is held. */
-    public void raiseSights(Player player) {
-        var fighter = fighters.get(player.getUniqueId());
-        if (fighter != null && onField(player)) {
-            fighter.aimed(tick);
-            fighter.brace(tick);
-        }
+        slowForAim(player, aiming ? OptionalDouble.of((scoped ? feel.aim().scopedWalk() : feel.aim().walk()) - 1) : OptionalDouble.empty());
     }
 
     /** Whether {@code player} holds a blaster at the sights. */
     public boolean aiming(Player player) {
         var fighter = fighters.get(player.getUniqueId());
-        return fighter != null && fighter.aiming(tick) && !player.isInsideVehicle() && !lowered(player)
+        return fighter != null && fighter.aimRaised() && !player.isInsideVehicle() && !lowered(player)
                 && HotbarItem.of(player.getInventory().getItemInMainHand(), Blaster.class).isPresent();
     }
 
@@ -2231,10 +2101,6 @@ public final class SternenfrontGame implements RoundHost.Game {
 
     void lowerAim(Player player) {
         slowForAim(player, OptionalDouble.empty());
-        AttributeScale.remove(player, Attribute.MOVEMENT_SPEED, BRACE);
-        RifleScope.lower(player);
-        triggerCells.hide(player);
-        triggerBox.hide(player);
     }
 
     private Component factionDisplay(Faction faction) {

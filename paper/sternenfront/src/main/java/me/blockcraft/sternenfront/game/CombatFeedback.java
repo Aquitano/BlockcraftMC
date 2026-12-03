@@ -8,7 +8,6 @@ import me.blockcraft.api.presentation.HitMarker;
 import me.blockcraft.api.presentation.HitMarkers;
 import me.blockcraft.api.presentation.ScreenEffects;
 import me.blockcraft.api.scene.Scenes;
-import me.blockcraft.client.protocol.Handling;
 import me.blockcraft.common.message.Messages;
 import me.blockcraft.sternenfront.combat.DamageDirection;
 import me.blockcraft.sternenfront.reinforcement.Reinforcement;
@@ -92,8 +91,6 @@ public final class CombatFeedback {
         long rattledAt = Long.MIN_VALUE;
         float rattleYaw;
         boolean strained;
-        long sightsAt = Long.MIN_VALUE / 2;
-        long firedAt = Long.MIN_VALUE / 2;
 
         /**
          * Whether the gun in hand is down from a sprint, or came up within the last {@code raisedTicks}. Putting the gun
@@ -106,22 +103,6 @@ public final class CombatFeedback {
             }
             this.lowered = down;
             return down ? Optional.of(Readiness.LOWERED) : aiming && tick < raisedUntil ? Optional.of(Readiness.RAISED) : Optional.empty();
-        }
-
-        /**
-         * Whether the crosshair closes to the sights. A client that holds its trigger says that it still aims only when
-         * asked, and a missed answer leaves a gap in the aim that can last until the trigger is let go. So for
-         * {@code holdTicks} after the sights were last seen, a player who was {@code firing} within as long still
-         * counts as aiming, and the crosshair does not open and close between shots.
-         */
-        boolean atSights(boolean aiming, boolean firing, long tick, int holdTicks) {
-            if (aiming) {
-                sightsAt = tick;
-            }
-            if (firing) {
-                firedAt = tick;
-            }
-            return aiming || tick - sightsAt <= holdTicks && tick - firedAt <= holdTicks;
         }
 
         /**
@@ -240,7 +221,6 @@ public final class CombatFeedback {
     private final int eliteReadyTicks;
     private final int noticeTicks;
     private final int raisedTicks;
-    private final int sightsHoldTicks;
     private final double hotAt;
     private final float hitVolume;
     private final float headshotVolume;
@@ -262,7 +242,6 @@ public final class CombatFeedback {
         eliteReadyTicks = Math.clamp(read.integer("combat-feedback.elite-ready-ticks"), 1, 200);
         noticeTicks = Math.clamp(read.integer("combat-feedback.notice-ticks"), 1, 100);
         raisedTicks = Math.clamp(read.integer("combat-feedback.raised-ticks"), 1, 40);
-        sightsHoldTicks = Math.clamp(read.integer("combat-feedback.sights-hold-ticks"), 0, 40);
         hotAt = Math.clamp(read.decimal("heat.warning-level"), 0.1, 0.99);
         hitVolume = (float) Math.clamp(read.decimal("combat-feedback.sound.hit"), 0, 1);
         headshotVolume = (float) Math.clamp(read.decimal("combat-feedback.sound.headshot"), 0, 1);
@@ -474,9 +453,7 @@ public final class CombatFeedback {
         return game.factionOf(player).flatMap(fighter::blaster).flatMap(blaster -> {
             double base = game.config().stats(blaster).spread();
             var posture = game.posture(player);
-            boolean sights = state.atSights(posture.aiming(), fighter.trigger().held(tick), tick, sightsHoldTicks);
-            var shown = new Handling.Posture(posture.moving(), sights, posture.airborne(), posture.scopedTicks());
-            return spreadCrosshair.size(base, handling.spread(blaster, base, shown, fighter.heat().level()));
+            return spreadCrosshair.size(base, handling.spread(blaster, base, posture, fighter.heat().level()));
         });
     }
 

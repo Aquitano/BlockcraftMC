@@ -696,6 +696,7 @@ public final class Deployment {
         PlayerReset.reset(player, GameMode.ADVENTURE);
         config.combat().apply(player);
         fighter.deployed(config.heat(), game.tick() + config.respawn().protectionSeconds() * TICKS_PER_SECOND, hero);
+        game.link().life(player, fighter, faction);
         fighter.reinforcement(unit);
         fighter.hurt(game.tick());
         hero.ifPresentOrElse(chosen -> {
