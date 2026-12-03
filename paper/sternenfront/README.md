@@ -220,12 +220,14 @@ rides nothing, the shot is next in turn, its look is within `combat.client-shots
 client reported, and the gun's interval, vent and sprint recovery allow it, each up to `grace-ticks` early. A refused
 shot is reported back and its bolt disappears. A fired bolt leaves along the client's look, off it by a spread that the
 server seeds for each life and the shot's number decides, so both sides scatter it the same way and no client picks its
-own. Heat is the server's: the mod mirrors it to know when the gun fires and takes the server's after each report.
+own. Heat is the server's: the mod mirrors it to know when the gun fires and takes the server's after each report. A
+speeder's cannon shares the rider's heat, and the report after each cannon shot says when the gun last fired.
 
 The mod draws the shooter's own shot at once: its sound, a muzzle flash at `presentation.muzzle-flash.own-scale`, the
 gun kicking into its firing pose, `recoil` degrees per bolt that come back down over `combat.recoil-recovery-ticks`,
 and the bolt, or a long rifle's beam, as the model and colour everyone else sees. The server sends the shooter none of
-their own bolt, trail, beam or shot sound. Hit markers, hit sounds and the headshot rattle stay the server's. While a
+their own bolt, trail, beam or shot sound, and tells the mod how far out each bolt stopped, so the drawn bolt or beam
+ends there too. Hit markers, hit sounds and the headshot rattle stay the server's. While a
 blaster is in hand the client draws no block outline.
 
 A blaster item is a stick that the pack draws by the hoe's item model, since a stick does nothing of its own on a
