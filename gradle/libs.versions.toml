@@ -20,6 +20,9 @@ nexo = "1.28.0"
 glowingentities = "2.0.2"
 bettermodel = "3.6.0"
 betonquest = "3.3.0"
+fabric-loom = "1.18.4"
+fabric-loader = "0.20.1"
+fabric-api = "0.168.0+26.3"
 
 [libraries]
 junit = { module = "junit:junit", version = "4.13.2" }
@@ -41,11 +44,17 @@ bettermodel-api = { module = "io.github.toxicity188:bettermodel-bukkit-api", ver
 betonquest-api = { module = "org.betonquest.betonquest:api", version.ref = "betonquest" }
 betonquest-core = { module = "org.betonquest.betonquest:core", version.ref = "betonquest" }
 betonquest-lib = { module = "org.betonquest.betonquest:lib", version.ref = "betonquest" }
+minecraft = { module = "com.mojang:minecraft", version.ref = "minecraft" }
+fabric-loader = { module = "net.fabricmc:fabric-loader", version.ref = "fabric-loader" }
+fabric-api = { module = "net.fabricmc.fabric-api:fabric-api", version.ref = "fabric-api" }
 
 # Gradle plugins consumed by buildSrc convention plugins
 error-prone-gradle = { module = "net.ltgt.errorprone:net.ltgt.errorprone.gradle.plugin", version.ref = "error-prone-gradle" }
 run-task = { module = "xyz.jpenilla:run-task", version.ref = "run-task" }
 shadow = { module = "com.gradleup.shadow:shadow-gradle-plugin", version.ref = "shadow" }
+
+[plugins]
+fabric-loom = { id = "net.fabricmc.fabric-loom", version.ref = "fabric-loom" }
 
 [bundles]
 betonquest = ["betonquest-api", "betonquest-core", "betonquest-lib"]

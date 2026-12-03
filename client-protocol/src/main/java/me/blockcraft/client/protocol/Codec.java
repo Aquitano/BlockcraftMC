@@ -75,9 +75,11 @@ public final class Codec {
                     out.writeDouble(heat.missPenaltyShare());
                     out.writeFloat(look.boltWidth());
                     out.writeFloat(look.boltLength());
+                    out.writeFloat(look.modelLength());
                     out.writeFloat(look.trailSize());
                     out.writeFloat(look.trailStep());
                     out.writeInt(look.flashTicks());
+                    out.writeInt(look.beamTicks());
                 }
                 case ToClient.Life(long spreadSeed, int nextSequence, String boltModel, String flashModel, int boltColour) -> {
                     out.writeByte(1);
@@ -112,7 +114,8 @@ public final class Codec {
                     weapons.put(entry.getKey(), entry.getValue());
                 }
                 var heat = new Heat.Rules(in.readInt(), in.readDouble(), in.readInt(), in.readDouble(), in.readDouble());
-                var look = new ToClient.Look(in.readFloat(), in.readFloat(), in.readFloat(), in.readFloat(), in.readInt());
+                var look = new ToClient.Look(in.readFloat(), in.readFloat(), in.readFloat(), in.readFloat(), in.readFloat(),
+                        in.readInt(), in.readInt());
                 yield new ToClient.Arsenal(weapons, heat, look);
             }
             case 1 -> new ToClient.Life(in.readLong(), in.readInt(), readText(in), readText(in), in.readInt());

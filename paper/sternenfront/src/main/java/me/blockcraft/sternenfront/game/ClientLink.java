@@ -6,6 +6,7 @@ import me.blockcraft.client.protocol.Channels;
 import me.blockcraft.client.protocol.Codec;
 import me.blockcraft.client.protocol.ToClient;
 import me.blockcraft.client.protocol.ToServer;
+import me.blockcraft.sternenfront.combat.BattleEffects;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.entity.Player;
 
@@ -63,8 +64,8 @@ public final class ClientLink {
         var weapons = Arrays.stream(Blaster.values()).filter(blaster -> blaster != Blaster.SPEEDER_CANNON)
                 .collect(Collectors.toMap(Blaster::id, blaster -> weapon(player, blaster)));
         var bolt = game.effects().config().bolt();
-        var look = new ToClient.Look(bolt.width(), bolt.length(), bolt.ownTrailSize(), (float) bolt.trailStep(),
-                game.effects().config().muzzleFlash().ticks());
+        var look = new ToClient.Look(bolt.width(), bolt.length(), Bolts.MODEL_LENGTH, bolt.ownTrailSize(), (float) bolt.trailStep(),
+                game.effects().config().muzzleFlash().ticks(), BattleEffects.TRACER_TICKS);
         send(player, new ToClient.Arsenal(weapons, game.config().heat(), look));
     }
 

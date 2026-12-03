@@ -47,8 +47,13 @@ public sealed interface ToClient {
     record Cue(String sound, float volume) {
     }
 
-    /** A bolt's model is {@code width} by {@code length}; its trail is dust of {@code trailSize} every {@code trailStep} blocks. */
-    record Look(float boltWidth, float boltLength, float trailSize, float trailStep, int flashTicks) {
+    /**
+     * A bolt's model, {@code modelLength} blocks long as the pack draws it, shows scaled to {@code boltWidth} by
+     * {@code boltLength}; its trail is dust of {@code trailSize} every {@code trailStep} blocks. A muzzle flash lasts
+     * {@code flashTicks} and a hitscan shot's beam {@code beamTicks}.
+     */
+    record Look(float boltWidth, float boltLength, float modelLength, float trailSize, float trailStep, int flashTicks,
+                int beamTicks) {
     }
 
     /**

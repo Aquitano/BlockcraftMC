@@ -46,7 +46,7 @@ public final class Bolts {
     private static final double CLEAR_OF_EYES = 2.5;
     /** How far the client draws a particle that is not forced. */
     private static final double UNFORCED_RANGE = 32;
-    private static final float MODEL_LENGTH = 1.22f;
+    static final float MODEL_LENGTH = 1.22f;
     private static final double HEAD_BELOW_EYES = 0.25;
     private static final float IMPACT_VOLUME = 0.6f;
     private static final double HEAVY_IMPACT_LIFT = 0.15;

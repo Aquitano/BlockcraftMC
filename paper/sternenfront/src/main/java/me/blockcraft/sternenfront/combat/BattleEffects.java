@@ -81,7 +81,7 @@ public final class BattleEffects {
     private static final double PARTICLE_RANGE_SQUARED = 32 * 32;
     private static final double CLEAR_OF_EYES_SQUARED = 2.5 * 2.5;
     private static final double HEAVY_CLEAR_OF_EYES_SQUARED = 4 * 4;
-    private static final int TRACER_TICKS = 3;
+    public static final int TRACER_TICKS = 3;
     private static final int PUSH_TICKS = 8;
     private static final int RALLY_TICKS = 12;
     private static final int SHIELD_RIPPLE_TICKS = 6;
