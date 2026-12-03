@@ -242,7 +242,9 @@ server sets to the faction's `bolt` colour on a bolt and to the blade's colour o
   its colour and a ribbon through where it was over the last eighth of a second. The relic blade is black and has no
   core. A held blade hums the pack's `saber.hum` on a loop, louder and higher the faster its tip moves; the server no
   longer plays the hum.
-- A bolt or beam that ends on a block sparks there and leaves a mark on the face that glows in its colour and fades.
+- A bolt or beam that ends on a block sends every mod in the world `Impact` with the point and the face it hit, which
+  sparks there and leaves a mark on the face that glows in its colour and fades. The shooter's own bolt marks only
+  once the server's `Impact` arrives.
 - A bolt blocked or parried by a blade sends every mod in the world `Deflected`, which sparks and flashes there in the
   blade's colour.
 

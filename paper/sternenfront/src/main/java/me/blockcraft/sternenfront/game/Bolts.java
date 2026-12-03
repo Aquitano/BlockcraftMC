@@ -211,6 +211,9 @@ public final class Bolts {
             if (wall != null) {
                 var face = wall.getHitBlockFace();
                 var normal = face == null ? bolt.direction.clone().multiply(-1) : face.getDirection();
+                if (face != null && face.isCartesian()) {
+                    game.link().impact(at, face, bolt.shot.faction());
+                }
                 boolean shield = game.gadgets().impact(wall.getHitBlock(), at, bolt.direction)
                         || game.fieldObjectives().impact(wall.getHitBlock(), at, normal);
                 game.effects().boltOnWall(at, normal, wall.getHitBlock(), shield, bolt.shot.faction());

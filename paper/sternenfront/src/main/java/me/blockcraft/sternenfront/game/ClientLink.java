@@ -9,6 +9,7 @@ import me.blockcraft.client.protocol.ToServer;
 import me.blockcraft.sternenfront.combat.BattleEffects;
 import org.bukkit.Color;
 import org.bukkit.Location;
+import org.bukkit.block.BlockFace;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.entity.Player;
 
@@ -102,7 +103,16 @@ public final class ClientLink {
     /** A bolt met {@code blocker}'s lit blade at {@code at}: every mod in the world flashes it in the blade's colour. */
     public void deflected(Player blocker, Location at, boolean parried) {
         var blade = game.heroOf(blocker).map(hero -> game.heroes().sabers().colour(blocker, hero)).orElse(Color.WHITE);
-        var bytes = Codec.encode(new ToClient.Deflected(at.getX(), at.getY(), at.getZ(), blade.asRGB(), parried));
+        sendAll(at, new ToClient.Deflected(at.getX(), at.getY(), at.getZ(), blade.asRGB(), parried));
+    }
+
+    /** {@code faction}'s bolt or beam ended on {@code face} of a block at {@code at}: every mod in the world marks it there. */
+    public void impact(Location at, BlockFace face, Faction faction) {
+        sendAll(at, new ToClient.Impact(at.getX(), at.getY(), at.getZ(), ToClient.Face.valueOf(face.name()), faction.bolt().asRGB()));
+    }
+
+    private void sendAll(Location at, ToClient message) {
+        var bytes = Codec.encode(message);
         at.getWorld().getPlayers().forEach(viewer -> viewer.sendPluginMessage(game.plugin(), Channels.STATE, bytes));
     }
 
