@@ -47,7 +47,7 @@ public final class Combat {
 
     private final Consumer<ToServer> send;
     private final Glows glows;
-    private final Effects effects;
+    private final Effects effects = new Effects();
     private final View view = new View();
     private Optional<ToClient.Arsenal> arsenal = Optional.empty();
     private Optional<ToClient.Life> life = Optional.empty();
@@ -72,7 +72,6 @@ public final class Combat {
     Combat(Consumer<ToServer> send, Glows glows) {
         this.send = send;
         this.glows = glows;
-        effects = new Effects(glows);
     }
 
     public View view() {
@@ -117,6 +116,7 @@ public final class Combat {
             case ToClient.WeaponState state -> correct(state);
             case ToClient.Stopped stopped -> effects.stop(stopped.sequence(), stopped.distance());
             case ToClient.Deflected deflected -> glows.deflected(deflected);
+            case ToClient.Impact impact -> glows.impact(impact);
         }
     }
 

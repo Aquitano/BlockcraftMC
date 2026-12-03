@@ -28,15 +28,11 @@ final class BoltLook implements SubmitNodeCollector.CustomGeometryRenderer {
     private boolean placed;
     private Vec3 first = Vec3.ZERO;
     private Vec3 last = Vec3.ZERO;
-    private int ticks;
-    float perTick;
+    private float perTick;
     private float travelled;
-    float dirX;
-    float dirY;
-    float dirZ;
-    /** The model's two ends in the world as last drawn. */
-    private final double[] ends = new double[6];
-    boolean ended;
+    private float dirX;
+    private float dirY;
+    private float dirZ;
 
     BoltLook(Entity display) {
         this.display = display;
@@ -59,38 +55,10 @@ final class BoltLook implements SubmitNodeCollector.CustomGeometryRenderer {
             travelled = (float) at.distanceTo(first);
         }
         last = at;
-        ticks++;
     }
 
-    boolean moving() {
+    private boolean moving() {
         return perTick > 1e-3f;
-    }
-
-    /** Whether it has stood still for a tick since it showed, as a beam does. */
-    boolean still() {
-        return ticks >= 2 && !moving();
-    }
-
-    Vec3 direction() {
-        return new Vec3(dirX, dirY, dirZ);
-    }
-
-    /** Notes where the model's ends show this frame, {@code camera} being where the pose's origin is in the world. */
-    void seen(PoseStack.Pose pose, Vec3 camera, long now) {
-        seenAt = now;
-        pose.pose().transformPosition(Glow.BOLT.fromX, Glow.BOLT.fromY, Glow.BOLT.fromZ, A);
-        pose.pose().transformPosition(Glow.BOLT.toX, Glow.BOLT.toY, Glow.BOLT.toZ, B);
-        ends[0] = camera.x + A.x;
-        ends[1] = camera.y + A.y;
-        ends[2] = camera.z + A.z;
-        ends[3] = camera.x + B.x;
-        ends[4] = camera.y + B.y;
-        ends[5] = camera.z + B.z;
-    }
-
-    Vec3 end(boolean to) {
-        int at = to ? 3 : 0;
-        return new Vec3(ends[at], ends[at + 1], ends[at + 2]);
     }
 
     @Override

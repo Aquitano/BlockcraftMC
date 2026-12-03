@@ -107,22 +107,12 @@ public final class Effects {
 
     private record Flash(Display.ItemDisplay display, int until) { }
 
-    private final Glows glows;
     private final List<Bolt> bolts = new ArrayList<>();
     private final List<Flash> flashes = new ArrayList<>();
     private final Map<InteractionHand, Long> kickedAt = new EnumMap<>(InteractionHand.class);
     private int nextId = FIRST_ID;
     private int ticks;
     private boolean leftNext;
-
-    Effects(Glows glows) {
-        this.glows = glows;
-    }
-
-    /** Whether this client made {@code entity} to draw its own shot, so knows where it lands. */
-    static boolean drew(Entity entity) {
-        return entity.getId() <= FIRST_ID;
-    }
 
     Optional<Bolt> shoot(Minecraft client, int sequence, ToClient.Weapon weapon, ToClient.Life life, ToClient.Look look,
                          Spread.Direction aimed) {
@@ -148,7 +138,6 @@ public final class Effects {
         var offset = muzzle.subtract(eye);
         if (weapon.hitscan()) {
             double reach = reach(level, player, eye, direction, weapon.range()).orElse(weapon.range());
-            glows.impact(level, eye, direction, reach + HIT_MARGIN, life.boltColour());
             var beam = new Bolt(sequence, display(level, bolt(life), muzzle, direction, new Vector3f()), eye, direction, offset, 0,
                     reach, look, life.boltColour(), Math.max(1, look.beamTicks()));
             lay(beam);
@@ -228,9 +217,6 @@ public final class Effects {
         double moved = hit.orElse(step);
         trail(level, bolt, moved);
         bolt.flown += moved;
-        if (hit.isPresent()) {
-            glows.impact(level, from, bolt.direction, moved + HIT_MARGIN, bolt.colour);
-        }
         boolean over = hit.isPresent() || bolt.flown >= bolt.range;
         if (over && bolt.flown < VISUAL_LEAD) {
             remove(bolt.display);

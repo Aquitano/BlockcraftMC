@@ -6,6 +6,7 @@ import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.world.entity.Display;
 import net.minecraft.world.entity.Entity;
@@ -13,10 +14,7 @@ import net.minecraft.world.entity.ItemOwner;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.ClipContext;
-import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-import net.minecraft.world.phys.shapes.CollisionContext;
 import org.jspecify.annotations.Nullable;
 
 import java.util.IdentityHashMap;
@@ -57,9 +55,6 @@ public final class Glows {
     private static final long FORGET_BLADE_NANOS = 1_000_000_000L;
     /** A blade's speed counts for its hum only while it is drawn. */
     private static final long SPEED_NANOS = 200_000_000L;
-    private static final double LANDING_MARGIN = 0.2;
-    /** A beam's end is looked for this far to either side of where it shows. */
-    private static final double BEAM_END_PROBE = 0.5;
     private static final double MARK_LIFT = 0.02;
     private static final double SPARK_SPEED = 0.12;
     private static final double DEFLECT_SPARK_SPEED = 0.25;
@@ -101,7 +96,7 @@ public final class Glows {
         if (glow == Glow.BOLT) {
             var look = bolts.computeIfAbsent(owner, BoltLook::new);
             look.colour = tag.colour;
-            look.seen(poseStack.last(), camera, now);
+            look.seenAt = now;
             collector.submitCustomGeometry(poseStack, Light.TYPE, look);
             return true;
         }
@@ -137,18 +132,10 @@ public final class Glows {
         }
         long now = System.nanoTime();
         bolts.values().removeIf(look -> {
-            var display = look.display;
-            if (display.isRemoved() || display.level() != level) {
-                if (display.level() == level && look.moving() && !Effects.drew(display)) {
-                    impact(level, display.position(), look.direction(), look.perTick + LANDING_MARGIN, look.colour);
-                }
+            if (look.display.isRemoved() || look.display.level() != level) {
                 return true;
             }
             look.tick();
-            if (!look.ended && look.still() && !Effects.drew(display)) {
-                look.ended = true;
-                beamEnd(level, look);
-            }
             return now - look.seenAt > FORGET_BOLT_NANOS;
         });
         blades.values().removeIf(look -> now - look.seenAt > FORGET_BLADE_NANOS);
@@ -183,36 +170,17 @@ public final class Glows {
         return glow != null && glow.blade();
     }
 
-    /** A beam that met a block shows it at whichever of its ends lies against one. */
-    private void beamEnd(ClientLevel level, BoltLook look) {
-        var from = look.end(false);
-        var to = look.end(true);
-        var axis = to.subtract(from);
-        if (axis.lengthSqr() < 1e-6) {
+    /** A shot ended on a block, as the server saw it: sparks fly off the face and its colour marks it. */
+    void impact(ToClient.Impact impact) {
+        var level = Minecraft.getInstance().level;
+        if (level == null) {
             return;
         }
-        var along = axis.normalize();
-        if (!impact(level, to.subtract(along.scale(BEAM_END_PROBE)), along, 2 * BEAM_END_PROBE, look.colour)) {
-            impact(level, from.add(along.scale(BEAM_END_PROBE)), along.reverse(), 2 * BEAM_END_PROBE, look.colour);
-        }
-    }
-
-    /**
-     * A shot along {@code direction} from {@code from} that ends on a block within {@code reach} sparks there and leaves a
-     * mark on its face. False when no block is that near.
-     */
-    boolean impact(ClientLevel level, Vec3 from, Vec3 direction, double reach, int colour) {
-        var hit = level.clip(new ClipContext(from, from.add(direction.scale(reach)), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE,
-                CollisionContext.empty()));
-        if (hit.getType() != HitResult.Type.BLOCK) {
-            return false;
-        }
-        var face = hit.getDirection();
+        var face = Direction.valueOf(impact.face().name());
         var normal = new Vec3(face.getStepX(), face.getStepY(), face.getStepZ());
-        var at = hit.getLocation();
-        sparks(level, at.add(normal.scale(MARK_LIFT)), normal, Tuning.IMPACT_SPARKS, SPARK_SPEED);
-        marks.add(at.add(normal.scale(MARK_LIFT)), normal, Tuning.MARK_RADIUS, colour);
-        return true;
+        var at = new Vec3(impact.x(), impact.y(), impact.z()).add(normal.scale(MARK_LIFT));
+        sparks(level, at, normal, Tuning.IMPACT_SPARKS, SPARK_SPEED);
+        marks.add(at, normal, Tuning.MARK_RADIUS, impact.colour());
     }
 
     /** A bolt met a blade: sparks fly every way and the blade's colour flashes there. */
