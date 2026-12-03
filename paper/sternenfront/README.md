@@ -97,8 +97,9 @@ A heavy, player or bot, takes `heavy.firing-vulnerability` times the damage whil
 Its class card says so as `Beim Feuern verwundbarer`. `classes` sets each class's health, pace and size per faction.
 
 The deploy screen offers reinforcements bought with battle points for one life: the Republic's ARC trooper and clone
-commando, between which a right click on the card switches, and the Separatists' BX commando droid. Each type has two
-slots beside the heroes. `reinforcement-units` sets their cost, limit, health and speed, `blasters.arc-repeater`,
+commando, between which a right click on the card switches, and the Separatists' BX commando droid. Beside the heroes
+the Republic has one slot of each type and the Separatists two droid slots, so each side fields at most two at once.
+`reinforcement-units` sets their cost, limit, health and speed, `blasters.arc-repeater`,
 `blasters.commando-carbine` and `blasters.dc17m` their weapons, and `abilities` their abilities.
 
 Only the deploy button buys a reinforcement or hero (see [Redeployment](#redeployment)). An automatic deployment without

@@ -82,15 +82,15 @@ public class ReinforcementRosterTest {
         var second = UUID.randomUUID();
         points.earn(first, 600);
         points.earn(second, 600);
-        roster.deploy(first, Faction.KOLONIEN, ARC_TROOPER, () -> true);
-        roster.deploy(second, Faction.KOLONIEN, ARC_TROOPER, () -> true);
+        roster.deploy(first, Faction.HEGEMONIE, COMMANDO_DROID, () -> true);
+        roster.deploy(second, Faction.HEGEMONIE, COMMANDO_DROID, () -> true);
         roster.discharge(first);
         roster.discharge(first);
-        assertEquals(1, roster.count(ARC_TROOPER));
-        assertEquals(600 - config.stats(ARC_TROOPER).cost(), points.of(first));
+        assertEquals(1, roster.count(COMMANDO_DROID));
+        assertEquals(600 - config.stats(COMMANDO_DROID).cost(), points.of(first));
         roster.clear();
-        assertEquals(0, roster.count(ARC_TROOPER));
-        assertTrue(roster.open(Faction.KOLONIEN, ARC_TROOPER));
+        assertEquals(0, roster.count(COMMANDO_DROID));
+        assertTrue(roster.open(Faction.HEGEMONIE, COMMANDO_DROID));
     }
 
     @Test

@@ -218,7 +218,7 @@ combat:
     break-ticks: 30
     parry-ticks: 5
     cost-per-damage: 2
-  melee: {range: 3.5, angle: 120, swing-ticks: 12, sweep-ticks: 4}
+  melee: {range: 3.5, angle: 120, swing-ticks: 10, sweep-ticks: 4}
   # Spread multiplies while moving, aiming (holding right click) and off the ground, and grows by hot times the
   # barrel's heat. In a long rifle's scope it then shrinks to nothing over settle-ticks. A sprint lowers the gun, which
   # cannot fire until sprint-recovery-ticks after the sprint ends. Damage holds to falloff-from of a weapon's range, then
@@ -230,15 +230,15 @@ combat:
     airborne: 1.8
     hot: 0.5
     settle-ticks: 12
-    sprint-recovery-ticks: 5
+    sprint-recovery-ticks: 3
     falloff-from: 0.5
     falloff-minimum: 0.6
     blasters:
-      pistol: {moving: 1.25, sprint-recovery-ticks: 3}
-      twin-pistol: {moving: 1.25, sprint-recovery-ticks: 3}
+      pistol: {moving: 1.25, sprint-recovery-ticks: 2}
+      twin-pistol: {moving: 1.25, sprint-recovery-ticks: 2}
       heavy-rifle: {sprint-recovery-ticks: 6}
-      long-rifle: {sprint-recovery-ticks: 8}
-      repeater: {moving: 1.7, aiming: 0.4, airborne: 2.2, sprint-recovery-ticks: 10}
+      long-rifle: {sprint-recovery-ticks: 7}
+      repeater: {moving: 1.4, aiming: 0.4, airborne: 2.2, sprint-recovery-ticks: 7}
   # A player's bolts and long-rifle shots meet enemies where that player's screen showed them: their ping plus
   # interpolation-ms, the client's smoothing of other fighters, in the past, but never more than max-ms. A high-ping shooter
   # can then hit an enemy who has just stepped behind cover on their own screen; max-ms bounds how far behind that can be.
@@ -465,14 +465,14 @@ heavy:
 # multiplies damage by headshot. Each bolt kicks the shooter's view up by recoil degrees. Both gun heroes use the
 # twin-pistol profile.
 blasters:
-  a280: {mode: single, damage: 3.5, headshot: 1.5, heat: 18, cooldown-ticks: 12, bolts: 3, burst-ticks: 2, spread: 0.009, speed: 5, range: 95, recoil: 0.6}
+  a280: {mode: single, damage: 3.5, headshot: 1.5, heat: 26, cooldown-ticks: 12, bolts: 3, burst-ticks: 2, spread: 0.009, speed: 5, range: 95, recoil: 0.6}
   e11d: {mode: automatic, damage: 4, headshot: 1.5, heat: 9, cooldown-ticks: 4, bolts: 1, burst-ticks: 0, spread: 0.01, speed: 4.5, range: 80, recoil: 0.5}
   dc17m: {mode: automatic, damage: 4.5, headshot: 1.5, heat: 8, cooldown-ticks: 4, bolts: 1, burst-ticks: 0, spread: 0.014, speed: 5, range: 80, recoil: 0.5}
   carbine: {mode: automatic, damage: 4, headshot: 1.5, heat: 8, cooldown-ticks: 4, bolts: 1, burst-ticks: 0, spread: 0.012, speed: 4.5, range: 90, recoil: 0.5}
-  repeater: {mode: automatic, damage: 2.5, headshot: 1.25, heat: 14, cooldown-ticks: 8, bolts: 3, burst-ticks: 2, spread: 0.05, speed: 7, range: 60, recoil: 0.7}
+  repeater: {mode: automatic, damage: 2.5, headshot: 1.25, heat: 14, cooldown-ticks: 8, bolts: 3, burst-ticks: 2, spread: 0.035, speed: 7, range: 60, recoil: 0.7}
   arc-repeater: {mode: automatic, damage: 2.5, headshot: 1.25, heat: 8, cooldown-ticks: 8, bolts: 3, burst-ticks: 2, spread: 0.025, speed: 7, range: 75, recoil: 0.7}
-  commando-carbine: {mode: automatic, damage: 5, headshot: 1.25, heat: 12, cooldown-ticks: 4, bolts: 1, burst-ticks: 0, spread: 0.035, speed: 4.5, range: 28, recoil: 0.6}
-  long-rifle: {mode: single, damage: 11, headshot: 1.85, heat: 34, cooldown-ticks: 24, bolts: 1, burst-ticks: 0, spread: 0.025, speed: 6, range: 160, recoil: 2.5}
+  commando-carbine: {mode: automatic, damage: 5, headshot: 1.25, heat: 12, cooldown-ticks: 4, bolts: 1, burst-ticks: 0, spread: 0.035, speed: 4.5, range: 36, recoil: 0.6}
+  long-rifle: {mode: single, damage: 11, headshot: 1.85, heat: 60, cooldown-ticks: 24, bolts: 1, burst-ticks: 0, spread: 0.025, speed: 6, range: 160, recoil: 2.5}
   pistol: {mode: single, damage: 3.5, headshot: 1.5, heat: 10, cooldown-ticks: 4, bolts: 1, burst-ticks: 0, spread: 0.015, speed: 4.5, range: 70, recoil: 0.8}
   twin-pistol: {mode: single, damage: 3.5, headshot: 1.6, heat: 7, cooldown-ticks: 4, bolts: 2, burst-ticks: 2, spread: 0.008, speed: 5, range: 80, recoil: 0.6}
   # Separatist weapons inherit their matching Republic profile unless overridden here.
@@ -485,8 +485,8 @@ blasters:
 
 # These slots are independent of named heroes. A purchase lasts one life; limit: 0 disables a unit.
 reinforcement-units:
-  clone-commando: {cost: 300, limit: 2, health: 32, speed: 1}
-  arc-trooper: {cost: 250, limit: 2, health: 32, speed: 1}
+  clone-commando: {cost: 300, limit: 1, health: 32, speed: 1}
+  arc-trooper: {cost: 250, limit: 1, health: 32, speed: 1}
   commando-droid: {cost: 300, limit: 2, health: 26, speed: 1.12}
 
 # Each ability's cooldown and what it does. A grenade or mining charge explodes fuse-ticks after the throw and hurts enemies
@@ -567,7 +567,7 @@ heroes:
   # deals damage over that time, a share every pulse-ticks. The jetpack thrusts for seconds. The orbital strike falls
   # delay-ticks after the beacon lands, blasts times within radius.
   abilities:
-    force-push: {cooldown-seconds: 8, range: 7, angle: 70, strength: 1.7, up: 0.5, damage: 2, wind-up-ticks: 5}
+    force-push: {cooldown-seconds: 8, range: 7, angle: 70, strength: 0.8, up: 0.5, damage: 5, wind-up-ticks: 5}
     saber-throw: {cooldown-seconds: 10, range: 14, speed: 1.2, damage: 9}
     force-grip: {cooldown-seconds: 14, range: 14, seconds: 2, damage: 7, pulse-ticks: 10}
     jetpack: {cooldown-seconds: 12, seconds: 4, thrust: 0.4}

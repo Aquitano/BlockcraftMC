@@ -16,6 +16,7 @@ import org.bukkit.configuration.file.YamlConfiguration;
 import org.junit.Test;
 
 import java.nio.file.Path;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 
@@ -42,7 +43,10 @@ public class ReinforcementLoadoutTest {
             assertTrue(units.stats(unit).cost() < heroes.cost());
             assertTrue(units.stats(unit).health() > combat.stats(unit.faction(), CombatClass.SOLDIER).health());
             assertTrue(units.stats(unit).health() < heroes.health(Hero.JEDI));
-            assertEquals(2, units.stats(unit).limit());
+        }
+        for (var faction : Faction.values()) {
+            assertEquals(2, Arrays.stream(Reinforcement.values()).filter(unit -> unit.faction() == faction)
+                    .mapToInt(unit -> units.stats(unit).limit()).sum());
         }
         var support = combat.stats(ARC_TROOPER.blaster());
         var close = combat.stats(COMMANDO_DROID.blaster());
