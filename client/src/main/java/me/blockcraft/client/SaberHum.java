@@ -10,8 +10,8 @@ import net.minecraft.world.entity.Entity;
 import java.util.function.ToDoubleFunction;
 
 /**
- * The pack's saber hum looped on whatever holds a lit blade, louder and higher as the blade's tip moves faster. It stops
- * once the holder is gone or holds no lit blade.
+ * The pack's saber hum looped on whatever holds a lit blade, louder and higher as the blade's tip moves faster, or as the
+ * player's own blade in first person swings. It stops once the holder is gone or holds no lit blade.
  */
 final class SaberHum extends AbstractTickableSoundInstance {
 

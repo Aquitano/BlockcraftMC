@@ -2,16 +2,15 @@ package me.blockcraft.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import net.minecraft.client.Camera;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.world.phys.Vec3;
-import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
 /**
  * One holder's lit blade as the mod draws it over the pack's: a white core and a glow in the blade's colour, and a
  * ribbon through where the blade was over the last {@link Tuning#BLADE_TRAIL_SECONDS}, which a still blade folds flat.
- * Where it was is kept in the world, or in the view for a blade in the player's own hand, which turns with the camera.
+ * The ribbon is kept in the world. The player's own blade in first person has none, because its hand's pose undoes the
+ * camera's turn in vanilla but not under Iris, so where it was cannot be told apart from where the head looked.
  */
 final class BladeLook implements SubmitNodeCollector.CustomGeometryRenderer {
 
@@ -30,39 +29,33 @@ final class BladeLook implements SubmitNodeCollector.CustomGeometryRenderer {
     long seenAt;
     /** How fast the tip moves, in blocks a second. */
     float speed;
-    private boolean inView;
+    boolean inView;
     private final double[] base = new double[SAMPLES * 3];
     private final double[] tip = new double[SAMPLES * 3];
     private final long[] at = new long[SAMPLES];
     private int head;
     private int count;
     private long headOpened;
-    /** Where the trail's samples are measured from this frame: the camera in the world, or nothing in the view. */
+    /** Where the camera is in the world this frame, which the pose and the trail's vertices are measured from. */
     private Vec3 origin = Vec3.ZERO;
-    /** Turns the pose's axes, the world's, into those the samples are kept in: the view's for a blade in view. */
-    private final Quaternionf kept = new Quaternionf();
 
     /**
-     * Notes where the blade shows this frame. {@code camera} is where the pose's origin is in the world, unless the blade
-     * is {@code inView}, whose pose has the camera's turn undone and is turned back into the view here. Each sample stands
-     * for a slice of the trail's time; the newest follows the blade until its slice is over.
+     * Notes where the blade shows this frame, {@code camera} being where the pose's origin is in the world. Each sample
+     * stands for a slice of the trail's time; the newest follows the blade until its slice is over. A blade
+     * {@code inView} keeps no samples.
      */
-    void seen(Glow glow, int colour, PoseStack.Pose pose, boolean inView, Camera camera, long now) {
+    void seen(Glow glow, int colour, PoseStack.Pose pose, boolean inView, Vec3 camera, long now) {
         this.glow = glow;
         this.colour = colour;
+        this.inView = inView;
         seenAt = now;
-        if (inView != this.inView) {
-            this.inView = inView;
-            count = 0;
-        }
-        origin = inView ? Vec3.ZERO : camera.position();
         if (inView) {
-            camera.rotation().conjugate(kept);
-        } else {
-            kept.identity();
+            count = 0;
+            return;
         }
-        kept.transform(pose.pose().transformPosition(glow.fromX, glow.fromY, glow.fromZ, A));
-        kept.transform(pose.pose().transformPosition(glow.toX, glow.toY, glow.toZ, B));
+        origin = camera;
+        pose.pose().transformPosition(glow.fromX, glow.fromY, glow.fromZ, A);
+        pose.pose().transformPosition(glow.toX, glow.toY, glow.toZ, B);
         if (count == 0 || now - headOpened >= SAMPLE_NANOS) {
             if (count > 0) {
                 ease(now);
@@ -133,7 +126,6 @@ final class BladeLook implements SubmitNodeCollector.CustomGeometryRenderer {
 
     private void place(Vector3f into, double[] samples, int slot) {
         int i = slot * 3;
-        kept.transformInverse(into.set((float) (samples[i] - origin.x), (float) (samples[i + 1] - origin.y),
-                (float) (samples[i + 2] - origin.z)));
+        into.set((float) (samples[i] - origin.x), (float) (samples[i + 1] - origin.y), (float) (samples[i + 2] - origin.z));
     }
 }

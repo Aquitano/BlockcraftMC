@@ -91,6 +91,7 @@ public final class Glows {
         if (ShadowPass.now()) {
             return glow == Glow.BOLT;
         }
+        var camera = Minecraft.getInstance().gameRenderer.mainCamera().position();
         long now = System.nanoTime();
         if (glow == Glow.BOLT) {
             var look = bolts.computeIfAbsent(owner, BoltLook::new);
@@ -100,7 +101,7 @@ public final class Glows {
             return true;
         }
         var look = blades.computeIfAbsent(owner, holder -> new BladeLook());
-        look.seen(glow, tag.colour, poseStack.last(), tag.inView, Minecraft.getInstance().gameRenderer.mainCamera(), now);
+        look.seen(glow, tag.colour, poseStack.last(), tag.inView, camera, now);
         collector.submitCustomGeometry(poseStack, Light.TYPE, look);
         return false;
     }
@@ -171,9 +172,16 @@ public final class Glows {
                 && holdsBlade(holder);
     }
 
+    /** How fast the holder's blade moves for its hum: its tip's speed, or a swing's for a blade in the player's own view. */
     private double bladeSpeed(Entity holder) {
         var look = blades.get(holder);
-        return look == null || System.nanoTime() - look.seenAt > SPEED_NANOS ? 0 : look.speed;
+        if (look == null || System.nanoTime() - look.seenAt > SPEED_NANOS) {
+            return 0;
+        }
+        if (look.inView && holder instanceof LivingEntity living) {
+            return Tuning.HUM_FULL_SPEED * Math.sin(Math.PI * living.getSwingAnimation(1));
+        }
+        return look.speed;
     }
 
     static boolean holdsBlade(Entity entity) {

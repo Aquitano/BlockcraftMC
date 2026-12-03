@@ -239,9 +239,10 @@ server sets to the faction's `bolt` colour on a bolt and to the blade's colour o
 - A bolt or beam display shows a white core in a glow of its colour instead of its model, with a trail behind a moving
   bolt as long as it flies in under half a tick. The server's dust trail and scorch marks still show under it.
 - A lit blade, in first person, held in third person or on a rig, keeps its pack model and gets a white core, a glow in
-  its colour and a ribbon through where it was over the last eighth of a second. The relic blade is black and has no
-  core. A held blade hums the pack's `saber.hum` on a loop, louder and higher the faster its tip moves; the server no
-  longer plays the hum.
+  its colour and a ribbon through where it was over the last eighth of a second, except the player's own blade in first
+  person. The relic blade is black and has no core. A held blade hums the pack's `saber.hum` on a loop, louder and
+  higher the faster its tip moves, or for the player's own blade in first person, as it swings; the server no longer
+  plays the hum.
 - A bolt or beam that ends on a block sends every mod in the world `Impact` with the point and the face it hit, which
   sparks there and leaves a mark on the face that glows in its colour and fades. The shooter's own bolt marks only
   once the server's `Impact` arrives.
