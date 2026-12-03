@@ -141,20 +141,34 @@ public final class Glows {
         hum(client, level, player);
     }
 
-    /** Starts a hum on each holder of a lit blade in reach that has none yet, as many as {@link Tuning#MAX_HUMS}. */
+    /**
+     * Stops each hum whose holder is out of reach, gone or without a lit blade, then starts one on each holder of a lit
+     * blade in reach that has none yet, as many as {@link Tuning#MAX_HUMS}.
+     */
     private void hum(Minecraft client, ClientLevel level, Entity player) {
         var sounds = client.getSoundManager();
-        hums.values().removeIf(hum -> hum.isStopped() || !sounds.isActive(hum));
+        hums.values().removeIf(hum -> {
+            if (!hum.isStopped() && sounds.isActive(hum) && humming(hum.holder(), level, player)) {
+                return false;
+            }
+            sounds.stop(hum);
+            return true;
+        });
         for (var entity : level.entitiesForRendering()) {
             if (hums.size() >= Tuning.MAX_HUMS) {
                 return;
             }
-            if (!hums.containsKey(entity) && entity.distanceToSqr(player) < Tuning.HUM_RANGE * Tuning.HUM_RANGE && holdsBlade(entity)) {
+            if (!hums.containsKey(entity) && humming(entity, level, player)) {
                 var hum = new SaberHum(entity, this::bladeSpeed);
                 sounds.play(hum);
                 hums.put(entity, hum);
             }
         }
+    }
+
+    private static boolean humming(Entity holder, ClientLevel level, Entity player) {
+        return !holder.isRemoved() && holder.level() == level && holder.distanceToSqr(player) < Tuning.HUM_RANGE * Tuning.HUM_RANGE
+                && holdsBlade(holder);
     }
 
     private double bladeSpeed(Entity holder) {
