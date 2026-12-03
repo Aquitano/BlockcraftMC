@@ -163,7 +163,8 @@ presentation:
   scorch: {marks: 32, every: 3, ticks: 300, fade-ticks: 40, scale: 0.7}
   saber-mark: {cooldown-ticks: 8, glow-ticks: 30, ticks: 300, fade-ticks: 40, scale: 1.5, tilt-degrees: 20}
   saber-trail-ticks: 3
-  muzzle-flash: {ticks: 2, scale: 0.3, heavy-scale: 0.5}
+  # A shooter's client draws its own flash at own-scale, a long rifle's or repeater's at own-scale * heavy-scale / scale.
+  muzzle-flash: {ticks: 2, scale: 0.3, heavy-scale: 0.5, own-scale: 0.12}
   # A hit shows a flash impact-flash blocks across for impact-ticks and sparks of impact-dust size, small enough to leave
   # a fighter at the crosshair in sight. A shooter sees their own bolt appear with a glow own-flash across and its trail at
   # own-trail-size, smaller than the trail-size others see, because from behind the whole trail lines up on the crosshair.
@@ -171,8 +172,8 @@ presentation:
          own-trail-size: 0.35, own-flash: 0.7}
   # A repeater's bolt, from the Z-6 or a blaster built on it, bursts where it lands into impact-sparks sparks and
   # impact-smoke puffs of smoke with a blast at impact-volume. Each of its shots thumps at thump-volume of the shot's own
-  # volume and kicks the shooter's view up kick-degrees for a tick.
-  heavy-blaster: {impact-sparks: 10, impact-smoke: 2, thump-volume: 0.9, impact-volume: 0.8, kick-degrees: 0.7}
+  # volume.
+  heavy-blaster: {impact-sparks: 10, impact-smoke: 2, thump-volume: 0.9, impact-volume: 0.8}
   explosion: {smoke-puffs: 3, smoke-ticks: 40, debris: 12}
   damaged: {below: 0.35, interval-ticks: 12}
   ambient: {interval-ticks: 10, range: 72}
@@ -247,6 +248,14 @@ combat:
   # someone standing on the ground is pushed, and only where ground goes on under the spot the push carries them to,
   # so it never takes anyone over an edge. A headshot throws a bot's aim off as a fresh target does.
   hit-push: {per-damage: 0.025, max: 0.2}
+  # A blaster's recoil kicks the shooter's view up and brings it back down over recoil-recovery-ticks.
+  recoil-recovery-ticks: 4
+  # The client mod decides when a shot leaves and the server checks each one. A shot may come grace-ticks earlier than
+  # the gun's interval, a sprint's recovery or the end of a vent allow, since the client counts ticks on its own clock,
+  # and the gun still waits whole intervals between shots. A shot whose look strays more than off-view-degrees from the
+  # last look the client reported is refused. Paper can drop one move after a teleport and keep a look a tick old, so
+  # the limit allows a quick turn within that tick and refuses only a shot behind the player.
+  client-shots: {grace-ticks: 2, off-view-degrees: 90}
 speeders:
   enabled: true
   health: 60
@@ -451,25 +460,26 @@ heavy:
 # A pull of the trigger fires bolts, burst-ticks apart, and the next pull waits cooldown-ticks; heat is per pull. An
 # automatic blaster pulls again by itself for as long as left click is held, and a single one fires once for each click.
 # speed is blocks per tick, range in blocks, spread the largest sideways deviation per block. A hit above the shoulders
-# multiplies damage by headshot. Both gun heroes use the twin-pistol profile.
+# multiplies damage by headshot. Each bolt kicks the shooter's view up by recoil degrees. Both gun heroes use the
+# twin-pistol profile.
 blasters:
-  a280: {mode: single, damage: 3.5, headshot: 1.5, heat: 18, cooldown-ticks: 12, bolts: 3, burst-ticks: 2, spread: 0.009, speed: 5, range: 95}
-  e11d: {mode: automatic, damage: 4, headshot: 1.5, heat: 9, cooldown-ticks: 4, bolts: 1, burst-ticks: 0, spread: 0.01, speed: 4.5, range: 80}
-  dc17m: {mode: automatic, damage: 4.5, headshot: 1.5, heat: 8, cooldown-ticks: 4, bolts: 1, burst-ticks: 0, spread: 0.014, speed: 5, range: 80}
-  carbine: {mode: automatic, damage: 4, headshot: 1.5, heat: 8, cooldown-ticks: 4, bolts: 1, burst-ticks: 0, spread: 0.012, speed: 4.5, range: 90}
-  repeater: {mode: automatic, damage: 2.5, headshot: 1.25, heat: 14, cooldown-ticks: 8, bolts: 3, burst-ticks: 2, spread: 0.05, speed: 7, range: 60}
-  arc-repeater: {mode: automatic, damage: 2.5, headshot: 1.25, heat: 8, cooldown-ticks: 8, bolts: 3, burst-ticks: 2, spread: 0.025, speed: 7, range: 75}
-  commando-carbine: {mode: automatic, damage: 5, headshot: 1.25, heat: 12, cooldown-ticks: 4, bolts: 1, burst-ticks: 0, spread: 0.035, speed: 4.5, range: 28}
-  long-rifle: {mode: single, damage: 11, headshot: 1.85, heat: 34, cooldown-ticks: 24, bolts: 1, burst-ticks: 0, spread: 0.025, speed: 6, range: 160}
-  pistol: {mode: single, damage: 3.5, headshot: 1.5, heat: 10, cooldown-ticks: 4, bolts: 1, burst-ticks: 0, spread: 0.015, speed: 4.5, range: 70}
-  twin-pistol: {mode: single, damage: 3.5, headshot: 1.6, heat: 7, cooldown-ticks: 4, bolts: 2, burst-ticks: 2, spread: 0.008, speed: 5, range: 80}
+  a280: {mode: single, damage: 3.5, headshot: 1.5, heat: 18, cooldown-ticks: 12, bolts: 3, burst-ticks: 2, spread: 0.009, speed: 5, range: 95, recoil: 0.6}
+  e11d: {mode: automatic, damage: 4, headshot: 1.5, heat: 9, cooldown-ticks: 4, bolts: 1, burst-ticks: 0, spread: 0.01, speed: 4.5, range: 80, recoil: 0.5}
+  dc17m: {mode: automatic, damage: 4.5, headshot: 1.5, heat: 8, cooldown-ticks: 4, bolts: 1, burst-ticks: 0, spread: 0.014, speed: 5, range: 80, recoil: 0.5}
+  carbine: {mode: automatic, damage: 4, headshot: 1.5, heat: 8, cooldown-ticks: 4, bolts: 1, burst-ticks: 0, spread: 0.012, speed: 4.5, range: 90, recoil: 0.5}
+  repeater: {mode: automatic, damage: 2.5, headshot: 1.25, heat: 14, cooldown-ticks: 8, bolts: 3, burst-ticks: 2, spread: 0.05, speed: 7, range: 60, recoil: 0.7}
+  arc-repeater: {mode: automatic, damage: 2.5, headshot: 1.25, heat: 8, cooldown-ticks: 8, bolts: 3, burst-ticks: 2, spread: 0.025, speed: 7, range: 75, recoil: 0.7}
+  commando-carbine: {mode: automatic, damage: 5, headshot: 1.25, heat: 12, cooldown-ticks: 4, bolts: 1, burst-ticks: 0, spread: 0.035, speed: 4.5, range: 28, recoil: 0.6}
+  long-rifle: {mode: single, damage: 11, headshot: 1.85, heat: 34, cooldown-ticks: 24, bolts: 1, burst-ticks: 0, spread: 0.025, speed: 6, range: 160, recoil: 2.5}
+  pistol: {mode: single, damage: 3.5, headshot: 1.5, heat: 10, cooldown-ticks: 4, bolts: 1, burst-ticks: 0, spread: 0.015, speed: 4.5, range: 70, recoil: 0.8}
+  twin-pistol: {mode: single, damage: 3.5, headshot: 1.6, heat: 7, cooldown-ticks: 4, bolts: 2, burst-ticks: 2, spread: 0.008, speed: 5, range: 80, recoil: 0.6}
   # Separatist weapons inherit their matching Republic profile unless overridden here.
   e5: {}
   wrist-blaster: {}
   e5s: {}
   se14: {}
   westar-pistols: {}
-  heavy-rifle: {mode: automatic, damage: 6, headshot: 1.5, heat: 9, cooldown-ticks: 5, bolts: 1, burst-ticks: 0, spread: 0.01, speed: 5, range: 100}
+  heavy-rifle: {mode: automatic, damage: 6, headshot: 1.5, heat: 9, cooldown-ticks: 5, bolts: 1, burst-ticks: 0, spread: 0.01, speed: 5, range: 100, recoil: 0.6}
 
 # These slots are independent of named heroes. A purchase lasts one life; limit: 0 disables a unit.
 reinforcement-units:
@@ -580,14 +590,13 @@ streaks:
 career:
   ranks: [0, 1500, 4000, 8000, 15000, 25000, 40000, 60000, 90000, 130000]
 
-# Holding right click with a blaster aims it: the gun comes up to the sights and combat.handling's aiming tightens its
-# spread. The client narrows the view only from a slower walking speed and only with FOV effects on, so the walk slows
-# to 2 * zoom - 1 of its normal pace while the view narrows to zoom of its width. A long rifle aims through its scope:
-# the reticle covers the screen, the walk slows to scoped-walk of its normal pace, and the view narrows to scope-zoom
-# of its width at full FOV effects, from 0.1 to 0.45. Lower FOV effects zoom proportionally less. The mouse turns the
-# view as far at any zoom, so a stronger zoom makes the scope twitchier.
+# Holding right click with a blaster aims it: the gun comes up to the sights, combat.handling's aiming tightens its
+# spread, the walk slows to walk of its normal pace and the client mod narrows the view to zoom of its width. A long rifle
+# aims through its scope: the reticle covers the screen, the walk slows to scoped-walk and the view narrows to
+# scope-zoom. The mouse turns the view slower by as much as the view narrows.
 aim:
   zoom: 0.92
+  walk: 0.84
   scope-zoom: 0.4
   scoped-walk: 0.3
 
@@ -617,12 +626,6 @@ combat-feedback:
   # of its own base spread. Aiming is 0.5 and shows the tightest step, standing still and cold is 1 and shows the next;
   # combat.handling sets how far walking, jumping and heat open it.
   spread-steps: [0.8, 1.0, 1.25, 1.55]
-  # A client that holds its trigger can say that it still aims only when the server asks, every 10 ticks, and an
-  # answer that misses its moment leaves the aim unknown until a later one. That opened the crosshair and closed it
-  # again between shots. A player who fired within the last sights-hold-ticks keeps the crosshair at the sights for
-  # as many ticks after the aim was last known: 20 covers one missed answer, 0 shows every gap. Letting go of the
-  # sights without having fired opens it at once.
-  sights-hold-ticks: 20
   # An enemy bolt, a bot's too, that passes within radius blocks of a player's eyes without hitting them whizzes past at
   # up to volume, louder and higher the nearer it came. Each pass also darkens the edges of their screen in coarse grey
   # pixels by up to suppression of the darkest step, by how near it came, to at most max-suppression; it fades from the

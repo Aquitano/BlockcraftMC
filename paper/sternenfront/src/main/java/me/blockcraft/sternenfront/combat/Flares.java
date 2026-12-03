@@ -135,12 +135,12 @@ public final class Flares {
     }
 
     /** {@code look} stretched from one point to another, whose length runs along its Z axis, thinning to nothing. */
-    public void beam(ItemStack look, Location from, Location to, float width, float stretch, int ticks) {
+    public void beam(ItemStack look, Location from, Location to, float width, float stretch, int ticks, Consumer<ItemDisplay> setup) {
         if (live.hasRoom()) {
             var line = to.toVector().subtract(from.toVector());
             var middle = from.clone().add(line.clone().multiply(0.5)).setDirection(line);
             show(middle, new Plan(look, UNTURNED, new Vector3f(width, width, stretch), new Vector3f(GONE, GONE, stretch),
-                    new Vector(), ticks, 0, Display.Billboard.FIXED, true, null, new Quaternionf().rotationY((float) Math.PI)));
+                    new Vector(), ticks, 0, Display.Billboard.FIXED, true, null, new Quaternionf().rotationY((float) Math.PI)), setup);
         }
     }
 

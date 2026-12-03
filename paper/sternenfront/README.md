@@ -200,26 +200,40 @@ the kill camera works. Hiding a player's body also removes them from that viewer
 A recording holds the bare fighters. `RecordedModel` marks a bot with its model, so a replay server with BetterModel
 animates it again; without the plugin it plays back as an equipped skeleton. Players play back as mannequins.
 
-Left click fires and right click aims. A blaster's `mode` in `blasters` is `automatic` or `single`. The 26.3 client
-repeats a held left click only while it breaks a block, so `TriggerCells` gives a player with an automatic blaster
-unlit `light` blocks around their eyes that only their client has, and `Trigger` reads breaking them as a pull, a hold
-and a release. A player's blaster is therefore a `light` item with the hoe's `item_model` and `can_break` for light. The
-spear's components do not repeat a held click. This has costs:
+Clone Wars needs the Blockcraft client mod for Minecraft 26.3 (`client/`, see the
+[root README](../../README.md#the-client-mod)), and the proxy keeps clients without it out of the group. The mod takes
+the mouse while a blaster is in hand:
 
-- The client outlines a block it may break, and shader packs such as Iris replace every core shader that could hide the
-  outline. So the cells exist only from a click until the button comes up. Between holds, `TriggerBox` keeps an
-  `interaction` box at the eyes that the first click meets.
-- Each Sternenfront map carries the datapack `datapacks/sternenfront`, which sets the overworld's `fog_end_distance` to
-  65536. The pack's `rendertype_lines.vsh` reads that distance as Sternenfront and draws no block outline there.
-- The client plays `block.stone.hit` each time it starts breaking a cell, including when the held item changes. A
-  player's own item therefore changes as rarely as it can, and a venting gun has no cells.
-- The client sends no use while it breaks a block. Every ten ticks of a held trigger the cells go away for one tick so a
-  right click registers, which can take half a second.
-- Single-shot blasters get no cells, and cells are sent only once the pack is applied.
+- Left click fires. A blaster's `mode` in `blasters` is `automatic`, which keeps firing while the button is held, or
+  `single`, one pull per click. A click up to three ticks before the gun is ready, or while it comes up from a sprint,
+  fires as soon as it can. Firing or aiming ends a sprint and keeps the player from starting one.
+- Holding right click aims. The view narrows to `aim.zoom` of its width, or through a long rifle's reticle to
+  `aim.scope-zoom`, whatever the client's FOV effects are set to, and the mouse turns slower by as much. With a speeder
+  under the crosshair, or at a block while sneaking, right click stays the game's and boards or uses it. A block within
+  reach still gets its use while the player aims, so the battlefield's devices and secrets answer.
+- As a passenger, with a blade in hand, or before the server has sent the mod its arsenal, every click is the game's
+  own. F and Q use abilities either way.
 
-The client narrows its view only from a slower walk and only with FOV effects on, so aiming zooms only for those
-clients. A long rifle's scope sets a negative walking speed to get `aim.scope-zoom`, and the helmet shows the reticle as
-its `equippable` camera overlay. Joining the game clears a negative walking speed that a crash saved.
+The mod decides when a shot leaves, on its own tick clock, and sends each bolt to the server as a numbered shot with
+the look it left at. The server checks every shot in `ClientShots`: the player is on the field, holds that blaster and
+rides nothing, the shot is next in turn, its look is within `combat.client-shots.off-view-degrees` of the last look the
+client reported, and the gun's interval, vent and sprint recovery allow it, each up to `grace-ticks` early. A refused
+shot is reported back and its bolt disappears. A fired bolt leaves along the client's look, off it by a spread that the
+server seeds for each life and the shot's number decides, so both sides scatter it the same way and no client picks its
+own. Heat is the server's: the mod mirrors it to know when the gun fires and takes the server's after each report. A
+speeder's cannon shares the rider's heat, and the report after each cannon shot says when the gun last fired.
+
+The mod draws the shooter's own shot at once: its sound, a muzzle flash at `presentation.muzzle-flash.own-scale`, the
+gun kicking into its firing pose, `recoil` degrees per bolt that come back down over `combat.recoil-recovery-ticks`,
+and the bolt, or a long rifle's beam, as the model and colour everyone else sees. The server sends the shooter none of
+their own bolt, trail, beam or shot sound, and tells the mod how far out each bolt stopped, so the drawn bolt or beam
+ends there too. Hit markers, hit sounds and the headshot rattle stay the server's. While a
+blaster is in hand the client draws no block outline.
+
+A blaster item is a stick that the pack draws by the hoe's item model, since a stick does nothing of its own on a
+click. Each Sternenfront map carries the datapack `datapacks/sternenfront`, which sets the overworld's
+`fog_end_distance` to 65536. Without it the overworld's own fog, which ends 1024 blocks out, hazes the far side of a
+battlefield.
 
 Music and cantina audio use the Music category, and combat effects use the Players category. Rockets and orbital strikes
 continue after their owner falls, and lightning ends with the caster.
@@ -312,11 +326,11 @@ the feedback. What their comments leave out:
 
 - Enemy outlines are private to the viewer and need the pack, whose shader clips them against the world's depth so
   walls hide the covered parts.
-- A shooter's own bolt first shows four blocks ahead of their eyes and leaves a smaller trail
-  (`presentation.bolt.own-trail-size`), because from behind every dot lies on the crosshair.
+- A shooter's own trail is smaller (`presentation.bolt.own-trail-size`), because from behind every dot lies on the
+  crosshair. The client mod draws it for a blaster's shot; the server draws it for a speeder's cannon and a parried
+  bolt, whose model first shows four blocks ahead of the eyes.
 - A headshot tilts and shakes the picture but leaves the view and the aim where they were, because a forced turn of
-  the view needs a teleport, which holds the player's movement until their client confirms it. A repeater's kick is a
-  relative turn, which needs no teleport.
+  the view needs a teleport, which holds the player's movement until their client confirms it.
 - Hit markers, the damage arc and the spread ticks share the title's subtitle, which `UiFont.centredOn` keeps on the
   crosshair.
 - The kill feed in the top-right corner rides on the minimap's boss bar line and stays up while the player is dead.
@@ -327,12 +341,13 @@ the feedback. What their comments leave out:
   names. Feedback that replaces the action bar hides them until it ends.
 - `ObjectiveHud` shows reinforcements, a badge per post and the time left in a boss bar's text line, whose bar the pack
   draws as nothing. Spectators have no such line.
-- Aiming swaps the first-person gun to its `_aim` model. The server learns of the release only when the next repeat of
-  right click fails to come, so the slower walk and tighter spread last up to six ticks after it. Bots have no scope.
-- Only the client can end its sprint, so the server takes the sprint's pace away while the gun comes up.
+- Aiming swaps the first-person gun to its `_aim` model while right click is down. The mod tells the server when the
+  sights go up and down, which sets the slower walk and the tighter spread. Bots have no scope.
+- A sprint lowers the gun until `combat.handling`'s `sprint-recovery-ticks` after it ends, for the server's checks and
+  the mod alike.
 - The vents on every blaster show its heat to everyone through the held item's first custom_model_data colour. A
-  player's own item never takes the firing pose or pulses while they hold the trigger, since each change would restart
-  their trigger cell. Their own view kicks from a three-tick item cooldown instead. Animated bot bodies show no vents.
+  player's own item never takes the firing pose from the server: their mod sets the three-tick item cooldown that the
+  pack draws as that pose. Animated bot bodies show no vents.
 - A player's bolts meet targets where that player's screen showed them (`combat.lag-compensation`). Walls, shields,
   guard and parry stay in the present, and bots' shots see only the present.
 - A saber swing (`combat.melee`) sweeps through every enemy ahead, including when aimed at air, and each enemy takes

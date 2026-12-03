@@ -1,5 +1,6 @@
 package me.blockcraft.sternenfront.game;
 
+import me.blockcraft.client.protocol.Heat;
 import me.blockcraft.sternenfront.hero.Hero;
 import org.junit.Test;
 

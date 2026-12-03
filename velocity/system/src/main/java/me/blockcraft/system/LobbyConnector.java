@@ -3,6 +3,7 @@ package me.blockcraft.system;
 import com.velocitypowered.api.proxy.Player;
 import com.velocitypowered.api.proxy.server.RegisteredServer;
 import me.blockcraft.common.message.Messages;
+import me.blockcraft.system.listener.ClientModGate;
 import me.blockcraft.system.network.OnDemandServers;
 import me.blockcraft.system.network.ServerDirectory;
 import me.blockcraft.system.party.PartyManager;
@@ -27,16 +28,18 @@ public final class LobbyConnector {
     private final Messages messages;
     private final PlayerChoices choices;
     private final Optional<OnDemandServers> onDemand;
+    private final ClientModGate clientMod;
 
     /** {@code onDemand} starts a sleeping game's server for whoever wants in; empty while on-demand is off. */
     public LobbyConnector(ServerDirectory directory, PartyManager parties, SystemConfig config, Messages messages,
-                          Optional<OnDemandServers> onDemand, PlayerChoices choices) {
+                          Optional<OnDemandServers> onDemand, PlayerChoices choices, ClientModGate clientMod) {
         this.directory = directory;
         this.parties = parties;
         this.config = config;
         this.messages = messages;
         this.choices = choices;
         this.onDemand = onDemand;
+        this.clientMod = clientMod;
     }
 
     /** The game's name for messages, its id where the messages lack one. */
@@ -45,6 +48,10 @@ public final class LobbyConnector {
     }
 
     public TagResolver game(String group, Messages messages) {
+        return gameName(group, messages);
+    }
+
+    public static TagResolver gameName(String group, Messages messages) {
         String key = "play.games." + group;
         return Placeholder.component("game", messages.has(key) ? messages.get(key) : Component.text(group));
     }
@@ -110,6 +117,11 @@ public final class LobbyConnector {
         if (group.equals(config.lobbyGroup())) {
             onDemand.ifPresent(servers -> servers.cancel(player));
             send(player);
+            return;
+        }
+        if (!clientMod.admits(player, group)) {
+            onDemand.ifPresent(servers -> servers.cancel(player));
+            clientMod.refuse(player, group);
             return;
         }
         var localized = choices.messages(messages, player);

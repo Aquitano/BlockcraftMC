@@ -1,5 +1,6 @@
 package me.blockcraft.sternenfront.game;
 
+import me.blockcraft.client.protocol.Heat;
 import me.blockcraft.sternenfront.hero.Hero;
 import me.blockcraft.sternenfront.reinforcement.Reinforcement;
 
@@ -8,6 +9,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalInt;
+import java.util.concurrent.ThreadLocalRandom;
 import java.util.function.Function;
 
 /**
@@ -18,11 +20,6 @@ import java.util.function.Function;
 public final class Fighter {
 
     private static final long LONG_AGO = Long.MIN_VALUE / 2;
-    /** A late packet may stretch one gap between a held use's repeats from 4 ticks to 6. */
-    private static final int AIM_HELD_TICKS = 6;
-    private static final int AIM_ASK_TICKS = 10;
-    /** A gun brought up out of a sprint stays up this long after its last shot or aim, so a pause between shots does not lower it. */
-    private static final int BRACED_TICKS = 12;
 
     /**
      * A dead player choosing: from {@code readyTick} on they may deploy, at {@code autoTick} they do. A hero or
@@ -139,15 +136,10 @@ public final class Fighter {
     private long lastHurt = LONG_AGO;
     private long fallSafeUntil;
     private long sprintedAt = LONG_AGO;
-    private long aimedAt = LONG_AGO;
+    private boolean aimRaised;
     private long scopedSince = LONG_AGO;
-    private long queuedPull = Long.MAX_VALUE;
-    private long bracedUntil = LONG_AGO;
-    private long usedAt = LONG_AGO;
-    private long aimAskAt = LONG_AGO;
-    private long aimAskedAt = LONG_AGO;
-    private boolean aimAskPending;
-    private Trigger trigger = new Trigger();
+    private final ClientShots shots = new ClientShots();
+    private long spreadSeed = ThreadLocalRandom.current().nextLong();
     private final Map<Ability, Charges> charges = new EnumMap<>(Ability.class);
     private final Function<Ability, Charges> freshCharges;
     private Optional<Hero> hero = Optional.empty();
@@ -199,15 +191,9 @@ public final class Fighter {
         this.lastHurt = LONG_AGO;
         this.fallSafeUntil = 0;
         this.sprintedAt = LONG_AGO;
-        this.aimedAt = LONG_AGO;
+        this.aimRaised = false;
         this.scopedSince = LONG_AGO;
-        this.queuedPull = Long.MAX_VALUE;
-        this.bracedUntil = LONG_AGO;
-        this.usedAt = LONG_AGO;
-        this.aimAskAt = LONG_AGO;
-        this.aimAskedAt = LONG_AGO;
-        this.aimAskPending = false;
-        this.trigger = new Trigger();
+        this.spreadSeed = ThreadLocalRandom.current().nextLong();
         this.charges.clear();
         this.hero = hero;
         this.reinforcement = Optional.empty();
@@ -226,60 +212,23 @@ public final class Fighter {
         return sprintedAt;
     }
 
-    /** A held right click reaches the server as a use every 4 ticks, so the last one tells whether it is still held. */
-    public void aimed(long tick) {
-        aimedAt = tick;
-        usedAt = tick;
+    /** The client mod says whether right click is down with a blaster in hand. */
+    public void aim(boolean raised) {
+        aimRaised = raised;
     }
 
-    public boolean aiming(long tick) {
-        return tick - aimedAt <= AIM_HELD_TICKS;
+    public boolean aimRaised() {
+        return aimRaised;
     }
 
-    /**
-     * A client that holds its trigger sends no uses, so the aim it began the hold with carries on. It sends one again
-     * when its trigger cells are taken away for a moment, and once that has made it stop, only such a use keeps the aim.
-     */
-    public void holdAim(long tick) {
-        if (aiming(tick) && usedAt >= aimAskedAt) {
-            aimedAt = tick;
-        }
+    /** The shots the client mod reported, numbered across lives. */
+    public ClientShots shots() {
+        return shots;
     }
 
-    /** The trigger cells go away for a tick so the client says whether it aims; at most every {@link #AIM_ASK_TICKS}. */
-    public boolean askAim(long tick) {
-        if (tick - aimAskAt < AIM_ASK_TICKS) {
-            return false;
-        }
-        aimAskAt = tick;
-        aimAskPending = true;
-        return true;
-    }
-
-    /** The client stopped breaking its cell: if that was asked for, it is free to send a use now. */
-    public void stoppedBreaking(long tick) {
-        if (aimAskPending && tick - aimAskAt <= AIM_HELD_TICKS) {
-            aimAskedAt = tick;
-        }
-        aimAskPending = false;
-    }
-
-    /** While the client may still come back from an ask, its cells stay even if it turns out to aim. */
-    public boolean askingAim(long tick, int answerTicks) {
-        return tick - aimAskAt <= answerTicks;
-    }
-
-    public Trigger trigger() {
-        return trigger;
-    }
-
-    /** Shooting or aiming brings the gun up, out of a sprint too, which then moves at a walk. */
-    public void brace(long tick) {
-        bracedUntil = tick + BRACED_TICKS;
-    }
-
-    public boolean braced(long tick) {
-        return tick <= bracedUntil;
+    /** What this life's shots scatter by, drawn anew at each deployment so a client never picks its own. */
+    public long spreadSeed() {
+        return spreadSeed;
     }
 
     /** Marks each tick whether the player looks through a scope, so its settling counts from when they raised it. */
@@ -293,24 +242,6 @@ public final class Fighter {
 
     public OptionalInt scopedTicks(long tick) {
         return scopedSince == LONG_AGO ? OptionalInt.empty() : OptionalInt.of((int) Math.min(Integer.MAX_VALUE, tick - scopedSince));
-    }
-
-    /** A click just before the gun was ready, held over until {@code at}. */
-    public void queuePull(long at) {
-        queuedPull = at;
-    }
-
-    public void dropPull() {
-        queuedPull = Long.MAX_VALUE;
-    }
-
-    /** Whether a held-over click is due at {@code tick}; it is due only once. */
-    public boolean pullDue(long tick) {
-        if (tick < queuedPull) {
-            return false;
-        }
-        queuedPull = Long.MAX_VALUE;
-        return true;
     }
 
     public boolean isProtected(long tick) {

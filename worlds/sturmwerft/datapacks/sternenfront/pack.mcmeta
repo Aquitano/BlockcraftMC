@@ -1,6 +1,6 @@
 {
   "pack": {
-    "description": "Tells the resource pack's shaders that this world is a Sternenfront battlefield",
+    "description": "Keeps the overworld's distance haze off a Sternenfront battlefield",
     "min_format": 121,
     "max_format": 121
   }

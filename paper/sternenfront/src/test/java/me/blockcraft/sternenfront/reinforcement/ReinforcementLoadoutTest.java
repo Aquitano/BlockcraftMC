@@ -1,5 +1,6 @@
 package me.blockcraft.sternenfront.reinforcement;
 
+import me.blockcraft.client.protocol.Heat;
 import me.blockcraft.sternenfront.config.SternenfrontConfig;
 import me.blockcraft.sternenfront.game.Ability;
 import me.blockcraft.sternenfront.game.Blaster;
@@ -7,7 +8,6 @@ import me.blockcraft.sternenfront.game.Charges;
 import me.blockcraft.sternenfront.game.CombatClass;
 import me.blockcraft.sternenfront.game.Faction;
 import me.blockcraft.sternenfront.game.Fighter;
-import me.blockcraft.sternenfront.game.Heat;
 import me.blockcraft.sternenfront.game.SoundCue;
 import me.blockcraft.sternenfront.game.Spawn;
 import me.blockcraft.sternenfront.hero.Hero;

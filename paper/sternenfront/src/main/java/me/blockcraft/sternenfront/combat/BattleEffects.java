@@ -81,7 +81,7 @@ public final class BattleEffects {
     private static final double PARTICLE_RANGE_SQUARED = 32 * 32;
     private static final double CLEAR_OF_EYES_SQUARED = 2.5 * 2.5;
     private static final double HEAVY_CLEAR_OF_EYES_SQUARED = 4 * 4;
-    private static final int TRACER_TICKS = 3;
+    public static final int TRACER_TICKS = 3;
     private static final int PUSH_TICKS = 8;
     private static final int RALLY_TICKS = 12;
     private static final int SHIELD_RIPPLE_TICKS = 6;
@@ -391,11 +391,18 @@ public final class BattleEffects {
         }
     }
 
-    /** The long rifle's hit arrives at once, so what shows it is a line from the barrel that thins away. */
-    public void tracer(LivingEntity shooter, Vector direction, ItemStack bolt, float modelLength, Location end) {
+    /**
+     * The long rifle's hit arrives at once, so what shows it is a line from the barrel that thins away. A shooter whose
+     * client drew its own line does not get this one.
+     */
+    public void tracer(LivingEntity shooter, Vector direction, ItemStack bolt, float modelLength, Location end, boolean drawn) {
         if (enabled) {
             var from = muzzle(shooter, direction);
-            flares.beam(bolt, from, end, config.bolt().width(), (float) from.distance(end) / modelLength, TRACER_TICKS);
+            flares.beam(bolt, from, end, config.bolt().width(), (float) from.distance(end) / modelLength, TRACER_TICKS, shown -> {
+                if (drawn && shooter instanceof Player player) {
+                    player.hideEntity(game.plugin(), shown);
+                }
+            });
         }
     }
 

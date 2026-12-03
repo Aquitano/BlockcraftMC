@@ -32,8 +32,7 @@ def owner(path):
     if namespace == 'bettermodel':
         return 'starwars'
     if namespace == 'minecraft':
-        if '/boss_bar/' in path or '/post_effect/' in path or name in (
-                'rendertype_outline.fsh', 'rendertype_lines.vsh'):
+        if '/boss_bar/' in path or '/post_effect/' in path or name == 'rendertype_outline.fsh':
             return 'starwars'
         return 'base'
     if namespace != 'blockcraft':

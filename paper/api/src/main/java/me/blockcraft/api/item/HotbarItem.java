@@ -20,9 +20,13 @@ public interface HotbarItem {
     String name();
 
     default ItemStack tag(ItemStack stack) {
-        var type = this instanceof Enum<?> constant ? constant.getDeclaringClass() : getClass();
-        stack.editMeta(meta -> meta.getPersistentDataContainer().set(KEY, PersistentDataType.STRING, id(type, name())));
+        stack.editMeta(meta -> meta.getPersistentDataContainer().set(KEY, PersistentDataType.STRING, id()));
         return stack;
+    }
+
+    /** What the item carries under {@link #KEY}, which a client sees in its custom data's {@code PublicBukkitValues}. */
+    default String id() {
+        return id(this instanceof Enum<?> constant ? constant.getDeclaringClass() : getClass(), name());
     }
 
     /**

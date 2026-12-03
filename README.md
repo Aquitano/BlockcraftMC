@@ -20,6 +20,8 @@ Other guides: [lobby activities](EASTER_EGGS.md), [world templates](worlds/READM
 | [`paper/archive`](paper/archive/README.md) | Zeitkapsel: old maps of earlier servers to walk through |
 | `paper/<game>` | One plugin per game; see [Games](#games) |
 | `velocity/system` | BlockcraftSystem: reports, moderation, parties, friends, routing and staff tools |
+| `client/` | The Fabric client mod that Clone Wars needs; see [The client mod](#the-client-mod) |
+| `client-protocol/` | The messages, heat and spread rules the client mod and Sternenfront share |
 | `resourcepack/` | The client-side look; see [Resource pack](#resource-pack) |
 | `waker/` | Starts and stops game servers for the proxy; see [Game servers on demand](#game-servers-on-demand) |
 | `map-import/` | Turns an old world into a map template; see [Importing an old 1.8 map](worlds/README.md#importing-an-old-18-map) |
@@ -43,7 +45,7 @@ Other guides: [lobby activities](EASTER_EGGS.md), [world templates](worlds/READM
 | [`paper/mlgrush`](paper/mlgrush/README.md) | Classic | MLG Rush: two players, knockback sticks, beds, first to five |
 | [`paper/skywars`](paper/skywars/README.md) | Classic | SkyWars: everyone on their own island over the void, after GommeHD's mode |
 | [`paper/ttt`](paper/ttt/README.md) | Classic | TTT, after GommeHD's mode |
-| [`paper/sternenfront`](paper/sternenfront/README.md) | Next-Gen | Clone Wars: Republic versus Separatists conquest; in the navigator only with `blockcraft.lobby.preview` while it is tested |
+| [`paper/sternenfront`](paper/sternenfront/README.md) | Next-Gen | Clone Wars: Republic versus Separatists conquest, played with the [client mod](#the-client-mod); in the navigator only with `blockcraft.lobby.preview` while it is tested |
 | [`paper/ttt`](paper/ttt/README.md) | Next-Gen | TTT 2 (group `ttt2`): TTT with chores and sabotage; in the navigator only with `blockcraft.lobby.preview` while it is tested |
 | [`paper/zombies`](paper/zombies/README.md) | Next-Gen | Solo or co-op Zombies survival |
 | [`paper/story`](paper/story/README.md) | Core | The library plugin for co-op story games on BetonQuest; it plays nothing by itself |
@@ -69,6 +71,20 @@ protocol. A new client version needs a ViaVersion release that supports it, `via
 `./gradlew stagePlugins` again. When the proxy does not know the version yet, it also needs newer `velocity-api` and
 `velocity-build` values. Older clients are not supported. They would need ViaBackwards, compatible resource packs and
 dialog fallbacks.
+
+### The client mod
+
+Clone Wars takes its shooting from a Fabric mod for Minecraft 26.3. `./gradlew :client:build`, or the whole build,
+writes `client/build/libs/blockcraft-client-<version>.jar`, which carries `client-protocol` inside. A player installs:
+
+- [Fabric Loader](https://fabricmc.net/use/installer/) at `fabric-loader` from `gradle/libs.versions.toml` or newer,
+- [Fabric API](https://modrinth.com/mod/fabric-api) for 26.3 at `fabric-api` or newer, into the `mods` folder,
+- the mod's jar, into the same folder.
+
+The proxy lets a client switch to a group under `client-mod.groups` in its config only once the client has registered
+the mod's channel, and tells it what to install otherwise. Every other server takes any client. The channels' names
+carry the protocol's version (`blockcraft:v1/...`), so a change an older mod cannot read gets new channel names, and
+players need the new jar before they can join again.
 
 ### The Paper image
 

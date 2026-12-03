@@ -1,14 +1,9 @@
 package me.blockcraft.sternenfront.game;
 
 import me.blockcraft.api.settings.PaperLanguage;
-import io.papermc.paper.block.BlockPredicate;
 import io.papermc.paper.datacomponent.DataComponentTypes;
-import io.papermc.paper.datacomponent.item.ItemAdventurePredicate;
 import io.papermc.paper.datacomponent.item.ItemAttributeModifiers;
 import io.papermc.paper.datacomponent.item.SwingAnimation;
-import io.papermc.paper.registry.RegistryKey;
-import io.papermc.paper.registry.keys.BlockTypeKeys;
-import io.papermc.paper.registry.set.RegistrySet;
 import me.blockcraft.api.item.Items;
 import me.blockcraft.api.pack.MenuIcon;
 import me.blockcraft.api.pack.MenuState;
@@ -99,16 +94,15 @@ public final class Loadouts {
         var drawn = blaster.model().item().name(messages.get("blaster." + blaster.key() + ".name")).lore(lore)
                 .hideAttributes().edit(meta -> {
                     meta.setUnbreakable(true);
-                    meta.addItemFlags(ItemFlag.HIDE_DESTROYS, ItemFlag.HIDE_UNBREAKABLE);
+                    meta.addItemFlags(ItemFlag.HIDE_UNBREAKABLE);
                 }).build();
-        // The trigger's cells have a shape only for whoever holds this item, which the pack still draws as the blaster's own.
-        var item = blaster.tag(drawn.withType(TriggerCells.ITEM));
+        // A stick does nothing of its own on a click, which the client mod takes over, and the pack still draws the hoe's gun.
+        var item = blaster.tag(drawn.withType(Material.STICK));
         item.setData(DataComponentTypes.ITEM_MODEL, drawn.getType().getKey());
-        item.setData(DataComponentTypes.CAN_BREAK, ItemAdventurePredicate.itemAdventurePredicate()
-                .addPredicate(BlockPredicate.predicate().blocks(RegistrySet.keySet(RegistryKey.BLOCK, BlockTypeKeys.LIGHT)).build()).build());
-        // A left click fires, and the vanilla swing that comes with it would dip the gun out of view.
+        // A click the client mod leaves to the game, as before its arsenal arrives, would swing the gun out of view.
         item.setData(DataComponentTypes.ATTACK_ANIMATION, SwingAnimation.swingAnimation().type(SwingAnimation.Animation.NONE).build());
-        // The client lowers the hand after a click for as long as the item takes to strike again, which is then no time.
+        // The client lowers the hand for as long as the item takes to strike again whenever the held item changes, as the
+        // gun's pose and heat glow do; this makes that no time.
         item.setData(DataComponentTypes.ATTRIBUTE_MODIFIERS, ItemAttributeModifiers.itemAttributes()
                 .addModifier(Attribute.ATTACK_SPEED, new AttributeModifier(TRIGGER_SPEED, INSTANT_STRIKES,
                         AttributeModifier.Operation.ADD_NUMBER, EquipmentSlotGroup.MAINHAND)).build());

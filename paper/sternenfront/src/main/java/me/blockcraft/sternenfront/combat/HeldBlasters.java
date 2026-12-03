@@ -19,10 +19,8 @@ import java.util.stream.Collectors;
 /**
  * The blasters in fighters' hands, drawn in the pose of their last shot or sprint and glowing with their heat.
  * <p>
- * A player's own item never takes the firing pose: a client that holds its trigger starts breaking its trigger block
- * again whenever the held item changes, with the block's hit sound each time. Their kick comes from a cooldown on the
- * item, which their client counts down itself, and everyone else is sent the kicked item as that player's equipment.
- * For the same reason a held trigger keeps a venting gun's glow from pulsing in its holder's hand.
+ * A player's own item never takes the firing pose: their client mod kicks the gun back the moment it fires, and
+ * everyone else is sent the kicked item as that player's equipment.
  */
 public final class HeldBlasters {
 
@@ -52,9 +50,6 @@ public final class HeldBlasters {
     void fired(LivingEntity shooter, long tick) {
         lastShots.put(shooter.getUniqueId(), new LastShot(shooter, tick));
         unkicked.add(shooter.getUniqueId());
-        if (shooter instanceof Player player) {
-            player.setCooldown(player.getInventory().getItemInMainHand(), FIRING_TICKS);
-        }
         show(shooter, tick);
     }
 
@@ -112,12 +107,10 @@ public final class HeldBlasters {
     }
 
     private void show(Player player, boolean firing, long tick) {
-        var fighter = game.fighter(player);
-        var heat = fighter.heat();
-        boolean held = fighter.trigger().held(tick);
+        var heat = game.fighter(player).heat();
         int slot = player.getInventory().getHeldItemSlot();
         var pose = game.lowered(player) ? Blaster.Pose.LOWERED : Blaster.Pose.READY;
-        var own = new Look(pose, HeatGlow.of(glow, heat.level(), heat.venting(tick) && !held, tick), slot);
+        var own = new Look(pose, HeatGlow.of(glow, heat.level(), heat.venting(tick), tick), slot);
         var inventory = player.getInventory();
         if (!own.equals(shown.put(player.getUniqueId(), own)) || tick % REFRESH_TICKS == 0) {
             var main = inventory.getItemInMainHand();

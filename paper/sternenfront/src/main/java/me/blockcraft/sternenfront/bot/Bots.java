@@ -1,6 +1,8 @@
 package me.blockcraft.sternenfront.bot;
 
 import me.blockcraft.api.display.LocalizedText;
+import me.blockcraft.client.protocol.Handling;
+import me.blockcraft.client.protocol.Heat;
 import net.kyori.adventure.text.Component;
 import me.blockcraft.common.message.Messages;
 import io.papermc.paper.datacomponent.DataComponentTypes;
@@ -18,7 +20,6 @@ import me.blockcraft.sternenfront.game.BattlePlan;
 import me.blockcraft.sternenfront.game.CombatClass;
 import me.blockcraft.sternenfront.game.Faction;
 import me.blockcraft.sternenfront.game.Gadgets;
-import me.blockcraft.sternenfront.game.Heat;
 import me.blockcraft.sternenfront.game.Loadouts;
 import me.blockcraft.sternenfront.game.Spawn;
 import me.blockcraft.sternenfront.game.SternenfrontGame;
@@ -1924,7 +1925,7 @@ public final class Bots implements Listener {
             var random = ThreadLocalRandom.current();
             double profileSpread = blaster.isLongRifle() ? tuning.spread() * config.marksman().aimShare() : tuning.spread();
             double settled = Math.max(profileSpread, game.config().stats(blaster).spread());
-            double spread = handling.spread(blaster, settled, WeaponHandling.Posture.walking(BotAim.moving(false, soldier.body.getVelocity())),
+            double spread = handling.spread(blaster, settled, Handling.Posture.walking(BotAim.moving(false, soldier.body.getVelocity())),
                     soldier.life.heat.level())
                     * (sighted ? BotAim.settle(tick - soldier.life.acquiredAt, tuning.settleTicks(), tuning.settleSpread()) : SUPPRESSING_SPREAD)
                     * soldier.life.suppression.spread(tick, config.shaken());

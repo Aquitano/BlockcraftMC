@@ -93,6 +93,7 @@ import me.blockcraft.system.ignore.IgnoreList;
 import me.blockcraft.system.listener.CommandListener;
 import me.blockcraft.system.listener.ClientVersionListener;
 import me.blockcraft.system.listener.FreezeQuitListener;
+import me.blockcraft.system.listener.ClientModGate;
 import me.blockcraft.system.listener.FreezeSwitchListener;
 import me.blockcraft.system.listener.KickListener;
 import me.blockcraft.system.listener.LoginListener;
@@ -207,7 +208,8 @@ public final class SystemPlugin {
             // Off: no game is shown asleep or starting, whatever an earlier run left in the table.
             proxy.getScheduler().buildTask(this, () -> groupStates.retain(Set.of())).schedule();
         }
-        var lobby = new LobbyConnector(directory, parties, config, messages, onDemand, choices);
+        var clientMod = new ClientModGate(config.clientModGroups(), directory, messages, choices, logger);
+        var lobby = new LobbyConnector(directory, parties, config, messages, onDemand, choices, clientMod);
         onDemand.ifPresent(sleeping -> sleeping.connect(lobby));
         var ranked = new RankedQueue(proxy, directory, lobby, parties, onDemand,
                 new EloRepository(database, config.ranked().elo()), config.ranked().queue(), messages, logger, Clock.systemUTC(), choices);
@@ -279,6 +281,7 @@ public final class SystemPlugin {
         events.register(this, new FreezeQuitListener(this, proxy, repositories.frozen(), punishments, moderationActions,
                 config.freeze(), support, staffButtons, logger));
         events.register(this, new FreezeSwitchListener(repositories.frozen(), support, logger));
+        events.register(this, clientMod);
         events.register(this, new VanishSwitchListener(this, proxy, repositories.vanish(), visibility, logger));
         events.register(this, playtime);
         events.register(this, networkPack);

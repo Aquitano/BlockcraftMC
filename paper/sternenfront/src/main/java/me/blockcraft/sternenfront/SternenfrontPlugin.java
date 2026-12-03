@@ -13,6 +13,7 @@ import me.blockcraft.api.game.RoundHost;
 import me.blockcraft.api.game.StartCommand;
 import me.blockcraft.api.world.WaitingLobby;
 import me.blockcraft.api.world.WorldProtection;
+import me.blockcraft.client.protocol.Channels;
 import me.blockcraft.sternenfront.appearance.BodyRigs;
 import me.blockcraft.sternenfront.appearance.TargetOutlines;
 import me.blockcraft.sternenfront.arena.FrontChoice;
@@ -28,6 +29,7 @@ import me.blockcraft.sternenfront.hero.HeroConfig;
 import me.blockcraft.sternenfront.listener.ArenaListener;
 import me.blockcraft.sternenfront.listener.ChatListener;
 import me.blockcraft.sternenfront.listener.CombatListener;
+import me.blockcraft.sternenfront.listener.LookListener;
 import me.blockcraft.sternenfront.secret.Secrets;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Bukkit;
@@ -94,9 +96,13 @@ public final class SternenfrontPlugin extends JavaPlugin {
                             .rescue(() -> Optional.of(lobby)),
                     new ArenaProtection(() -> false),
                     new ArenaListener(game, api.buildMode()),
+                    new LookListener(),
                     new CombatListener(game, api.buildMode(), botDebug, secrets),
                     new ChatListener(game, messages),
                     game.fieldObjectives());
+            var messenger = getServer().getMessenger();
+            messenger.registerOutgoingPluginChannel(round, Channels.STATE);
+            messenger.registerIncomingPluginChannel(round, Channels.INPUT, (channel, player, bytes) -> game.link().receive(player, bytes));
             return game;
         });
 

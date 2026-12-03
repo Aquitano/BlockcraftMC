@@ -1,5 +1,6 @@
 package me.blockcraft.sternenfront.game;
 
+import me.blockcraft.client.protocol.Handling;
 import me.blockcraft.sternenfront.config.SternenfrontConfig;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.junit.Test;
@@ -17,16 +18,16 @@ public class SpreadCrosshairTest {
     private static final WeaponHandling HANDLING = WeaponHandling.from(CONFIG.getConfigurationSection("combat.handling"));
     private static final SpreadCrosshair CROSSHAIR = new SpreadCrosshair(CONFIG.getDoubleList("combat-feedback.spread-steps"));
 
-    private record Case(String name, WeaponHandling.Posture posture, double heat, int size) { }
+    private record Case(String name, Handling.Posture posture, double heat, int size) { }
 
-    private static final WeaponHandling.Posture STILL = new WeaponHandling.Posture(false, false, false, OptionalInt.empty());
-    private static final WeaponHandling.Posture AIMING = new WeaponHandling.Posture(false, true, false, OptionalInt.empty());
+    private static final Handling.Posture STILL = new Handling.Posture(false, false, false, OptionalInt.empty());
+    private static final Handling.Posture AIMING = new Handling.Posture(false, true, false, OptionalInt.empty());
     private static final Case[] CASES = {
             new Case("still and cold", STILL, 0, 1),
             new Case("aiming", AIMING, 0, 0),
             new Case("aiming and hot", AIMING, 1, 0),
-            new Case("walking and hot", new WeaponHandling.Posture(true, false, false, OptionalInt.empty()), 1, SpreadCrosshair.SIZES - 1),
-            new Case("jumping and hot", new WeaponHandling.Posture(false, false, true, OptionalInt.empty()), 1, SpreadCrosshair.SIZES - 1),
+            new Case("walking and hot", new Handling.Posture(true, false, false, OptionalInt.empty()), 1, SpreadCrosshair.SIZES - 1),
+            new Case("jumping and hot", new Handling.Posture(false, false, true, OptionalInt.empty()), 1, SpreadCrosshair.SIZES - 1),
     };
 
     @Test

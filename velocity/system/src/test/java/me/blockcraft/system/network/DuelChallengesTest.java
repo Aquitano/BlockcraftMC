@@ -5,6 +5,7 @@ import me.blockcraft.system.SystemConfig;
 import me.blockcraft.system.PlayerChoices;
 import me.blockcraft.system.PlayerVisibility;
 import me.blockcraft.system.LobbyConnector;
+import me.blockcraft.system.listener.ClientModGate;
 
 import com.velocitypowered.api.event.player.ServerPostConnectEvent;
 import com.velocitypowered.api.proxy.Player;
@@ -22,11 +23,13 @@ import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
+import org.slf4j.helpers.NOPLogger;
 import org.junit.rules.TemporaryFolder;
 
 import java.time.*;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 import static org.junit.Assert.*;
@@ -68,7 +71,8 @@ public class DuelChallengesTest {
         choices.set(target, PlayerSetting.DUEL_INVITES, "on");
         var ignores = new IgnoreList(null);
         var parties = new PartyManager(proxy.server, visibility, choices, ignores, directory, messages);
-        var lobby = new LobbyConnector(directory, parties, config, messages, Optional.empty(), choices);
+        var lobby = new LobbyConnector(directory, parties, config, messages, Optional.empty(), choices,
+                new ClientModGate(Set.of(), directory, messages, choices, NOPLogger.NOP_LOGGER));
         var ranked = new RankedQueue(proxy.server, directory, lobby, parties, Optional.empty(), null,
                 config.ranked().queue(), messages, null, clock, choices);
         challenges = new DuelChallenges(proxy.server, directory, lobby, parties, ranked, visibility, choices,
