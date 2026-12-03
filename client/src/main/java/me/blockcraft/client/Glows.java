@@ -91,7 +91,6 @@ public final class Glows {
         if (ShadowPass.now()) {
             return glow == Glow.BOLT;
         }
-        var camera = Minecraft.getInstance().gameRenderer.mainCamera().position();
         long now = System.nanoTime();
         if (glow == Glow.BOLT) {
             var look = bolts.computeIfAbsent(owner, BoltLook::new);
@@ -101,7 +100,7 @@ public final class Glows {
             return true;
         }
         var look = blades.computeIfAbsent(owner, holder -> new BladeLook());
-        look.seen(glow, tag.colour, poseStack.last(), tag.inView, camera, now);
+        look.seen(glow, tag.colour, poseStack.last(), tag.inView, Minecraft.getInstance().gameRenderer.mainCamera(), now);
         collector.submitCustomGeometry(poseStack, Light.TYPE, look);
         return false;
     }

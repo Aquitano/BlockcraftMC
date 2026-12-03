@@ -2,8 +2,10 @@ package me.blockcraft.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import net.minecraft.client.Camera;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.world.phys.Vec3;
+import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
 /**
@@ -37,13 +39,15 @@ final class BladeLook implements SubmitNodeCollector.CustomGeometryRenderer {
     private long headOpened;
     /** Where the trail's samples are measured from this frame: the camera in the world, or nothing in the view. */
     private Vec3 origin = Vec3.ZERO;
+    /** Turns the pose's axes, the world's, into those the samples are kept in: the view's for a blade in view. */
+    private final Quaternionf kept = new Quaternionf();
 
     /**
      * Notes where the blade shows this frame. {@code camera} is where the pose's origin is in the world, unless the blade
-     * is {@code inView}. Each sample stands for a slice of the trail's time; the newest follows the blade until its slice
-     * is over.
+     * is {@code inView}, whose pose has the camera's turn undone and is turned back into the view here. Each sample stands
+     * for a slice of the trail's time; the newest follows the blade until its slice is over.
      */
-    void seen(Glow glow, int colour, PoseStack.Pose pose, boolean inView, Vec3 camera, long now) {
+    void seen(Glow glow, int colour, PoseStack.Pose pose, boolean inView, Camera camera, long now) {
         this.glow = glow;
         this.colour = colour;
         seenAt = now;
@@ -51,9 +55,14 @@ final class BladeLook implements SubmitNodeCollector.CustomGeometryRenderer {
             this.inView = inView;
             count = 0;
         }
-        origin = inView ? Vec3.ZERO : camera;
-        pose.pose().transformPosition(glow.fromX, glow.fromY, glow.fromZ, A);
-        pose.pose().transformPosition(glow.toX, glow.toY, glow.toZ, B);
+        origin = inView ? Vec3.ZERO : camera.position();
+        if (inView) {
+            camera.rotation().conjugate(kept);
+        } else {
+            kept.identity();
+        }
+        kept.transform(pose.pose().transformPosition(glow.fromX, glow.fromY, glow.fromZ, A));
+        kept.transform(pose.pose().transformPosition(glow.toX, glow.toY, glow.toZ, B));
         if (count == 0 || now - headOpened >= SAMPLE_NANOS) {
             if (count > 0) {
                 ease(now);
@@ -124,6 +133,7 @@ final class BladeLook implements SubmitNodeCollector.CustomGeometryRenderer {
 
     private void place(Vector3f into, double[] samples, int slot) {
         int i = slot * 3;
-        into.set((float) (samples[i] - origin.x), (float) (samples[i + 1] - origin.y), (float) (samples[i + 2] - origin.z));
+        kept.transformInverse(into.set((float) (samples[i] - origin.x), (float) (samples[i + 1] - origin.y),
+                (float) (samples[i + 2] - origin.z)));
     }
 }
