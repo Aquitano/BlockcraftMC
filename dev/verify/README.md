@@ -17,6 +17,11 @@ dev/verify/verify.py down        # -v also deletes the database and the download
 After `stagePlugins`, `restart` restarts the game server and `join` reconnects. `restart client` or `restart velocity`
 picks up a changed mod or a new resource pack. `up` and `restart` return once what they started answers pings.
 
+Sternenfront's blasters fire only through the Blockcraft client mod. Copy `client/build/libs/blockcraft-client-*.jar`
+into `dev/verify/client-mod/run/mods` and `restart client` before a scenario that shoots. Without it the client stays
+vanilla, which is how to see the proxy refuse a client without the mod. The mod and the server log each life's shots
+and refusals.
+
 `VERIFY_GAME=story` runs the story core's example game (`paper/storyexample`) instead of Sternenfront for every command,
 `VERIFY_GAME=zombies` runs Zombies, and `VERIFY_GAME=lobby` the network's lobby. `down` the other one first, since each
 takes the proxy's first-join route. The scenarios are written for the games; on the lobby use the single commands.
