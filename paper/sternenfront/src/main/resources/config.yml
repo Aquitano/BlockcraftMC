@@ -243,10 +243,11 @@ combat:
   # can then hit an enemy who has just stepped behind cover on their own screen; max-ms bounds how far behind that can be.
   # Walls, shields, guard and parry are judged in the present, and bots' shots entirely so.
   lag-compensation: {enabled: true, max-ms: 200, interpolation-ms: 100}
-  # A bolt pushes whoever it hits, bots included, along its flight: per-damage blocks a tick for each point of damage, at
-  # most max. Ground friction stops it within about 2.2 times that in blocks, so 0.2 carries about 0.45 blocks. Only
-  # someone standing on the ground is pushed, and only where ground goes on under the spot the push carries them to,
-  # so it never takes anyone over an edge. A headshot throws a bot's aim off as a fresh target does.
+  # A bolt pushes a bot it hits along its flight: per-damage blocks a tick for each point of damage, at most max. Ground
+  # friction stops it within about 2.2 times that in blocks, so 0.2 carries about 0.45 blocks. Only a bot standing on the
+  # ground is pushed, and only where ground goes on under the spot the push carries it to, so it never goes over an
+  # edge. A player is not pushed: the server does not know the run their client keeps, so a push would replace it. A
+  # headshot throws a bot's aim off as a fresh target does.
   hit-push: {per-damage: 0.025, max: 0.2}
   # The client mod decides when a shot leaves and the server checks each one. A shot may come grace-ticks earlier than
   # the gun's interval, a sprint's recovery or the end of a vent allow, since the client counts ticks on its own clock,
