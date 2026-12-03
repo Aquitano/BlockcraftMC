@@ -538,6 +538,12 @@ heroes:
     bounty-hunter: 100
     sith: 120
     commander: 100
+  # Each hero's pace, as a class's: 1 is a trooper's, and the champion of the relic runs with Speed I instead.
+  speed:
+    jedi: 1.2
+    bounty-hunter: 1
+    sith: 1.2
+    commander: 1
   # A saber hits for damage with the sword's cooldown. Its blade grows by one of its ignition lengths per tick and is
   # whole ignite-ticks after it is drawn. A saber hero whose guard is up (hand raised by holding right click) takes
   # blocked-share of a blade's hit, and walks at guard-walk of the pace without sprinting, as does the champion with the

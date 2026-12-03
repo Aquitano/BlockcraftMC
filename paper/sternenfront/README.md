@@ -104,8 +104,8 @@ slots beside the heroes. `reinforcement-units` sets their cost, limit, health an
 Only the deploy button buys a reinforcement or hero (see [Redeployment](#redeployment)). An automatic deployment without
 confirmation uses the free class, and a failed deployment refunds the points and the slot. Death, disconnect and round
 end release the unit. Taking the relic releases it too and gives the champion's loadout. Heroes, the champion and
-reinforcements heal like every unit, by `regen`, at a med station and from a bot medic. `heroes.health` sets a hero's
-health. None of them is a permanent unlock.
+reinforcements heal like every unit, by `regen`, at a med station and from a bot medic. `heroes.health` and
+`heroes.speed` set a hero's health and pace. None of them is a permanent unlock.
 
 ## Bots
 
