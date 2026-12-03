@@ -311,9 +311,20 @@ public final class CombatFeedback {
         }
         var state = state(player);
         state.rattledAt = game.tick();
-        float from = player.getLocation().setDirection(direction.clone().multiply(-1)).getYaw() - player.getYaw();
-        state.rattleYaw = from + 180;
+        state.rattleYaw = cameFrom(player, direction) + 180;
         SoundCue.HEADSHOT_TAKEN.playTo(player, rattle.volume());
+    }
+
+    /**
+     * Tilts the player's view from the side a bolt along {@code direction} came from. Bolt damage carries no knockback,
+     * and vanilla sends this tilt only with knockback.
+     */
+    public void boltTaken(Player player, Vector direction) {
+        player.sendHurtAnimation(cameFrom(player, direction));
+    }
+
+    private static float cameFrom(Player player, Vector direction) {
+        return player.getLocation().setDirection(direction.clone().multiply(-1)).getYaw() - player.getYaw();
     }
 
     /** The edges darken under fire and the picture shakes after a headshot, one step at a time as each fades. */

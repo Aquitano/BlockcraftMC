@@ -1606,6 +1606,7 @@ public final class SternenfrontGame implements RoundHost.Game {
             return;
         }
         if (victim instanceof Player player) {
+            feedback.boltTaken(player, direction);
             if (headshot) {
                 feedback.headshotTaken(player, direction);
             }
