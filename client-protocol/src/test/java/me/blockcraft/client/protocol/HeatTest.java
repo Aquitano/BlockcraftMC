@@ -1,4 +1,4 @@
-package me.blockcraft.sternenfront.game;
+package me.blockcraft.client.protocol;
 
 import org.junit.Test;
 

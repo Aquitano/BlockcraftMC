@@ -1,5 +1,6 @@
 package me.blockcraft.sternenfront.combat;
 
+import me.blockcraft.client.protocol.Heat;
 import me.blockcraft.common.message.Messages;
 import me.blockcraft.api.BlockcraftApi;
 import me.blockcraft.api.pack.HudPanel.Tint;
@@ -12,7 +13,6 @@ import me.blockcraft.sternenfront.combat.AbilityPanel.State;
 import me.blockcraft.sternenfront.game.AbilityIcon;
 import me.blockcraft.sternenfront.game.CombatFeedback;
 import me.blockcraft.sternenfront.game.Faction;
-import me.blockcraft.sternenfront.game.Heat;
 import me.blockcraft.sternenfront.game.SternenfrontGame;
 import me.blockcraft.sternenfront.hero.Hero;
 import net.kyori.adventure.text.Component;

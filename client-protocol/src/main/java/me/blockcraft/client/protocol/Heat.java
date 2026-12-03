@@ -1,4 +1,4 @@
-package me.blockcraft.sternenfront.game;
+package me.blockcraft.client.protocol;
 
 import java.util.Optional;
 import java.util.Random;
@@ -53,13 +53,21 @@ public final class Heat {
 
     /** Whether a shot leaves the gun at {@code tick}; an overheating shot still does. */
     public Trigger fire(long tick, int minTicksBetween, double heatPerShot) {
-        if (venting(tick)) {
+        return fire(tick, minTicksBetween, heatPerShot, 0);
+    }
+
+    /**
+     * As {@link #fire(long, int, double)} for a shot timed on another clock, which may arrive up to {@code graceTicks}
+     * early. The next shot still waits a whole interval after this one was due, so the grace never quickens the gun.
+     */
+    public Trigger fire(long tick, int minTicksBetween, double heatPerShot, int graceTicks) {
+        if (venting(tick + graceTicks)) {
             return Trigger.VENTING;
         }
-        if (tick - lastShot < minTicksBetween) {
+        if (tick + graceTicks < lastShot + minTicksBetween) {
             return Trigger.TOO_SOON;
         }
-        lastShot = tick;
+        lastShot = Math.max(tick, lastShot + minTicksBetween);
         heat = Math.min(FULL, heat + heatPerShot);
         if (heat < FULL) {
             return Trigger.FIRED;
@@ -131,6 +139,22 @@ public final class Heat {
     /** How many meter cells a vent shows lit: every cell the cooling heat has not yet left. */
     public int litCells(long tick) {
         return (int) Math.ceil((double) ventTicks(tick) * METER_CELLS / ventLength);
+    }
+
+    /**
+     * Takes over {@code level} of full heat, a vent with {@code ventTicks} left and its {@code window} from the gun's
+     * authority, keeping when this gun last fired.
+     */
+    public void correct(long tick, double level, int ventTicks, Optional<Window> window) {
+        heat = Math.clamp(level, 0, 1) * FULL;
+        if (ventTicks > 0) {
+            ventLength = Math.max(ventTicks, Math.max(1, rules.ventTicks()));
+            ventedUntil = tick + ventTicks;
+            this.window = window;
+        } else if (venting(tick)) {
+            ventedUntil = tick;
+            this.window = Optional.empty();
+        }
     }
 
     public boolean warning(double threshold, double nextShotHeat) {

@@ -4,6 +4,7 @@ import io.papermc.paper.datacomponent.DataComponentTypes;
 import io.papermc.paper.datacomponent.item.CustomModelData;
 import me.blockcraft.api.item.HotbarItem;
 import me.blockcraft.api.pack.PackModel;
+import me.blockcraft.client.protocol.FireMode;
 import org.bukkit.NamespacedKey;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.persistence.PersistentDataType;
@@ -51,19 +52,6 @@ public enum Blaster implements HotbarItem {
             SoundCue.BLASTER_CARBINE),
     SPEEDER_CANNON(PackModel.STERNENFRONT_HEAVY_RIFLE, PackModel.STERNENFRONT_HEAVY_RIFLE_FIRING, PackModel.STERNENFRONT_HEAVY_RIFLE_LOWERED,
             SoundCue.BLASTER_SPEEDER_CANNON);
-
-    /** Whether a held trigger keeps pulling, or every shot takes its own click. */
-    public enum FireMode {
-        AUTOMATIC, SINGLE;
-
-        public static FireMode of(String name) {
-            return switch (name.toLowerCase(Locale.ROOT)) {
-                case "automatic" -> AUTOMATIC;
-                case "single" -> SINGLE;
-                default -> throw new IllegalArgumentException("Unknown fire mode " + name + ", expected automatic or single");
-            };
-        }
-    }
 
     /**
      * {@code bolts} leave the muzzle {@code burstTicks} apart for one pull of the trigger; {@code speed} is in blocks

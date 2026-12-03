@@ -5,6 +5,7 @@ plugins {
 rootProject.name = "blockcraft"
 
 include(
+    "client-protocol",
     "common",
     "paper:api",
     "paper:archive",

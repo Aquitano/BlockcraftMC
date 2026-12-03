@@ -1,0 +1,252 @@
+package me.blockcraft.client.protocol;
+
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.DataInputStream;
+import java.io.DataOutputStream;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+
+/**
+ * The bytes on the two channels. Decoding takes nothing on trust: input that is too long, cut short, followed by more
+ * bytes or of an unknown kind decodes to nothing, and nothing it reads throws past this class.
+ */
+public final class Codec {
+
+    public static final int MAX_INPUT_BYTES = 32;
+    public static final int MAX_STATE_BYTES = 32_768;
+    private static final int MAX_LIST = 64;
+    private static final int MAX_TEXT = 256;
+
+    private Codec() {
+    }
+
+    public static byte[] encode(ToServer message) {
+        return write(out -> {
+            switch (message) {
+                case ToServer.Hello() -> out.writeByte(0);
+                case ToServer.Aim(boolean raised) -> {
+                    out.writeByte(1);
+                    out.writeBoolean(raised);
+                }
+                case ToServer.Trigger(boolean down) -> {
+                    out.writeByte(2);
+                    out.writeBoolean(down);
+                }
+                case ToServer.Shot(int sequence, boolean followUp, float yaw, float pitch) -> {
+                    out.writeByte(3);
+                    out.writeInt(sequence);
+                    out.writeBoolean(followUp);
+                    out.writeFloat(yaw);
+                    out.writeFloat(pitch);
+                }
+            }
+        });
+    }
+
+    public static Optional<ToServer> decodeToServer(byte[] bytes) {
+        return read(bytes, MAX_INPUT_BYTES, in -> switch (in.readUnsignedByte()) {
+            case 0 -> new ToServer.Hello();
+            case 1 -> new ToServer.Aim(in.readBoolean());
+            case 2 -> new ToServer.Trigger(in.readBoolean());
+            case 3 -> new ToServer.Shot(in.readInt(), in.readBoolean(), in.readFloat(), in.readFloat());
+            default -> throw new Malformed();
+        });
+    }
+
+    public static byte[] encode(ToClient message) {
+        return write(out -> {
+            switch (message) {
+                case ToClient.Arsenal(Map<String, ToClient.Weapon> weapons, Heat.Rules heat, ToClient.Look look) -> {
+                    out.writeByte(0);
+                    writeList(out, List.copyOf(weapons.entrySet()), entry -> {
+                        writeText(out, entry.getKey());
+                        writeWeapon(out, entry.getValue());
+                    });
+                    out.writeInt(heat.coolDelayTicks());
+                    out.writeDouble(heat.coolPerTick());
+                    out.writeInt(heat.ventTicks());
+                    out.writeDouble(heat.windowShare());
+                    out.writeDouble(heat.missPenaltyShare());
+                    out.writeFloat(look.boltWidth());
+                    out.writeFloat(look.boltLength());
+                    out.writeFloat(look.trailSize());
+                    out.writeFloat(look.trailStep());
+                    out.writeInt(look.flashTicks());
+                }
+                case ToClient.Life(long spreadSeed, int nextSequence, String boltModel, int boltColour) -> {
+                    out.writeByte(1);
+                    out.writeLong(spreadSeed);
+                    out.writeInt(nextSequence);
+                    writeText(out, boltModel);
+                    out.writeInt(boltColour);
+                }
+                case ToClient.WeaponState(float heat, int ventTicks, Optional<Heat.Window> window, int acknowledged,
+                                          List<Integer> rejected) -> {
+                    out.writeByte(2);
+                    out.writeFloat(heat);
+                    out.writeInt(ventTicks);
+                    out.writeBoolean(window.isPresent());
+                    if (window.isPresent()) {
+                        out.writeByte(window.get().low());
+                        out.writeByte(window.get().high());
+                    }
+                    out.writeInt(acknowledged);
+                    writeList(out, rejected, out::writeInt);
+                }
+            }
+        });
+    }
+
+    public static Optional<ToClient> decodeToClient(byte[] bytes) {
+        return read(bytes, MAX_STATE_BYTES, in -> switch (in.readUnsignedByte()) {
+            case 0 -> {
+                var weapons = new LinkedHashMap<String, ToClient.Weapon>();
+                for (var entry : readList(in, () -> Map.entry(readText(in), readWeapon(in)))) {
+                    weapons.put(entry.getKey(), entry.getValue());
+                }
+                var heat = new Heat.Rules(in.readInt(), in.readDouble(), in.readInt(), in.readDouble(), in.readDouble());
+                var look = new ToClient.Look(in.readFloat(), in.readFloat(), in.readFloat(), in.readFloat(), in.readInt());
+                yield new ToClient.Arsenal(weapons, heat, look);
+            }
+            case 1 -> new ToClient.Life(in.readLong(), in.readInt(), readText(in), in.readInt());
+            case 2 -> {
+                float heat = in.readFloat();
+                int ventTicks = in.readInt();
+                var window = in.readBoolean() ? Optional.of(new Heat.Window(in.readUnsignedByte(), in.readUnsignedByte()))
+                        : Optional.<Heat.Window>empty();
+                yield new ToClient.WeaponState(heat, ventTicks, window, in.readInt(), readList(in, in::readInt));
+            }
+            default -> throw new Malformed();
+        });
+    }
+
+    private static void writeWeapon(DataOutputStream out, ToClient.Weapon weapon) throws IOException {
+        out.writeByte(weapon.mode().ordinal());
+        out.writeInt(weapon.cooldownTicks());
+        out.writeDouble(weapon.heat());
+        out.writeInt(weapon.bolts());
+        out.writeInt(weapon.burstTicks());
+        out.writeDouble(weapon.spread());
+        out.writeDouble(weapon.speed());
+        out.writeDouble(weapon.range());
+        out.writeBoolean(weapon.hitscan());
+        var handling = weapon.handling();
+        out.writeDouble(handling.moving());
+        out.writeDouble(handling.aiming());
+        out.writeDouble(handling.airborne());
+        out.writeDouble(handling.hot());
+        out.writeInt(handling.settleTicks());
+        out.writeInt(handling.sprintRecoveryTicks());
+        out.writeFloat(weapon.recoil().degrees());
+        out.writeInt(weapon.recoil().recoveryTicks());
+        out.writeFloat(weapon.sight().zoom());
+        out.writeBoolean(weapon.sight().scope());
+        writeList(out, weapon.report().sounds(), cue -> {
+            writeText(out, cue.sound());
+            out.writeFloat(cue.volume());
+        });
+        out.writeFloat(weapon.report().flash());
+        out.writeBoolean(weapon.report().alternating());
+    }
+
+    private static ToClient.Weapon readWeapon(DataInputStream in) throws IOException {
+        int mode = in.readUnsignedByte();
+        if (mode >= FireMode.values().length) {
+            throw new Malformed();
+        }
+        return new ToClient.Weapon(FireMode.values()[mode], in.readInt(), in.readDouble(), in.readInt(), in.readInt(),
+                in.readDouble(), in.readDouble(), in.readDouble(), in.readBoolean(),
+                new Handling.Factors(in.readDouble(), in.readDouble(), in.readDouble(), in.readDouble(), in.readInt(), in.readInt()),
+                new ToClient.Recoil(in.readFloat(), in.readInt()),
+                new ToClient.Sight(in.readFloat(), in.readBoolean()),
+                new ToClient.Report(readList(in, () -> new ToClient.Cue(readText(in), in.readFloat())), in.readFloat(), in.readBoolean()));
+    }
+
+    /** Thrown inside a read only, which turns it into an empty result. */
+    private static final class Malformed extends IOException {
+
+        private static final long serialVersionUID = 1L;
+    }
+
+    private interface Body {
+        void write(DataOutputStream out) throws IOException;
+    }
+
+    private interface Reader<T> {
+        T read(DataInputStream in) throws IOException;
+    }
+
+    private interface Element<T> {
+        T read() throws IOException;
+    }
+
+    private interface ElementWriter<T> {
+        void write(T element) throws IOException;
+    }
+
+    private static byte[] write(Body body) {
+        var bytes = new ByteArrayOutputStream();
+        try (var out = new DataOutputStream(bytes)) {
+            body.write(out);
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+        return bytes.toByteArray();
+    }
+
+    private static <T> Optional<T> read(byte[] bytes, int maxBytes, Reader<T> body) {
+        if (bytes.length == 0 || bytes.length > maxBytes) {
+            return Optional.empty();
+        }
+        var stream = new ByteArrayInputStream(bytes);
+        try (var in = new DataInputStream(stream)) {
+            T value = body.read(in);
+            return stream.available() == 0 ? Optional.of(value) : Optional.empty();
+        } catch (IOException | RuntimeException malformed) {
+            return Optional.empty();
+        }
+    }
+
+    private static void writeText(DataOutputStream out, String text) throws IOException {
+        if (text.length() > MAX_TEXT) {
+            throw new IllegalArgumentException("Text longer than " + MAX_TEXT + " characters: " + text);
+        }
+        out.writeUTF(text);
+    }
+
+    private static String readText(DataInputStream in) throws IOException {
+        var text = in.readUTF();
+        if (text.length() > MAX_TEXT) {
+            throw new Malformed();
+        }
+        return text;
+    }
+
+    private static <T> void writeList(DataOutputStream out, List<T> elements, ElementWriter<T> element) throws IOException {
+        if (elements.size() > MAX_LIST) {
+            throw new IllegalArgumentException("List longer than " + MAX_LIST + ": " + elements.size());
+        }
+        out.writeByte(elements.size());
+        for (var each : elements) {
+            element.write(each);
+        }
+    }
+
+    private static <T> List<T> readList(DataInputStream in, Element<T> element) throws IOException {
+        int size = in.readUnsignedByte();
+        if (size > MAX_LIST) {
+            throw new Malformed();
+        }
+        var elements = new ArrayList<T>(size);
+        for (int i = 0; i < size; i++) {
+            elements.add(element.read());
+        }
+        return elements;
+    }
+}

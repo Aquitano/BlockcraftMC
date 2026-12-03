@@ -8,6 +8,7 @@ import me.blockcraft.api.presentation.HitMarker;
 import me.blockcraft.api.presentation.HitMarkers;
 import me.blockcraft.api.presentation.ScreenEffects;
 import me.blockcraft.api.scene.Scenes;
+import me.blockcraft.client.protocol.Handling;
 import me.blockcraft.common.message.Messages;
 import me.blockcraft.sternenfront.combat.DamageDirection;
 import me.blockcraft.sternenfront.reinforcement.Reinforcement;
@@ -474,7 +475,7 @@ public final class CombatFeedback {
             double base = game.config().stats(blaster).spread();
             var posture = game.posture(player);
             boolean sights = state.atSights(posture.aiming(), fighter.trigger().held(tick), tick, sightsHoldTicks);
-            var shown = new WeaponHandling.Posture(posture.moving(), sights, posture.airborne(), posture.scopedTicks());
+            var shown = new Handling.Posture(posture.moving(), sights, posture.airborne(), posture.scopedTicks());
             return spreadCrosshair.size(base, handling.spread(blaster, base, shown, fighter.heat().level()));
         });
     }

@@ -35,6 +35,9 @@ import me.blockcraft.api.sound.Sounds;
 import me.blockcraft.api.scene.Scenes;
 import me.blockcraft.api.task.Tasks;
 import me.blockcraft.api.settings.PaperLanguage;
+import me.blockcraft.client.protocol.FireMode;
+import me.blockcraft.client.protocol.Handling;
+import me.blockcraft.client.protocol.Heat;
 import me.blockcraft.common.message.Language;
 import me.blockcraft.common.message.Messages;
 import me.blockcraft.common.settings.PlayerSetting;
@@ -1366,7 +1369,7 @@ public final class SternenfrontGame implements RoundHost.Game {
             triggerBox.hide(player);
             return;
         }
-        boolean automatic = firing(player, held.get()).mode() == Blaster.FireMode.AUTOMATIC;
+        boolean automatic = firing(player, held.get()).mode() == FireMode.AUTOMATIC;
         boolean holding = automatic && trigger.held(tick);
         if (holding) {
             fighter.holdAim(tick);
@@ -2205,8 +2208,8 @@ public final class SternenfrontGame implements RoundHost.Game {
         return aiming(player) && longRifleInHand(player);
     }
 
-    public WeaponHandling.Posture posture(Player player) {
-        return WeaponHandling.Posture.of(player, aiming(player), scoped(player) ? fighter(player).scopedTicks(tick) : OptionalInt.empty());
+    public Handling.Posture posture(Player player) {
+        return WeaponHandling.posture(player, aiming(player), scoped(player) ? fighter(player).scopedTicks(tick) : OptionalInt.empty());
     }
 
     private static boolean longRifleInHand(Player player) {

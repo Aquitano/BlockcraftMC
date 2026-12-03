@@ -8,6 +8,7 @@ import me.blockcraft.api.menu.Menu;
 import me.blockcraft.api.pack.UiFont;
 import me.blockcraft.api.sound.Sounds;
 import me.blockcraft.api.task.Tasks;
+import me.blockcraft.client.protocol.FireMode;
 import me.blockcraft.common.message.Messages;
 import me.blockcraft.sternenfront.config.FeelConfig;
 import me.blockcraft.sternenfront.hero.Hero;
@@ -733,7 +734,7 @@ public final class Deployment {
                 .orElseGet(() -> fighter.abilities(faction.get()).stream().map(ability -> ability.messageKey(faction.get())).toList());
         var weapon = fighter.hero().filter(chosen -> chosen.weapon() instanceof Hero.Weapon.Saber).map(chosen -> "deploy.saber-controls")
                 .or(() -> fighter.blaster(faction.get()).map(blaster -> blaster.isLongRifle() ? "deploy.scope-controls"
-                        : game.config().stats(blaster).mode() == Blaster.FireMode.AUTOMATIC ? "deploy.automatic-controls" : "deploy.blaster-controls"));
+                        : game.config().stats(blaster).mode() == FireMode.AUTOMATIC ? "deploy.automatic-controls" : "deploy.blaster-controls"));
         var told = new ArrayList<>(keys);
         weapon.ifPresent(told::add);
         var id = player.getUniqueId();
