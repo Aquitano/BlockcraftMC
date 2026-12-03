@@ -85,6 +85,29 @@ public class HeatTest {
     }
 
     @Test
+    public void aPullIsJudgedOnTheMeterAsThePlayerSawIt() {
+        var arrived = new Heat(RULES);
+        arrived.correct(10, 1, 40, Optional.of(new Heat.Window(3, 5)));
+        var seen = new Heat(RULES);
+        seen.correct(10, 1, 40, Optional.of(new Heat.Window(3, 5)));
+
+        assertEquals(3, arrived.litCells(40));
+        assertEquals(Heat.VentCatch.MISSED, arrived.pull(40));
+        assertEquals(4, seen.litCells(36));
+        assertEquals(Heat.VentCatch.CAUGHT, seen.pull(40, 36));
+        assertFalse(seen.venting(40));
+    }
+
+    @Test
+    public void aPullSeenBeforeTheVentEndedCannotReviveIt() {
+        var heat = overheatedAt(10);
+        assertEquals(1, heat.litCells(46));
+
+        assertEquals(Heat.VentCatch.NOT_COUNTED, heat.pull(52, 46));
+        assertFalse(heat.venting(52));
+    }
+
+    @Test
     public void aMissLengthensTheVentOnceAndUsesUpTheTry() {
         var heat = overheatedAt(10);
 

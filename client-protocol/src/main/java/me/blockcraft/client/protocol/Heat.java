@@ -89,6 +89,14 @@ public final class Heat {
      * does not, and after one try the window is gone.
      */
     public VentCatch pull(long tick) {
+        return pull(tick, tick);
+    }
+
+    /**
+     * As {@link #pull(long)}, but the window is judged on the meter as it stood at {@code seen}, where the player saw it
+     * before the pull reached this side. A vent that has ended by {@code tick} stays ended.
+     */
+    public VentCatch pull(long tick, long seen) {
         boolean fresh = tick - Math.max(lastPull, lastShot) >= RELEASED_AFTER_TICKS;
         lastPull = tick;
         if (!venting(tick) || !fresh || window.isEmpty()) {
@@ -96,7 +104,7 @@ public final class Heat {
         }
         var tried = window.get();
         window = Optional.empty();
-        int lit = litCells(tick);
+        int lit = litCells(Math.min(seen, tick));
         if (lit > tried.low() && lit <= tried.high()) {
             ventedUntil = tick;
             heat = 0;
