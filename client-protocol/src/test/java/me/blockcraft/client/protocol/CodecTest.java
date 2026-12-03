@@ -6,6 +6,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.OptionalInt;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
@@ -26,7 +27,7 @@ public class CodecTest {
                 new ToClient.Arsenal(Map.of("me.blockcraft.sternenfront.game.Blaster.CARBINE", CARBINE),
                         new Heat.Rules(8, 3, 40, 0.2, 0.25), new ToClient.Look(1.8f, 1.6f, 1.22f, 0.35f, 0.9f, 2, 3)),
                 new ToClient.Life(-7L, 12, "blockcraft:sternenfront/bolt_kolonien", "blockcraft:sternenfront/fx/flash_kolonien", 0x3D8BFF),
-                new ToClient.WeaponState(0.5f, 12, Optional.of(new Heat.Window(1, 3)), 40, List.of(38, 40)))) {
+                new ToClient.WeaponState(0.5f, 12, Optional.of(new Heat.Window(1, 3)), 40, List.of(38, 40), OptionalInt.of(3)))) {
             assertEquals(Optional.of(message), Codec.decodeToClient(Codec.encode(message)));
         }
     }
@@ -40,8 +41,8 @@ public class CodecTest {
         assertEquals(Optional.empty(), Codec.decodeToServer(Arrays.copyOf(shot, shot.length + 1)));
         assertEquals(Optional.empty(), Codec.decodeToServer(new byte[Codec.MAX_INPUT_BYTES + 1]));
 
-        var state = Codec.encode(new ToClient.WeaponState(0, 0, Optional.empty(), 0, List.of()));
-        state[state.length - 1] = (byte) 200;
+        var state = Codec.encode(new ToClient.WeaponState(0, 0, Optional.empty(), 0, List.of(), OptionalInt.empty()));
+        state[state.length - 2] = (byte) 200;
         assertEquals(Optional.empty(), Codec.decodeToClient(state));
         assertEquals(Optional.empty(), Codec.decodeToClient(new byte[] {0, 1, (byte) 0xFF, (byte) 0xFF}));
         assertTrue(Codec.decodeToClient(new byte[Codec.MAX_STATE_BYTES + 1]).isEmpty());

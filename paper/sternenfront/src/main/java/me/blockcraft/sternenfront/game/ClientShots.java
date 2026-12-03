@@ -11,6 +11,7 @@ import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.OptionalInt;
 
 /**
  * The shots a player's client mod says it fired, each checked against the server's rules before it fires. The client
@@ -51,6 +52,7 @@ public final class ClientShots {
     private int followUpsLeft;
     private final List<Integer> rejected = new ArrayList<>();
     private boolean reportDue;
+    private boolean firedElsewhere;
     private int fired;
     private final Map<Verdict, Integer> refused = new EnumMap<>(Verdict.class);
 
@@ -152,14 +154,22 @@ public final class ClientShots {
         reportDue = true;
     }
 
+    /** The gun fired a shot the client did not send, as a vehicle's gun does, so the next report says when. */
+    public void firedElsewhere() {
+        reportDue = true;
+        firedElsewhere = true;
+    }
+
     /** What the client has not heard yet, once. */
     public Optional<ToClient.WeaponState> report(Heat heat, long tick) {
         if (!reportDue) {
             return Optional.empty();
         }
         reportDue = false;
-        var state = new ToClient.WeaponState(heat.level(), heat.ventTicks(tick), heat.window(tick), acknowledged, rejected);
+        var state = new ToClient.WeaponState(heat.level(), heat.ventTicks(tick), heat.window(tick), acknowledged, rejected,
+                firedElsewhere ? OptionalInt.of((int) (tick - heat.lastShot())) : OptionalInt.empty());
         rejected.clear();
+        firedElsewhere = false;
         return Optional.of(state);
     }
 

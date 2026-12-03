@@ -127,6 +127,11 @@ public final class Heat {
         return lastShot;
     }
 
+    /** The gun fired at {@code tick} without this side firing it, as a vehicle's gun sharing its heat does. */
+    public void firedElsewhere(long tick) {
+        lastShot = Math.max(lastShot, tick);
+    }
+
     public boolean venting(long tick) {
         return tick < ventedUntil;
     }

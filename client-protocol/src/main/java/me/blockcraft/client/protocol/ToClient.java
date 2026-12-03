@@ -3,6 +3,7 @@ package me.blockcraft.client.protocol;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.OptionalInt;
 
 /** What the server tells the client mod, on {@link Channels#STATE}. */
 public sealed interface ToClient {
@@ -66,10 +67,12 @@ public sealed interface ToClient {
 
     /**
      * The gun as the server has it after the shot numbered {@code acknowledged}: its heat share, the vent left and the
-     * window that catches it, and which of the shots since the last report it did not fire.
+     * window that catches it, and which of the shots since the last report it did not fire. When it fired a shot the
+     * client did not send since then, as a vehicle's gun sharing its heat does, {@code firedElsewhereAgo} says how many
+     * ticks ago.
      */
-    record WeaponState(float heat, int ventTicks, Optional<Heat.Window> window, int acknowledged, List<Integer> rejected)
-            implements ToClient {
+    record WeaponState(float heat, int ventTicks, Optional<Heat.Window> window, int acknowledged, List<Integer> rejected,
+                       OptionalInt firedElsewhereAgo) implements ToClient {
 
         public WeaponState {
             rejected = List.copyOf(rejected);

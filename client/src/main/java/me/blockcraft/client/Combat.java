@@ -340,7 +340,8 @@ public final class Combat {
 
     /**
      * The server's word on the gun. Refused shots lose their bolts, and the heat becomes the server's plus what the shots
-     * it has not seen yet added. A vent this client predicted from such a shot stands until the server sees it.
+     * it has not seen yet added. A vent this client predicted from such a shot stands until the server sees it, and a
+     * shot the server fired without this client, from a speeder's cannon, holds the gun's next shot as its own would.
      */
     private void correct(ToClient.WeaponState state) {
         var refused = new HashSet<>(state.rejected());
@@ -353,6 +354,7 @@ public final class Combat {
             return gone || sent.sequence() <= state.acknowledged();
         });
         heat.ifPresent(gun -> {
+            state.firedElsewhereAgo().ifPresent(ago -> gun.firedElsewhere(tick - ago));
             double pending = unanswered.stream().mapToDouble(Sent::heat).sum();
             boolean ownVent = ventSequence > state.acknowledged() && gun.venting(tick);
             gun.correct(tick, state.heat() + pending, ownVent ? gun.ventTicks(tick) : state.ventTicks(),

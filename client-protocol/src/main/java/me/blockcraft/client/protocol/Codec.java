@@ -11,6 +11,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.OptionalInt;
 
 /**
  * The bytes on the two channels. Decoding takes nothing on trust: input that is too long, cut short, followed by more
@@ -90,7 +91,7 @@ public final class Codec {
                     out.writeInt(boltColour);
                 }
                 case ToClient.WeaponState(float heat, int ventTicks, Optional<Heat.Window> window, int acknowledged,
-                                          List<Integer> rejected) -> {
+                                          List<Integer> rejected, OptionalInt firedElsewhereAgo) -> {
                     out.writeByte(2);
                     out.writeFloat(heat);
                     out.writeInt(ventTicks);
@@ -101,6 +102,10 @@ public final class Codec {
                     }
                     out.writeInt(acknowledged);
                     writeList(out, rejected, out::writeInt);
+                    out.writeBoolean(firedElsewhereAgo.isPresent());
+                    if (firedElsewhereAgo.isPresent()) {
+                        out.writeInt(firedElsewhereAgo.getAsInt());
+                    }
                 }
             }
         });
@@ -124,7 +129,10 @@ public final class Codec {
                 int ventTicks = in.readInt();
                 var window = in.readBoolean() ? Optional.of(new Heat.Window(in.readUnsignedByte(), in.readUnsignedByte()))
                         : Optional.<Heat.Window>empty();
-                yield new ToClient.WeaponState(heat, ventTicks, window, in.readInt(), readList(in, in::readInt));
+                int acknowledged = in.readInt();
+                var rejected = readList(in, in::readInt);
+                yield new ToClient.WeaponState(heat, ventTicks, window, acknowledged, rejected,
+                        in.readBoolean() ? OptionalInt.of(in.readInt()) : OptionalInt.empty());
             }
             default -> throw new Malformed();
         });

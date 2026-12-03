@@ -8,6 +8,7 @@ import org.junit.Test;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.OptionalInt;
 
 import static org.junit.Assert.assertEquals;
 
@@ -88,6 +89,15 @@ public class ClientShotsTest {
         assertEquals(ClientShots.Verdict.OFF_VIEW, fire(standing(100), CARBINE, 40, false));
         assertEquals(ClientShots.Verdict.BAD_LOOK, fire(standing(100), CARBINE, Float.NaN, false));
         assertEquals(ClientShots.Verdict.FIRED, fire(standing(100), CARBINE, 20, false));
+    }
+
+    @Test
+    public void aReportSaysHowLongAgoTheGunFiredAShotTheClientDidNotSend() {
+        heat.fire(100, 4, 7);
+        shots.firedElsewhere();
+        assertEquals(OptionalInt.of(1), shots.report(heat, 101).orElseThrow().firedElsewhereAgo());
+        assertEquals(ClientShots.Verdict.FIRED, fire(104));
+        assertEquals(OptionalInt.empty(), shots.report(heat, 104).orElseThrow().firedElsewhereAgo());
     }
 
     @Test

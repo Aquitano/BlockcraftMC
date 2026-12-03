@@ -1405,6 +1405,7 @@ public final class SternenfrontGame implements RoundHost.Game {
                 || !heatAllows(rider, fighter, fighter.heat().fire(tick, stats.cooldownTicks(), stats.heat()))) {
             return false;
         }
+        fighter.shots().firedElsewhere();
         fighter.endProtection();
         Bukkit.getPluginManager().callEvent(new ShotEvent(rider));
         bolts.fire(rider, faction, Blaster.SPEEDER_CANNON, stats, muzzle, nose);
@@ -1422,6 +1423,7 @@ public final class SternenfrontGame implements RoundHost.Game {
                     case MISSED -> ventMissed(player);
                     case NOT_COUNTED -> { }
                 }
+                fighter.shots().changed();
                 yield false;
             }
             case OVERHEATED -> {
