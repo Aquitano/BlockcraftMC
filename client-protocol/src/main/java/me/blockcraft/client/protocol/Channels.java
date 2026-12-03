@@ -6,8 +6,8 @@ package me.blockcraft.client.protocol;
  */
 public final class Channels {
 
-    public static final String INPUT = "blockcraft:v2/input";
-    public static final String STATE = "blockcraft:v2/state";
+    public static final String INPUT = "blockcraft:v3/input";
+    public static final String STATE = "blockcraft:v3/state";
 
     private Channels() {
     }
