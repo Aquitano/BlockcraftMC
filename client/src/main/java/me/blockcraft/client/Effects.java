@@ -47,7 +47,11 @@ public final class Effects {
 
     /** The bolt leaves the muzzle and has joined the line from the eyes after this many blocks. */
     private static final double CONVERGE_BLOCKS = 6;
-    private static final double TRAIL_CLEAR_OF_EYES = 1.4;
+    /**
+     * Where the bolt and its trail first show. Seen end-on from closer, the model covers the crosshair; a bolt that
+     * lands nearer shows only its impact.
+     */
+    private static final double VISUAL_LEAD = 4;
     private static final double HIT_MARGIN = 0.1;
     private static final int SPARKS = 4;
     private static final float SHOT_SHIFT = 0.06f;
@@ -74,7 +78,7 @@ public final class Effects {
         private final int beamTicks;
         private final float stretch;
         private double flown;
-        private double nextDot = TRAIL_CLEAR_OF_EYES;
+        private double nextDot = VISUAL_LEAD;
         private int age;
         private boolean landed;
 
@@ -141,7 +145,8 @@ public final class Effects {
             bolts.add(beam);
             return Optional.of(beam);
         }
-        var display = display(level, bolt(life), muzzle, direction, new Vector3f(look.boltWidth(), look.boltWidth(), look.boltLength()));
+        var shown = eye.add(direction.scale(VISUAL_LEAD)).add(offset.scale(Math.max(0, 1 - VISUAL_LEAD / CONVERGE_BLOCKS)));
+        var display = display(level, bolt(life), shown, direction, new Vector3f(look.boltWidth(), look.boltWidth(), look.boltLength()));
         var bolt = new Bolt(display, eye, direction, offset, weapon.speed(), weapon.range(), look, life.boltColour(), 0, look.boltLength());
         bolts.add(bolt);
         return Optional.of(bolt);
@@ -192,13 +197,17 @@ public final class Effects {
         trail(level, bolt, moved);
         bolt.flown += moved;
         var at = bolt.drawnAt(bolt.flown);
-        bolt.display.setPos(at.x, at.y, at.z);
-        if (hit.isPresent() || bolt.flown >= bolt.range) {
-            bolt.landed = true;
-            if (hit.isPresent() && blockAt(level, player, from, bolt.direction, moved)) {
-                sparks(level, at);
-            }
+        if (hit.isPresent() && blockAt(level, player, from, bolt.direction, moved)) {
+            sparks(level, at);
         }
+        boolean over = hit.isPresent() || bolt.flown >= bolt.range;
+        if (over && bolt.flown < VISUAL_LEAD) {
+            remove(bolt.display);
+            return true;
+        }
+        var drawn = bolt.drawnAt(Math.max(bolt.flown, VISUAL_LEAD));
+        bolt.display.setPos(drawn.x, drawn.y, drawn.z);
+        bolt.landed = over;
         return false;
     }
 
