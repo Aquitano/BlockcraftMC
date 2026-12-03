@@ -81,4 +81,11 @@ public sealed interface ToClient {
      */
     record Stopped(int sequence, float distance) implements ToClient {
     }
+
+    /**
+     * A bolt met a lit blade at {@code x}, {@code y}, {@code z}, which glows in {@code colour}: the blade blocked it, or
+     * sent it back when {@code parried}.
+     */
+    record Deflected(double x, double y, double z, int colour, boolean parried) implements ToClient {
+    }
 }

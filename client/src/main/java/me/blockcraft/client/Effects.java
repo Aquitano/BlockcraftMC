@@ -8,7 +8,6 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.particles.DustColorTransitionOptions;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
@@ -54,7 +53,6 @@ public final class Effects {
      */
     private static final double VISUAL_LEAD = 4;
     private static final double HIT_MARGIN = 0.1;
-    private static final int SPARKS = 4;
     private static final float SHOT_SHIFT = 0.06f;
     /** How long the gun takes to come back from its kick, as the server's firing pose lasts for everyone else. */
     private static final int KICK_TICKS = 3;
@@ -109,12 +107,22 @@ public final class Effects {
 
     private record Flash(Display.ItemDisplay display, int until) { }
 
+    private final Glows glows;
     private final List<Bolt> bolts = new ArrayList<>();
     private final List<Flash> flashes = new ArrayList<>();
     private final Map<InteractionHand, Long> kickedAt = new EnumMap<>(InteractionHand.class);
     private int nextId = FIRST_ID;
     private int ticks;
     private boolean leftNext;
+
+    Effects(Glows glows) {
+        this.glows = glows;
+    }
+
+    /** Whether this client made {@code entity} to draw its own shot, so knows where it lands. */
+    static boolean drew(Entity entity) {
+        return entity.getId() <= FIRST_ID;
+    }
 
     Optional<Bolt> shoot(Minecraft client, int sequence, ToClient.Weapon weapon, ToClient.Life life, ToClient.Look look,
                          Spread.Direction aimed) {
@@ -140,6 +148,7 @@ public final class Effects {
         var offset = muzzle.subtract(eye);
         if (weapon.hitscan()) {
             double reach = reach(level, player, eye, direction, weapon.range()).orElse(weapon.range());
+            glows.impact(level, eye, direction, reach + HIT_MARGIN, life.boltColour());
             var beam = new Bolt(sequence, display(level, bolt(life), muzzle, direction, new Vector3f()), eye, direction, offset, 0,
                     reach, look, life.boltColour(), Math.max(1, look.beamTicks()));
             lay(beam);
@@ -219,9 +228,8 @@ public final class Effects {
         double moved = hit.orElse(step);
         trail(level, bolt, moved);
         bolt.flown += moved;
-        var at = bolt.drawnAt(bolt.flown);
-        if (hit.isPresent() && blockAt(level, player, from, bolt.direction, moved)) {
-            sparks(level, at);
+        if (hit.isPresent()) {
+            glows.impact(level, from, bolt.direction, moved + HIT_MARGIN, bolt.colour);
         }
         boolean over = hit.isPresent() || bolt.flown >= bolt.range;
         if (over && bolt.flown < VISUAL_LEAD) {
@@ -275,12 +283,6 @@ public final class Effects {
         return block.getType() == HitResult.Type.MISS ? Optional.empty() : Optional.of(block.getLocation().distanceTo(from));
     }
 
-    private static boolean blockAt(ClientLevel level, LocalPlayer player, Vec3 from, Vec3 direction, double length) {
-        var to = from.add(direction.scale(length + HIT_MARGIN));
-        return level.clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player)).getType()
-                != HitResult.Type.MISS;
-    }
-
     private static boolean inTheWay(Entity entity) {
         var player = Minecraft.getInstance().player;
         return entity instanceof LivingEntity living && living.isAlive() && !living.isSpectator() && entity.isPickable()
@@ -297,14 +299,6 @@ public final class Effects {
             }
         }
         bolt.nextDot = along;
-    }
-
-    private static void sparks(ClientLevel level, Vec3 at) {
-        var random = ThreadLocalRandom.current();
-        for (int spark = 0; spark < SPARKS; spark++) {
-            level.addParticle(ParticleTypes.ELECTRIC_SPARK, at.x, at.y, at.z, random.nextDouble(-0.1, 0.1),
-                    random.nextDouble(0, 0.12), random.nextDouble(-0.1, 0.1));
-        }
     }
 
     private void flash(ClientLevel level, ToClient.Life life, Vec3 at, float scale, int flashTicks) {
@@ -329,7 +323,8 @@ public final class Effects {
 
     private static ItemStack bolt(ToClient.Life life) {
         var stack = new ItemStack(Items.END_ROD);
-        stack.set(DataComponents.CUSTOM_MODEL_DATA, new CustomModelData(List.of(), List.of(), List.of(life.boltModel()), List.of()));
+        stack.set(DataComponents.CUSTOM_MODEL_DATA,
+                new CustomModelData(List.of(), List.of(), List.of(life.boltModel()), List.of(life.boltColour())));
         return stack;
     }
 

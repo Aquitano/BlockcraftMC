@@ -19,11 +19,16 @@ import net.minecraft.resources.Identifier;
  */
 public final class BlockcraftClient implements ClientModInitializer {
 
+    private static final Glows GLOWS = new Glows();
     private static Combat combat = fresh();
 
     /** The current connection's combat, for the mixins. */
     public static Combat combat() {
         return combat;
+    }
+
+    public static Glows glows() {
+        return GLOWS;
     }
 
     @Override
@@ -36,6 +41,8 @@ public final class BlockcraftClient implements ClientModInitializer {
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> restart());
         ClientTickEvents.START_CLIENT_TICK.register(client -> combat.startTick(client));
         ClientTickEvents.END_CLIENT_TICK.register(client -> combat.endTick(client));
+        ClientTickEvents.END_CLIENT_TICK.register(GLOWS::tick);
+        LevelRenderEvents.COLLECT_SUBMITS.register(GLOWS::collectSubmits);
         HudElementRegistry.attachElementAfter(VanillaHudElements.MISC_OVERLAYS, Identifier.parse("blockcraft:scope"),
                 (graphics, delta) -> combat.view().drawReticle(graphics));
         LevelRenderEvents.BEFORE_BLOCK_OUTLINE.register((context, outline) -> !combat.controls(Minecraft.getInstance()));
@@ -44,11 +51,12 @@ public final class BlockcraftClient implements ClientModInitializer {
     private static void restart() {
         combat.logLife();
         combat.effects().clear();
+        GLOWS.clear();
         combat = fresh();
     }
 
     private static Combat fresh() {
-        return new Combat(BlockcraftClient::send);
+        return new Combat(BlockcraftClient::send, GLOWS);
     }
 
     private static void send(ToServer message) {

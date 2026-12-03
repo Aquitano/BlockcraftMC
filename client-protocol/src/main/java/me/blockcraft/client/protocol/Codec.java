@@ -112,6 +112,14 @@ public final class Codec {
                     out.writeInt(sequence);
                     out.writeFloat(distance);
                 }
+                case ToClient.Deflected(double x, double y, double z, int colour, boolean parried) -> {
+                    out.writeByte(4);
+                    out.writeDouble(x);
+                    out.writeDouble(y);
+                    out.writeDouble(z);
+                    out.writeInt(colour);
+                    out.writeBoolean(parried);
+                }
             }
         });
     }
@@ -140,6 +148,7 @@ public final class Codec {
                         in.readBoolean() ? OptionalInt.of(in.readInt()) : OptionalInt.empty());
             }
             case 3 -> new ToClient.Stopped(in.readInt(), in.readFloat());
+            case 4 -> new ToClient.Deflected(in.readDouble(), in.readDouble(), in.readDouble(), in.readInt(), in.readBoolean());
             default -> throw new Malformed();
         });
     }
