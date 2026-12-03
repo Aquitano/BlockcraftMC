@@ -51,6 +51,7 @@ final class BladeLook implements SubmitNodeCollector.CustomGeometryRenderer {
         seenAt = now;
         if (inView) {
             count = 0;
+            speed = 0;
             return;
         }
         origin = camera;
