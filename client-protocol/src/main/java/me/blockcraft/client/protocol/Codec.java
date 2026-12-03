@@ -107,6 +107,11 @@ public final class Codec {
                         out.writeInt(firedElsewhereAgo.getAsInt());
                     }
                 }
+                case ToClient.Stopped(int sequence, float distance) -> {
+                    out.writeByte(3);
+                    out.writeInt(sequence);
+                    out.writeFloat(distance);
+                }
             }
         });
     }
@@ -134,6 +139,7 @@ public final class Codec {
                 yield new ToClient.WeaponState(heat, ventTicks, window, acknowledged, rejected,
                         in.readBoolean() ? OptionalInt.of(in.readInt()) : OptionalInt.empty());
             }
+            case 3 -> new ToClient.Stopped(in.readInt(), in.readFloat());
             default -> throw new Malformed();
         });
     }

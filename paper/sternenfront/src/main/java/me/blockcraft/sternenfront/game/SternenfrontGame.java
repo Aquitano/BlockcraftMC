@@ -1373,7 +1373,7 @@ public final class SternenfrontGame implements RoundHost.Game {
         // The check found the gun up within its sprint grace, where aiming(player) may still see it lowered.
         double spread = handling.spread(blaster.get(), stats.spread(), posture(player, fighter.aimRaised()), fighter.heat().level());
         var aimed = Spread.scatter(Spread.Direction.look(shot.yaw(), shot.pitch()), fighter.spreadSeed(), shot.sequence(), spread);
-        shoot(player, faction.get(), blaster.get(), new Vector(aimed.x(), aimed.y(), aimed.z()));
+        shoot(player, shot.sequence(), faction.get(), blaster.get(), new Vector(aimed.x(), aimed.y(), aimed.z()));
         player.setExp(fighter.heat().level());
     }
 
@@ -1434,9 +1434,9 @@ public final class SternenfrontGame implements RoundHost.Game {
         };
     }
 
-    private void shoot(Player player, Faction faction, Blaster blaster, Vector direction) {
+    private void shoot(Player player, int sequence, Faction faction, Blaster blaster, Vector direction) {
         effects.fire(player, faction, blaster, direction, fighter(player).heat().level());
-        bolts.fireClientShot(player, faction, blaster, firing(player, blaster), direction);
+        bolts.fireClientShot(player, sequence, faction, blaster, firing(player, blaster), direction);
         float shift = 1 + (float) ThreadLocalRandom.current().nextDouble(-SHOT_SHIFT, SHOT_SHIFT);
         blaster.shotSound().playAround(player, SHOT_VOLUME, shift);
         if (blaster.repeater()) {

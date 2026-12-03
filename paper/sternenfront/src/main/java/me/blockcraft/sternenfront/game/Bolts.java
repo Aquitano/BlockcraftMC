@@ -22,6 +22,7 @@ import org.joml.Vector3f;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.OptionalInt;
 import java.util.function.Predicate;
 
 /**
@@ -30,7 +31,7 @@ import java.util.function.Predicate;
  * deploying players and spectators are not in the way; a marked target of the map is, and hears of it through a
  * {@link TargetShotEvent}. A player's bolt meets the fighters where that player saw them, as {@link LagCompensation}
  * rewinds. A player's blaster bolt was drawn by their client mod the moment they fired, so that player is shown none of
- * it.
+ * it, and the mod hears where it stopped.
  */
 public final class Bolts {
 
@@ -57,11 +58,16 @@ public final class Bolts {
     }
 
     /**
-     * {@code rewind} is how many ticks behind the server the shooter saw the other fighters; {@code drawn} when the
-     * shooter's client drew the bolt itself.
+     * {@code rewind} is how many ticks behind the server the shooter saw the other fighters; {@code sequence} numbers
+     * the client shot whose bolt the shooter's client drew itself.
      */
     private record Shot(Faction faction, Blaster blaster, double damage, double headshot, double speed, double rewind,
-                        boolean drawn) { }
+                        OptionalInt sequence) {
+
+        boolean drawn() {
+            return sequence.isPresent();
+        }
+    }
 
     private static final class Bolt {
         private final LivingEntity shooter;
@@ -99,22 +105,25 @@ public final class Bolts {
         lag = new LagCompensation(LagCompensation.Settings.from(game.plugin().getConfig().getConfigurationSection("combat.lag-compensation")));
     }
 
-    /** One bolt a player's client mod fired and drew along {@code direction}; a precise long rifle's arrives at once. */
-    public void fireClientShot(Player shooter, Faction faction, Blaster blaster, Blaster.Stats stats, Vector direction) {
+    /**
+     * The bolt of the shot numbered {@code sequence} that a player's client mod fired and drew along {@code direction}; a
+     * precise long rifle's arrives at once.
+     */
+    public void fireClientShot(Player shooter, int sequence, Faction faction, Blaster blaster, Blaster.Stats stats, Vector direction) {
         boolean hitscan = blaster.isLongRifle() && game.combat().config().precisionHitscan();
         launch(shooter, new Shot(faction, blaster, stats.damage(), stats.headshot(), hitscan ? stats.range() : stats.speed(),
-                lag.rewind(shooter), true), shooter.getEyeLocation(), direction, stats.range(), hitscan);
+                lag.rewind(shooter), OptionalInt.of(sequence)), shooter.getEyeLocation(), direction, stats.range(), hitscan);
     }
 
     public void fire(LivingEntity shooter, Faction faction, Blaster blaster, Blaster.Stats stats, Vector direction) {
-        launch(shooter, new Shot(faction, blaster, stats.damage(), stats.headshot(), stats.speed(), lag.rewind(shooter), false),
-                shooter.getEyeLocation(), direction, stats.range());
+        launch(shooter, new Shot(faction, blaster, stats.damage(), stats.headshot(), stats.speed(), lag.rewind(shooter),
+                OptionalInt.empty()), shooter.getEyeLocation(), direction, stats.range());
     }
 
     /** One bolt from a muzzle other than the shooter's eyes, as a vehicle's gun has. */
     public void fire(LivingEntity shooter, Faction faction, Blaster blaster, Blaster.Stats stats, Location muzzle, Vector direction) {
-        launch(shooter, new Shot(faction, blaster, stats.damage(), stats.headshot(), stats.speed(), lag.rewind(shooter), false),
-                muzzle, direction, stats.range());
+        launch(shooter, new Shot(faction, blaster, stats.damage(), stats.headshot(), stats.speed(), lag.rewind(shooter),
+                OptionalInt.empty()), muzzle, direction, stats.range());
     }
 
     private void launch(LivingEntity shooter, Shot shot, Location from, Vector direction, double range) {
@@ -182,6 +191,7 @@ public final class Bolts {
             var at = fighter.get().at().toLocation(world);
             game.effects().boltHit(at, bolt.shot.faction(), fighter.get().victim());
             strike(bolt, fighter.get(), at, travelled);
+            stopped(bolt, travelled);
             return false;
         }
         if (mark != null && mark.getHitEntity() instanceof Interaction target) {
@@ -191,6 +201,7 @@ public final class Bolts {
             if (bolt.shooter instanceof Player player && player.isOnline()) {
                 Bukkit.getPluginManager().callEvent(new TargetShotEvent(target, player));
             }
+            stopped(bolt, travelled);
             return false;
         }
         if (wall != null || bolt.left - step <= 0) {
@@ -205,6 +216,7 @@ public final class Bolts {
             } else {
                 game.effects().boltFizzle(at);
             }
+            stopped(bolt, travelled);
             return false;
         }
         bolt.position = bolt.position.add(bolt.direction.clone().multiply(step));
@@ -250,7 +262,8 @@ public final class Bolts {
                     ? bolt.shooter.getEyeLocation().toVector().subtract(at.toVector()).normalize()
                     : bolt.direction.clone().multiply(-1);
             var faction = game.factionOf(victim).orElse(bolt.shot.faction().enemy());
-            var shot = new Shot(faction, bolt.shot.blaster(), bolt.shot.damage(), bolt.shot.headshot(), bolt.shot.speed(), 0, false);
+            var shot = new Shot(faction, bolt.shot.blaster(), bolt.shot.damage(), bolt.shot.headshot(), bolt.shot.speed(), 0,
+                    OptionalInt.empty());
             launch(victim, shot, at.clone().add(back.clone().multiply(PARRY_CLEARANCE)), back, game.config().stats(shot.blaster()).range());
             game.deflected(player, at);
             return;
@@ -259,6 +272,13 @@ public final class Bolts {
         impact(bolt, at);
         game.boltHit(bolt.shooter, bolt.shot.blaster(), victim, damage * (head ? bolt.shot.headshot() : 1),
                 head && bolt.shot.headshot() > 1, bolt.direction);
+    }
+
+    /** Tells the shooter's mod how far along its line a bolt it drew stopped, {@code travelled} into this tick's move. */
+    private void stopped(Bolt bolt, double travelled) {
+        if (bolt.shooter instanceof Player player && bolt.shot.sequence().isPresent()) {
+            game.link().stopped(player, bolt.shot.sequence().getAsInt(), bolt.range - bolt.left + travelled);
+        }
     }
 
     /** A repeater's bolt bursts where it lands; any other only sizzles. */

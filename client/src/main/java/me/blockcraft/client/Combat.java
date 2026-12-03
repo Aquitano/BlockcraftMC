@@ -112,6 +112,7 @@ public final class Combat {
                 followUpsLeft = 0;
             }
             case ToClient.WeaponState state -> correct(state);
+            case ToClient.Stopped stopped -> effects.stop(stopped.sequence(), stopped.distance());
         }
     }
 
@@ -281,7 +282,7 @@ public final class Combat {
         lifeShots++;
         double spread = Handling.spread(weapon.spread(), weapon.handling(), posture(player, weapon), gun.level());
         var direction = Spread.scatter(Spread.Direction.look(yaw, pitch), shown.spreadSeed(), sequence, spread);
-        var bolt = effects.shoot(client, weapon, shown, arsenal.orElseThrow().look(), direction);
+        var bolt = effects.shoot(client, sequence, weapon, shown, arsenal.orElseThrow().look(), direction);
         view.kick(weapon.recoil());
         unanswered.add(new Sent(sequence, heatShare, bolt));
         return sequence;

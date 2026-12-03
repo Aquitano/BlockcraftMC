@@ -41,7 +41,8 @@ import java.util.concurrent.ThreadLocalRandom;
  * What the shooter sees and hears of their own shot the moment it leaves: the shot's sound, a muzzle flash, the gun
  * kicking back into its firing pose and the bolt, drawn as the same model in the same colour others see. The bolt is an item display that
  * only this client has, moved each tick and drawn between ticks where it is by then. It flies from the muzzle onto the
- * line from the eyes that the server's bolt takes, and stops at the first block or living thing that line meets.
+ * line from the eyes that the server's bolt takes, and stops at the first block or living thing that line meets, or
+ * sooner where the server says its bolt stopped: fighters show here as bodies of displays, and targets not at all.
  */
 public final class Effects {
 
@@ -67,23 +68,25 @@ public final class Effects {
     /** A shot as drawn: a bolt in flight or a hitscan shot's beam, either one display this client alone has. */
     static final class Bolt {
 
+        private final int sequence;
         private final Display.ItemDisplay display;
         private final Vec3 eye;
         private final Vec3 direction;
         private final Vec3 offset;
         private final double speed;
-        private final double range;
+        private double range;
         private final ToClient.Look look;
         private final int colour;
         private final int beamTicks;
-        private final float stretch;
+        private float stretch;
         private double flown;
         private double nextDot = VISUAL_LEAD;
         private int age;
         private boolean landed;
 
-        private Bolt(Display.ItemDisplay display, Vec3 eye, Vec3 direction, Vec3 offset, double speed, double range,
-                     ToClient.Look look, int colour, int beamTicks, float stretch) {
+        private Bolt(int sequence, Display.ItemDisplay display, Vec3 eye, Vec3 direction, Vec3 offset, double speed, double range,
+                     ToClient.Look look, int colour, int beamTicks) {
+            this.sequence = sequence;
             this.display = display;
             this.eye = eye;
             this.direction = direction;
@@ -93,7 +96,6 @@ public final class Effects {
             this.look = look;
             this.colour = colour;
             this.beamTicks = beamTicks;
-            this.stretch = stretch;
         }
 
         private boolean beam() {
@@ -114,7 +116,8 @@ public final class Effects {
     private int ticks;
     private boolean leftNext;
 
-    Optional<Bolt> shoot(Minecraft client, ToClient.Weapon weapon, ToClient.Life life, ToClient.Look look, Spread.Direction aimed) {
+    Optional<Bolt> shoot(Minecraft client, int sequence, ToClient.Weapon weapon, ToClient.Life life, ToClient.Look look,
+                         Spread.Direction aimed) {
         var player = client.player;
         var level = client.level;
         if (player == null || level == null) {
@@ -136,18 +139,16 @@ public final class Effects {
         flash(level, life, muzzle, weapon.report().flash(), look.flashTicks());
         var offset = muzzle.subtract(eye);
         if (weapon.hitscan()) {
-            var end = eye.add(direction.scale(reach(level, player, eye, direction, weapon.range()).orElse(weapon.range())));
-            var line = end.subtract(muzzle);
-            float stretch = (float) line.length() / look.modelLength();
-            var display = display(level, bolt(life), muzzle.add(line.scale(0.5)), line.normalize(),
-                    new Vector3f(look.boltWidth(), look.boltWidth(), stretch));
-            var beam = new Bolt(display, eye, direction, offset, 0, 0, look, life.boltColour(), Math.max(1, look.beamTicks()), stretch);
+            double reach = reach(level, player, eye, direction, weapon.range()).orElse(weapon.range());
+            var beam = new Bolt(sequence, display(level, bolt(life), muzzle, direction, new Vector3f()), eye, direction, offset, 0,
+                    reach, look, life.boltColour(), Math.max(1, look.beamTicks()));
+            lay(beam);
             bolts.add(beam);
             return Optional.of(beam);
         }
         var shown = eye.add(direction.scale(VISUAL_LEAD)).add(offset.scale(Math.max(0, 1 - VISUAL_LEAD / CONVERGE_BLOCKS)));
         var display = display(level, bolt(life), shown, direction, new Vector3f(look.boltWidth(), look.boltWidth(), look.boltLength()));
-        var bolt = new Bolt(display, eye, direction, offset, weapon.speed(), weapon.range(), look, life.boltColour(), 0, look.boltLength());
+        var bolt = new Bolt(sequence, display, eye, direction, offset, weapon.speed(), weapon.range(), look, life.boltColour(), 0);
         bolts.add(bolt);
         return Optional.of(bolt);
     }
@@ -156,6 +157,28 @@ public final class Effects {
     void cancel(Bolt bolt) {
         remove(bolt.display);
         bolts.remove(bolt);
+    }
+
+    /**
+     * The server's bolt for the shot numbered {@code sequence} stopped {@code distance} blocks out: a beam is laid shorter,
+     * a bolt short of there flies on only that far, and one already past it goes.
+     */
+    void stop(int sequence, double distance) {
+        bolts.removeIf(bolt -> {
+            if (bolt.sequence != sequence || distance >= bolt.range) {
+                return false;
+            }
+            bolt.range = distance;
+            if (bolt.beam()) {
+                lay(bolt);
+                return false;
+            }
+            if (bolt.flown < distance) {
+                return false;
+            }
+            remove(bolt.display);
+            return true;
+        });
     }
 
     /** 1 as {@code hand}'s gun kicks back, easing to 0 over the kick. */
@@ -217,11 +240,26 @@ public final class Effects {
             remove(bolt.display);
             return true;
         }
-        float width = bolt.look.boltWidth() * (1 - bolt.age / (float) bolt.beamTicks);
         bolt.display.setTransformationInterpolationDuration(1);
-        bolt.display.setTransformation(new Transformation(new Vector3f(), new Quaternionf(), new Vector3f(width, width, bolt.stretch),
-                new Quaternionf().rotationY((float) Math.PI)));
+        shape(bolt);
         return false;
+    }
+
+    /** Lays a beam from the muzzle to its range along the line from the eyes, at once. */
+    private static void lay(Bolt beam) {
+        var muzzle = beam.drawnAt(0);
+        var line = beam.eye.add(beam.direction.scale(beam.range)).subtract(muzzle);
+        beam.stretch = (float) line.length() / beam.look.modelLength();
+        place(beam.display, muzzle.add(line.scale(0.5)), line.normalize());
+        beam.display.setTransformationInterpolationDuration(0);
+        shape(beam);
+    }
+
+    /** A beam's length, and its width, which thins to nothing over its ticks. */
+    private static void shape(Bolt beam) {
+        float width = beam.look.boltWidth() * (1 - beam.age / (float) beam.beamTicks);
+        beam.display.setTransformation(new Transformation(new Vector3f(), new Quaternionf(), new Vector3f(width, width, beam.stretch),
+                new Quaternionf().rotationY((float) Math.PI)));
     }
 
     /** How far along {@code direction} from {@code from} the first block or other living thing within {@code length} is. */
@@ -301,12 +339,16 @@ public final class Effects {
         display.setItemStack(look);
         display.setBrightnessOverride(LIT);
         display.setTransformation(new Transformation(new Vector3f(), new Quaternionf(), scale, new Quaternionf().rotationY((float) Math.PI)));
+        place(display, at, facing);
+        level.addEntity(display);
+        return display;
+    }
+
+    private static void place(Display.ItemDisplay display, Vec3 at, Vec3 facing) {
         double flat = Math.sqrt(facing.x * facing.x + facing.z * facing.z);
         display.snapTo(at.x, at.y, at.z, (float) Math.toDegrees(Math.atan2(-facing.x, facing.z)),
                 (float) Math.toDegrees(Math.atan2(-facing.y, flat)));
         display.setOldPosAndRot();
-        level.addEntity(display);
-        return display;
     }
 
     private static void remove(Display.ItemDisplay display) {

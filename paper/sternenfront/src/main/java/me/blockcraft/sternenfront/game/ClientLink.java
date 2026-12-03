@@ -18,8 +18,8 @@ import java.util.UUID;
 import java.util.stream.Collectors;
 
 /**
- * The game's side of the client mod's channels: it reads what the mod sends and tells it the arsenal, each new life and
- * how its gun stands after the shots it reported. A heavy's siege mode changes how its gun fires, so a player's arsenal
+ * The game's side of the client mod's channels: it reads what the mod sends and tells it the arsenal, each new life,
+ * how its gun stands after the shots it reported and where their bolts stopped. A heavy's siege mode changes how its gun fires, so a player's arsenal
  * is sent again with each life and when a siege starts and ends.
  */
 public final class ClientLink {
@@ -93,6 +93,11 @@ public final class ClientLink {
         var bolt = faction == Faction.KOLONIEN ? PackModel.STERNENFRONT_BOLT_KOLONIEN : PackModel.STERNENFRONT_BOLT_HEGEMONIE;
         send(player, new ToClient.Life(fighter.spreadSeed(), fighter.shots().expected(), bolt.key(),
                 "blockcraft:sternenfront/fx/flash_" + faction.key(), faction.bolt().asRGB()));
+    }
+
+    /** Where the bolt of {@code shooter}'s shot numbered {@code sequence} stopped, so their mod's drawing stops there too. */
+    public void stopped(Player shooter, int sequence, double distance) {
+        send(shooter, new ToClient.Stopped(sequence, (float) distance));
     }
 
     /** Once a tick: the arsenal again when a siege began or ended, and the gun's state when the client has news. */

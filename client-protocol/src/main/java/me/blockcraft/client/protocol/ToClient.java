@@ -78,4 +78,11 @@ public sealed interface ToClient {
             rejected = List.copyOf(rejected);
         }
     }
+
+    /**
+     * The bolt of the shot numbered {@code sequence} stopped {@code distance} blocks out along its line from the eyes, at
+     * a fighter, a target, a wall or the end of its range.
+     */
+    record Stopped(int sequence, float distance) implements ToClient {
+    }
 }
