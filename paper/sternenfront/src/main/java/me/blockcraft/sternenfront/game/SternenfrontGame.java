@@ -1335,7 +1335,7 @@ public final class SternenfrontGame implements RoundHost.Game {
         if (fighter == null || !down || !onField(player) || !fighter.heat().venting(tick)) {
             return;
         }
-        switch (fighter.heat().pull(tick)) {
+        switch (fighter.heat().pull(tick, link.shotRules().ventSeenAt(tick, player.getPing()))) {
             case CAUGHT -> vented(player);
             case MISSED -> ventMissed(player);
             case NOT_COUNTED -> { }

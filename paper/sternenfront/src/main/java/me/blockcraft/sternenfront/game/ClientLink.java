@@ -28,7 +28,8 @@ public final class ClientLink {
     public static ClientShots.Rules shotRules(ConfigurationSection config) {
         var read = BundledDefaults.strict(config);
         return new ClientShots.Rules(Math.clamp(read.integer("combat.client-shots.grace-ticks"), 0, 10),
-                Math.clamp(read.decimal("combat.client-shots.off-view-degrees"), 1, 180));
+                Math.clamp(read.decimal("combat.client-shots.off-view-degrees"), 1, 180),
+                Math.clamp(read.integer("combat.client-shots.vent-rewind-ticks"), 0, 20));
     }
 
     private final SternenfrontGame game;

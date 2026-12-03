@@ -21,8 +21,18 @@ import java.util.OptionalInt;
  */
 public final class ClientShots {
 
-    /** How early a shot may come, and how far its look may stray from the last look the server heard of. */
-    public record Rules(int graceTicks, double offViewDegrees) {
+    /**
+     * How early a shot may come, how far its look may stray from the last look the server heard of, and how many ticks
+     * at most a vent pull is judged before it arrived.
+     */
+    public record Rules(int graceTicks, double offViewDegrees, int ventRewindTicks) {
+
+        private static final double MS_PER_TICK = 50;
+
+        /** Where the player saw the vent meter when their pull arrives at {@code tick}: a round trip earlier. */
+        public long ventSeenAt(long tick, int pingMs) {
+            return tick - Math.min((long) Math.ceil(pingMs / MS_PER_TICK), ventRewindTicks);
+        }
     }
 
     /** What the server knows of the shooter as a shot arrives. */
