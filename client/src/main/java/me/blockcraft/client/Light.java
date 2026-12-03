@@ -3,18 +3,22 @@ package me.blockcraft.client;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.resources.Identifier;
+import net.minecraft.util.LightCoordsUtil;
 import org.joml.Vector3f;
 import org.joml.Vector3fc;
 
 /**
  * Soft light added onto the picture, drawn as quads in a space with the camera at its origin. It goes through vanilla's
- * lightning render type: unlit, additive and without a texture, which shader packs draw as they draw lightning. Light is
- * strongest along a line or at a centre and fades to nothing at the edges, so no texture is needed for the softness.
- * Only the render thread draws, so the scratch vectors are shared.
+ * eyes render type over a plain white texture: unlit and tested against depth without writing it, so its faded edges
+ * hide nothing drawn after it. Iris draws it as spider eyes, which add their light by default; vanilla blends it as
+ * glass. Light is strongest along a line or at a centre and fades to nothing at the edges, so the texture adds nothing
+ * to the softness. Only the render thread draws, so the scratch vectors are shared.
  */
 final class Light {
 
-    static final RenderType TYPE = RenderTypes.lightning();
+    static final RenderType TYPE = RenderTypes.eyes(Identifier.parse("blockcraft:textures/client/white.png"));
 
     private static final int DISC_EDGES = 8;
     private static final float[] COS = new float[DISC_EDGES + 1];
@@ -131,6 +135,6 @@ final class Light {
     }
 
     private static void vertex(VertexConsumer out, Vector3fc at, int argb) {
-        out.addVertex(at.x(), at.y(), at.z()).setColor(argb);
+        out.addVertex(at.x(), at.y(), at.z(), argb, 0.5f, 0.5f, OverlayTexture.NO_OVERLAY, LightCoordsUtil.FULL_BRIGHT, 0, 1, 0);
     }
 }

@@ -248,8 +248,10 @@ server sets to the faction's `bolt` colour on a bolt and to the blade's colour o
 - A bolt blocked or parried by a blade sends every mod in the world `Deflected`, which sparks and flashes there in the
   blade's colour.
 
-All of it is drawn with vanilla's lightning render type: unlit, additive and without a texture, which Iris shader packs
-draw as they draw lightning. None of it goes into Iris's shadow map. Sizes, lengths, counts and the hum's levels are
+All of it is drawn with vanilla's eyes render type over a plain white texture the mod ships: unlit, and tested against
+depth without writing it, so glass and water behind a glow still show. Iris shader packs draw it as spider eyes, which
+add their light unless the pack blends them otherwise; without Iris it blends like glass. None of it goes into Iris's
+shadow map. Sizes, lengths, counts and the hum's levels are
 constants in the mod's `Tuning`.
 
 A blaster item is a stick that the pack draws by the hoe's item model, since a stick does nothing of its own on a
