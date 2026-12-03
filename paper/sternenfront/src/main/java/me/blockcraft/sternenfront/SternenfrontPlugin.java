@@ -98,13 +98,11 @@ public final class SternenfrontPlugin extends JavaPlugin {
                     new CombatListener(game, api.buildMode(), botDebug, secrets),
                     new ChatListener(game, messages),
                     game.fieldObjectives());
+            var messenger = getServer().getMessenger();
+            messenger.registerOutgoingPluginChannel(round, Channels.STATE);
+            messenger.registerIncomingPluginChannel(round, Channels.INPUT, (channel, player, bytes) -> game.link().receive(player, bytes));
             return game;
         });
-
-        var messenger = getServer().getMessenger();
-        messenger.registerOutgoingPluginChannel(this, Channels.STATE);
-        messenger.registerIncomingPluginChannel(this, Channels.INPUT,
-                (channel, player, bytes) -> host.current().link().receive(player, bytes));
 
         services.commands(commands -> {
             commands.register(StartCommand.of(host).build());
