@@ -4,12 +4,15 @@ import me.blockcraft.system.PlayerChoices;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.suggestion.Suggestion;
 import com.velocitypowered.api.command.CommandSource;
+import com.velocitypowered.api.event.player.PlayerChannelRegisterEvent;
 import com.velocitypowered.api.proxy.ConnectionRequestBuilder;
 import com.velocitypowered.api.proxy.Player;
 import com.velocitypowered.api.proxy.ProxyServer;
 import com.velocitypowered.api.proxy.ServerConnection;
+import com.velocitypowered.api.proxy.messages.MinecraftChannelIdentifier;
 import com.velocitypowered.api.proxy.server.RegisteredServer;
 import com.velocitypowered.api.proxy.server.ServerInfo;
+import me.blockcraft.client.protocol.Channels;
 import me.blockcraft.common.message.Messages;
 import me.blockcraft.common.network.ServerIdentity;
 import me.blockcraft.common.network.ServerRecord;
@@ -19,6 +22,7 @@ import me.blockcraft.system.LobbyConnector;
 import me.blockcraft.system.SystemConfig;
 import me.blockcraft.system.command.CommandSupport;
 import me.blockcraft.system.command.player.PlayCommand;
+import me.blockcraft.system.listener.ClientModGate;
 import me.blockcraft.system.party.PartyManager;
 import net.kyori.adventure.text.Component;
 import org.junit.Rule;
@@ -76,6 +80,21 @@ public class LobbyConnectorTest {
 
         assertEquals(List.of(Component.text("Already on a lobby")), received);
         assertTrue(requested.isEmpty());
+    }
+
+    @Test
+    public void aClientWithoutTheModHearsWhatToInstallAndJoinsOnceItHasIt() throws Exception {
+        currentServer = "lobby-1";
+        var fixture = fixture(server("lobby-1", "lobby", 1, 8), server("sternenfront-1", "sternenfront", 0, 8));
+
+        fixture.connector().play(player, "sternenfront");
+        assertEquals(List.of(Component.text("Install the mod for sternenfront")), received);
+        assertTrue(requested.isEmpty());
+
+        received.clear();
+        fixture.gate().onRegister(new PlayerChannelRegisterEvent(player, List.of(MinecraftChannelIdentifier.from(Channels.STATE))));
+        fixture.connector().play(player, "sternenfront");
+        assertEquals(List.of(registered.get("sternenfront-1")), requested);
     }
 
     @Test
@@ -186,9 +205,13 @@ public class LobbyConnectorTest {
                   connecting: 'Connecting to <game>'
                   games:
                     quicksg: 'QuickSG'
+                client-mod:
+                  required: 'Install the mod for <game>'
                 """));
         var parties = new PartyManager(proxy, null, null, null, directory, messages);
-        return new Fixture(new LobbyConnector(directory, parties, config, messages, Optional.empty(), new PlayerChoices(null)), directory, messages);
+        var choices = new PlayerChoices(null);
+        var gate = new ClientModGate(config.clientModGroups(), directory, messages, choices);
+        return new Fixture(new LobbyConnector(directory, parties, config, messages, Optional.empty(), choices, gate), directory, messages, gate);
     }
 
     private Optional<ServerConnection> connection() {
@@ -221,6 +244,6 @@ public class LobbyConnectorTest {
         return new ByteArrayInputStream(text.getBytes(StandardCharsets.UTF_8));
     }
 
-    private record Fixture(LobbyConnector connector, ServerDirectory directory, Messages messages) {
+    private record Fixture(LobbyConnector connector, ServerDirectory directory, Messages messages, ClientModGate gate) {
     }
 }

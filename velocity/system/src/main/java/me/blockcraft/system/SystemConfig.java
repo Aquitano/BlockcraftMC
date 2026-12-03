@@ -129,6 +129,7 @@ public final class SystemConfig {
     private volatile String defaultMotd;
     private final List<String> randomMotds;
     private final Welcome welcome;
+    private final Set<String> clientModGroups;
     private final boolean serverListFriends;
     private final Duration serverListCache;
     private final NetworkCalendar calendar;
@@ -216,6 +217,7 @@ public final class SystemConfig {
         var motd = root.section("motd");
         this.defaultMotd = motd.text("default");
         this.randomMotds = new ArrayList<>(motd.texts("random"));
+        this.clientModGroups = Set.copyOf(root.section("client-mod").texts("groups"));
         var welcome = root.section("welcome");
         this.welcome = new Welcome(welcome.flag("enabled"), Set.copyOf(welcome.texts("groups")),
                 Math.max(1, welcome.integer("greeting-seconds")), Math.max(1, welcome.integer("listed-greeters")));
@@ -360,6 +362,11 @@ public final class SystemConfig {
 
     public Welcome welcome() {
         return welcome;
+    }
+
+    /** The groups only a client with the mod may join. */
+    public Set<String> clientModGroups() {
+        return clientModGroups;
     }
 
     public boolean serverListFriends() {

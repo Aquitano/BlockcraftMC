@@ -4,6 +4,7 @@ plugins {
 
 dependencies {
     implementation(project(":common"))
+    implementation(project(":client-protocol"))
     implementation(libs.hikaricp)
     implementation(libs.postgresql)
     compileOnly(libs.luckperms.api)

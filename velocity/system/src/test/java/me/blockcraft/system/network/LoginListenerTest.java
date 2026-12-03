@@ -9,6 +9,7 @@ import me.blockcraft.common.network.ServerState;
 import me.blockcraft.common.network.ServerStatus;
 import me.blockcraft.system.FakeProxy;
 import me.blockcraft.system.LobbyConnector;
+import me.blockcraft.system.listener.ClientModGate;
 import me.blockcraft.system.SystemConfig;
 import me.blockcraft.system.listener.LoginListener;
 import me.blockcraft.system.welcome.Anniversaries;
@@ -20,6 +21,7 @@ import org.slf4j.LoggerFactory;
 import java.time.Duration;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
@@ -41,7 +43,8 @@ public class LoginListenerTest {
                 () -> getClass().getResourceAsStream("/config.yml"));
         var messages = Messages.load(folder.getRoot().toPath(), () -> getClass().getResourceAsStream("/messages.yml"));
         var choices = new PlayerChoices(null);
-        var lobby = new LobbyConnector(directory, null, config, messages, Optional.empty(), choices);
+        var lobby = new LobbyConnector(directory, null, config, messages, Optional.empty(), choices,
+                new ClientModGate(Set.of(), directory, messages, choices));
         var listener = new LoginListener(this, proxy.server, config, null, null, null, null, lobby, null,
                 null, new Anniversaries(config.calendar(), null), messages, LoggerFactory.getLogger(LoginListenerTest.class), choices,
                 null, null);

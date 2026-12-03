@@ -242,6 +242,10 @@ punishments:
   23: {type: BAN, reason: "Griefing", duration: permanent}
   24: {type: BAN, reason: "Extrem - Extrem kommt zu stande, indem gegen sehr viele Regeln oft und stark verstoßen wird.", duration: permanent}
 
+# Only a client with the Blockcraft mod, in the protocol version this proxy speaks, may switch to a server of groups.
+client-mod:
+  groups: [sternenfront]
+
 # A first join is announced to everyone on a server of groups, with the number the player joined the network under,
 # and those servers count a greeting in chat for greeting-seconds. Once that window closes, the newcomer hears who
 # said hello: listed-greeters of them by name, the rest as a count. enabled: false keeps first joins quiet.
