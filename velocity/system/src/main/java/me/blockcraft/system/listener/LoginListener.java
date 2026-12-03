@@ -202,11 +202,13 @@ public final class LoginListener {
     @Subscribe
     public void onServerPostConnect(ServerPostConnectEvent event) {
         Player player = event.getPlayer();
-        if (!lobby.isOnLobby(player) || !awaitingWelcome.remove(player)) {
+        var target = player.getCurrentServer().filter(connection -> lobby.isLobby(connection.getServer()));
+        if (target.isEmpty() || !awaitingWelcome.remove(player)) {
             return;
         }
-        var rules = GsonComponentSerializer.gson().serialize(choices.messages(messages, player).getJoined("info.regeln"));
-        ProxyChannel.send(player, new ProxyMessage.Welcome(rules));
+        var json = GsonComponentSerializer.gson();
+        ProxyChannel.send(target.orElseThrow(), new ProxyMessage.Welcome(json.serialize(messages.getJoined("info.regeln")),
+                json.serialize(messages.forLanguage(Language.ENGLISH).getJoined("info.regeln"))));
     }
 
     @Subscribe

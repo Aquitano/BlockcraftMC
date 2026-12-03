@@ -188,6 +188,7 @@ public final class ProxyMessageCodec {
                 case ProxyMessage.Welcome welcome -> {
                     out.writeByte(WELCOME);
                     out.writeUTF(welcome.rulesJson());
+                    if (!welcome.englishRulesJson().equals(welcome.rulesJson())) out.writeUTF(welcome.englishRulesJson());
                 }
                 case ProxyMessage.Announcement announcement -> {
                     out.writeByte(ANNOUNCEMENT);
@@ -271,7 +272,10 @@ public final class ProxyMessageCodec {
             case PACK -> new ProxyMessage.Pack(PackStatus.valueOf(in.readUTF()));
             case SPECTATE -> new ProxyMessage.Spectate(uuid(in));
             case IGNORE -> new ProxyMessage.Ignore(uuid(in), in.readBoolean());
-            case WELCOME -> new ProxyMessage.Welcome(in.readUTF());
+            case WELCOME -> {
+                var rules = in.readUTF();
+                yield new ProxyMessage.Welcome(rules, in.available() == 0 ? rules : in.readUTF());
+            }
             case ANNOUNCEMENT -> {
                 var german = in.readUTF();
                 yield new ProxyMessage.Announcement(german, in.available() == 0 ? german : in.readUTF());

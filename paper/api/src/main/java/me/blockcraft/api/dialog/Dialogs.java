@@ -91,10 +91,13 @@ public final class Dialogs {
     }
 
     public static void show(Player player, Dialog dialog, BooleanSupplier eligible) {
-        BlockcraftApi.get().playerTasks().navigate(player, eligible, opened -> {
+        var tasks = BlockcraftApi.get().playerTasks();
+        tasks.navigate(player, eligible, opened -> {
             if (opened.getOpenInventory().getTopInventory().getHolder(false) instanceof Menu) {
                 opened.closeInventory();
             }
+            // A dialog can replace the default screen without changing Bukkit's inventory view.
+            tasks.invalidate(opened);
             opened.showDialog(dialog);
         });
     }

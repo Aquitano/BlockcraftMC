@@ -1,5 +1,6 @@
 package me.blockcraft.common.network;
 
+import me.blockcraft.common.message.Language;
 import me.blockcraft.common.nick.Nick;
 import me.blockcraft.common.settings.PlayerSetting;
 import org.junit.Test;
@@ -51,6 +52,14 @@ public class ProxyMessageCodecTest {
         for (var message : messages) {
             assertEquals(Optional.of(message), ProxyMessageCodec.decode(ProxyMessageCodec.encode(message), ProxyMessage.class));
         }
+    }
+
+    @Test
+    public void theLobbyCanChooseTheRulesAfterThePlayerPicksALanguage() {
+        var welcome = new ProxyMessage.Welcome("{\"text\":\"Regeln\"}", "{\"text\":\"Rules\"}");
+        var received = ProxyMessageCodec.decode(ProxyMessageCodec.encode(welcome), ProxyMessage.Welcome.class).orElseThrow();
+        assertEquals("{\"text\":\"Regeln\"}", received.rulesJson(Language.GERMAN));
+        assertEquals("{\"text\":\"Rules\"}", received.rulesJson(Language.ENGLISH));
     }
 
     @Test

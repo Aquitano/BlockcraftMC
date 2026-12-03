@@ -1,6 +1,7 @@
 package me.blockcraft.common.network;
 
 import me.blockcraft.common.duel.DuelRules;
+import me.blockcraft.common.message.Language;
 import me.blockcraft.common.nick.Nick;
 import me.blockcraft.common.settings.PlayerSetting;
 
@@ -115,9 +116,16 @@ public sealed interface ProxyMessage {
 
     /**
      * Sent once, when a player's first join of the network reaches a lobby, because the backends' worlds forget
-     * every player on restart. The proxy keeps the rules, so they travel along as a JSON component.
+     * every player on restart. The player chooses a language on the lobby, so both versions of the rules travel along.
      */
-    record Welcome(String rulesJson) implements ToBackend {
+    record Welcome(String rulesJson, String englishRulesJson) implements ToBackend {
+        public Welcome(String rulesJson) {
+            this(rulesJson, rulesJson);
+        }
+
+        public String rulesJson(Language language) {
+            return language == Language.ENGLISH ? englishRulesJson : rulesJson;
+        }
     }
 
     /** Someone joined the network for the first time; greetings written on this server count for them for {@code seconds}. */

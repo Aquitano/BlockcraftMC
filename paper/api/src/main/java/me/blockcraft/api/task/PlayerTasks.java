@@ -60,10 +60,16 @@ public final class PlayerTasks implements Listener {
     }
 
     public BooleanSupplier currentScreen(Player player) {
+        var current = currentRequest(player);
+        var view = player.getOpenInventory();
+        return () -> current.getAsBoolean() && sameScreen(player.getOpenInventory(), view);
+    }
+
+    /** A close event still exposes the old inventory, but a newer navigation must win before the next tick. */
+    public BooleanSupplier currentRequest(Player player) {
         var id = player.getUniqueId();
         var token = requests.snapshot(id);
-        var view = player.getOpenInventory();
-        return () -> player.isOnline() && requests.isCurrent(id, token) && sameScreen(player.getOpenInventory(), view);
+        return () -> player.isOnline() && requests.isCurrent(id, token);
     }
 
     /** Replaces the screen next tick, invalidating pending reads and earlier navigation. */

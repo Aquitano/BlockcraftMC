@@ -23,6 +23,7 @@ import me.blockcraft.api.game.PlayerTotals;
 import me.blockcraft.api.game.StatsTable;
 import me.blockcraft.api.game.Streaks;
 import me.blockcraft.api.ignore.Ignores;
+import me.blockcraft.api.menu.FirstJoinWelcome;
 import me.blockcraft.api.menu.MenuListener;
 import me.blockcraft.api.menu.Profiles;
 import me.blockcraft.api.network.ServerGroups;
@@ -206,8 +207,10 @@ public final class BlockcraftApiPlugin extends JavaPlugin {
         getServer().getPluginManager().registerEvents(weapons, this);
         getServer().getPluginManager().registerEvents(resourcePack, this);
         getServer().getPluginManager().registerEvents(ignores, this);
+        var firstJoin = new FirstJoinWelcome(this, resourcePack);
+        getServer().getPluginManager().registerEvents(firstJoin, this);
         getServer().getMessenger().registerIncomingPluginChannel(this, ProxyMessageCodec.CHANNEL,
-                new ProxyMessageListener(this, resourcePack, ignores, settings));
+                new ProxyMessageListener(this, resourcePack, ignores, settings, firstJoin));
         getServer().getPluginManager().registerEvents(afk, this);
         afk.start();
         getServer().getPluginManager().registerEvents(new MenuListener(playerTasks), this);

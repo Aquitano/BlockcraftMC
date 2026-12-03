@@ -293,16 +293,18 @@ public abstract class Menu implements InventoryHolder {
 
     private void open(Player player, BooleanSupplier eligible, Consumer<Player> afterOpen) {
         BlockcraftApi.get().playerTasks().navigate(player, eligible, opened -> {
-            boolean opening = !(opened.getOpenInventory().getTopInventory().getHolder(false) instanceof Menu);
-            show(opened);
-            if (opened.getOpenInventory().getTopInventory() != inventory) {
-                return;
+            if (openNow(opened)) {
+                afterOpen.accept(opened);
             }
-            if (opening) {
-                Sounds.MENU_OPEN.play(opened);
-            }
-            afterOpen.accept(opened);
         });
+    }
+
+    final boolean openNow(Player player) {
+        boolean opening = !(player.getOpenInventory().getTopInventory().getHolder(false) instanceof Menu);
+        show(player);
+        if (player.getOpenInventory().getTopInventory() != inventory) return false;
+        if (opening) Sounds.MENU_OPEN.play(player);
+        return true;
     }
 
     protected final void showLoading(Player player) {

@@ -132,16 +132,34 @@ def wait_for_client(seconds=600):
 
 
 def join(client, host="velocity:25565"):
+    first_join = False
+
     def connected():
+        nonlocal first_join
         status = client("status")
         if status["screen"] in ("TitleScreen", "DisconnectedScreen"):
+            first_join = database(f"SELECT NOT EXISTS (SELECT 1 FROM bc_players WHERE name = '{PLAYER}')") == "t"
             client("connect", host=host)
         return status["in_world"]
 
+    def welcome_or_game():
+        view = client("screen")
+        if view["screen"] == "ContainerScreen":
+            names = {slot.get("name", "").removesuffix(" ✓") for slot in view["slots"] if slot["slot"] < 18}
+            return view if {"Deutsch", "English"} <= names else None
+        if view["screen"] == "MultiButtonDialogScreen" or (not first_join and not view["screen"]):
+            return view
+
     client.until("the world", connected, 300, 3)
-    client.until("the welcome screen or the game", lambda: client("status")["screen"] in ("", "MultiButtonDialogScreen"), 240)
-    if client("status")["screen"]:
-        buttons = client("screen")["buttons"]
+    client.until("the network resource pack", lambda: any(pack.startswith("server/") for pack in client("packs")["selected"]), 240)
+    view = client.until("the first-join screens or the game", welcome_or_game, 240)
+    if view["screen"] == "ContainerScreen":
+        active = next(slot for slot in view["slots"] if slot.get("name") in ("Deutsch ✓", "English ✓"))
+        client("click", slot=active["slot"])
+        client.until("Welcome after the language choice", lambda: client("status")["screen"] == "MultiButtonDialogScreen", 60)
+        view = client("screen")
+    if view["screen"] == "MultiButtonDialogScreen":
+        buttons = view["buttons"]
         start = next((label for label in buttons if "Los geht" in label or "Let's play" in label), None)
         if start is None:
             raise RuntimeError(f"No welcome button in {buttons}")

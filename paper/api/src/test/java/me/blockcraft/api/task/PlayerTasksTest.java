@@ -203,6 +203,16 @@ public class PlayerTasksTest {
     }
 
     @Test
+    public void aCloseCallbackCanFollowTheInventoryChangeUntilAnotherScreenIsRequested() {
+        var current = tasks.currentRequest(player);
+        view = view(null);
+        assertTrue(current.getAsBoolean());
+
+        tasks.navigate(player, ignored -> { });
+        assertFalse(current.getAsBoolean());
+    }
+
+    @Test
     public void aCommittedWriteStillCompletesAfterNavigation() {
         var completed = new ArrayList<String>();
         tasks.write(player, () -> "saved", completed::add);
