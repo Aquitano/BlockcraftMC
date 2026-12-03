@@ -636,10 +636,10 @@ combat-feedback:
   # An enemy bolt, a bot's too, that passes within radius blocks of a player's eyes without hitting them whizzes past at
   # up to volume, louder and higher the nearer it came. Each pass also darkens the edges of their screen in coarse grey
   # pixels by up to suppression of the darkest step, by how near it came, to at most max-suppression; it fades from the
-  # darkest over fade-ticks. The middle of the screen stays clear.
+  # darkest over fade-ticks. The middle of the screen stays clear. A hero hears the whizz but keeps a clear screen.
   near-miss: {radius: 3.0, volume: 0.8, suppression: 0.35, max-suppression: 0.75, fade-ticks: 20}
   # A headshot rings the victim's helmet at volume, tilts their view back from the hit's own tilt and shakes the picture
-  # for ticks. Their aim stays where it was.
+  # for ticks. Their aim stays where it was. A hero is not rattled.
   headshot-rattle: {ticks: 8, volume: 0.8}
 
 intro:
