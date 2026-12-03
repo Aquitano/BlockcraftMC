@@ -4,7 +4,7 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw
 
-from AssetFiles import write_json
+from AssetFiles import save_sprite, write_json
 
 ROOT = Path('src/assets/blockcraft')
 TEXTURES = ROOT / 'textures/font/navigator'
@@ -111,6 +111,25 @@ def panel(home, preview=False):
     return image
 
 
+def menu_plaques():
+    # Each title shares these two ends and repeats the middle up to three times.
+    plaque = Image.new('RGBA', (72, 20))
+    draw = ImageDraw.Draw(plaque)
+    draw.rectangle((2, 3, 69, 19), fill='#17252f')
+    bevel(draw, (0, 0, 72, 19), '#485967', '#b3c5bb', '#263240')
+    bevel(draw, (3, 5, 66, 14), '#384b55', '#68838a', '#344650')
+    draw.line((9, 3, 62, 3), fill='#aa8c64')
+    for x in (5, 66):
+        draw.point((x, 12), fill=BRASS)
+
+    sheet = Image.new('RGBA', (48, 3 * plaque.height))
+    for row, (left, right) in enumerate(((0, 12), (12, 60), (60, 72))):
+        sheet.paste(plaque.crop((left, 0, right, plaque.height)), (0, row * plaque.height))
+    save_sprite(ROOT / 'textures/font/menu_plaque.png', sheet)
+    return dict(type='bitmap', file='blockcraft:font/menu_plaque.png', ascent=16, height=plaque.height,
+                chars=['\ue007', '\ue008', '\ue009'])
+
+
 def write():
     for path in (TEXTURES, FONTS, TOOLTIPS):
         path.mkdir(parents=True, exist_ok=True)
@@ -123,7 +142,7 @@ def write():
                               ascent=13 + OVERHANG, height=image.height, chars=[chr(0xe000 + glyph)]))
     Image.new('RGBA', (1, 10), 'white').save(TEXTURES / 'chip.png')
     providers.extend([dict(type='bitmap', file='blockcraft:font/navigator/chip.png', ascent=8, height=10, chars=['\ue005']),
-                      dict(type='space', advances={'\ue006': -1})])
+                      dict(type='space', advances={'\ue006': -1}), menu_plaques()])
     write_json(FONTS / 'screen.json', {'providers': providers})
     alphabet = json.loads((ROOT / 'font/label_wide_0.json').read_text())['providers'][1]['chars'][0]
     title = Image.new('RGBA', (10 * len(alphabet), 20))

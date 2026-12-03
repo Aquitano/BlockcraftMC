@@ -183,6 +183,7 @@ items:
     left-second: "<bedwars>1 Sekunde"
 
 item:
+  team: "Team wählen"
   vote: "Abstimmung"
   jump-reset: "<arrow><primary>Zurück zum Start"
   perks: "Perks"

@@ -3,134 +3,96 @@ package me.blockcraft.api.menu;
 import me.blockcraft.api.dialog.SettingsDialog;
 import me.blockcraft.api.item.Items;
 import me.blockcraft.api.pack.MenuIcon;
-import me.blockcraft.api.pack.MenuTile;
 import me.blockcraft.api.proxy.ProxyMessaging;
 import me.blockcraft.api.rank.Ranks;
 import me.blockcraft.api.settings.PaperLanguage;
-import me.blockcraft.common.message.Messages;
+import me.blockcraft.common.message.Language;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.tag.resolver.Formatter;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
-import org.bukkit.event.inventory.InventoryClickEvent;
-import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.meta.SkullMeta;
 
+import java.util.Locale;
 import java.util.Optional;
 import java.util.function.Consumer;
 
-/**
- * The player's own card, with separate destinations for permanent levels and spendable coins.
- */
-final class ProfileMenu extends Menu {
-
-    private static final int LEVEL_SLOT = 9;
-    private static final int HEAD_SLOT = 13;
-    private static final int COINS_SLOT = 14;
-    private static final int RECAP_SLOT = 18;
-    private static final int ACHIEVEMENTS_SLOT = 23;
-    private static final int ADVENT_SLOT = 22;
-    private static final int GAMES_ROW = 27;
-    private static final int ROWS_ABOVE_GAMES = 3;
-    private static final int COLUMNS = 9;
-
-    private final Consumer<Player> achievements;
-    private final Consumer<Player> progression;
-    private final Consumer<Player> shop;
-    private final Optional<Consumer<Player>> recentRound;
-    private final Optional<Consumer<Player>> advent;
+final class ProfileMenu extends ProfileScreen {
 
     ProfileMenu(Profiles profiles, Player viewer, Profiles.Snapshot snapshot, Optional<Consumer<Player>> cosmetics) {
-        super(ROWS_ABOVE_GAMES + gameRows(snapshot.games().size()), PaperLanguage.messages(profiles.messages(), viewer).get("profile.title"));
-        recentRound = profiles.recentRound();
-        advent = profiles.advent();
-        var messages = PaperLanguage.messages(profiles.messages(), viewer);
-        advent.ifPresent(open -> set(ADVENT_SLOT, MenuIcon.ADVENT.item().name(messages.get("profile.advent")).build()));
-        achievements = player -> profiles.achievements().open(player, Optional.of(back -> profiles.open(back, cosmetics)));
-        progression = player -> profiles.progression(player, Optional.of(back -> profiles.open(back, cosmetics)));
-        shop = profiles.shop().orElse(player -> ProxyMessaging.hub(profiles.plugin(), player));
-        closeButton(ToolbarButton.LEFT);
-        toolbar(ToolbarButton.MIDDLE, button(messages, MenuIcon.TOOL_SETTINGS, "profile.settings"),
-                player -> new SettingsDialog(player, Optional.of(back -> profiles.open(back, cosmetics))).open(player));
-        cosmetics.ifPresentOrElse(
-                open -> toolbar(ToolbarButton.RIGHT, button(messages, MenuIcon.TOOL_COSMETICS, "profile.cosmetics"), open),
-                () -> toolbar(ToolbarButton.RIGHT, button(messages, MenuIcon.TOOL_HOME, "profile.hub"),
-                        player -> ProxyMessaging.hub(profiles.plugin(), player)));
+        this(profiles, viewer, snapshot, cosmetics, PaperLanguage.of(viewer));
+    }
+
+    private ProfileMenu(Profiles profiles, Player viewer, Profiles.Snapshot snapshot, Optional<Consumer<Player>> cosmetics,
+                        Language language) {
+        super(profiles.messages().forLanguage(language), language, "profile.title", "profile.title", '\ue000');
+        Consumer<Player> openProfile = player -> profiles.open(player, cosmetics);
+        var back = Optional.of(openProfile);
+        var name = profiles.realNames().of(viewer);
+        var group = Ranks.group(viewer);
+        var rank = switch (group.toLowerCase(Locale.ROOT)) {
+            case "", "default", "spieler", "player" -> plain(messages.get("profile.player-rank"));
+            default -> Character.toUpperCase(group.charAt(0)) + group.substring(1);
+        };
         var xp = profiles.xp();
         var progress = xp.levels().progress(xp.total(viewer));
-        recentRound.ifPresent(open -> tile(RECAP_SLOT, MenuTile.RECAP, MenuTile.Shape.WIDE, MenuIcon.RECAP.item()
-                .name(messages.get("profile.recap")).lore(messages.get("profile.recap-lore")).build()));
-        info(HEAD_SLOT, Items.head(viewer.getUniqueId(), profiles.realNames().of(viewer))
-                .name(messages.get("profile.head", Placeholder.unparsed("player", viewer.getName())))
-                .lore(messages.getLines("profile.head-lore",
-                        Formatter.number("level", progress.level()),
-                        Formatter.number("missing", progress.needed() - progress.into()),
-                        Formatter.number("next", progress.level() + 1),
-                        Formatter.number("coins", snapshot.coins()),
-                        Placeholder.component("rank",
-                                Ranks.prefix(viewer).map(rank -> rank.shownTo(viewer)).orElse(Component.empty()))))
-                .build());
-        tile(LEVEL_SLOT, MenuTile.LEVEL, MenuTile.Shape.WIDE, MenuIcon.ACHIEVEMENTS.item()
-                .name(messages.get("profile.level", Formatter.number("level", progress.level())))
-                .lore(messages.getLines("profile.level-lore",
-                        Formatter.number("xp", progress.into()), Formatter.number("needed", progress.needed()),
-                        Placeholder.component("reward", profiles.achievements().nextCosmetic(progress.level(), viewer))))
-                .build());
-        tile(COINS_SLOT, MenuTile.COINS, MenuTile.Shape.WIDE, MenuIcon.TOOL_SHOP.item()
-                .name(messages.get("profile.coins", Formatter.number("coins", snapshot.coins())))
-                .lore(messages.getLines(profiles.shop().isPresent() ? "profile.coins-lore" : "profile.coins-hub-lore"))
-                .build());
-        tile(ACHIEVEMENTS_SLOT, MenuTile.ACHIEVEMENTS, MenuTile.Shape.WIDE, MenuIcon.ACHIEVEMENTS.item()
-                .name(messages.get("profile.achievements"))
-                .lore(messages.get("profile.achievements-lore",
-                        Formatter.number("unlocked", snapshot.achievements()),
-                        Formatter.number("total", profiles.achievements().catalog().size())))
-                .build());
-        var games = snapshot.games();
-        for (int index = 0; index < games.size(); index++) {
-            var game = games.get(index);
-            info(gameSlot(index, games.size()), gameIcon(game.key())
-                    .name(messages.get("profile.games." + game.key()))
-                    .lore(messages.getLines("profile.stats-lore", game.stats().placeholders()))
-                    .build());
+        var level = Formatter.number("level", progress.level());
+        var coins = Formatter.number("coins", snapshot.coins());
+        var head = Items.head(viewer.getUniqueId(), name).name(messages.get("profile.head", Placeholder.unparsed("player", name)))
+                .lore(messages.getLines("profile.head-lore", level, coins,
+                        Formatter.number("missing", progress.needed() - progress.into()), Formatter.number("next", progress.level() + 1),
+                        Placeholder.component("rank", Ranks.prefix(viewer).map(prefix -> prefix.shownTo(viewer)).orElse(Component.text(rank)))))
+                .build();
+        if (name.equals(viewer.getName())) {
+            head.editMeta(SkullMeta.class, skull -> skull.setPlayerProfile(viewer.getPlayerProfile()));
         }
-    }
+        info(1, head);
+        var levelItem = MenuIcon.ACHIEVEMENTS.item().name(messages.get("profile.level", level))
+                .lore(messages.getLines("profile.level-lore", Formatter.number("xp", progress.into()),
+                        Formatter.number("needed", progress.needed()),
+                        Placeholder.component("reward", profiles.achievements().nextCosmetic(progress.level(), viewer)))).build();
+        Consumer<Player> progression = player -> profiles.progression(player, back);
+        control(4, 5, levelItem, progression);
+        control(27, 4, levelItem, progression);
+        control(13, 5, Items.of(Material.WRITABLE_BOOK).name(messages.get("profile.statistics"))
+                        .lore(messages.get("profile.total-wins", Placeholder.unparsed("value", numbers.format(snapshot.wins()))),
+                                messages.get("profile.browse-statistics")).build(),
+                player -> new ProfileStatisticsMenu(messages, language, snapshot, name, openProfile).open(player));
+        control(22, 5, MenuIcon.ACHIEVEMENTS.item().name(messages.get("profile.achievements"))
+                        .lore(messages.get("profile.achievements-lore", Formatter.number("unlocked", snapshot.achievements()),
+                                Formatter.number("total", profiles.achievements().catalog().size()))).build(),
+                player -> profiles.achievements().open(player, back));
+        control(31, 5, MenuIcon.TOOL_SETTINGS.item().name(messages.get("profile.settings"))
+                        .lore(messages.get("profile.settings-lore")).build(),
+                player -> new SettingsDialog(player, back).open(player));
+        Consumer<Player> hub = player -> ProxyMessaging.hub(profiles.plugin(), player);
+        var shop = profiles.shop();
+        control(36, 4, MenuIcon.TOOL_SHOP.item().name(messages.get("profile.coins", coins))
+                        .lore(messages.getLines(shop.isPresent() ? "profile.coins-lore" : "profile.coins-hub-lore")).build(),
+                shop.orElse(hub));
+        control(40, 5, Items.of(language == Language.GERMAN ? Material.YELLOW_BANNER : Material.BLUE_BANNER)
+                        .name(messages.get("profile.language")).lore(messages.get("profile.language-lore")).build(),
+                player -> LanguageMenu.open(player, back));
 
-    @Override
-    protected void onClick(Player player, int slot, ItemStack clicked, InventoryClickEvent event) {
-        if (slot == LEVEL_SLOT) {
-            progression.accept(player);
-        } else if (slot == COINS_SLOT) {
-            shop.accept(player);
-        } else if (slot == ADVENT_SLOT) {
-            advent.ifPresent(open -> open.accept(player));
-        } else if (slot == RECAP_SLOT) {
-            recentRound.ifPresent(open -> open.accept(player));
-        } else if (slot == ACHIEVEMENTS_SLOT) {
-            achievements.accept(player);
-        }
-    }
+        var destination = cosmetics.isPresent() ? "profile.cosmetics" : "profile.hub";
+        shortcut(46, (cosmetics.isPresent() ? MenuIcon.TOOL_COSMETICS : MenuIcon.TOOL_HOME).item()
+                .name(messages.get(destination)).lore(messages.get(destination + "-lore")).build(), cosmetics.orElse(hub));
+        profiles.recentRound().ifPresent(open -> shortcut(48, MenuIcon.RECAP.item().name(messages.get("profile.recap"))
+                .lore(messages.get("profile.recap-lore")).build(), open));
+        profiles.advent().ifPresent(open -> shortcut(50, MenuIcon.ADVENT.item().name(messages.get("profile.advent")).build(), open));
+        closeButton();
 
-    private static ItemStack button(Messages messages, MenuIcon icon, String key) {
-        return icon.item().name(messages.get(key)).lore(messages.get(key + "-lore")).build();
-    }
-
-    /** A game the pack has no icon for, such as one added in config.yml alone, shows as a sword. */
-    private static Items.Builder gameIcon(String key) {
-        return MenuIcon.byKey(key).map(MenuIcon::item).orElseGet(() -> Items.of(Material.IRON_SWORD).hideAttributes());
-    }
-
-    /** One row per nine games, at least one. */
-    static int gameRows(int games) {
-        return Math.max(1, (games + COLUMNS - 1) / COLUMNS);
-    }
-
-    /** The games share their rows evenly, each row centred: ten games are two rows of five, not nine and one. */
-    static int gameSlot(int index, int games) {
-        int rows = gameRows(games);
-        int perRow = (games + rows - 1) / rows;
-        int row = index / perRow;
-        int inRow = Math.min(perRow, games - row * perRow);
-        return GAMES_ROW + row * COLUMNS + (COLUMNS - inRow) / 2 + index % perRow;
+        line(13, 62, fit(name, 58), PAPER);
+        line(13, 77, fit(rank, 58), 0x5c5144);
+        line(25, 90, fit(plain(messages.get("profile.level-count", level)), 47), PAPER);
+        var balance = plain(messages.get("profile.balance", Placeholder.unparsed("value", numbers.format(snapshot.coins()))));
+        line(25, 102, width(balance) <= 47 ? balance : number(snapshot.coins(), 47), PAPER);
+        line(98, 32, fit(plain(messages.get("profile.level-label")), 69), PAPER);
+        line(98, 50, fit(plain(messages.get("profile.statistics")), 69), PAPER);
+        line(98, 68, fit(plain(messages.get("profile.achievements")), 69), PAPER);
+        line(98, 86, fit(plain(messages.get("profile.settings")), 69), PAPER);
+        sprite(82, language == Language.GERMAN ? '\ue003' : '\ue004', 18);
+        line(102, 104, fit(plain(messages.get("profile.language-label")), 65), CREAM);
     }
 }

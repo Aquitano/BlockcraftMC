@@ -32,7 +32,7 @@ public final class JumpAndRun implements Listener {
     private static final long RESTART_GAP_MILLIS = 1000;
     private static final double RING_RADIUS = Math.sqrt(2) / 2;
     private static final int RING_STEPS = 30;
-    private static final int RESET_SLOT = 2;
+    private static final int RESET_SLOT = 3;
 
     private final Plugin plugin;
     private final Location start;

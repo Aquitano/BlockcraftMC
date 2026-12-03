@@ -1,8 +1,11 @@
 package me.blockcraft.api.menu;
 
+import me.blockcraft.api.game.StatsTable;
+import me.blockcraft.api.pack.UiFont;
+import me.blockcraft.common.config.YamlFile;
 import org.junit.Test;
 
-import java.util.HashSet;
+import java.util.List;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
@@ -10,24 +13,27 @@ import static org.junit.Assert.assertTrue;
 public class ProfileMenuTest {
 
     @Test
-    public void everyGameGetsItsOwnSlotInsideTheMenu() {
-        for (int games = 1; games <= 18; games++) {
-            int size = (3 + ProfileMenu.gameRows(games)) * 9;
-            var slots = new HashSet<Integer>();
-            for (int index = 0; index < games; index++) {
-                int slot = ProfileMenu.gameSlot(index, games);
-                assertTrue(games + " games, slot " + slot, slot >= 27 && slot < size);
-                slots.add(slot);
+    public void defaultStatisticsCardsFitEveryGameInBothLanguages() {
+        var config = YamlFile.section(YamlFile.load(getClass().getResourceAsStream("/config.yml")), "profile");
+        var games = (List<?>) config.get("games");
+        assertEquals(StatsTable.values().length, games.size());
+        assertEquals(games.size(), ProfileStatisticsMenu.GAME_SLOTS.size());
+        for (String file : List.of("/messages.yml", "/messages.en.yml")) {
+            var messages = YamlFile.flatten(YamlFile.load(getClass().getResourceAsStream(file)));
+            for (int i = 0; i < games.size(); i++) {
+                String name = messages.get("profile.games." + games.get(i)).replaceAll("<[^>]+>", "");
+                int columns = ProfileStatisticsMenu.columns(i);
+                assertTrue(name, name.length() * UiFont.LABEL_ADVANCE <= 18 * columns - 21);
+                assertTrue(name, ProfileStatisticsMenu.GAME_SLOTS.get(i) % 9 + columns <= 9);
             }
-            assertEquals(games + " games", games, slots.size());
         }
     }
 
     @Test
-    public void tenGamesSitInTwoCentredRowsOfFive() {
-        assertEquals(29, ProfileMenu.gameSlot(0, 10));
-        assertEquals(33, ProfileMenu.gameSlot(4, 10));
-        assertEquals(38, ProfileMenu.gameSlot(5, 10));
-        assertEquals(42, ProfileMenu.gameSlot(9, 10));
+    public void bothFormsOfAMillionCoinBalanceFitTheBook() {
+        for (var coins : List.of("9.000.000", "9,000,000")) {
+            assertEquals(46, ProfileScreen.width(coins));
+            assertEquals(coins, ProfileScreen.fit(coins, 47));
+        }
     }
 }

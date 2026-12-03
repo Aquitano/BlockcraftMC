@@ -41,6 +41,17 @@
       "advances": {
         "": -1
       }
+    },
+    {
+      "type": "bitmap",
+      "file": "blockcraft:font/menu_plaque.png",
+      "ascent": 16,
+      "height": 20,
+      "chars": [
+        "",
+        "",
+        ""
+      ]
     }
   ]
 }

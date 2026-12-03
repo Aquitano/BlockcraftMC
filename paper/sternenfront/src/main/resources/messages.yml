@@ -71,6 +71,7 @@ faction:
   already: "<prefix><error>Du kämpfst bereits für diese Fraktion!"
   full: "<prefix><error>Diese Fraktion ist bereits voll!"
   kolonien:
+    short-name: "Republik"
     name: "Galaktische Republik"
     helmet: "<white>Phase-II-Klonhelm"
     lore:

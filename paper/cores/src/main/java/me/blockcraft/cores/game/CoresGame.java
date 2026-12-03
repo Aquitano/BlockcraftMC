@@ -8,6 +8,7 @@ import me.blockcraft.api.game.GamePhase;
 import me.blockcraft.api.game.GameSidebar;
 import me.blockcraft.api.game.LobbyCountdown;
 import me.blockcraft.api.game.LobbyHotbar;
+import me.blockcraft.api.menu.TeamRoster;
 import me.blockcraft.api.game.PlayerReset;
 import me.blockcraft.api.game.Round;
 import me.blockcraft.api.game.RoundHost;
@@ -87,6 +88,7 @@ public final class CoresGame implements RoundHost.Game {
     private final RoundSummary summary;
     private final Round round;
     private final LobbyCountdown countdown;
+    private final TeamRoster<Side> teamRoster;
     private final LobbyHotbar hotbar;
     private final LobbyEntrance entrance;
     private final GameSidebar sidebar;
@@ -112,8 +114,9 @@ public final class CoresGame implements RoundHost.Game {
         round.backToLobby(this::backToLobby);
         round.playArea(map.world(), map.border().bounds());
         this.countdown = new LobbyCountdown(scope, round, gameConfig, this::start);
+        this.teamRoster = TeamMenu.create(round, messages, teams, config.playersPerTeam(), this::choose);
         this.hotbar = new LobbyHotbar(scope, List.of(new LobbyHotbar.Choice(MenuIcon.TEAM, player -> PaperLanguage.messages(messages, player).get("item.team"),
-                player -> new TeamMenu(PaperLanguage.messages(messages, player), teams, config.playersPerTeam(), this::choose).open(player))),
+                teamRoster::open)),
                 statsMenus, countdown);
         this.sidebar = new GameSidebar(messages.get("scoreboard.title"), round);
         this.entrance = new LobbyEntrance(round, countdown, hotbar, () -> Optional.of(map.lobbySpawn()),
@@ -225,6 +228,7 @@ public final class CoresGame implements RoundHost.Game {
                 }
             }
         }
+        if (phase() == GamePhase.LOBBY) teamRoster.refresh();
         refreshAll();
     }
 
@@ -236,6 +240,7 @@ public final class CoresGame implements RoundHost.Game {
         } else if (phase() == GamePhase.LOBBY) {
             teams.leave(player.getUniqueId());
             BlockcraftApi.get().tabTeams().clearColor(player);
+            teamRoster.refresh();
             refreshAll();
         }
     }
@@ -247,6 +252,7 @@ public final class CoresGame implements RoundHost.Game {
         switch (teams.join(player.getUniqueId(), side)) {
             case ALREADY -> player.sendMessage(PaperLanguage.messages(messages, player).get("team.already"));
             case FULL -> {
+                teamRoster.seatTaken(player);
                 player.sendMessage(PaperLanguage.messages(messages, player).get("team.full"));
                 Sounds.MENU_DENY.play(player);
             }
@@ -254,6 +260,7 @@ public final class CoresGame implements RoundHost.Game {
                 Sounds.EQUIP.play(player);
                 dress(player, side);
                 player.sendMessage(PaperLanguage.messages(messages, player).get("team.joined", teamName(PaperLanguage.messages(messages, player), side)));
+                teamRoster.refresh();
                 refreshAll();
             }
         }
@@ -269,6 +276,7 @@ public final class CoresGame implements RoundHost.Game {
         });
         if (Arrays.stream(Side.values()).anyMatch(side -> teams.size(side) == 0)) {
             PaperLanguage.broadcast(language -> messages.forLanguage(language).get("lobby.no-opponent"));
+            teamRoster.refresh();
             countdown.start();
             return;
         }

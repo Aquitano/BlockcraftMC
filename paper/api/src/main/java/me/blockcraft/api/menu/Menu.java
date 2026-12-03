@@ -460,7 +460,7 @@ public abstract class Menu implements InventoryHolder {
             for (var tile : tiles.values()) {
                 shownTitle = shownTitle.append(UiFont.tile(tile, localized.get("tiles." + tile.tile().key())));
             }
-            shownTitle = shownTitle.append(title);
+            shownTitle = shownTitle.append(UiFont.plaqueTitle(title));
         }
         inventory = Bukkit.createInventory(this, size(), shownTitle);
         if (exit != null) {

@@ -5,7 +5,6 @@ import io.papermc.paper.dialog.DialogResponseView;
 import io.papermc.paper.registry.data.dialog.ActionButton;
 import io.papermc.paper.registry.data.dialog.input.DialogInput;
 import me.blockcraft.api.BlockcraftApi;
-import me.blockcraft.api.menu.LanguageMenu;
 import me.blockcraft.api.settings.PlayerSettings;
 import me.blockcraft.api.settings.PaperLanguage;
 import me.blockcraft.api.sound.Sounds;
@@ -52,10 +51,6 @@ public final class SettingsDialog {
         buttons.add(Dialogs.button(messages.get("settings.pack-details"), (player, view) -> {
             var choices = draft(view, toggles);
             PackDialog.open(player, previous -> new SettingsDialog(previous, back, choices).open(previous));
-        }));
-        buttons.add(Dialogs.button(messages.get("language.title"), (player, view) -> {
-            var choices = draft(view, toggles);
-            LanguageMenu.open(player, Optional.of(previous -> new SettingsDialog(previous, back, choices).open(previous)));
         }));
         dialog = Dialogs.create(messages.get("settings.title"), List.of(), inputs, Dialogs.actions(buttons,
                 back.map(previous -> Dialogs.button(messages.get("menu.back"), previous))

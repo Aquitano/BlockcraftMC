@@ -7,6 +7,7 @@ import me.blockcraft.api.game.GameConfig;
 import me.blockcraft.api.game.GamePhase;
 import me.blockcraft.api.game.LobbyCountdown;
 import me.blockcraft.api.game.LobbyHotbar;
+import me.blockcraft.api.menu.TeamRoster;
 import me.blockcraft.api.game.PlayerReset;
 import me.blockcraft.api.game.Round;
 import me.blockcraft.api.game.RoundHost;
@@ -109,6 +110,7 @@ public final class Game implements RoundHost.Game {
     private final RoundSummary summary;
     private final Round round;
     private final LobbyCountdown lobbyCountdown;
+    private final TeamRoster<TeamColor> teamRoster;
     private final LobbyHotbar lobbyHotbar;
     private final LobbyEntrance entrance;
     private final GameScoreboard scoreboard;
@@ -147,9 +149,15 @@ public final class Game implements RoundHost.Game {
         this.maps = new MapChoice(config, messages, pool, arenas, api.calendar());
         this.lobbyCountdown = new LobbyCountdown(scope, round, gameConfig, this::lobbySecond, this::start);
         this.retrySeconds = Math.min(gameConfig.startSeconds(), config.voteClosesAt());
+        this.teamRoster = new TeamRoster<>(round, messages, localized -> teams.all().stream().map(team -> {
+            var color = team.color();
+            return new TeamRoster.Entry<>(color, color.displayName(localized), color.bed(), TeamRoster.Crest.valueOf(color.dye().name()),
+                    team.memberIds(), config.playersPerTeam());
+        }).toList(), this::chooseTeam);
         this.lobbyHotbar = new LobbyHotbar(scope, List.of(
                 new LobbyHotbar.Choice(MenuIcon.BEDWARS, viewer -> PaperLanguage.messages(messages, viewer).get("item.perks"), this::openPerks),
-                new LobbyHotbar.Choice(MenuIcon.VOTE, viewer -> PaperLanguage.messages(messages, viewer).get("item.vote"), () -> maps.chosen().isEmpty(), this::openVote)),
+                new LobbyHotbar.Choice(MenuIcon.VOTE, viewer -> PaperLanguage.messages(messages, viewer).get("item.vote"), () -> maps.chosen().isEmpty(), this::openVote),
+                new LobbyHotbar.Choice(MenuIcon.TEAM, viewer -> PaperLanguage.messages(messages, viewer).get("item.team"), teamRoster::open)),
                 statsMenus, lobbyCountdown);
         this.scoreboard = new GameScoreboard(this, messages, round);
         this.selector = new TeamSelector(scope, layout, teams, messages, this::chooseTeam);
@@ -338,6 +346,7 @@ public final class Game implements RoundHost.Game {
         var emptied = teams.leave(player);
         if (phase() == GamePhase.LOBBY) {
             team.ifPresent(selector::show);
+            teamRoster.refresh();
         } else if (phase() == GamePhase.INGAME && wasPlaying) {
             roster.remove(player.getUniqueId());
             outOfRound(emptied);
@@ -359,6 +368,7 @@ public final class Game implements RoundHost.Game {
         var team = teams.of(player);
         teams.leave(player);
         team.ifPresent(selector::show);
+        teamRoster.refresh();
         scoreboard.refreshAll();
     }
 
@@ -377,13 +387,17 @@ public final class Game implements RoundHost.Game {
             var previous = teams.of(player);
             switch (teams.join(player, team)) {
                 case ALREADY -> player.sendMessage(PaperLanguage.messages(messages, player).get("team.already"));
-                case FULL -> player.sendMessage(PaperLanguage.messages(messages, player).get("team.full"));
+                case FULL -> {
+                    player.sendMessage(PaperLanguage.messages(messages, player).get("team.full"));
+                    teamRoster.seatTaken(player);
+                }
                 case JOINED -> {
                     Sounds.EQUIP.play(player);
                     player.sendMessage(PaperLanguage.messages(messages, player).get("team.joined", teamName(PaperLanguage.messages(messages, player), team)));
                     dress(player, team);
                     previous.ifPresent(selector::show);
                     selector.show(team);
+                    teamRoster.refresh();
                     scoreboard.refreshAll();
                 }
             }

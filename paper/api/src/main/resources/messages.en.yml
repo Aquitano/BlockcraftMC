@@ -112,6 +112,23 @@ sidebar:
   winner: "<muted><icon:winner> WINNER"
   draw: "<arrow><muted>Draw"
 profile:
+  player-rank: "Player"
+  level-label: "Level"
+  level-count: "Level <level:en>"
+  balance: "<value> Coins"
+  language-label: "Language"
+  statistics: "<primary>Statistics"
+  browse-statistics: "<click>Open a game's statistics"
+  total-wins: "<accent>Total wins · <value>"
+  stat-value: "<label> · <value>"
+  no-ratio: "-"
+  metrics:
+    wins: "Wins"
+    losses: "Losses"
+    points: "Points"
+    kills: "Kills"
+    deaths: "Deaths"
+    kdr: "K/D"
   games:
     quicksg: <arrow><primary>QuickSG
     emeraldrush: <arrow><primary>EmeraldRush
@@ -125,20 +142,21 @@ profile:
     endergames: <arrow><primary>EnderGames
     ttt: <arrow><primary>TTT
     skywars: <arrow><primary>SkyWars
+    story: <arrow><primary>Story
   advent: "<accent>Your Advent calendar"
   recap: "<accent>Last round"
   recap-lore: "<muted>View results and rewards"
   title: "<arrow><primary>Profile"
   level: "<arrow><primary>Level <level> <dark>· <muted>Permanent"
   level-lore:
-    - "<muted><xp><dark>/<muted><needed> XP to the next level"
+    - "<muted><xp:en><dark>/<muted><needed:en> XP to the next level"
     - "<reward>"
     - "<muted>Spending coins doesn't change your level."
     - "<click>View milestones"
   head: "<arrow><primary><player>"
   head-lore:
     - "<bullet><muted>Rank <dark>● <rank>"
-  coins: "<arrow><accent><coins> coins <dark>· <muted>Available to spend"
+  coins: "<arrow><accent><coins:en> Coins <dark>· <muted>Available to spend"
   coins-lore:
     - "<muted>Buy heads, shirts, effects, and Premium."
     - "<muted>Earn level rewards with XP."
@@ -148,18 +166,20 @@ profile:
     - "<muted>Spending coins doesn't change your level."
     - "<click>Go to lobby"
   stats-lore:
-    - "<bullet><muted>Kills <dark>● <accent><kills>"
-    - "<bullet><muted>Deaths <dark>● <accent><deaths>"
+    - "<bullet><muted>Kills <dark>● <accent><kills:en>"
+    - "<bullet><muted>Deaths <dark>● <accent><deaths:en>"
     - "<bullet><muted>K/D <dark>● <accent><kdr>"
-    - "<bullet><muted>Wins <dark>● <accent><wins>"
+    - "<bullet><muted>Wins <dark>● <accent><wins:en>"
   settings: "<arrow><primary>Settings"
   settings-lore: "<bullet><muted>Messages, sounds, and more"
+  language: "<primary>Language · English"
+  language-lore: "<click>Choose German or English"
   cosmetics: "<arrow><primary>Cosmetics"
   cosmetics-lore: "<bullet><muted>Effects, gadgets, and tags"
   hub: "<arrow><accent>Go to lobby"
   hub-lore: "<bullet><muted>Return to the lobby"
   achievements: "<arrow><primary>Achievements"
-  achievements-lore: "<bullet><muted><unlocked><dark>/<muted><total> unlocked"
+  achievements-lore: "<bullet><muted><unlocked:en><dark>/<muted><total:en> unlocked"
 operation:
   pending: "<prefix><muted>Your last request is still being processed."
   unconfirmed: "<prefix><error>We couldn't confirm the request. Check the result before trying again."
@@ -755,3 +775,40 @@ curiosity:
   half-heart-seconds: "<arrow><accent>Fun Fact <dark>· <white><player> <muted>survived <accent><value> seconds <muted>with half a heart."
   rod-hits: "<arrow><accent>Fun Fact <dark>· <white><player> <muted>landed <accent><value> hits <muted>with a fishing rod. The pond has filed a complaint."
   emeralds-mined: "<arrow><accent>Fun Fact <dark>· <white><player> <muted>mined <accent><value> emeralds<muted>. The villager is ordering a safe."
+
+team-roster:
+  title: "<arrow><primary>Choose team"
+  team: "Team"
+  seats: "Seats"
+  status: "Status"
+  own: "Yours"
+  full: "Full"
+  open: "Open"
+  row: "<team> <dark>· <white><count> <dark>· <status>"
+  count: "<gray>Seats  <count>"
+  you: "<white><player> (you)"
+  unknown: "<gray>Unknown player"
+  no-players: "<gray>No players yet"
+  hint-own: "Your team"
+  hint-full: "Every seat is taken."
+  hint-open: "<click>Join team"
+  page: "Page <page>"
+  inventory: "Inventory"
+  seat-taken: "Last seat taken"
+  empty: "No teams available"
+
+compact-kits:
+  confirm-title: "<arrow><primary>Buy kit <dark>· <white><kit>"
+  count: "<muted><count> Kits"
+  buy: "<success>Buy and equip"
+  art:
+    inventory: "Inventory"
+    equipped: "Equipped"
+    owned: "Owned"
+    confirm: "Buy this kit?"
+    price: "Price"
+    remaining: "Balance after purchase"
+    missing: "Coins needed"
+    cancel: "Cancel"
+    buy: "Buy & equip"
+    blocked: "Need more coins"

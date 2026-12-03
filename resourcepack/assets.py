@@ -35,7 +35,10 @@ FAMILIES = {
     'rigs': Family('RigModels.py', ('bodies',)),
     'gallery': Family('SternenfrontGallery.py', ('battle', 'rigs')),
     'ui': Family('PackArt.java', ('bodies',), ('src',)),
+    'kit-cards': Family('KitCards.py', ('ui',)),
     'navigator': Family('NavigatorArt.py', ('ui',)),
+    'team-roster': Family('TeamRosterArt.py'),
+    'profile': Family('ProfileArt.py'),
     'hud': Family('HudArt.java', arguments=('src', 'build/previews/hud.png')),
     'stations': Family('StationArt.java', ('hud',), ('src',)),
     'chores': Family('ChoreArt.java', ('ui',), ('src', 'build/previews/chores.png')),
@@ -93,6 +96,8 @@ def source_inputs(root: Path) -> dict[str, str]:
              *(root / 'paper/sternenfront/src/main/resources').glob('*.yml')]
     paths.extend(root / p for p in ('resourcepack/finished-weapons.txt', 'resourcepack/pyproject.toml',
                                     'resourcepack/uv.lock',
+                                    'paper/api/src/main/resources/messages.yml',
+                                    'paper/api/src/main/resources/messages.en.yml',
                                     'paper/api/src/main/java/me/blockcraft/api/pack/PackModel.java'))
     return {p.relative_to(root).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest()
             for p in sorted(paths) if p.is_file()}

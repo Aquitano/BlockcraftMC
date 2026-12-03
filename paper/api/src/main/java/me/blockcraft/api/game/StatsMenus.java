@@ -199,7 +199,7 @@ public final class StatsMenus {
                         .append(UiFont.rowLabel(slot, HALF_WIDTH - LABEL_INSET - parts.getLast().length() * UiFont.LABEL_ADVANCE,
                                 parts.getLast(), NamedTextColor.WHITE));
             }
-            return Optional.of(screen.append(title));
+            return Optional.of(screen.append(UiFont.plaqueTitle(title)));
         }
 
         @Override

@@ -223,6 +223,7 @@ faction:
   already: "<prefix><error>You already fight for this faction!"
   full: "<prefix><error>This faction is full!"
   kolonien:
+    short-name: "Republic"
     name: Galactic Republic
     helmet: "<white>Phase II Clone Helmet"
     lore:

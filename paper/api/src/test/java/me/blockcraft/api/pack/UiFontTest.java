@@ -31,6 +31,22 @@ public class UiFontTest {
     private static final String BADGE = "meta.badge.";
 
     @Test
+    public void menuPlaquesFitAndCentreTheLocalizedTitleUsingThePackedWidths() throws IOException {
+        var fonts = Map.of(UiFont.KEY, fontAdvances("ui"), UiFont.TEXT, fontAdvances("text"),
+                Key.key("blockcraft", "navigator/screen"), fontAdvances("navigator/screen"));
+        record Example(String title, String label, int middles) {}
+        for (var example : List.of(new Example("Überblick", "Überblick", 1),
+                new Example("Achievements", "Achievements", 2), new Example("W".repeat(50), "W".repeat(23) + "…", 3))) {
+            var rendered = UiFont.plaqueTitle(Component.text("» ").append(Component.text(example.title())));
+            String glyphs = PlainTextComponentSerializer.plainText().serialize(rendered);
+            assertEquals(example.label(), glyphs.replaceAll("\\p{Co}", ""));
+            assertEquals(example.middles(), glyphs.chars().filter(glyph -> glyph == '\uE008').count());
+            int textWidth = UiFont.width(Component.text(example.label()));
+            assertEquals((176 - textWidth) / 2 - 8 + textWidth, width(rendered, null, fonts));
+        }
+    }
+
+    @Test
     public void configuredLabelsKeepTheCursorInPlaceForPunctuationWhitespaceAndSupplementaryCharacters() throws IOException {
         var fonts = new HashMap<Key, Map<Integer, Integer>>();
         for (String name : new String[] {"ui", "tiles", "label_wide_1", "label_large_1"}) {

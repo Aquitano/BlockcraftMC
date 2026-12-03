@@ -15,10 +15,17 @@ import org.bukkit.inventory.ItemStack;
 import java.util.List;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
+import java.util.function.Function;
+import java.util.function.IntConsumer;
 import java.util.function.Predicate;
 
-/** Quotes a coin unlock, asks in chat whether to buy it, then returns to the menu it was bought from. */
+/** Quotes a coin unlock and returns to the buying menu after the transaction. */
 public final class Purchases {
+
+    @FunctionalInterface
+    public interface Confirmation {
+        void show(int balance, Runnable buy);
+    }
 
     private record Quote(int balance, boolean owned) { }
 
@@ -27,17 +34,18 @@ public final class Purchases {
     private final String item;
     private final int price;
     private final Predicate<Player> eligible;
-    private final Consumer<Player> onOwned;
+    private final Function<Player, Runnable> onConfirmation;
     private final Consumer<Player> returnTo;
+    private boolean submitted;
 
     private Purchases(ItemStack subject, String item, int price, Predicate<Player> eligible,
-                      Consumer<Player> onOwned, Consumer<Player> returnTo) {
+                      Function<Player, Runnable> onConfirmation, Consumer<Player> returnTo) {
         this.api = BlockcraftApi.get();
         this.subject = subject.clone();
         this.item = item;
         this.price = price;
         this.eligible = eligible;
-        this.onOwned = onOwned;
+        this.onConfirmation = onConfirmation;
         this.returnTo = returnTo;
     }
 
@@ -49,10 +57,18 @@ public final class Purchases {
     /** {@code eligible} is a pure check, such as whether the game is still in its lobby. */
     public static void confirm(Player player, ItemStack subject, String item, int price, Predicate<Player> eligible,
                                Consumer<Player> onOwned, Consumer<Player> returnTo) {
-        new Purchases(subject, item, price, eligible, onOwned, returnTo).open(player);
+        var purchase = new Purchases(subject, item, price, eligible, buyer -> () -> onOwned.accept(buyer), returnTo);
+        purchase.quote(player, balance -> purchase.askInChat(player, balance));
     }
 
-    private void open(Player player) {
+    /** A menu can present the same authoritative quote, including an unaffordable one. */
+    public static void review(Player player, ItemStack subject, String item, int price, Predicate<Player> eligible,
+                              Function<Player, Runnable> onConfirmation, Consumer<Player> returnTo, Confirmation confirmation) {
+        var purchase = new Purchases(subject, item, price, eligible, onConfirmation, returnTo);
+        purchase.quote(player, balance -> confirmation.show(balance, () -> purchase.buy(player)));
+    }
+
+    private void quote(Player player, IntConsumer confirm) {
         if (!available(player)) {
             return;
         }
@@ -67,20 +83,22 @@ public final class Purchases {
             }
             if (quote.owned()) {
                 var current = api.playerTasks().currentScreen(player);
-                onOwned.accept(player);
+                onConfirmation.apply(player).run();
                 returnIfCurrent(player, current);
                 return;
             }
-            var messages = PaperLanguage.messages(api.messages(), player);
-            if (quote.balance() < price) {
-                Sounds.MENU_DENY.play(player);
-                api.notifications().feedback(player, messages.get("purchase.confirm-missing",
-                        Formatter.number("coins", price - quote.balance())));
-                return;
-            }
-            // Chat cannot be clicked behind an open menu; either answer leads back to it.
-            Menu.close(player, closed -> closed.sendMessage(prompt(closed, quote.balance())));
+            confirm.accept(quote.balance());
         });
+    }
+
+    private void askInChat(Player player, int balance) {
+        if (balance < price) {
+            Sounds.MENU_DENY.play(player);
+            api.notifications().feedback(player, PaperLanguage.messages(api.messages(), player).get("purchase.confirm-missing",
+                    Formatter.number("coins", (long) price - balance)));
+            return;
+        }
+        Menu.close(player, closed -> closed.sendMessage(prompt(closed, balance)));
     }
 
     private Component prompt(Player player, int balance) {
@@ -103,9 +121,11 @@ public final class Purchases {
     }
 
     private void buy(Player player) {
-        if (!available(player)) {
+        if (submitted || !available(player)) {
             return;
         }
+        submitted = true;
+        var whenOwned = onConfirmation.apply(player);
         var messages = PaperLanguage.messages(api.messages(), player);
         api.notifications().feedback(player, messages.get("purchase.pending"));
         var current = api.playerTasks().currentScreen(player);
@@ -118,16 +138,16 @@ public final class Purchases {
                     api.notifications().feedback(player, messages.get("purchase.completed"));
                     player.sendMessage(messages.get("purchase.bought",
                             Placeholder.component("item", subjectName()), Formatter.number("coins", price)));
-                    onOwned.accept(player);
+                    whenOwned.run();
                 }
                 case ALREADY_OWNED -> {
                     api.notifications().feedback(player, messages.get("purchase.completed"));
-                    onOwned.accept(player);
+                    whenOwned.run();
                 }
                 case NOT_ENOUGH_COINS -> {
                     Sounds.MENU_DENY.play(player);
                     api.notifications().feedback(player, messages.get("purchase.confirm-missing",
-                            Formatter.number("coins", price - purchase.balance())));
+                            Formatter.number("coins", (long) price - purchase.balance())));
                     player.sendMessage(messages.get("purchase.too-expensive", Formatter.number("coins", price)));
                 }
             }

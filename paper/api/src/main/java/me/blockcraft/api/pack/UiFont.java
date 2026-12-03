@@ -2,6 +2,8 @@ package me.blockcraft.api.pack;
 
 import net.kyori.adventure.key.Key;
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.ComponentIteratorType;
+import net.kyori.adventure.text.TextComponent;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextColor;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
@@ -58,6 +60,14 @@ public final class UiFont {
     /** Each letter's advance in {@link #TEXT}, which {@code resourcepack/PackArt.java} measures from the pack's sheets. */
     private static final Map<Integer, Integer> TEXT_ADVANCES = textAdvances();
     private static final int MAX_ROWS = 6;
+    private static final Key PLAQUE_FONT = Key.key("blockcraft", "navigator/screen");
+    // The backstep after each joined piece cancels the bitmap font's one-pixel spacing.
+    private static final String PLAQUE_LEFT = "\uE007\uE006";
+    private static final String PLAQUE_MIDDLE = "\uE008\uE006";
+    private static final char PLAQUE_RIGHT = '\uE009';
+    private static final int[] PLAQUE_WIDTHS = {72, 120, 168};
+    private static final int PLAQUE_INSET = 9;
+    private static final TextColor PLAQUE_INK = TextColor.color(0xffedc4);
 
     private static final char PANEL_BASE = '\uE100';
     private static final char TOOLBAR_PANEL_BASE = '\uE110';
@@ -84,6 +94,36 @@ public final class UiFont {
     /** The panel for a chest with {@code rows} rows, then {@code title} where the vanilla title would be. */
     public static Component menuTitle(int rows, boolean toolbar, boolean cards, Component title) {
         return overlaid(KEY, cards ? (char) (CARD_PANEL_BASE + rows) : panel(rows, toolbar), title);
+    }
+
+    public static Component plaqueTitle(Component title) {
+        for (var part : title.iterable(ComponentIteratorType.DEPTH_FIRST)) {
+            if (!(part instanceof TextComponent) || (part.font() != null && !TEXT.equals(part.font()))) {
+                return title;
+            }
+        }
+        String label = titleLabel(title);
+        if (label.isEmpty()) return title;
+        int width = label.codePoints().map(UiFont::advance).sum();
+        int limit = PLAQUE_WIDTHS[PLAQUE_WIDTHS.length - 1] - 2 * PLAQUE_INSET;
+        if (width > limit) {
+            int end = label.length();
+            width += advance('…');
+            while (width > limit) {
+                int letter = label.codePointBefore(end);
+                width -= advance(letter);
+                end -= Character.charCount(letter);
+            }
+            label = label.substring(0, end) + "…";
+        }
+
+        int size = 0;
+        while (PLAQUE_WIDTHS[size] < width + 2 * PLAQUE_INSET) size++;
+        int plaqueWidth = PLAQUE_WIDTHS[size];
+        String pieces = PLAQUE_LEFT + PLAQUE_MIDDLE.repeat(size + 1) + PLAQUE_RIGHT;
+        return at((PANEL_WIDTH - plaqueWidth) / 2, Component.text(pieces).font(PLAQUE_FONT), plaqueWidth + GLYPH_SPACING)
+                .append(space((PANEL_WIDTH - width) / 2 - TITLE_X))
+                .append(Component.text(label, PLAQUE_INK).font(TEXT));
     }
 
     /** {@code overlay}, then {@code title}; a {@code Menu} draws the panel and its tiles before the title it was given. */
@@ -142,6 +182,24 @@ public final class UiFont {
     public static Component rowLabel(int slot, int x, String capitals, TextColor color) {
         return at(8 + slot % 9 * 18 + x, Component.text(capitals).color(color)
                 .font(Key.key("blockcraft", "label_wide_" + slot / 9)), capitals.length() * LABEL_ADVANCE);
+    }
+
+    public static String titleLabel(Component title) {
+        var label = PlainTextComponentSerializer.plainText().serialize(title).strip();
+        return label.startsWith("» ") ? label.substring(2).stripLeading() : label;
+    }
+
+    public static String fit(String text, int pixels) {
+        int width = width(Component.text(text));
+        if (width <= pixels) return text;
+        int end = text.length();
+        int ellipsis = advance('…');
+        while (end > 0 && width + ellipsis > pixels) {
+            int letter = text.codePointBefore(end);
+            width -= advance(letter);
+            end -= Character.charCount(letter);
+        }
+        return ellipsis <= pixels ? text.substring(0, end) + "…" : "";
     }
 
     /** {@code text} in capitals from {@code letters}: any space as a space, and a question mark for a letter they lack. */

@@ -13,6 +13,7 @@ import me.blockcraft.api.game.GameSidebar;
 import me.blockcraft.api.game.LobbyCountdown;
 import me.blockcraft.api.game.LobbyEntrance;
 import me.blockcraft.api.game.LobbyHotbar;
+import me.blockcraft.api.menu.TeamRoster;
 import me.blockcraft.api.game.MapVote;
 import me.blockcraft.api.game.PlayerReset;
 import me.blockcraft.api.game.Round;
@@ -164,6 +165,7 @@ public final class SternenfrontGame implements RoundHost.Game {
     private final RoundSummary summary;
     private final Round round;
     private final LobbyCountdown countdown;
+    private final TeamRoster<Faction> teamRoster;
     private final LobbyHotbar hotbar;
     private final LobbyEntrance entrance;
     private final GameSidebar sidebar;
@@ -251,9 +253,10 @@ public final class SternenfrontGame implements RoundHost.Game {
         this.botConfig = BotConfig.from(plugin.getConfig(), config.playersPerTeam());
         this.mapArt = VoteScreen.MapArt.from(plugin.getConfig().getConfigurationSection("vote.maps"));
         this.countdown = new LobbyCountdown(plugin, round, gameConfig, botConfig.enabled() ? 1 : 2, this::lobbySecond, this::start);
+        this.teamRoster = TeamMenu.create(round, messages, teams, config.playersPerTeam(), this::chooseFaction);
         this.hotbar = new LobbyHotbar(plugin, List.of(
                 new LobbyHotbar.Choice(MenuIcon.TEAM, player -> messages(player).get("item.faction"),
-                        player -> new TeamMenu(messages(player), teams, config.playersPerTeam(), this::chooseFaction).open(player)),
+                        teamRoster::open),
                 new LobbyHotbar.Choice(MenuIcon.VOTE, player -> messages(player).get("vote.item"),
                         () -> phase() == GamePhase.LOBBY && (botConfig.enabled() || maps.vote().offered()), this::openVotes)),
                 Optional.of(new LobbyHotbar.Choice(MenuIcon.LOADOUT, player -> messages(player).get("item.units"), this::openUnits)),
@@ -740,6 +743,7 @@ public final class SternenfrontGame implements RoundHost.Game {
             Arrays.stream(Faction.values()).filter(faction -> !bots.enabled() && teams.members(faction).isEmpty()).findFirst()
                     .ifPresent(faction -> endRound(Optional.of(faction.enemy())));
         }
+        if (phase() == GamePhase.LOBBY) teamRoster.refresh();
         refreshAll();
     }
 
@@ -753,6 +757,7 @@ public final class SternenfrontGame implements RoundHost.Game {
         } else if (phase() == GamePhase.LOBBY) {
             teams.leave(player.getUniqueId());
             BlockcraftApi.get().tabTeams().clearColor(player);
+            teamRoster.refresh();
             refreshAll();
         }
     }
@@ -764,6 +769,7 @@ public final class SternenfrontGame implements RoundHost.Game {
         switch (teams.join(player.getUniqueId(), faction)) {
             case ALREADY -> player.sendMessage(messages(player).get("faction.already"));
             case FULL -> {
+                teamRoster.seatTaken(player);
                 player.sendMessage(messages(player).get("faction.full"));
                 Sounds.MENU_DENY.play(player);
             }
@@ -772,6 +778,7 @@ public final class SternenfrontGame implements RoundHost.Game {
                 BlockcraftApi.get().tabTeams().color(player, faction.text());
                 loadouts.dressForLobby(player, faction);
                 player.sendMessage(messages(player).get("faction.joined", factionName(faction, messages(player))));
+                teamRoster.refresh();
                 refreshAll();
             }
         }
@@ -989,6 +996,7 @@ public final class SternenfrontGame implements RoundHost.Game {
         });
         if (!bots.enabled() && Arrays.stream(Faction.values()).anyMatch(faction -> teams.size(faction) == 0)) {
             PaperLanguage.broadcast(language -> messages.forLanguage(language).get("lobby.no-opponent"));
+            teamRoster.refresh();
             countdown.start();
             return;
         }

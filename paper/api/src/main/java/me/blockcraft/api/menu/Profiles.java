@@ -28,6 +28,9 @@ public final class Profiles {
     }
 
     record Snapshot(int coins, List<GameStats> games, int achievements) {
+        long wins() {
+            return games.stream().mapToLong(game -> game.stats().wins()).sum();
+        }
     }
 
     private Optional<Consumer<Player>> recentRound = Optional.empty();
@@ -130,7 +133,8 @@ public final class Profiles {
             var loaded = totals.of(uuid, games.values(), List.of(Achievement.ITEM_PREFIX));
             var stats = games.entrySet().stream()
                     .map(game -> new GameStats(game.getKey(), loaded.stats(game.getValue()))).toList();
-            return new Snapshot(loaded.coins(), stats, loaded.owned().size());
+            int earned = (int) achievements.catalog().stream().filter(entry -> loaded.owned().contains(entry.item())).count();
+            return new Snapshot(loaded.coins(), stats, earned);
         }, snapshot -> new ProfileMenu(this, player, snapshot, cosmetics).open(player));
     }
 }
