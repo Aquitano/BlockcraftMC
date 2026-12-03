@@ -557,7 +557,6 @@ heroes:
     blocked-share: 0.3
     guard-walk: 0.7
     ignite-ticks: 6
-    hum-ticks: 40
     leap-cooldown-seconds: 5
     leap-forward: 1.4
     leap-up: 0.7

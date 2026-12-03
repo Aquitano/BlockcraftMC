@@ -30,8 +30,8 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * The lightsabers: a hilt that ignites a moment after it is drawn, a blade in the hero's colour (white for whoever
- * found every kyber crystal), and the hum that follows it while it is held.
+ * The lightsabers: a hilt that ignites a moment after it is drawn and a blade in the hero's colour (white for whoever
+ * found every kyber crystal). The client mod hums a held blade by its colour and swing.
  */
 public final class Sabers {
 
@@ -42,7 +42,6 @@ public final class Sabers {
     private static final NamespacedKey LIT = new NamespacedKey("sternenfront", "saber_lit");
     private static final double PLAYER_BASE_DAMAGE = 1;
     private static final int SABER_SLOT = 0;
-    private static final float HUM_VOLUME = 0.5f;
 
     private final SternenfrontGame game;
     private final HeroConfig.Saber config;
@@ -125,7 +124,7 @@ public final class Sabers {
         item.setData(DataComponentTypes.USE_EFFECTS, UseEffects.useEffects().speedMultiplier(guardWalk).canSprint(false).build());
     }
 
-    /** The pack draws a tinted model's blade in the first colour of its custom_model_data. */
+    /** The pack draws a tinted model's blade in the first colour of its custom_model_data, and the client mod its glow. */
     public static void tint(ItemStack item, PackModel model, Color colour) {
         item.setData(DataComponentTypes.CUSTOM_MODEL_DATA, CustomModelData.customModelData().addString(model.key()).addColor(colour).build());
     }
@@ -158,7 +157,7 @@ public final class Sabers {
         SoundCue.SABER_IGNITE.playOn(player, 1f, 1f, game::drawnAs);
     }
 
-    /** Grows each igniting blade by a stage and hums for every saber hero who holds a lit blade. */
+    /** Grows each igniting blade by a stage. */
     public void tick(long tick, Map<Player, Hero> sabers) {
         ignitions.entrySet().removeIf(entry -> {
             var ignition = entry.getValue();
@@ -178,11 +177,6 @@ public final class Sabers {
             player.getInventory().setItem(SABER_SLOT, itemAtStage(player, ignition.hero(), stage));
             return stage == last;
         });
-        if (tick % config.humTicks() != 0) {
-            return;
-        }
-        sabers.keySet().stream().filter(player -> isLit(player.getInventory().getItemInMainHand()))
-                .forEach(player -> SoundCue.SABER_HUM.playOn(player, HUM_VOLUME, 1f, game::drawnAs));
     }
 
     public static boolean isSaber(ItemStack item) {
