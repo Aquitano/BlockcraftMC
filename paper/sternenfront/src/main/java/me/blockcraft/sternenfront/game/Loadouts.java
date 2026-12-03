@@ -9,6 +9,7 @@ import me.blockcraft.api.pack.MenuIcon;
 import me.blockcraft.api.pack.MenuState;
 import me.blockcraft.api.pack.PackModel;
 import me.blockcraft.common.message.Messages;
+import me.blockcraft.sternenfront.combat.CombatConfig;
 import me.blockcraft.sternenfront.config.SternenfrontConfig;
 import me.blockcraft.sternenfront.hero.HeroConfig;
 import me.blockcraft.sternenfront.hero.Sabers;
@@ -47,22 +48,23 @@ public final class Loadouts {
     private static final NamespacedKey CLASS_SPEED = new NamespacedKey("sternenfront", "class_speed");
     private static final NamespacedKey CLASS_SCALE = new NamespacedKey("sternenfront", "class_scale");
     private static final double PLAYER_BASE_DAMAGE = 1;
-    private static final double SWORD_SPEED = -2.4;
     private static final double TO_HEARTS = 2;
 
     private final Messages messages;
     private final SternenfrontConfig config;
     private final HeroConfig.Saber saber;
+    private final CombatConfig combat;
 
-    public Loadouts(Messages messages, SternenfrontConfig config, HeroConfig.Saber saber) {
+    public Loadouts(Messages messages, SternenfrontConfig config, HeroConfig.Saber saber, CombatConfig combat) {
         this.messages = messages;
         this.config = config;
         this.saber = saber;
+        this.combat = combat;
     }
 
     public Loadouts forViewer(Player player) {
         var localized = PaperLanguage.messages(messages, player);
-        return localized == messages ? this : new Loadouts(localized, config, saber);
+        return localized == messages ? this : new Loadouts(localized, config, saber, combat);
     }
 
     public void equip(Player player, Faction faction, CombatClass combatClass, Blaster weapon) {
@@ -129,7 +131,7 @@ public final class Loadouts {
                 .addModifier(Attribute.ATTACK_DAMAGE, new AttributeModifier(BLADE_DAMAGE,
                         config.relic().damage() - PLAYER_BASE_DAMAGE, AttributeModifier.Operation.ADD_NUMBER, EquipmentSlotGroup.MAINHAND))
                 .addModifier(Attribute.ATTACK_SPEED, new AttributeModifier(BLADE_SPEED,
-                        SWORD_SPEED, AttributeModifier.Operation.ADD_NUMBER, EquipmentSlotGroup.MAINHAND))
+                        combat.swingSpeed(), AttributeModifier.Operation.ADD_NUMBER, EquipmentSlotGroup.MAINHAND))
                 .build());
         return SternenfrontItem.BLADE.tag(item);
     }

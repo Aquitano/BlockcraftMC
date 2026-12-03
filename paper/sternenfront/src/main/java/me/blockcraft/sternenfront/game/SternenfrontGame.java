@@ -242,7 +242,8 @@ public final class SternenfrontGame implements RoundHost.Game {
         this.map = maps.main();
         this.lobby = lobby;
         this.teams = new Teams(config.playersPerTeam());
-        this.loadouts = new Loadouts(messages, config, heroConfig.saber());
+        var combatConfig = CombatConfig.from(plugin.getConfig());
+        this.loadouts = new Loadouts(messages, config, heroConfig.saber(), combatConfig);
         this.summary = new RoundSummary(plugin, messages, new RoundSummary.Rewards(config.rewards().kill(), config.rewards().win()), stats);
         summary.silenceKills();
         summary.withoutDefeatTitles();
@@ -283,7 +284,7 @@ public final class SternenfrontGame implements RoundHost.Game {
         this.reinforcementUnits = new ReinforcementUnits(ReinforcementConfig.from(plugin.getConfig()), battlePoints, messages, loadouts);
         this.feel = feel;
         this.feedback = new CombatFeedback(this);
-        this.combat = new Combat(this, CombatConfig.from(plugin.getConfig()));
+        this.combat = new Combat(this, combatConfig);
         this.speeders = new Speeders(this, SpeederConfig.from(plugin.getConfig()));
         this.hitPush = HitPush.from(plugin.getConfig());
         this.glint = new ScopeGlint(this, ScopeGlint.Settings.from(plugin.getConfig()));

@@ -7,6 +7,9 @@ public record CombatConfig(double guardCapacity, double guardRecovery, int recov
                            int parryTicks, double guardCost, double meleeRange, double meleeAngle,
                            int swingTicks, int sweepTicks, boolean precisionHitscan, int damageIndicatorTicks) {
 
+    private static final double TICKS_PER_SECOND = 20;
+    private static final double PLAYER_ATTACK_SPEED = 4;
+
     public static CombatConfig from(ConfigurationSection config) {
         var read = BundledDefaults.strict(config);
         return new CombatConfig(Math.max(1, read.decimal("combat.guard.capacity")),
@@ -22,5 +25,10 @@ public record CombatConfig(double guardCapacity, double guardRecovery, int recov
                         Math.clamp(read.integer("combat.melee.swing-ticks"), 1, 10)),
                 read.flag("combat.precision-hitscan"),
                 Math.clamp(read.integer("combat.damage-indicator-ticks"), 0, 100));
+    }
+
+    /** The blade's attack speed modifier, which refills the client's attack indicator in a swing's ticks. */
+    public double swingSpeed() {
+        return TICKS_PER_SECOND / swingTicks - PLAYER_ATTACK_SPEED;
     }
 }

@@ -41,7 +41,6 @@ public final class Sabers {
     private static final NamespacedKey SPEED = new NamespacedKey("sternenfront", "saber_speed");
     private static final NamespacedKey LIT = new NamespacedKey("sternenfront", "saber_lit");
     private static final double PLAYER_BASE_DAMAGE = 1;
-    private static final double SWORD_SPEED = -2.4;
     private static final int SABER_SLOT = 0;
     private static final float HUM_VOLUME = 0.5f;
 
@@ -109,7 +108,7 @@ public final class Sabers {
         item.setData(DataComponentTypes.ATTRIBUTE_MODIFIERS, ItemAttributeModifiers.itemAttributes()
                 .addModifier(Attribute.ATTACK_DAMAGE, new AttributeModifier(DAMAGE, (lit ? config.damage() : 0) - PLAYER_BASE_DAMAGE,
                         AttributeModifier.Operation.ADD_NUMBER, EquipmentSlotGroup.MAINHAND))
-                .addModifier(Attribute.ATTACK_SPEED, new AttributeModifier(SPEED, SWORD_SPEED,
+                .addModifier(Attribute.ATTACK_SPEED, new AttributeModifier(SPEED, game.combat().config().swingSpeed(),
                         AttributeModifier.Operation.ADD_NUMBER, EquipmentSlotGroup.MAINHAND))
                 .build());
         item.editMeta(meta -> meta.getPersistentDataContainer().set(LIT, PersistentDataType.BOOLEAN, lit));
