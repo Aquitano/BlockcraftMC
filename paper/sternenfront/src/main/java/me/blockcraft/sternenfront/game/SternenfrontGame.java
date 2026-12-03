@@ -1906,6 +1906,7 @@ public final class SternenfrontGame implements RoundHost.Game {
             sides.put(faction.key(), new CombatAnalytics.Side(humans(faction), bots.fielded(faction), reinforcements.left(faction)));
         }
         analytics.roundEnded(map.name(), botDifficulty.key(), won, sides);
+        fighters.forEach((id, fighter) -> Optional.ofNullable(Bukkit.getPlayer(id)).ifPresent(player -> link.forget(player, fighter)));
         cleanUp();
         music.finish(won);
         won.ifPresent(faction -> {
