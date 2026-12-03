@@ -45,8 +45,8 @@
     {
       "type": "bitmap",
       "file": "blockcraft:font/menu_plaque.png",
-      "ascent": 16,
-      "height": 20,
+      "ascent": 23,
+      "height": 23,
       "chars": [
         "",
         "",

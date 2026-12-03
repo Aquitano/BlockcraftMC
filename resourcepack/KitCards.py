@@ -26,7 +26,7 @@ AMBER = '#ffd57b'
 MINT = '#97e2ad'
 PURPLE = ('#41405c', '#9e99b2', '#292839', '#312f47', '#5e5a72', '#fff0cf')
 TEAL = ('#426573', '#95b3a5', '#233c49', '#1a303d', '#344f5c', '#fff0c3')
-OVERHANG = 15
+OVERHANG = 10
 
 
 def bitmap_font(path, tiny=False):
@@ -107,14 +107,13 @@ def frame(rows, header, inventory, palette):
     d.line((end, first-6, 166, first-6), fill=edge)
     plaque = max(85, 23 + sum(BODY[c][0].width+1 if c in BODY else 4 for c in header))
     x = (176-plaque)//2
-    for left, right in ((17, x-2), (x+plaque+2, 158)):
-        bevel(d, (left, y+3, right, y+8), edge, light, shade)
-    d.rectangle((x+3, 4, x+plaque+2, 19), fill=INK)
-    bevel(d, (x, 1, x+plaque-1, 17), face, light, shade)
-    bevel(d, (x+3, 3, x+plaque-4, 14), well, edge, shade)
-    label(im, 88, 5, header, bright, centered=True)
+    bevel(d, (27, y+2, 148, y+6), edge, light, shade)
+    d.rectangle((x+2, 3, x+plaque-3, 20), fill=INK)
+    bevel(d, (x, 0, x+plaque-1, 18), face, light, shade)
+    bevel(d, (x+3, 2, x+plaque-4, 15), well, edge, shade)
+    label(im, 88, 7, header, bright, centered=True)
     for pin in (x+5, x+plaque-8):
-        d.point((pin, 8), fill=AMBER)
+        d.point((pin, 9), fill=AMBER)
     for x, top in ((4, y+4), (169, y+4), (4, y+height-5), (169, y+height-5)):
         d.rectangle((x, top, x+2, top+2), fill=shade)
         d.line((x, top, x+1, top), fill=light)

@@ -17,10 +17,8 @@ import java.util.Properties;
 import java.util.stream.Collectors;
 
 /**
- * The glyphs of the resource pack's {@code blockcraft:ui} font, mirrored from {@code resourcepack/src/assets/blockcraft/font/ui.json}.
- * A menu panel is one glyph as tall as the whole chest screen, drawn in the title line and moved back to the
- * screen's corner with negative-width spaces; the title text then follows on top of it. The toolbar variant draws
- * three wide buttons instead of the first row of slots.
+ * The resource pack's inventory and HUD glyphs. Inventory titles draw a header, chest rows, and player inventory
+ * at their native heights before drawing menu controls and text over them.
  */
 public final class UiFont {
 
@@ -37,7 +35,7 @@ public final class UiFont {
     /** A label letter's width with its spacing, the same in every font that draws them. */
     public static final int LABEL_ADVANCE = 4;
 
-    /** A transparent picture as large as the 6-row panel, which a menu with a fixed layout draws on top of it. */
+    /** An authored layout on Sternenfront's six-row panel. */
     public enum Overlay {
         STERNENFRONT_CLASS('\uE130'), STERNENFRONT_FACTIONS('\uE132'), STERNENFRONT_VOTE('\uE133');
 
@@ -60,18 +58,24 @@ public final class UiFont {
     /** Each letter's advance in {@link #TEXT}, which {@code resourcepack/PackArt.java} measures from the pack's sheets. */
     private static final Map<Integer, Integer> TEXT_ADVANCES = textAdvances();
     private static final int MAX_ROWS = 6;
+    private static final Key MENU = Key.key("blockcraft", "menu/screen");
+    private static final Key MENU_TITLE = Key.key("blockcraft", "menu/title");
     private static final Key PLAQUE_FONT = Key.key("blockcraft", "navigator/screen");
     // The backstep after each joined piece cancels the bitmap font's one-pixel spacing.
     private static final String PLAQUE_LEFT = "\uE007\uE006";
     private static final String PLAQUE_MIDDLE = "\uE008\uE006";
     private static final char PLAQUE_RIGHT = '\uE009';
-    private static final int[] PLAQUE_WIDTHS = {72, 120, 168};
+    private static final int[] PLAQUE_WIDTHS = {72, 96, 120, 144, 168};
     private static final int PLAQUE_INSET = 9;
     private static final TextColor PLAQUE_INK = TextColor.color(0xffedc4);
 
-    private static final char PANEL_BASE = '\uE100';
-    private static final char TOOLBAR_PANEL_BASE = '\uE110';
-    private static final char CARD_PANEL_BASE = '\uE120';
+    private static final char HEADER = '\uE000';
+    private static final char BACK_ONE_STRIP = '\uE001';
+    private static final char SLOT_ROW = '\uE008';
+    private static final char CARD_ROW = '\uE010';
+    private static final char INVENTORY = '\uE020';
+    private static final char TOOLBAR = '\uE030';
+    private static final char STERNENFRONT_PANEL = '\uE126';
     private static final char SHIFT_LEFT_BASE = '\uE800';
     private static final char SHIFT_RIGHT_BASE = '\uE810';
     private static final int SHIFT_BITS = 8;
@@ -93,7 +97,15 @@ public final class UiFont {
 
     /** The panel for a chest with {@code rows} rows, then {@code title} where the vanilla title would be. */
     public static Component menuTitle(int rows, boolean toolbar, boolean cards, Component title) {
-        return overlaid(KEY, cards ? (char) (CARD_PANEL_BASE + rows) : panel(rows, toolbar), title);
+        if (rows < 1 || rows > MAX_ROWS) throw new IllegalArgumentException("Invalid chest row count: " + rows);
+        var strips = new StringBuilder().append(HEADER);
+        for (int row = 0; row < rows; row++) {
+            char strip = (char) ((cards ? CARD_ROW : SLOT_ROW) + row);
+            if (row == 0 && (toolbar || cards)) strip = TOOLBAR;
+            strips.append(BACK_ONE_STRIP).append(strip);
+        }
+        strips.append(BACK_ONE_STRIP).append((char) (INVENTORY + rows - 1));
+        return at(0, Component.text(strips.toString()).font(MENU), PANEL_WIDTH + GLYPH_SPACING).append(title);
     }
 
     public static Component plaqueTitle(Component title) {
@@ -103,7 +115,7 @@ public final class UiFont {
             }
         }
         String label = titleLabel(title);
-        if (label.isEmpty()) return title;
+        if (label.isEmpty() || !label.codePoints().allMatch(c -> c == '–' || TEXT_ADVANCES.containsKey(c))) return title;
         int width = label.codePoints().map(UiFont::advance).sum();
         int limit = PLAQUE_WIDTHS[PLAQUE_WIDTHS.length - 1] - 2 * PLAQUE_INSET;
         if (width > limit) {
@@ -120,15 +132,15 @@ public final class UiFont {
         int size = 0;
         while (PLAQUE_WIDTHS[size] < width + 2 * PLAQUE_INSET) size++;
         int plaqueWidth = PLAQUE_WIDTHS[size];
-        String pieces = PLAQUE_LEFT + PLAQUE_MIDDLE.repeat(size + 1) + PLAQUE_RIGHT;
+        String pieces = PLAQUE_LEFT + PLAQUE_MIDDLE.repeat(size + 2) + PLAQUE_RIGHT;
         return at((PANEL_WIDTH - plaqueWidth) / 2, Component.text(pieces).font(PLAQUE_FONT), plaqueWidth + GLYPH_SPACING)
                 .append(space((PANEL_WIDTH - width) / 2 - TITLE_X))
-                .append(Component.text(label, PLAQUE_INK).font(TEXT));
+                .append(Component.text(label, PLAQUE_INK).font(MENU_TITLE));
     }
 
-    /** {@code overlay}, then {@code title}; a {@code Menu} draws the panel and its tiles before the title it was given. */
+    /** The six-row Sternenfront panel, its authored overlay and the supplied title. */
     public static Component overlaid(Overlay overlay, Component title) {
-        return overlaid(KEY, overlay.glyph(), title);
+        return overlaid(KEY, STERNENFRONT_PANEL, overlaid(KEY, overlay.glyph(), title));
     }
 
     /** {@code glyph} of {@code font}, a picture as wide as the chest screen that a game draws instead of the panel, then {@code title}. */
@@ -307,13 +319,6 @@ public final class UiFont {
     /** Moves the cursor {@code pixels} to the right, or to the left when negative, without drawing anything. */
     public static Component space(int pixels) {
         return Component.text(shift(pixels)).font(KEY);
-    }
-
-    static char panel(int rows, boolean toolbar) {
-        if (rows < (toolbar ? 2 : 1) || rows > MAX_ROWS) {
-            throw new IllegalArgumentException("No " + (toolbar ? "toolbar " : "") + "panel for " + rows + " rows");
-        }
-        return (char) ((toolbar ? TOOLBAR_PANEL_BASE : PANEL_BASE) + rows);
     }
 
     /** Moves the cursor by {@code pixels}, composed from the font's power-of-two spaces. */

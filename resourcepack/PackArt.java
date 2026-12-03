@@ -10,8 +10,8 @@ import java.util.Locale;
 import java.util.Map;
 
 /**
- * Draws the resource pack's textures 1:1 in GUI pixels: menu panels per chest row count (plain and with a toolbar
- * row of three buttons), the tooltip behind a menu item's name, 8x8 HUD glyphs and 16x16 item icons. Icons are
+ * Draws the resource pack's textures 1:1 in GUI pixels: game panels, menu tiles, the tooltip behind a menu item's
+ * name, 8x8 HUD glyphs and 16x16 item icons. Icons are
  * text grids: '.' is transparent, 'o' the outline, every other letter a colour of the icon's palette.
  */
 public final class PackArt {
@@ -57,12 +57,6 @@ public final class PackArt {
         // Cards and toolbar buttons span several slots, so the hover highlight would single out one square of them.
         for (String layer : new String[] {"back", "front"}) {
             write(new BufferedImage(1, 1, BufferedImage.TYPE_INT_ARGB), container.resolve("slot_highlight_" + layer + ".png"));
-        }
-        for (int rows = 1; rows <= 6; rows++) {
-            write(panel(rows, false), font.resolve("menu_" + rows + ".png"));
-        }
-        for (int rows = 2; rows <= 6; rows++) {
-            write(panel(rows, true), font.resolve("toolbar_" + rows + ".png"));
         }
         write(tooltipBackground(), tooltip.resolve("menu_background.png"));
         write(tooltipFrame(), tooltip.resolve("menu_frame.png"));
@@ -2142,14 +2136,9 @@ public final class PackArt {
                         "{\n  \"providers\": [\n    {\"type\":\"space\",\"advances\":{\" \":4}},\n    "
                                 + bitmap("labels_note.png", 13 - (18 * (row + 1) + 17), 7, LETTERS) + "\n  ]\n}\n");
             }
-            for (int rows = 2; rows <= 6; rows++) {
-                var panel = PackArt.panel(rows, true);
-                PackArt.fill(panel, 7, 35, 162, (rows - 1) * 18, PackArt.BODY);
-                PackArt.write(panel, textures.resolve("cards_" + rows + ".png"));
-            }
-            var noButton = new BufferedImage(52, 16, BufferedImage.TYPE_INT_ARGB);
-            PackArt.fill(noButton, 0, 0, 52, 16, PackArt.BODY);
-            PackArt.write(noButton, textures.resolve("no_toolbar_button.png"));
+            var panel = PackArt.panel(6, true);
+            PackArt.fill(panel, 7, 35, 162, 5 * 18, PackArt.BODY);
+            PackArt.write(panel, textures.resolve("cards_6.png"));
             PackArt.write(classOverlay(), textures.resolve("overlay_sternenfront_class.png"));
             PackArt.write(voteOverlay(), textures.resolve("overlay_sternenfront_vote.png"));
             PackArt.write(factionOverlay(root.toAbsolutePath().resolveSibling("art")),
@@ -2284,8 +2273,10 @@ public final class PackArt {
             int width = large ? 52 : 70;
             int height = large ? 34 : 16;
             var image = new BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB);
-            PackArt.fill(image, 0, 0, width, height, PackArt.BORDER);
-            PackArt.fill(image, 1, 1, width - 2, height - 2, 0xFF252E40);
+            int border = card.icon() == null ? PackArt.BORDER : 0xFF101B26;
+            int face = card.icon() == null ? 0xFF252E40 : 0xFF344C53;
+            PackArt.fill(image, 0, 0, width, height, border);
+            PackArt.fill(image, 1, 1, width - 2, height - 2, face);
             if (card.voted()) {
                 var scene = voteScene(card);
                 int left = large ? 0 : (VOTE_SCENE_WIDTH - 23) / 2;
@@ -2309,12 +2300,24 @@ public final class PackArt {
                 scene(image, 1, 1, artWidth, artHeight, card);
             }
             PackArt.fill(image, large ? 1 : 24, large ? 24 : 1, large ? width - 2 : width - 25,
-                    large ? 9 : height - 2, 0xFF252E40);
-            PackArt.fill(image, 1, height - 2, width - 2, 1, mix(card.accent(), 0xFF252E40, 0.3));
-            PackArt.fill(image, 1, 1, large ? width - 2 : 23, 1, mix(card.accent(), 0xFFFFFFFF, 0.7));
+                    large ? 9 : height - 2, face);
             if (card.icon() == null) {
+                PackArt.fill(image, 1, height - 2, width - 2, 1, mix(card.accent(), face, 0.3));
+                PackArt.fill(image, 1, 1, large ? width - 2 : 23, 1, mix(card.accent(), 0xFFFFFFFF, 0.7));
                 return image;
             }
+            int light = mix(card.accent(), 0xFF94B8B2, 0.35);
+            int shade = 0xFF233942;
+            if (large) {
+                PackArt.fill(image, 1, 23, width - 2, 1, border);
+                PackArt.fill(image, 2, 24, width - 5, 1, 0xFF688487);
+            } else {
+                PackArt.fill(image, 24, 1, 1, height - 2, border);
+            }
+            PackArt.fill(image, 1, 1, width - 3, 1, light);
+            PackArt.fill(image, 1, 2, 1, height - 4, light);
+            PackArt.fill(image, width - 2, 2, 1, height - 3, shade);
+            PackArt.fill(image, 2, height - 2, width - 3, 1, shade);
             var icon = PackArt.ICONS.get(card.icon());
             var sprite = PackArt.pixels(icon.rows(), icon.palette());
             int iconX = large ? (width - 16) / 2 : 4;

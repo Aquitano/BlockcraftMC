@@ -143,7 +143,6 @@ public final class ClassMenu extends Menu {
     @Override
     protected Optional<Component> screen() {
         var screen = Component.text()
-                .append(UiFont.menuTitle(ROWS, true, true, Component.empty()))
                 .append(UiFont.overlaid(UiFont.Overlay.STERNENFRONT_CLASS, Component.empty()));
         var classes = CombatClass.values();
         for (int index = 0; index < classes.length; index++) {

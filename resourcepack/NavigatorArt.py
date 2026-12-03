@@ -41,8 +41,7 @@ def socket(draw, col, row, face, gleam):
     draw.line((x + 2, y + 15, x + 15, y + 15), fill='#293744')
 
 
-def panel(home, preview=False):
-    rows = 4 if home else 3
+def chassis(rows):
     h = 114 + rows * 18
     image = Image.new('RGBA', (176, h + OVERHANG))
     d = ImageDraw.Draw(image)
@@ -51,6 +50,37 @@ def panel(home, preview=False):
     d.line((2, y + h - 3, 173, y + h - 3), fill='#304755')
     d.line((2, y + 2, 173, y + 2), fill='#6d9290')
 
+    first_slot = y + rows * 18 + 30
+    bevel(d, (5, first_slot - 3, 166, 60), '#233944', '#2b414b', '#668785')
+    for row in range(4):
+        top = first_slot + (58 if row == 3 else row * 18)
+        if row == 3:
+            bevel(d, (5, top - 2, 166, 22), '#263c46', '#283e49', '#70918f')
+        for col in range(9):
+            x = 7 + col * 18
+            bevel(d, (x, top, 18, 18), '#30464d', '#1d3039', '#567070')
+            d.line((x + 2, top + 2, x + 15, top + 2), fill='#2b4048')
+    for x in (4, 169):
+        fastener(d, x, y + 4)
+    for x in (27, 119):
+        bevel(d, (x, y + 2, 30, 5), '#4a626a', '#7b9594', '#2c424c')
+    return image
+
+
+def plaque(d, x, width):
+    d.rectangle((x + 2, 3, x + width - 3, 20), fill='#17252f')
+    bevel(d, (x, 0, width, 19), '#485967', '#b3c5bb', '#263240')
+    bevel(d, (x + 3, 2, width - 6, 14), '#384b55', '#68838a', '#344650')
+    d.line((x + 9, 16, x + width - 10, 16), fill='#aa8c64')
+    for pin in (x + 5, x + width - 7):
+        d.point((pin, 9), fill=BRASS)
+
+
+def panel(home, preview=False):
+    rows = 4 if home else 3
+    image = chassis(rows)
+    d = ImageDraw.Draw(image)
+    y = OVERHANG
     key_rows = 2 if home else 1
     tray_top = y + 10
     tray_bottom = y + 22 + 18 * key_rows
@@ -87,47 +117,83 @@ def panel(home, preview=False):
     if preview:
         socket(d, 8, dock_row, '#4e4167', '#ae9ac3')
 
-    first_slot = y + rows * 18 + 30
-    bevel(d, (5, first_slot - 3, 166, 60), '#233944', '#2b414b', '#668785')
-    for row in range(4):
-        top = first_slot + (58 if row == 3 else row * 18)
-        if row == 3:
-            bevel(d, (5, top - 2, 166, 22), '#263c46', '#283e49', '#70918f')
-        for col in range(9):
-            x = 7 + col * 18
-            bevel(d, (x, top, 18, 18), '#30464d', '#1d3039', '#567070')
-            d.line((x + 2, top + 2, x + 15, top + 2), fill='#2b4048')
-    for x in (4, 169):
-        fastener(d, x, y + 4)
-    for x in (27, 119):
-        bevel(d, (x, y + 2, 30, 5), '#4a626a', '#7b9594', '#2c424c')
-    # A cast plaque hangs above the top edge of the chest, with a second lip under its face.
-    d.rectangle((47, 3, 128, 20), fill='#17252f')
-    bevel(d, (45, 0, 86, 19), '#485967', '#b3c5bb', '#263240')
-    bevel(d, (48, 2, 80, 14), '#384b55', '#68838a', '#344650')
-    d.line((54, 16, 121, 16), fill='#aa8c64')
-    for x in (50, 124):
-        d.point((x, 9), fill=BRASS)
+    plaque(d, 45, 86)
     return image
 
 
 def menu_plaques():
-    # Each title shares these two ends and repeats the middle up to three times.
-    plaque = Image.new('RGBA', (72, 20))
-    draw = ImageDraw.Draw(plaque)
-    draw.rectangle((2, 3, 69, 19), fill='#17252f')
-    bevel(draw, (0, 0, 72, 19), '#485967', '#b3c5bb', '#263240')
-    bevel(draw, (3, 5, 66, 14), '#384b55', '#68838a', '#344650')
-    draw.line((9, 3, 62, 3), fill='#aa8c64')
-    for x in (5, 66):
-        draw.point((x, 12), fill=BRASS)
-
-    sheet = Image.new('RGBA', (48, 3 * plaque.height))
-    for row, (left, right) in enumerate(((0, 12), (12, 60), (60, 72))):
-        sheet.paste(plaque.crop((left, 0, right, plaque.height)), (0, row * plaque.height))
+    face = Image.new('RGBA', (72, 23))
+    plaque(ImageDraw.Draw(face), 0, face.width)
+    sheet = Image.new('RGBA', (24, 3 * face.height))
+    for row, (left, right) in enumerate(((0, 12), (12, 36), (60, 72))):
+        sheet.paste(face.crop((left, 0, right, face.height)), (0, row * face.height))
     save_sprite(ROOT / 'textures/font/menu_plaque.png', sheet)
-    return dict(type='bitmap', file='blockcraft:font/menu_plaque.png', ascent=16, height=plaque.height,
+    return dict(type='bitmap', file='blockcraft:font/menu_plaque.png', ascent=23, height=face.height,
                 chars=['\ue007', '\ue008', '\ue009'])
+
+
+def menu_strips():
+    (ROOT / 'textures/font/menu').mkdir(parents=True, exist_ok=True)
+    image = chassis(1)
+    d = ImageDraw.Draw(image)
+    face = '#293e49'
+    bevel(d, (5, OVERHANG + 10, 166, 29), face, '#263740', '#789b98')
+    top = OVERHANG + 17
+    providers = [dict(type='space', advances={'\ue001': -177})]
+
+    def strip(name, image, glyph, positions):
+        file = f'font/menu/{name}.png'
+        save_sprite(ROOT / 'textures' / file, image)
+        for index, y in enumerate(positions):
+            providers.append(dict(type='bitmap', file=f'blockcraft:{file}', height=image.height,
+                                  ascent=13 - y, chars=[chr(glyph + index)]))
+
+    strip('header', image.crop((0, OVERHANG, 176, top)), 0xe000, [0])
+    strip('inventory', image.crop((0, top + 18, 176, image.height)), 0xe020, [17 + n * 18 for n in range(1, 7)])
+    row_tops = [17 + n * 18 for n in range(6)]
+    strip('cards', image.crop((0, top, 176, top + 18)), 0xe010, row_tops)
+    save_sprite(ROOT / 'textures/font/no_toolbar_button.png', Image.new('RGB', (52, 16), face))
+    slots = image.copy()
+    wells = ImageDraw.Draw(slots)
+    for col in range(9):
+        socket(wells, col, 0, '#3a5158', '#728f90')
+    strip('slots', slots.crop((0, top, 176, top + 18)), 0xe008, row_tops)
+
+    for col, colours in enumerate((('#605057', '#af8f91', '#41343e'),
+                                   ('#a49473', '#d2c19a', '#625a49'),
+                                   ('#3f5d69', '#85a7ac', '#293f4b'))):
+        x = 8 + 54 * col
+        bevel(d, (x, top + 1, 52, 16), *colours)
+        for pin in (x + 4, x + 47):
+            d.point((pin, top + 8), fill=colours[1])
+    strip('toolbar', image.crop((0, top, 176, top + 18)), 0xe030, [17])
+    write_json(ROOT / 'font/menu/screen.json', {'providers': providers}, compact=True, ensure_ascii=True)
+
+
+def menu_title_font():
+    providers = json.loads((ROOT / 'font/text.json').read_text())['providers']
+    for provider in providers:
+        if provider['type'] != 'bitmap':
+            continue
+        file = Path(provider['file'].split(':')[1])
+        sheet = Image.open(ROOT / 'textures' / file).convert('RGBA')
+        # Bitmap ascent cannot exceed cell height. Pad below each text row to raise its baseline nine pixels.
+        height = provider['height']
+        rows = len(provider['chars'])
+        raised = Image.new('RGBA', (sheet.width, (height + 9) * rows))
+        for row in range(rows):
+            raised.paste(sheet.crop((0, row * height, sheet.width, (row + 1) * height)), (0, row * (height + 9)))
+        if file.name == 'text_accents.png':
+            glyph_width = sheet.width // len(provider['chars'][0])
+            extended = Image.new('RGBA', (sheet.width + glyph_width, raised.height))
+            extended.paste(raised)
+            ImageDraw.Draw(extended).line((sheet.width, 6, sheet.width + 4, 6), fill='white')
+            provider['chars'][0] += '–'
+            raised = extended
+        file = file.parent / 'menu' / file.name
+        save_sprite(ROOT / 'textures' / file, raised)
+        provider.update(file=f'blockcraft:{file}', ascent=provider['ascent'] + 9, height=height + 9)
+    write_json(ROOT / 'font/menu/title.json', {'providers': providers}, compact=True, ensure_ascii=True)
 
 
 def write():
@@ -144,6 +210,8 @@ def write():
     providers.extend([dict(type='bitmap', file='blockcraft:font/navigator/chip.png', ascent=8, height=10, chars=['\ue005']),
                       dict(type='space', advances={'\ue006': -1}), menu_plaques()])
     write_json(FONTS / 'screen.json', {'providers': providers})
+    menu_strips()
+    menu_title_font()
     alphabet = json.loads((ROOT / 'font/label_wide_0.json').read_text())['providers'][1]['chars'][0]
     title = Image.new('RGBA', (10 * len(alphabet), 20))
     for provider in json.loads((ROOT / 'font/text.json').read_text())['providers']:

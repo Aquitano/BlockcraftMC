@@ -32,11 +32,16 @@ public class UiFontTest {
 
     @Test
     public void menuPlaquesFitAndCentreTheLocalizedTitleUsingThePackedWidths() throws IOException {
-        var fonts = Map.of(UiFont.KEY, fontAdvances("ui"), UiFont.TEXT, fontAdvances("text"),
+        var title = fontAdvances("menu/title");
+        var supported = new HashMap<>(fontAdvances("text"));
+        supported.put((int) '–', UiFont.width(Component.text("–")));
+        assertEquals(supported, title);
+        var fonts = Map.of(UiFont.KEY, fontAdvances("ui"), Key.key("blockcraft", "menu/title"), title,
                 Key.key("blockcraft", "navigator/screen"), fontAdvances("navigator/screen"));
         record Example(String title, String label, int middles) {}
-        for (var example : List.of(new Example("Überblick", "Überblick", 1),
-                new Example("Achievements", "Achievements", 2), new Example("W".repeat(50), "W".repeat(23) + "…", 3))) {
+        for (var example : List.of(new Example("Überblick", "Überblick", 2), new Example("2015–16", "2015–16", 2),
+                new Example("Achievements", "Achievements", 3), new Example("Level · Your Progress", "Level · Your Progress", 5),
+                new Example("W".repeat(50), "W".repeat(23) + "…", 6))) {
             var rendered = UiFont.plaqueTitle(Component.text("» ").append(Component.text(example.title())));
             String glyphs = PlainTextComponentSerializer.plainText().serialize(rendered);
             assertEquals(example.label(), glyphs.replaceAll("\\p{Co}", ""));
@@ -44,6 +49,8 @@ public class UiFontTest {
             int textWidth = UiFont.width(Component.text(example.label()));
             assertEquals((176 - textWidth) / 2 - 8 + textWidth, width(rendered, null, fonts));
         }
+        var fallback = Component.text("Map 東京");
+        assertEquals(fallback, UiFont.plaqueTitle(fallback));
     }
 
     @Test
@@ -83,6 +90,16 @@ public class UiFontTest {
         var fonts = Map.of(UiFont.KEY, fontAdvances("ui"));
         for (var overlay : UiFont.Overlay.values()) {
             assertEquals(overlay.name(), 0, width(UiFont.overlaid(overlay, Component.empty()), null, fonts));
+        }
+    }
+
+    @Test
+    public void everyChestHeightLeavesTilesAtTheSameOriginAcrossAllThreePanelStyles() throws IOException {
+        var fonts = Map.of(UiFont.KEY, fontAdvances("ui"), Key.key("blockcraft", "menu/screen"), fontAdvances("menu/screen"));
+        for (int rows = 1; rows <= 6; rows++) {
+            assertEquals(0, width(UiFont.menuTitle(rows, false, false, Component.empty()), null, fonts));
+            assertEquals(0, width(UiFont.menuTitle(rows, true, false, Component.empty()), null, fonts));
+            assertEquals(0, width(UiFont.menuTitle(rows, true, true, Component.empty()), null, fonts));
         }
     }
 
@@ -196,13 +213,6 @@ public class UiFontTest {
                         .forEach(entry -> advances.put(entry.getKey().charAt(0), entry.getValue().getAsInt()));
                 default -> throw new IllegalStateException("Unexpected provider " + json);
             }
-        }
-        for (int rows = 1; rows <= 6; rows++) {
-            assertTrue("panel for " + rows + " rows", bitmaps.contains(UiFont.panel(rows, false)));
-        }
-        for (int rows = 2; rows <= 6; rows++) {
-            assertTrue("toolbar panel for " + rows + " rows", bitmaps.contains(UiFont.panel(rows, true)));
-            assertTrue("card panel for " + rows + " rows", bitmaps.contains((char) (0xE120 + rows)));
         }
         for (var icon : Icon.values()) {
             assertTrue(icon.name(), bitmaps.contains(icon.glyph()));

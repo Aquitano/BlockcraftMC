@@ -165,7 +165,6 @@ public final class VoteScreen extends Menu {
     @Override
     protected Optional<Component> screen() {
         var screen = Component.text()
-                .append(UiFont.menuTitle(ROWS, true, true, Component.empty()))
                 .append(UiFont.overlaid(UiFont.Overlay.STERNENFRONT_VOTE, Component.empty()));
         shelves.forEach((row, shelf) -> {
             int left = row == BOTS_ROW ? DeployScreen.x(3) + 2 : DeployScreen.x(0);
