@@ -29,7 +29,8 @@ public class CodecTest {
                 new ToClient.Life(-7L, 12, "blockcraft:sternenfront/bolt_kolonien", "blockcraft:sternenfront/fx/flash_kolonien", 0x3D8BFF),
                 new ToClient.WeaponState(0.5f, 12, Optional.of(new Heat.Window(1, 3)), 40, List.of(38, 40), OptionalInt.of(3)),
                 new ToClient.Stopped(41, 12.5f),
-                new ToClient.Deflected(-1204.5, 71.25, 380.125, 0x3D8BFF, true))) {
+                new ToClient.Deflected(-1204.5, 71.25, 380.125, 0x3D8BFF, true),
+                new ToClient.Impact(-1204.5, 71.25, 380.125, ToClient.Face.WEST, 0xFF3D3D))) {
             assertEquals(Optional.of(message), Codec.decodeToClient(Codec.encode(message)));
         }
     }
@@ -48,5 +49,7 @@ public class CodecTest {
         assertEquals(Optional.empty(), Codec.decodeToClient(state));
         assertEquals(Optional.empty(), Codec.decodeToClient(new byte[] {0, 1, (byte) 0xFF, (byte) 0xFF}));
         assertTrue(Codec.decodeToClient(new byte[Codec.MAX_STATE_BYTES + 1]).isEmpty());
+        assertEquals(Optional.empty(), Codec.decodeToClient(Codec.encode(new ToClient.Deflected(Double.NaN, 64, 0, 0, false))));
+        assertEquals(Optional.empty(), Codec.decodeToClient(Codec.encode(new ToClient.Impact(0, 1e12, 0, ToClient.Face.UP, 0))));
     }
 }

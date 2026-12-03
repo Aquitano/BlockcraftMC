@@ -88,4 +88,11 @@ public sealed interface ToClient {
      */
     record Deflected(double x, double y, double z, int colour, boolean parried) implements ToClient {
     }
+
+    /** A bolt or beam in {@code colour} ended on the {@code face} of a block, at {@code x}, {@code y}, {@code z} on that face. */
+    record Impact(double x, double y, double z, Face face, int colour) implements ToClient {
+    }
+
+    /** The side of a block a shot hit, by the way it faces. */
+    enum Face { DOWN, UP, NORTH, SOUTH, WEST, EAST }
 }
