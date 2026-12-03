@@ -15,6 +15,12 @@ final class Tuning {
     static final float BOLT_TRAIL_MAX_BLOCKS = 2.5f;
     static final int BOLT_TRAIL_ALPHA = 110;
 
+    /**
+     * A line of light seen within this cosine of its own direction also shows as a round light at each end, growing to
+     * full as the view comes end-on, as a shooter sees their own bolt.
+     */
+    static final float END_ON_COSINE = 0.8f;
+
     static final float BLADE_CORE_SIXTEENTHS = 0.5f;
     static final float BLADE_GLOW_SIXTEENTHS = 3.4f;
     static final int BLADE_CORE_ALPHA = 230;

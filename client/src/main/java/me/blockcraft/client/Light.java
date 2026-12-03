@@ -23,7 +23,9 @@ final class Light {
     private static final int DISC_EDGES = 8;
     private static final float[] COS = new float[DISC_EDGES + 1];
     private static final float[] SIN = new float[DISC_EDGES + 1];
+    private static final Vector3fc FACING_CAMERA = new Vector3f();
     private static final Vector3f DIR = new Vector3f();
+    private static final Vector3f MID = new Vector3f();
     private static final Vector3f SIDE = new Vector3f();
     private static final Vector3f CAP = new Vector3f();
     private static final Vector3f[] ROW = {new Vector3f(), new Vector3f(), new Vector3f(), new Vector3f()};
@@ -51,6 +53,8 @@ final class Light {
     /**
      * A ribbon from {@code a} to {@code b} turned to face the camera, {@code radius} wide to each side and rounded off as
      * far past each end. Its light is {@code alphaA} at {@code a}, {@code alphaB} at {@code b} and nothing at its edges.
+     * Seen nearly along its line, where the ribbon thins to nothing, each end also shows as a round light facing the camera,
+     * fully once seen end-on.
      */
     static void beam(VertexConsumer out, Vector3fc a, Vector3fc b, float radius, int rgb, int alphaA, int alphaB) {
         b.sub(a, DIR);
@@ -59,7 +63,9 @@ final class Light {
             return;
         }
         DIR.div(length);
-        a.add(b, SIDE).mul(-0.5f).cross(DIR, SIDE);
+        a.add(b, MID).mul(0.5f);
+        float facing = Math.abs(MID.dot(DIR)) / Math.max(MID.length(), 1e-5f);
+        MID.negate(SIDE).cross(DIR);
         if (SIDE.lengthSquared() < 1e-10f) {
             DIR.cross(Math.abs(DIR.y) < 0.9f ? SIDE.set(0, 1, 0) : SIDE.set(1, 0, 0), SIDE);
         }
@@ -79,10 +85,18 @@ final class Light {
                         argb(rgb, along(row + 1, alphaA, alphaB)));
             }
         }
+        float endOn = Math.clamp((facing - Tuning.END_ON_COSINE) / (1 - Tuning.END_ON_COSINE), 0, 1);
+        if (endOn > 0) {
+            disc(out, a, FACING_CAMERA, radius, rgb, (int) (alphaA * endOn));
+            disc(out, b, FACING_CAMERA, radius, rgb, (int) (alphaB * endOn));
+        }
     }
 
     /** A round light of {@code radius} at {@code centre} across the plane of {@code normal}, or facing the camera without one. */
     static void disc(VertexConsumer out, Vector3fc centre, Vector3fc normal, float radius, int rgb, int alpha) {
+        if (alpha <= 0) {
+            return;
+        }
         if (normal.lengthSquared() < 1e-10f) {
             centre.negate(NORMAL);
         } else {
