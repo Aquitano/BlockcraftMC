@@ -7,6 +7,8 @@ import me.blockcraft.client.protocol.Codec;
 import me.blockcraft.client.protocol.ToClient;
 import me.blockcraft.client.protocol.ToServer;
 import me.blockcraft.sternenfront.combat.BattleEffects;
+import org.bukkit.Color;
+import org.bukkit.Location;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.entity.Player;
 
@@ -95,6 +97,13 @@ public final class ClientLink {
     /** Where the bolt of {@code shooter}'s shot numbered {@code sequence} stopped, so their mod's drawing stops there too. */
     public void stopped(Player shooter, int sequence, double distance) {
         send(shooter, new ToClient.Stopped(sequence, (float) distance));
+    }
+
+    /** A bolt met {@code blocker}'s lit blade at {@code at}: every mod in the world flashes it in the blade's colour. */
+    public void deflected(Player blocker, Location at, boolean parried) {
+        var blade = game.heroOf(blocker).map(hero -> game.heroes().sabers().colour(blocker, hero)).orElse(Color.WHITE);
+        var bytes = Codec.encode(new ToClient.Deflected(at.getX(), at.getY(), at.getZ(), blade.asRGB(), parried));
+        at.getWorld().getPlayers().forEach(viewer -> viewer.sendPluginMessage(game.plugin(), Channels.STATE, bytes));
     }
 
     /** Once a tick: the arsenal again when a siege began or ended, and the gun's state when the client has news. */

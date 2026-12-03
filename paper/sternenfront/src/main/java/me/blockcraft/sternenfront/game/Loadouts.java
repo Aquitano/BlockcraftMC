@@ -126,6 +126,7 @@ public final class Loadouts {
     public ItemStack blade() {
         var item = PackModel.STERNENFRONT_RELIC_BLADE.item().name(messages.get("relic.name"))
                 .lore(messages.getLines("relic.lore")).hideAttributes().edit(meta -> meta.setUnbreakable(true)).build();
+        Sabers.tint(item, PackModel.STERNENFRONT_RELIC_BLADE, saber.relic());
         Sabers.makeBlockable(item, saber.guardWalk());
         item.setData(DataComponentTypes.ATTRIBUTE_MODIFIERS, ItemAttributeModifiers.itemAttributes()
                 .addModifier(Attribute.ATTACK_DAMAGE, new AttributeModifier(BLADE_DAMAGE,

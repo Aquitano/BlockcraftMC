@@ -4,6 +4,7 @@ import me.blockcraft.api.scenery.FurnitureSolids;
 import me.blockcraft.api.pack.PackModel;
 import me.blockcraft.sternenfront.appearance.Displays;
 import me.blockcraft.sternenfront.combat.Guard;
+import me.blockcraft.sternenfront.hero.Sabers;
 import org.bukkit.Bukkit;
 import org.bukkit.Color;
 import org.bukkit.Location;
@@ -13,6 +14,7 @@ import org.bukkit.entity.Interaction;
 import org.bukkit.entity.ItemDisplay;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
+import org.bukkit.inventory.ItemStack;
 import org.bukkit.util.RayTraceResult;
 import org.bukkit.util.Transformation;
 import org.bukkit.util.Vector;
@@ -145,7 +147,7 @@ public final class Bolts {
         }
         var look = game.effects().config().bolt();
         var shown = from.clone().add(direction.clone().multiply(VISUAL_LEAD)).setDirection(direction);
-        var display = Displays.item(shown, model(shot.faction()).item().build(), spawned -> {
+        var display = Displays.item(shown, boltItem(shot.faction()), spawned -> {
             spawned.setBrightness(Displays.LIT);
             spawned.setTeleportDuration(1);
             spawned.setTransformation(new Transformation(new Vector3f(), new Quaternionf(),
@@ -254,6 +256,9 @@ public final class Bolts {
         double damage = handling.damage(bolt.shot.damage(), bolt.range - bolt.left + travelled, bolt.range);
         var guard = victim instanceof Player player ? game.combat().block(player, bolt.direction, damage)
                 : Guard.Result.NONE;
+        if (victim instanceof Player blocker && (guard == Guard.Result.BLOCK || guard == Guard.Result.PARRY)) {
+            game.link().deflected(blocker, at, guard == Guard.Result.PARRY);
+        }
         if (guard == Guard.Result.BLOCK) {
             return;
         }
@@ -303,7 +308,7 @@ public final class Bolts {
         boolean hitscan = bolt.display == null;
         if (hitscan && length > TRAIL_CLEAR_OF_EYES) {
             var end = bolt.position.clone().add(bolt.direction.clone().multiply(length));
-            game.effects().tracer(bolt.shooter, bolt.direction, model(bolt.shot.faction()).item().build(), MODEL_LENGTH, end,
+            game.effects().tracer(bolt.shooter, bolt.direction, boltItem(bolt.shot.faction()), MODEL_LENGTH, end,
                     bolt.shot.drawn());
         }
         double step = hitscan ? look.trailStep() * 2 : look.trailStep();
@@ -367,8 +372,12 @@ public final class Bolts {
         return entity instanceof Interaction target && target.getPersistentDataContainer().has(TargetShotEvent.MARK);
     }
 
-    private static PackModel model(Faction faction) {
-        return faction == Faction.KOLONIEN ? PackModel.STERNENFRONT_BOLT_KOLONIEN : PackModel.STERNENFRONT_BOLT_HEGEMONIE;
+    /** The faction's bolt model, tinted in its colour, which the client mod glows in. */
+    private static ItemStack boltItem(Faction faction) {
+        var model = faction == Faction.KOLONIEN ? PackModel.STERNENFRONT_BOLT_KOLONIEN : PackModel.STERNENFRONT_BOLT_HEGEMONIE;
+        var item = model.item().build();
+        Sabers.tint(item, model, faction.bolt());
+        return item;
     }
 
     public void clear() {
