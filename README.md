@@ -83,7 +83,7 @@ writes `client/build/libs/blockcraft-client-<version>.jar`, which carries `clien
 
 The proxy lets a client switch to a group under `client-mod.groups` in its config only once the client has registered
 the mod's channel, and tells it what to install otherwise. Every other server takes any client. The channels' names
-carry the protocol's version (`blockcraft:v1/...`), so a change an older mod cannot read gets new channel names, and
+carry the protocol's version (`blockcraft:v2/...`), so a change an older mod cannot read gets new channel names, and
 players need the new jar before they can join again.
 
 ### The Paper image
