@@ -20,7 +20,7 @@ import java.util.stream.Collectors;
 /**
  * The game's side of the client mod's channels: it reads what the mod sends and tells it the arsenal, each new life and
  * how its gun stands after the shots it reported. A heavy's siege mode changes how its gun fires, so a player's arsenal
- * is sent again when it starts and ends.
+ * is sent again with each life and when a siege starts and ends.
  */
 public final class ClientLink {
 
@@ -86,9 +86,10 @@ public final class ClientLink {
                         blaster.dual()));
     }
 
-    /** A fresh deployment as {@code faction}, with the fighter's new seed. */
+    /** A fresh deployment as {@code faction}, with the fighter's new seed and the arsenal as it fires now. */
     public void life(Player player, Fighter fighter, Faction faction) {
         logTally(player, fighter);
+        arsenal(player);
         var bolt = faction == Faction.KOLONIEN ? PackModel.STERNENFRONT_BOLT_KOLONIEN : PackModel.STERNENFRONT_BOLT_HEGEMONIE;
         send(player, new ToClient.Life(fighter.spreadSeed(), fighter.shots().expected(), bolt.key(),
                 "blockcraft:sternenfront/fx/flash_" + faction.key(), faction.bolt().asRGB()));
