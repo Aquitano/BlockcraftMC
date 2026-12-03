@@ -1370,7 +1370,8 @@ public final class SternenfrontGame implements RoundHost.Game {
             }
         }
         var stats = firing(player, blaster.get());
-        double spread = handling.spread(blaster.get(), stats.spread(), posture(player), fighter.heat().level());
+        // The check found the gun up within its sprint grace, where aiming(player) may still see it lowered.
+        double spread = handling.spread(blaster.get(), stats.spread(), posture(player, fighter.aimRaised()), fighter.heat().level());
         var aimed = Spread.scatter(Spread.Direction.look(shot.yaw(), shot.pitch()), fighter.spreadSeed(), shot.sequence(), spread);
         shoot(player, faction.get(), blaster.get(), new Vector(aimed.x(), aimed.y(), aimed.z()));
         player.setExp(fighter.heat().level());
@@ -2082,7 +2083,12 @@ public final class SternenfrontGame implements RoundHost.Game {
     }
 
     public Handling.Posture posture(Player player) {
-        return WeaponHandling.posture(player, aiming(player), scoped(player) ? fighter(player).scopedTicks(tick) : OptionalInt.empty());
+        return posture(player, aiming(player));
+    }
+
+    private Handling.Posture posture(Player player, boolean aiming) {
+        boolean scoped = aiming && longRifleInHand(player);
+        return WeaponHandling.posture(player, aiming, scoped ? fighter(player).scopedTicks(tick) : OptionalInt.empty());
     }
 
     private static boolean longRifleInHand(Player player) {
