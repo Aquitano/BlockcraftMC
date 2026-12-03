@@ -28,7 +28,7 @@ import java.util.concurrent.ThreadLocalRandom;
  */
 public final class Glows {
 
-    /** Whatever an item render state can be asked for its tag. */
+    /** An item render state, which makes its tag the first time it is asked, as it first shows one of {@link Glow}'s models. */
     public interface Tagged {
         Tag blockcraft$tag();
     }
@@ -65,13 +65,13 @@ public final class Glows {
     private final Spots marks = new Spots(Tuning.MAX_MARKS, Tuning.MARK_SECONDS, Tuning.MARK_ALPHA);
     private final Spots flashes = new Spots(Tuning.MAX_FLASHES, Tuning.FLASH_SECONDS, Tuning.FLASH_ALPHA);
 
-    /** As {@code stack}'s render state is filled for {@code owner} in {@code context}. */
-    public void tag(Tag tag, ItemStack stack, ItemDisplayContext context, @Nullable ItemOwner owner) {
-        tag.clear();
+    /** As {@code stack}'s render state is filled for {@code owner} in {@code context}, after the state was cleared. */
+    public void tag(Tagged state, ItemStack stack, ItemDisplayContext context, @Nullable ItemOwner owner) {
         var glow = Glow.of(stack, context);
         if (glow == null || !(owner instanceof Entity entity)) {
             return;
         }
+        var tag = state.blockcraft$tag();
         tag.glow = glow;
         tag.colour = Glow.colour(stack);
         tag.owner = entity;

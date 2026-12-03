@@ -20,6 +20,6 @@ abstract class ItemModelResolverMixin {
     @Inject(method = "updateForTopItem", at = @At("TAIL"))
     private void blockcraft$tag(ItemStackRenderState output, ItemStack item, ItemDisplayContext context, Level level, ItemOwner owner,
                                 int seed, CallbackInfo callback) {
-        BlockcraftClient.glows().tag(((Glows.Tagged) output).blockcraft$tag(), item, context, owner);
+        BlockcraftClient.glows().tag((Glows.Tagged) output, item, context, owner);
     }
 }
