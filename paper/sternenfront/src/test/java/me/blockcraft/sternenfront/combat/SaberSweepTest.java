@@ -4,9 +4,11 @@ import org.bukkit.Color;
 import org.bukkit.Location;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.util.BoundingBox;
+import org.bukkit.util.Vector;
 import org.junit.Test;
 
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.UUID;
 
@@ -51,6 +53,23 @@ public class SaberSweepTest {
         var second = sweep.advance(21);
         assertFalse(second.contains(first.getLast()));
         assertEquals(second.getLast(), sweep.trailStart().orElseThrow());
+    }
+
+    @Test
+    public void aHeroWhoRunsIntoReachMidSwingCutsAlongTheClicksHeading() {
+        var click = new Location(null, 0, 1.3, 0, 0, 0);
+        var sweep = new SaberSweep(click, Color.BLUE, 10, 3.5, 120, 4, 20, false);
+        var target = new BoundingBox(-0.3, 0, 4.5, 0.3, 2, 5.1);
+        var eye = sweep.origin(new Location(null, 0, 1.3, 2, 90, -30));
+        var rays = new ArrayList<Vector>();
+        for (long tick = 20; tick < 24; tick++) {
+            rays.addAll(sweep.advance(tick));
+        }
+
+        assertFalse(rays.stream().anyMatch(ray -> CombatArc.hits(click.toVector(), ray, target, 3.5)));
+        assertTrue(rays.stream().anyMatch(ray -> CombatArc.hits(eye.toVector(), ray, target, 3.5)));
+        assertEquals(2, eye.getZ(), 1e-9);
+        assertEquals(click.getDirection(), eye.getDirection());
     }
 
     @Test

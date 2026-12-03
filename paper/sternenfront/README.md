@@ -351,7 +351,8 @@ the feedback. What their comments leave out:
 - A player's bolts meet targets where that player's screen showed them (`combat.lag-compensation`). Walls, shields,
   guard and parry stay in the present, and bots' shots see only the present.
 - A saber swing (`combat.melee`) sweeps through every enemy ahead, including when aimed at air, and each enemy takes
-  damage or blocks once per swing. Switching weapons or guarding cancels the rest of the sweep. A viewer who sees a
+  damage or blocks once per swing. The sweep keeps the heading of the click but moves with the hero, so a hero who
+  runs into reach during it still cuts. Switching weapons or guarding cancels the rest of the sweep. A viewer who sees a
   hero's body rig hears the saber's sounds on its torso, because a client drops a sound on an entity it does not draw.
 
 ## What keeps a player going

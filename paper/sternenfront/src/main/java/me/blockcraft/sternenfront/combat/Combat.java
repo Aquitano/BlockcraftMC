@@ -29,6 +29,7 @@ public final class Combat {
     private static final float GUARD_VOLUME = 0.4f;
     private static final float SWING_VOLUME = 0.8f;
     private static final double SWING_PITCH_SPREAD = 0.06;
+    private static final double BLADE_BELOW_EYE = 0.3;
     private static final int GUARD_AFTER_CLICK_TICKS = 3;
     private static final int HUD_REFRESH_TICKS = 4;
 
@@ -214,7 +215,7 @@ public final class Combat {
         var hero = game.heroOf(player).orElseThrow();
         double damage = hero == Hero.CHAMPION
                 ? game.config().relic().damage() : game.heroes().config().saber().damage();
-        state.sweep = new SaberSweep(player.getEyeLocation().subtract(0, 0.3, 0), game.heroes().sabers().colour(player, hero),
+        state.sweep = new SaberSweep(bladeHeight(player), game.heroes().sabers().colour(player, hero),
                 damage, config.meleeRange(), config.meleeAngle(), config.sweepTicks(), game.tick(), state.reverseSwing);
         state.reverseSwing = !state.reverseSwing;
         advanceSweep(player, state);
@@ -225,8 +226,8 @@ public final class Combat {
         if (slash == null) {
             return;
         }
-        var origin = slash.origin();
-        if (!game.onField(player) || !wieldsBlade(player) || !player.getWorld().equals(origin.getWorld())) {
+        var origin = slash.origin(bladeHeight(player));
+        if (!game.onField(player) || !wieldsBlade(player)) {
             state.sweep = null;
             return;
         }
@@ -258,6 +259,10 @@ public final class Combat {
         if (slash.finished()) {
             state.sweep = null;
         }
+    }
+
+    private static Location bladeHeight(Player player) {
+        return player.getEyeLocation().subtract(0, BLADE_BELOW_EYE, 0);
     }
 
     private RayTraceResult wallAhead(Location origin, Vector direction) {

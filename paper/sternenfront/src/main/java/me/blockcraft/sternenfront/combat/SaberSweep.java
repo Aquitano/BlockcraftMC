@@ -33,8 +33,12 @@ final class SaberSweep {
         rays = CombatArc.rays(origin.getDirection(), new Vector(Math.cos(yaw), 0, Math.sin(yaw)), range, angle, reverse);
     }
 
-    Location origin() {
-        return origin.clone();
+    /** Where the blade swings from now: the eye has moved with the hero, so one who ran into reach still cuts. */
+    Location origin(Location eye) {
+        var from = eye.clone();
+        from.setYaw(origin.getYaw());
+        from.setPitch(origin.getPitch());
+        return from;
     }
 
     Color colour() {
