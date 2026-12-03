@@ -540,11 +540,13 @@ heroes:
     commander: 100
   # A saber hits for damage with the sword's cooldown. Its blade grows by one of its ignition lengths per tick and is
   # whole ignite-ticks after it is drawn. A saber hero whose guard is up (hand raised by holding right click) takes
-  # blocked-share of a blade's hit. Colours are RGB hex; white is for whoever found every kyber crystal, relic is the
-  # marks of the relic blade.
+  # blocked-share of a blade's hit, and walks at guard-walk of the pace without sprinting, as does the champion with the
+  # relic blade. Colours are RGB hex; white is for whoever found every kyber crystal, relic is the marks of the relic
+  # blade.
   saber:
     damage: 8
     blocked-share: 0.3
+    guard-walk: 0.7
     ignite-ticks: 6
     hum-ticks: 40
     leap-cooldown-seconds: 5

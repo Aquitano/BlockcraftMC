@@ -10,6 +10,7 @@ import me.blockcraft.api.pack.MenuState;
 import me.blockcraft.api.pack.PackModel;
 import me.blockcraft.common.message.Messages;
 import me.blockcraft.sternenfront.config.SternenfrontConfig;
+import me.blockcraft.sternenfront.hero.HeroConfig;
 import me.blockcraft.sternenfront.hero.Sabers;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.tag.resolver.Formatter;
@@ -51,15 +52,17 @@ public final class Loadouts {
 
     private final Messages messages;
     private final SternenfrontConfig config;
+    private final HeroConfig.Saber saber;
 
-    public Loadouts(Messages messages, SternenfrontConfig config) {
+    public Loadouts(Messages messages, SternenfrontConfig config, HeroConfig.Saber saber) {
         this.messages = messages;
         this.config = config;
+        this.saber = saber;
     }
 
     public Loadouts forViewer(Player player) {
         var localized = PaperLanguage.messages(messages, player);
-        return localized == messages ? this : new Loadouts(localized, config);
+        return localized == messages ? this : new Loadouts(localized, config, saber);
     }
 
     public void equip(Player player, Faction faction, CombatClass combatClass, Blaster weapon) {
@@ -121,7 +124,7 @@ public final class Loadouts {
     public ItemStack blade() {
         var item = PackModel.STERNENFRONT_RELIC_BLADE.item().name(messages.get("relic.name"))
                 .lore(messages.getLines("relic.lore")).hideAttributes().edit(meta -> meta.setUnbreakable(true)).build();
-        Sabers.makeBlockable(item);
+        Sabers.makeBlockable(item, saber.guardWalk());
         item.setData(DataComponentTypes.ATTRIBUTE_MODIFIERS, ItemAttributeModifiers.itemAttributes()
                 .addModifier(Attribute.ATTACK_DAMAGE, new AttributeModifier(BLADE_DAMAGE,
                         config.relic().damage() - PLAYER_BASE_DAMAGE, AttributeModifier.Operation.ADD_NUMBER, EquipmentSlotGroup.MAINHAND))

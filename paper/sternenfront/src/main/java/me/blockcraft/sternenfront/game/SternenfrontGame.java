@@ -242,7 +242,7 @@ public final class SternenfrontGame implements RoundHost.Game {
         this.map = maps.main();
         this.lobby = lobby;
         this.teams = new Teams(config.playersPerTeam());
-        this.loadouts = new Loadouts(messages, config);
+        this.loadouts = new Loadouts(messages, config, heroConfig.saber());
         this.summary = new RoundSummary(plugin, messages, new RoundSummary.Rewards(config.rewards().kill(), config.rewards().win()), stats);
         summary.silenceKills();
         summary.withoutDefeatTitles();

@@ -5,6 +5,7 @@ import io.papermc.paper.datacomponent.item.CustomModelData;
 import io.papermc.paper.datacomponent.item.Consumable;
 import io.papermc.paper.datacomponent.item.consumable.ItemUseAnimation;
 import io.papermc.paper.datacomponent.item.ItemAttributeModifiers;
+import io.papermc.paper.datacomponent.item.UseEffects;
 import me.blockcraft.api.BlockcraftApi;
 import me.blockcraft.api.item.HotbarItem;
 import me.blockcraft.api.pack.PackModel;
@@ -113,15 +114,16 @@ public final class Sabers {
                 .build());
         item.editMeta(meta -> meta.getPersistentDataContainer().set(LIT, PersistentDataType.BOOLEAN, lit));
         if (lit) {
-            makeBlockable(item);
+            makeBlockable(item, config.guardWalk());
         }
         return SternenfrontItem.SABER.tag(item);
     }
 
-    public static void makeBlockable(ItemStack item) {
+    public static void makeBlockable(ItemStack item, float guardWalk) {
         item.setData(DataComponentTypes.CONSUMABLE, Consumable.consumable()
                 .consumeSeconds(3600).animation(ItemUseAnimation.BLOCK)
                 .hasConsumeParticles(false).build());
+        item.setData(DataComponentTypes.USE_EFFECTS, UseEffects.useEffects().speedMultiplier(guardWalk).canSprint(false).build());
     }
 
     /** The pack draws a tinted model's blade in the first colour of its custom_model_data. */

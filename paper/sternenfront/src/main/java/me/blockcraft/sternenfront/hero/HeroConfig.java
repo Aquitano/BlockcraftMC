@@ -18,7 +18,7 @@ public record HeroConfig(int cost, int perFaction, Points points, Map<Hero, Doub
     public record Points(int kill, int capture, int neutralise, int headshot, int multikill) { }
 
     public record Saber(double damage, double blockedShare, Color jedi, Color sith, Color white, Color relic, int igniteTicks,
-                        int humTicks, int leapCooldownSeconds, double leapForward, double leapUp) { }
+                        int humTicks, int leapCooldownSeconds, double leapForward, double leapUp, float guardWalk) { }
 
     public record Push(double range, double angle, double strength, double up, double damage, int windUpTicks) { }
 
@@ -93,7 +93,7 @@ public record HeroConfig(int cost, int perFaction, Points points, Map<Hero, Doub
                         color(colors, "jedi"), color(colors, "sith"), color(colors, "white"), color(colors, "relic"),
                         Math.max(0, saber.getInt("ignite-ticks")), Math.max(10, saber.getInt("hum-ticks")),
                         Math.max(1, saber.getInt("leap-cooldown-seconds")), saber.getDouble("leap-forward"),
-                        saber.getDouble("leap-up")),
+                        saber.getDouble("leap-up"), (float) Math.clamp(BundledDefaults.strict(saber).decimal("guard-walk"), 0, 1)),
                 Map.copyOf(cooldowns),
                 new Push(Math.max(1, push.getDouble("range")), Math.clamp(push.getDouble("angle"), 1, 180),
                         push.getDouble("strength"), push.getDouble("up"), Math.max(0, push.getDouble("damage")),
