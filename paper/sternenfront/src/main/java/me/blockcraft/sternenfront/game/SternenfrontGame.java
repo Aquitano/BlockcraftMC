@@ -266,7 +266,7 @@ public final class SternenfrontGame implements RoundHost.Game {
         this.handling = WeaponHandling.from(plugin.getConfig().getConfigurationSection("combat.handling"));
         this.presentationConfig = PresentationConfig.from(plugin.getConfig());
         this.bolts = new Bolts(this);
-        this.link = new ClientLink(this, ClientLink.Settings.from(plugin.getConfig()));
+        this.link = new ClientLink(this, ClientLink.shotRules(plugin.getConfig()));
         this.effects = new BattleEffects(this);
         this.spectacle = new Spectacle(this);
         this.music = new BattleMusic(this, BattleMusic.Settings.from(plugin.getConfig()));

@@ -14,7 +14,7 @@ import static org.junit.Assert.assertTrue;
 public class CodecTest {
 
     private static final ToClient.Weapon CARBINE = new ToClient.Weapon(FireMode.AUTOMATIC, 4, 8, 1, 0, 0.012, 4.5, 90, false,
-            new Handling.Factors(1.4, 0.5, 1.8, 0.5, 12, 5), new ToClient.Recoil(0.6f, 4), new ToClient.Sight(0.92f, false),
+            new Handling.Factors(1.4, 0.5, 1.8, 0.5, 12, 5), 0.6f,new ToClient.Sight(0.92f, false),
             new ToClient.Report(List.of(new ToClient.Cue("blockcraft:sternenfront.blaster.carbine", 1)), 0.15f, false));
 
     @Test

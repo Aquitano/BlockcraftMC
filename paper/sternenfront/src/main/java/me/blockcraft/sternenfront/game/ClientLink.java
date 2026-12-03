@@ -24,28 +24,24 @@ import java.util.stream.Collectors;
  */
 public final class ClientLink {
 
-    /** How the server checks the mod's shots, and how fast the view comes back down after a blaster's recoil. */
-    public record Settings(ClientShots.Rules shots, int recoilRecoveryTicks) {
-
-        public static Settings from(ConfigurationSection config) {
-            var read = BundledDefaults.strict(config);
-            return new Settings(new ClientShots.Rules(Math.clamp(read.integer("combat.client-shots.grace-ticks"), 0, 10),
-                    Math.clamp(read.decimal("combat.client-shots.off-view-degrees"), 1, 180)),
-                    Math.clamp(read.integer("combat.recoil-recovery-ticks"), 1, 40));
-        }
+    /** How the server checks the mod's shots, from {@code combat.client-shots}. */
+    public static ClientShots.Rules shotRules(ConfigurationSection config) {
+        var read = BundledDefaults.strict(config);
+        return new ClientShots.Rules(Math.clamp(read.integer("combat.client-shots.grace-ticks"), 0, 10),
+                Math.clamp(read.decimal("combat.client-shots.off-view-degrees"), 1, 180));
     }
 
     private final SternenfrontGame game;
-    private final Settings settings;
+    private final ClientShots.Rules shotRules;
     private final Set<UUID> sieging = new HashSet<>();
 
-    ClientLink(SternenfrontGame game, Settings settings) {
+    ClientLink(SternenfrontGame game, ClientShots.Rules shotRules) {
         this.game = game;
-        this.settings = settings;
+        this.shotRules = shotRules;
     }
 
     public ClientShots.Rules shotRules() {
-        return settings.shots();
+        return shotRules;
     }
 
     /** Bytes on {@link Channels#INPUT}; anything they do not decode to is dropped. */
@@ -80,7 +76,7 @@ public final class ClientLink {
                 : List.of(new ToClient.Cue(blaster.shotSound().key(), 1));
         return new ToClient.Weapon(stats.mode(), stats.cooldownTicks(), stats.heat(), stats.bolts(), stats.burstTicks(),
                 stats.spread(), stats.speed(), stats.range(), blaster.isLongRifle() && game.combat().config().precisionHitscan(),
-                game.handling().factors(blaster), new ToClient.Recoil((float) stats.recoil(), settings.recoilRecoveryTicks()),
+                game.handling().factors(blaster), (float) stats.recoil(),
                 new ToClient.Sight((float) (blaster.isLongRifle() ? aim.scopeZoom() : aim.zoom()), blaster.isLongRifle()),
                 new ToClient.Report(sounds, heavy ? flash.ownScale() * flash.heavyScale() / flash.scale() : flash.ownScale(),
                         blaster.dual()));

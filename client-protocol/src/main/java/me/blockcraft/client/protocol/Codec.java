@@ -161,8 +161,7 @@ public final class Codec {
         out.writeDouble(handling.hot());
         out.writeInt(handling.settleTicks());
         out.writeInt(handling.sprintRecoveryTicks());
-        out.writeFloat(weapon.recoil().degrees());
-        out.writeInt(weapon.recoil().recoveryTicks());
+        out.writeFloat(weapon.recoil());
         out.writeFloat(weapon.sight().zoom());
         out.writeBoolean(weapon.sight().scope());
         writeList(out, weapon.report().sounds(), cue -> {
@@ -181,7 +180,7 @@ public final class Codec {
         return new ToClient.Weapon(FireMode.values()[mode], in.readInt(), in.readDouble(), in.readInt(), in.readInt(),
                 in.readDouble(), in.readDouble(), in.readDouble(), in.readBoolean(),
                 new Handling.Factors(in.readDouble(), in.readDouble(), in.readDouble(), in.readDouble(), in.readInt(), in.readInt()),
-                new ToClient.Recoil(in.readFloat(), in.readInt()),
+                in.readFloat(),
                 new ToClient.Sight(in.readFloat(), in.readBoolean()),
                 new ToClient.Report(readList(in, () -> new ToClient.Cue(readText(in), in.readFloat())), in.readFloat(), in.readBoolean()));
     }

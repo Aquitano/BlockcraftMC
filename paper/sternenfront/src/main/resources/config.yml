@@ -248,8 +248,6 @@ combat:
   # someone standing on the ground is pushed, and only where ground goes on under the spot the push carries them to,
   # so it never takes anyone over an edge. A headshot throws a bot's aim off as a fresh target does.
   hit-push: {per-damage: 0.025, max: 0.2}
-  # A blaster's recoil kicks the shooter's view up and brings it back down over recoil-recovery-ticks.
-  recoil-recovery-ticks: 4
   # The client mod decides when a shot leaves and the server checks each one. A shot may come grace-ticks earlier than
   # the gun's interval, a sprint's recovery or the end of a vent allow, since the client counts ticks on its own clock,
   # and the gun still waits whole intervals between shots. A shot whose look strays more than off-view-degrees from the

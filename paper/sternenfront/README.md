@@ -224,7 +224,7 @@ own. Heat is the server's: the mod mirrors it to know when the gun fires and tak
 speeder's cannon shares the rider's heat, and the report after each cannon shot says when the gun last fired.
 
 The mod draws the shooter's own shot at once: its sound, a muzzle flash at `presentation.muzzle-flash.own-scale`, the
-gun kicking into its firing pose, `recoil` degrees per bolt that come back down over `combat.recoil-recovery-ticks`,
+gun kicking into its firing pose, `recoil` degrees per bolt that stay until the player pulls the view back down,
 and the bolt, or a long rifle's beam, as the model and colour everyone else sees. The server sends the shooter none of
 their own bolt, trail, beam or shot sound, and tells the mod how far out each bolt stopped, so the drawn bolt or beam
 ends there too. Hit markers, hit sounds and the headshot rattle stay the server's. While a

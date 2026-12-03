@@ -22,14 +22,10 @@ public sealed interface ToClient {
     /**
      * One pull of the trigger fires {@code bolts} bolts {@code burstTicks} apart and heats the gun by {@code heat}; the next
      * pull waits {@code cooldownTicks}. A bolt flies {@code speed} blocks a tick for up to {@code range} blocks, or
-     * arrives at once when {@code hitscan}.
+     * arrives at once when {@code hitscan}. Each bolt turns the view up by {@code recoil} degrees, where it stays.
      */
     record Weapon(FireMode mode, int cooldownTicks, double heat, int bolts, int burstTicks, double spread, double speed,
-                  double range, boolean hitscan, Handling.Factors handling, Recoil recoil, Sight sight, Report report) {
-    }
-
-    /** Each bolt turns the view up by {@code degrees}, which comes back down over {@code recoveryTicks}. */
-    record Recoil(float degrees, int recoveryTicks) {
+                  double range, boolean hitscan, Handling.Factors handling, float recoil, Sight sight, Report report) {
     }
 
     /** At the sights the view narrows to {@code zoom} of its width, through the reticle when {@code scope}. */
