@@ -208,9 +208,10 @@ the mouse while a blaster is in hand:
   `single`, one pull per click. A click up to three ticks before the gun is ready, or while it comes up from a sprint,
   fires as soon as it can. Firing or aiming ends a sprint and keeps the player from starting one.
 - Holding right click aims. The view narrows to `aim.zoom` of its width, or through a long rifle's reticle to
-  `aim.scope-zoom`, whatever the client's FOV effects are set to, and the mouse turns slower by as much. With a speeder
-  under the crosshair, or at a block while sneaking, right click stays the game's and boards or uses it. A block within
-  reach still gets its use while the player aims, so the battlefield's devices and secrets answer.
+  `aim.scope-zoom`, whatever the client's FOV effects are set to, and the mouse turns slower by as much. At a block
+  while sneaking, right click stays the game's and uses it. A block within reach or an entity under the crosshair still
+  gets its use while the player aims, so the battlefield's devices and secrets answer and a speeder boards, which ends
+  the aim because a passenger's clicks are the game's.
 - As a passenger, with a blade in hand, or before the server has sent the mod its arsenal, every click is the game's
   own. F and Q use abilities either way.
 
