@@ -83,6 +83,9 @@ public final class Powers {
     private static final int BLAST_GAP_TICKS = 3;
     private static final double BLAST_RADIUS = 3.5;
     private static final int BEAM_HEIGHT = 30;
+    /** The beam is sent again this often, so a player who arrives late sees it, and each lasts past the next. */
+    private static final int BEAM_RENEW_TICKS = 10;
+    private static final int BEAM_OVERLAP_TICKS = 3;
     private static final Color BEAM_COLOUR = Color.fromRGB(0xFF2020);
 
     private record Flight(Player thrower, Faction faction, Hero hero, ItemDisplay display, Location position,
@@ -523,11 +526,8 @@ public final class Powers {
                     }
                 }
             }
-            if (since % 2 == 0) {
-                var dust = new Particle.DustOptions(BEAM_COLOUR, 2f);
-                for (int height = 0; height < BEAM_HEIGHT; height += 2) {
-                    at.getWorld().spawnParticle(Particle.DUST, at.clone().add(0, height, 0), 1, 0.05, 0.3, 0.05, 0, dust, true);
-                }
+            if (since % BEAM_RENEW_TICKS == 0) {
+                game.link().beacon(at, BEAM_HEIGHT, BEAM_COLOUR, BEAM_RENEW_TICKS + BEAM_OVERLAP_TICKS);
             }
             return false;
         }

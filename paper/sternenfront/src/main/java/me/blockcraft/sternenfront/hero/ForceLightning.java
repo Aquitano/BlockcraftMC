@@ -26,9 +26,6 @@ final class ForceLightning {
     /** {@code struck} holds whom the last pulse reached, whom the bolts follow until the next. */
     private record Cast(Player player, Faction faction, World world, LightningBurst burst, List<LivingEntity> struck) { }
 
-    /** A bolt keeps its shape this long before it jumps to a new one. */
-    private static final int RESHAPE_TICKS = 2;
-
     private final SternenfrontGame game;
     private final HeroConfig.Lightning rules;
     private final Map<UUID, Cast> casts = new HashMap<>();
@@ -66,26 +63,20 @@ final class ForceLightning {
         if (cast.burst().pulse(tick) && !pulse(cast)) {
             return false;
         }
-        draw(cast, tick);
+        draw(cast);
         return true;
     }
 
-    private void draw(Cast cast, long tick) {
+    /** The client mods draw the arcs, to whom the last pulse struck or into the air ahead. */
+    private void draw(Cast cast) {
         var player = cast.player();
-        var hand = BattleEffects.hand(player, true);
-        var ends = cast.struck().stream().filter(target -> game.onField(target) && target.getWorld().equals(cast.world()))
-                .map(BattleEffects::chest).toList();
-        if (ends.isEmpty()) {
-            var eye = player.getEyeLocation();
-            var facing = eye.getDirection();
-            var wall = FurnitureSolids.rayTrace(eye, facing, rules.range());
-            ends = List.of(wall == null ? eye.clone().add(facing.multiply(rules.range())) : wall.getHitPosition().toLocation(cast.world()));
-        }
-        long shape = player.getUniqueId().getLeastSignificantBits() * 31 + tick / RESHAPE_TICKS;
-        for (int bolt = 0; bolt < ends.size(); bolt++) {
-            game.effects().lightning(player, hand, ends.get(bolt), shape * 7 + bolt);
-        }
-        game.effects().crackle(player, hand);
+        var struck = cast.struck().stream().filter(target -> game.onField(target) && target.getWorld().equals(cast.world())).toList();
+        var eye = player.getEyeLocation();
+        var facing = eye.getDirection();
+        var wall = FurnitureSolids.rayTrace(eye, facing, rules.range());
+        var air = wall == null ? eye.clone().add(facing.multiply(rules.range())) : wall.getHitPosition().toLocation(cast.world());
+        game.link().lightning(player, BattleEffects.hand(player, true), struck, air, rules.range(),
+                player.getUniqueId().getLeastSignificantBits());
     }
 
     /** Strikes what the cone holds now; false if the channel ended under it. */
