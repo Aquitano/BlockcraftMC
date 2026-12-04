@@ -1,0 +1,277 @@
+prefix: "<duell>Duel <dark>» <reset>"
+game-name: "<duell>Duel"
+
+commands:
+  start:
+    description: "Start the round"
+  setup:
+    description: "Set the duel spawn points"
+  forcemap:
+    description: "Pick the round mode"
+  stats:
+    description: "Show a player's stats"
+  top:
+    description: "Show the top 10 in a category"
+
+mode:
+  vs: "1v1"
+  sg: "Survival Games"
+  superjump: "SuperJump"
+  sumo: "Sumo"
+  mlgrush: "MLG Rush"
+  throw: "Throw Fight"
+
+join:
+  introduction: "<prefix><muted>One opponent, your choice of game. Pick the format at the top, then the mode and map below."
+
+# <map> is the map's name or vote.random-map; option names a vote in its confirmation.
+vote:
+  option: "<mode> <dark>· <accent><map>"
+  random-map: "Random map"
+  result: "<prefix><muted>You'll play <accent><mode> <muted>on <accent><map><muted>."
+  cleared: "<prefix><muted>Your mode and map vote was cleared. Your format choice is still selected."
+
+tour:
+  fallback: "<prefix><muted>The tour needs three playable modes. You'll play a single game."
+  schedule: "<prefix><muted>Your three-mode tour: <accent><modes><muted>. You play all three games, even at 2–0."
+  next: "<prefix><muted>Game <accent><game><muted>/<accent><total><muted>: <accent><mode> <muted>starts in <accent><seconds> seconds<muted>."
+  game-win: "<prefix><accent><player> <muted>wins the game of <accent><mode><muted>."
+  game-draw: "<prefix><accent><mode> <muted>ends in a draw. It still counts as a tour game."
+  score: "<prefix><white><first> <accent><first-score> <dark>: <accent><second-score> <white><second>"
+  result-note: "<muted>Your tour record: <accent><score><muted>/<accent><games> <muted>games won."
+  format-chosen: "<prefix><muted>Your choice: <accent><format><muted>."
+  format-single: "Single game"
+  format-tour: "Three-mode tour"
+  format-waiting: "<prefix><muted>The tour starts only if both of you choose it. Until then, the format is a single game."
+  format-request: "<prefix><accent><player> <muted>wants a three-mode tour. Choose Tour in the vote to accept."
+
+combat:
+  legacy: "1.8-PvP"
+  modern: "Modern PvP"
+  chosen: "<prefix><muted>Your combat style: <accent><combat><muted>."
+  waiting: "<prefix><muted>Both players must agree to switch combat styles. Until then, you play with <accent><combat><muted>."
+  request: "<prefix><accent><player> <muted>wants to use <accent><combat><muted>. You can agree in the game menu."
+  agreed: "<prefix><muted>You are fighting with <accent><combat><muted>."
+
+rating:
+  chosen: "<prefix><muted>Your rating preference: <accent><rating><muted>."
+  waiting: "<prefix><muted>Both players must agree to play rated. Otherwise, the duel is unrated."
+  request: "<prefix><accent><player> <muted>wants to play rated. You can agree in the game menu."
+  ranked: "<prefix><muted>You joined from the ranked queue. This duel counts toward your Elo."
+  ranked-locked: "<prefix><muted>Duels from the ranked queue are always rated."
+  unrated: "Unrated"
+  rated: "Rated"
+
+round:
+  ended: "<prefix><muted>The round has ended."
+  draw:
+    - "<prefix><muted>Time's up. The duel ends in a <accent>draw<muted>."
+    - "<prefix><accent>Draw. <muted>Even the sword wants a second opinion."
+    - "<prefix><accent>Draw. <muted>You both played the final boss."
+
+# The ranked result of a round; <group> is the skill group's name from BlockcraftAPI's elo.groups.
+elo:
+  changed: "<prefix><muted>Elo <accent><delta> <dark>● <muted>Your rating is now <accent><rating> <dark>(<group><dark>)<muted>."
+  promoted: "<prefix><success>Promoted! <muted>You now play in <group><muted>."
+  demoted: "<prefix><error>Demoted. <muted>You now play in <group><muted>."
+
+tab:
+  name: "<dark>[<group><dark>] <name>"
+
+
+timer:
+  round: "<duell>Time remaining <dark>● <white><time>"
+
+superjump:
+  checkpoint: "<prefix><white><player><muted> reached checkpoint <accent><checkpoint><muted>!"
+  goal: "<prefix><white><player><muted> reached the <primary>finish<muted>!"
+
+sumo:
+  map-name: "Stone Ring"
+  started: "<prefix><muted>Knock your opponent off the ring. First to <accent><target> points <muted>wins."
+  point: "<prefix><accent><player> <muted>scores a point! <accent><score><muted>/<accent><target> <muted>Points."
+  next-point: "<duell>Sumo <dark>· <muted>Next point"
+
+throw:
+  started: "<prefix><muted>Knock your opponent off the ring with throws. Hits only deal knockback. First to <accent><target> points <muted>wins."
+  next-point: "<duell>Throw Fight <dark>· <muted>Next point"
+  melee: "<muted>Only throws count here. Melee hits don't knock players back."
+  item:
+    snowball: "<primary>Snowball"
+    pumpkin: "<accent>Throwing pumpkin"
+    egg: "<success>Easter egg"
+
+mlgrush:
+  point: "<prefix><accent><player> <muted>broke the bed! <accent><score><muted>/<accent><target> <muted>Points."
+  started: "<prefix><muted>Build toward your opponent and break their bed. First to <accent><target> points <muted>wins."
+  result: "<muted>Your Rush score: <accent><score><muted>/<accent><target> <muted>Points."
+  item-stick: "<primary>Knockback stick"
+  item-blocks: "<primary>Building blocks"
+  item-pickaxe: "<primary>Pickaxe"
+  layout-title: "<arrow><duell>Duel <dark>· <muted>MLG Rush Hotbar"
+  layout-empty: "<muted>Slot <slot>"
+  layout-select: "<left>Select"
+  layout-selected: "<muted>Selected <dark>· <left>Choose a new slot"
+  layout-place: "<left>Place here"
+  layout-reset: "<primary>Restore defaults"
+
+title:
+  start: "<muted>Start!"
+  vs-round: "<primary>Round <round>"
+  introduction: "<duell><mode> <dark>· <muted><map>"
+
+stats:
+  header: "<muted>Stats for <accent><player>"
+  lines:
+    - "<arrow><primary>Wins<dark>: <muted><wins>"
+    - "<arrow><primary>Losses<dark>: <muted><losses>"
+    - "<arrow><primary>Deaths<dark>: <muted><deaths>"
+    - "<arrow><primary>Kills<dark>: <muted><kills>"
+    - "<arrow><primary>Points<dark>: <muted><points>"
+top:
+  separator: "<muted><strikethrough>---------------------------------"
+  first: "<accent><bold>#1 <reset><primary><name><muted> ( <white><value><muted> )"
+  entry: "<reset>#<rank> <primary><name> <muted>( <white><value><muted> )"
+
+item:
+  vote: "Vote"
+  rematch: "Rematch"
+  ready: "Ready"
+  vs-kit:
+    helmet: "<primary>Helmet"
+    chestplate: "<primary>Chestplate"
+    leggings: "<primary>Leggings"
+    boots: "<primary>Boots"
+    sword: "<primary>Sword"
+    rod: "<primary>Fishing rod"
+    bow: "<primary>Bow"
+    arrows: "<primary>Arrows"
+
+menu:
+  formats:
+    single: "<arrow><primary>Single game"
+    single-lore:
+      - "<muted>One game in the mode you choose."
+    tour: "<arrow><primary>Three-mode tour"
+    tour-lore:
+      - "<muted>Three different modes, even at 2–0."
+      - "<muted>Starts only if both players choose the tour."
+    selected: "<success>Your choice"
+    choose: "<left>Choose format"
+  modes:
+    title: "<arrow><duell>Duel <dark>· <muted>Game Selection"
+    vs: "<arrow><primary>1v1"
+    vs-lore: "<muted>Sword, bow, and fishing rod."
+    sg: "<arrow><primary>Survival Games"
+    sg-lore: "<muted>Gather loot and survive."
+    superjump: "<arrow><primary>SuperJump"
+    superjump-lore: "<muted>Be first to cross the finish line."
+    sumo: "<arrow><primary>Sumo"
+    sumo-lore: "<muted>Knock your opponent off the ring."
+    votes: "<muted>Votes: <accent><votes>"
+    own-votes: "<muted>Votes: <accent><votes> <dark>· <success>Your choice"
+    choose: "<left>Choose mode and map"
+    nominate: "<left>Nominate a mode and pick a map"
+    random: "<arrow><primary>Random"
+    random-lore:
+      - "<muted>No mode or map preference."
+      - "<left>Leave it to chance"
+    mlgrush: "<arrow><primary>MLG Rush"
+    mlgrush-lore: "<muted>Build bridges and break beds."
+    mlgrush-layout: "<right>Customize hotbar"
+    throw: "<arrow><primary>Throw Fight"
+    throw-lore: "<muted>Seasonal only: throw snowballs, pumpkins, or eggs to knock your opponent off."
+  rating:
+    unrated: "<arrow><primary>Unrated"
+    unrated-lore:
+      - "<muted>You still earn XP, coins, and stats."
+      - "<muted>Your Elo stays the same."
+    rated: "<arrow><primary>Rated"
+    rated-lore:
+      - "<muted>The whole match counts toward your Elo."
+      - "<muted>Only if both players agree."
+    waiting: "<muted>Current: <accent>Unrated"
+    agreed: "<success>Both players agreed to play rated."
+    toggle: "<left>Toggle rating"
+    ranked-lore:
+      - "<muted>You joined from the ranked queue."
+      - "<muted>The whole match counts toward your Elo."
+  combat:
+    legacy: "<arrow><primary>1.8-PvP"
+    legacy-lore:
+      - "<muted>No cooldown between attacks."
+      - "<muted>Swords deal more damage than axes."
+    modern: "<arrow><primary>Modern PvP"
+    modern-lore:
+      - "<muted>Attack cooldown from modern versions."
+      - "<muted>Axes are slow but hit hard."
+    rush: "<muted>MLG Rush always uses 1.8 PvP."
+    current: "<muted>Current: <accent><combat>"
+    toggle: "<left>Switch combat style"
+  maps:
+    title: "<arrow><duell><mode> <dark>· <muted>Your Map"
+    map: "<arrow><primary><map>"
+  stats:
+    title: "<arrow><duell>Duel <dark>· <muted>Stats"
+    player: "<accent><player>"
+    player-lore:
+      - "<arrow><primary>Kills<dark>: <muted><kills>"
+      - "<arrow><primary>Wins<dark>: <muted><wins>"
+      - "<arrow><primary>Deaths<dark>: <muted><deaths>"
+      - "<arrow><primary>K/D<dark>: <muted><kdr>"
+      - "<arrow><primary>League<dark>: <group>"
+      - "<arrow><primary>Elo<dark>: <muted><rating>"
+    global: "<arrow><primary>Global Stats"
+  global-stats:
+    title: "<arrow><duell>Duel <dark>· <muted>Global Stats"
+    wins: "<arrow><primary>Wins"
+    deaths: "<arrow><primary>Deaths"
+    kills: "<arrow><primary>Kills"
+    losses: "<arrow><primary>Losses"
+    points: "<arrow><primary>Points"
+
+scoreboard:
+  title: "<duell><bold>Duel"
+  duellists: "<muted><icon:opponent> DUELISTS"
+  spectator-player: "<primary><player>"
+  spectator-kills: "<primary><player> <dark>· <duell><kills> Kills"
+  spectator-points: "<primary><player> <dark>· <duell><points> Points"
+  spectator-checkpoint: "<primary><player> <dark>· <duell>Checkpoint <checkpoint>"
+  kills: "<muted><icon:kills> KILLS"
+  points: "<muted><icon:kills> POINTS"
+  mode: "<muted><icon:mode> MODE"
+  mode-rating: "<mode> <dark>· <muted><rating>"
+  tour: "<muted><icon:mode> TOUR"
+  tour-progress: "<muted>Game <accent><game><muted>/<accent><total>"
+  tour-score: "<accent><wins> <dark>: <accent><opponent-wins>"
+  mode-voting: "<muted>Voting in progress"
+  mode-leading: "<mode> <muted>leads"
+  map-random: "<muted>Choosing map"
+  opponent: "<muted><icon:opponent> OPPONENT"
+  opponent-none: "<muted>Waiting for an opponent"
+
+# The rematch offered when a duel ends; <opponent> is the other duellist.
+rematch:
+  offer: "<arrow><duell>[Rematch]"
+  offer-hover: "<muted>Click to play another match against <white><opponent><muted>."
+  asked:
+    - "<prefix><muted>Your rematch request was sent to <white><opponent><muted>."
+    - "<prefix><muted>Asked <white><opponent> <muted>for a rematch. Now you know the final boss."
+    - "<prefix><muted>Asked <white><opponent> <muted>for a rematch. That was just the dress rehearsal."
+  request: "<prefix><white><player> <muted>wants a rematch. "
+  accept: "<success>[Accept]"
+  accept-hover: "<muted>Click to accept a rematch against <white><opponent><muted>."
+  waiting: "<prefix><muted>Request sent. Waiting for <white><opponent><muted>."
+  gone: "<prefix><muted>Your opponent already left. The rematch will have to wait."
+
+mirror:
+  familiar: "<prefix><muted>You already know <accent><opponent><muted>'s fighting style. Welcome to the next match."
+  inspection: "<prefix><muted>Two draws? The referee calls for a mirror check. Your <dark>[<primary>SPIEGEL<dark>] <muted>tag is in the lobby extras."
+ready:
+  you: "<prefix><success>You're ready. <muted>The duel begins when your opponent is ready too."
+  you-not: "<prefix><muted>You're no longer ready."
+  opponent: "<prefix><accent><player> <success>is ready. <muted>Click Ready to begin."
+  opponent-not: "<prefix><accent><player> <muted>is no longer ready."
+challenge:
+  unplayable: "<prefix><muted>There's no playable map here for that mode, so you'll play a different mode."
+  locked: "<prefix><muted>The rules for this challenge are set. Use /hub to leave the duel."

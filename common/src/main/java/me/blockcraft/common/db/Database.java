@@ -1,0 +1,228 @@
+package me.blockcraft.common.db;
+
+import com.zaxxer.hikari.HikariConfig;
+import com.zaxxer.hikari.HikariDataSource;
+import org.postgresql.Driver;
+import org.slf4j.LoggerFactory;
+
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.SQLException;
+import java.time.Duration;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+import java.util.Properties;
+import java.util.function.Consumer;
+import java.util.function.Function;
+
+public final class Database implements Sql, AutoCloseable {
+
+    /**
+     * Hikari pings a connection idle for longer than this before lending it, one more round trip per query on a quiet
+     * server; the keepalive already checks idle connections in the background.
+     */
+    private static final Duration UNCHECKED_IDLE = Duration.ofSeconds(30);
+    private static final Duration KEEPALIVE = Duration.ofSeconds(60);
+
+    private final HikariDataSource dataSource;
+    private boolean migrated;
+    private NotificationListener listener;
+
+    private Database(HikariDataSource dataSource) {
+        this.dataSource = dataSource;
+    }
+
+    public static Database connect(DatabaseConfig config, String poolName) {
+        // Each pool reads this when it is created. The proxy relocates Hikari, so the name follows its package.
+        System.setProperty(HikariConfig.class.getPackageName() + ".aliveBypassWindowMs", Long.toString(UNCHECKED_IDLE.toMillis()));
+        var hikari = new HikariConfig();
+        hikari.setPoolName(poolName);
+        hikari.setJdbcUrl(config.jdbcUrl());
+        // DriverManager cannot see drivers on a plugin classloader, so name the class explicitly.
+        hikari.setDriverClassName("org.postgresql.Driver");
+        hikari.setUsername(config.username());
+        hikari.setPassword(config.password());
+        hikari.setMaximumPoolSize(config.poolSize());
+        hikari.setMinimumIdle(1);
+        hikari.setKeepaliveTime(KEEPALIVE.toMillis());
+        hikari.setConnectionTimeout(config.connectionTimeout().toMillis());
+        hikari.addDataSourceProperty("sslmode", config.sslMode());
+        hikari.addDataSourceProperty("reWriteBatchedInserts", "true");
+        return new Database(new HikariDataSource(hikari));
+    }
+
+    /**
+     * Calls {@code onNotify} with the payload of every {@code NOTIFY} on {@code channel}, and {@code resync} once the
+     * channel is listened to and again after every reconnect, as notifications sent in between are lost. Both run on
+     * the listener's thread, one at a time, so a slow callback delays the others.
+     */
+    public synchronized void listen(String channel, Consumer<String> onNotify, Runnable resync) {
+        if (listener == null) {
+            String name = dataSource.getPoolName() + " listener";
+            listener = new NotificationListener(this::openUnpooled, LoggerFactory.getLogger(name), name);
+        }
+        listener.subscribe(channel, onNotify, resync);
+    }
+
+    private Connection openUnpooled() throws SQLException {
+        var properties = new Properties();
+        properties.putAll(dataSource.getDataSourceProperties());
+        properties.setProperty("user", dataSource.getUsername());
+        properties.setProperty("password", dataSource.getPassword());
+        properties.setProperty("connectTimeout", Long.toString(Duration.ofMillis(dataSource.getConnectionTimeout()).toSeconds()));
+        properties.setProperty("socketTimeout", Long.toString(NotificationListener.READ_TIMEOUT.toSeconds()));
+        properties.setProperty("ApplicationName", dataSource.getPoolName() + " listener");
+        return new Driver().connect(dataSource.getJdbcUrl(), properties);
+    }
+
+    /** Brings the shared {@code bc_*} tables up to date; the runtime plugin calls it once before any repository runs. */
+    public synchronized void migrate() {
+        if (migrated) {
+            return;
+        }
+        transaction(sql -> {
+            Migrations.apply(sql, SharedSchema.MIGRATIONS);
+            return null;
+        });
+        migrated = true;
+    }
+
+    /** Commits when {@code work} returns and rolls back when it throws, whatever it throws. */
+    public <T> T transaction(Function<Sql, T> work) {
+        try (var connection = dataSource.getConnection()) {
+            connection.setAutoCommit(false);
+            try {
+                T result = work.apply(new Session(connection));
+                connection.commit();
+                return result;
+            } catch (SQLException | RuntimeException | Error e) {
+                try {
+                    connection.rollback();
+                } catch (SQLException rollback) {
+                    e.addSuppressed(rollback);
+                }
+                throw e;
+            }
+        } catch (SQLException e) {
+            throw new DatabaseException("transaction", e);
+        }
+    }
+
+    @Override
+    public int update(String sql, Object... params) {
+        return connected(sql, session -> session.update(sql, params));
+    }
+
+    @Override
+    public <T> Optional<T> queryOne(String sql, RowMapper<T> mapper, Object... params) {
+        return connected(sql, session -> session.queryOne(sql, mapper, params));
+    }
+
+    @Override
+    public <T> List<T> queryList(String sql, RowMapper<T> mapper, Object... params) {
+        return connected(sql, session -> session.queryList(sql, mapper, params));
+    }
+
+    /** Outside a transaction the driver still sends the rows with one sync, which PostgreSQL runs as one transaction. */
+    @Override
+    public void batch(String sql, List<Object[]> rows) {
+        connected(sql, session -> {
+            session.batch(sql, rows);
+            return null;
+        });
+    }
+
+    private <T> T connected(String sql, Function<Sql, T> work) {
+        try (var connection = dataSource.getConnection()) {
+            return work.apply(new Session(connection));
+        } catch (SQLException e) {
+            throw new DatabaseException(sql, e);
+        }
+    }
+
+    @Override
+    public synchronized void close() {
+        if (listener != null) {
+            listener.close();
+        }
+        dataSource.close();
+    }
+
+    private record Session(Connection connection) implements Sql {
+
+        @Override
+        public int update(String sql, Object... params) {
+            try (var statement = prepare(sql, params)) {
+                return statement.executeUpdate();
+            } catch (SQLException e) {
+                throw new DatabaseException(sql, e);
+            }
+        }
+
+        @Override
+        public <T> Optional<T> queryOne(String sql, RowMapper<T> mapper, Object... params) {
+            try (var statement = prepare(sql, params); var rows = statement.executeQuery()) {
+                return rows.next() ? Optional.ofNullable(mapper.map(rows)) : Optional.empty();
+            } catch (SQLException e) {
+                throw new DatabaseException(sql, e);
+            }
+        }
+
+        @Override
+        public <T> List<T> queryList(String sql, RowMapper<T> mapper, Object... params) {
+            try (var statement = prepare(sql, params); var rows = statement.executeQuery()) {
+                var result = new ArrayList<T>();
+                while (rows.next()) {
+                    result.add(mapper.map(rows));
+                }
+                return result;
+            } catch (SQLException e) {
+                throw new DatabaseException(sql, e);
+            }
+        }
+
+        @Override
+        public void batch(String sql, List<Object[]> rows) {
+            if (rows.isEmpty()) {
+                return;
+            }
+            try (var statement = connection.prepareStatement(sql)) {
+                for (var row : rows) {
+                    bind(statement, row);
+                    statement.addBatch();
+                }
+                statement.executeBatch();
+            } catch (SQLException e) {
+                throw new DatabaseException(sql, e);
+            }
+        }
+
+        private PreparedStatement prepare(String sql, Object... params) throws SQLException {
+            PreparedStatement statement = connection.prepareStatement(sql);
+            try {
+                bind(statement, params);
+                return statement;
+            } catch (SQLException | RuntimeException | Error failure) {
+                try {
+                    statement.close();
+                } catch (SQLException closeFailure) {
+                    failure.addSuppressed(closeFailure);
+                }
+                throw failure;
+            }
+        }
+
+        private void bind(PreparedStatement statement, Object... params) throws SQLException {
+            for (int i = 0; i < params.length; i++) {
+                if (params[i] instanceof UuidArray(var values)) {
+                    statement.setArray(i + 1, connection.createArrayOf("uuid", values.toArray()));
+                } else if (params[i] instanceof TextArray(var values)) {
+                    statement.setArray(i + 1, connection.createArrayOf("text", values.toArray()));
+                } else {
+                    statement.setObject(i + 1, params[i]);
+                }
+            }
+        }
+    }
+}

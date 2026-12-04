@@ -1,0 +1,101 @@
+prefix: "<cores>Cores <dark>» <reset>"
+game-name: "<cores>Cores"
+
+commands:
+  start:
+    description: "Shorten the lobby countdown"
+  stats:
+    description: "Show a player's stats"
+  top:
+    description: "Show the top 10 in a category"
+
+join:
+  introduction: "<prefix><muted>Destroy both enemy cores and defend your own. Gather iron, diamonds, and XP from the map and craft your gear."
+
+# Team names; the colour comes from the team.
+teams:
+  red: "Red"
+  blue: "Blue"
+
+team:
+  title: "<arrow><cores>Cores <dark>· <muted>Choose a team"
+  name: "<arrow>Team <team>"
+  size: "<bullet><muted><players><dark>/<muted><max> players"
+  member: "<bullet><primary><player>"
+  join: "<click>Join"
+  joined: "<prefix><muted>You joined team <team><muted>."
+  assigned: "<prefix><muted>You were assigned to team <team><muted>."
+  already: "<prefix><error>You're already on this team!"
+  full: "<prefix><error>This team is already full!"
+
+item:
+  team: "Choose a team"
+
+lobby:
+  no-opponent: "<prefix><error>Both teams need at least one player."
+
+core:
+  left: "Left"
+  right: "Right"
+  attacked: "<prefix><error>Your <core> <error>core is under attack!"
+  own: "<prefix><error>That's your own core!"
+  destroyed: "<prefix><muted>The <accent><core> <muted>core of team <team> <muted>was destroyed by <player><muted>!"
+  title: "<error>Core destroyed"
+  subtitle: "<muted><core> <dark>· <muted>Team <team>"
+
+round:
+  team: "<arrow>Team <team><dark>: <accent><players>"
+  start: "<prefix><muted>Let's go! Start a message with <accent>@ <muted>to chat with everyone."
+  winner: "<prefix><primary>Team <team> <primary>destroyed every enemy core and won!"
+  draw: "<prefix><muted>Time's up. Neither team destroyed all the enemy cores."
+
+timer:
+  round: "<cores>Time remaining <dark>● <white><time>"
+
+build:
+  outside: "<prefix><error>You can't place blocks here."
+
+chat:
+  global: "<accent><bold>[GLOBAL]</bold>"
+
+stats:
+  header: "<muted>Stats for <accent><player>"
+  lines:
+    - "<arrow><primary>Wins<dark>: <muted><wins>"
+    - "<arrow><primary>Losses<dark>: <muted><losses>"
+    - "<arrow><primary>Deaths<dark>: <muted><deaths>"
+    - "<arrow><primary>Kills<dark>: <muted><kills>"
+    - "<arrow><primary>Points<dark>: <muted><points>"
+top:
+  separator: "<muted><strikethrough>---------------------------------"
+  first: "<accent><bold>#1 <reset><primary><name><muted> ( <white><value><muted> )"
+  entry: "<reset>#<rank> <primary><name> <muted>( <white><value><muted> )"
+menu:
+  stats:
+    title: "<arrow><cores>Cores <dark>· <muted>Stats"
+    player: "<accent><player>"
+    player-lore:
+      - "<arrow><primary>Wins<dark>: <muted><wins>"
+      - "<arrow><primary>Losses<dark>: <muted><losses>"
+      - "<arrow><primary>Deaths<dark>: <muted><deaths>"
+      - "<arrow><primary>Kills<dark>: <muted><kills>"
+      - "<arrow><primary>Points<dark>: <muted><points>"
+    global: "<arrow><primary>Global Stats"
+  global-stats:
+    title: "<arrow><cores>Cores <dark>· <muted>Global Stats"
+    wins: "<arrow><primary>Wins"
+    deaths: "<arrow><primary>Deaths"
+    kills: "<arrow><primary>Kills"
+    losses: "<arrow><primary>Losses"
+    points: "<arrow><primary>Points"
+
+scoreboard:
+  title: "<cores><bold>Cores"
+  winner-team: "Team <team>"
+  team: "<muted><icon:mode> TEAM"
+  no-team: "<muted>No team"
+  cores: "<muted><icon:mode> CORES"
+  core-standing: "<success>✔ <team> <dark>· <white><core>"
+  core-attacked: "<error>⚠ <team> <dark>· <white><core>"
+  core-destroyed: "<dark>✘ <team> <dark>· <dark><core>"
+  kills: "<muted><icon:kills> KILLS"

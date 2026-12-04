@@ -1,0 +1,28 @@
+package me.blockcraft.core.staff;
+
+import me.blockcraft.common.db.Database;
+
+import java.util.UUID;
+
+/** The inventory a player had before entering staff mode, so a crash or quit mid-session loses nothing. */
+public final class StaffInventoryRepository {
+
+    private final Database db;
+    private final String server;
+
+    /** Rows belong to the server that holds the session: on a switch the next server logs the player in first. */
+    public StaffInventoryRepository(Database db, String server) {
+        this.db = db;
+        this.server = server;
+    }
+
+    public void save(UUID player, byte[] contents) {
+        db.update("INSERT INTO bc_staff_inventories (player_uuid, server, contents) VALUES (?, ?, ?) "
+                + "ON CONFLICT (player_uuid) DO UPDATE SET server = EXCLUDED.server, contents = EXCLUDED.contents, saved_at = NOW()",
+                player, server, contents);
+    }
+
+    public void delete(UUID player) {
+        db.update("DELETE FROM bc_staff_inventories WHERE player_uuid = ? AND server IN (?, '')", player, server);
+    }
+}

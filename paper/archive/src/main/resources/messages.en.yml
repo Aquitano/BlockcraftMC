@@ -1,0 +1,101 @@
+prefix: "<archive>Time Capsule <dark>» <reset>"
+arrival: "<archive>Time Capsule"
+commands:
+  setup:
+    description: "Set the arrival point and checkpoints for the exhibit you're in"
+  archive:
+    description: "Leave a note for future visitors with /archive note"
+join:
+  introduction: "<prefix><muted>Explore maps from past servers. Open the exhibits with your pocket watch, fly around, and read what the team left for you."
+hall:
+  welcome: "<archive>Time Capsule\n<muted>Maps from past servers, as they were.\n<muted>Use the pocket watch to visit them."
+hotbar:
+  guide: "<arrow><archive>Exhibits"
+  guide-lore:
+    - "<bullet><muted>Servers, old maps, and suggested visits"
+  note: "<arrow><archive>Note"
+  note-lore:
+    - "<click>Leave a note"
+menu:
+  text: "<muted><line>"
+  travel: "<left>Travel here"
+  sections:
+    title: "<arrow><archive>Time Capsule"
+    empty: "<muted>There are no exhibits yet. Check back soon."
+  entrance: "<arrow><primary>To the entrance hall"
+  entrance-lore:
+    - "<bullet><muted>Back to the beginning"
+  collection:
+    title: "<arrow><archive><origin>"
+  suggestions:
+    title: "<arrow><archive>Time Capsule <dark>· <muted>Suggested Visits"
+    name: "<arrow><archive>Suggested visits"
+    lore:
+      - "<bullet><muted>A starting point for each collection"
+      - "<left>Browse maps and checkpoints"
+    featured: "<bullet><accent>Suggested visit"
+  section:
+    fallback-category: "Other"
+    name: "<arrow><archive><origin> <dark>· <muted><category>"
+    origin: "<bullet><muted><origin>"
+    one-exhibit: "<bullet><muted>One exhibit"
+    exhibits: "<bullet><accent><count> <muted>exhibits"
+    open: "<left>View"
+  exhibit:
+    title: "<arrow><archive><origin> <dark>· <muted><exhibit>"
+    name: "<arrow><primary><exhibit>"
+    origin: "<bullet><muted><origin>"
+    year: "<bullet><accent><year>"
+    one-checkpoint: "<bullet><muted>One checkpoint"
+    checkpoints: "<bullet><accent><count> <muted>checkpoints"
+    open: "<right>Checkpoints and notes"
+  arrival: "<arrow><primary>Arrival"
+  checkpoint: "<arrow><primary><checkpoint>"
+  note:
+    name: "<arrow><accent>Note"
+    written: "<dark>by <muted><author> <dark>· <muted><date:'dd.MM.yyyy'>"
+    delete: "<right>Delete note"
+travel:
+  loading: "<prefix><muted>Loading the <archive><exhibit> <muted>exhibit…"
+  failed: "<prefix><error>Couldn't load <accent><exhibit><error>. Try again shortly."
+  arrived: "<prefix><muted>Welcome to <archive><exhibit> <dark>· <muted><origin>"
+  checkpoint: "<prefix><muted>You're at <archive><checkpoint><muted>."
+  checkpoint-described: "<prefix><archive><checkpoint><dark>: <muted><description>"
+  note: "<prefix><muted><accent><author> <muted>left a note here."
+figure:
+  name: "<accent><name>"
+note:
+  display: "<accent><text>\n<dark>by <muted><author> <dark>· <muted><date:'dd.MM.yyyy'>"
+  usage: "<prefix><muted>Use <accent>/archive note<muted> to leave a note here."
+  not-in-exhibit: "<prefix><error>Travel to an exhibit before leaving a note."
+  empty: "<prefix><error>Enter some text for your note."
+  left: "<prefix><success>Your note is now on display."
+  deleted: "<prefix><success>The note was deleted."
+  already-deleted: "<prefix><muted>The note was already deleted."
+  dialog:
+    title: "<arrow><archive>Note <dark>· <muted><exhibit>"
+    label: "What should future visitors know about this place?"
+    leave: "<success>Leave note"
+  delete:
+    prompt: "<prefix><muted>Delete the note by <accent><author><muted>? <delete> <cancel>"
+    accept: "<error>[Delete]"
+    cancel: "<muted>[Cancel]"
+    cancel-hover: "<muted>Back to the exhibit"
+setup:
+  help:
+    - " "
+    - "<muted>While in an exhibit:"
+    - "<muted>/setup spawn <dark>· <muted>Set the arrival point here"
+    - "<muted>/setup point add <dark>[<muted>Name<dark>] · <muted>Add or move a checkpoint here"
+    - "<muted>/setup point remove <dark>[<muted>Name<dark>] · <muted>Remove a checkpoint"
+    - " "
+  not-in-exhibit: "<prefix><error>You need to be inside an exhibit to do that."
+  invalid-name: "<prefix><error>A checkpoint name can be at most 32 characters long."
+  unknown-checkpoint: "<prefix><error>There's no checkpoint called <accent><checkpoint><error> here."
+  spawn-set: "<prefix><muted>Set the arrival point for <accent><what><muted>. Use <accent>/map save <muted>to save it."
+  checkpoint-set: "<prefix><muted>Set checkpoint <accent><what><muted>. Use <accent>/map save <muted>to save it."
+  checkpoint-removed: "<prefix><muted>Removed checkpoint <accent><what><muted>. Use <accent>/map save <muted>to save the change."
+  checkpoint:
+    title: "<arrow><archive>Checkpoint <dark>· <muted><checkpoint>"
+    label: "What can visitors see here?"
+    save: "<success>Save"

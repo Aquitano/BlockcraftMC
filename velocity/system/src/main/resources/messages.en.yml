@@ -1,0 +1,1001 @@
+tab:
+  header:
+    - "<muted>"
+    - " <muted>» <primary><ip> <dark>✘ <accent>Your network <muted>« "
+    - " <muted>Players online: <accent><online><dark>/<accent><max> "
+    - " <muted>"
+  footer:
+    - "<muted>"
+    - " <muted>Server <arrow><accent><server> <dark>"
+    - " <muted>Discord <arrow><accent><discord><dark> "
+    - " <muted>Forum <arrow><accent><website> "
+    - "<muted>"
+hub:
+  unavailable: "<prefix><error>No lobby servers are currently available."
+  already: "<prefix><error>You're already in the lobby."
+  connecting: "<prefix><success>Connecting you to the <accent>lobby<success>."
+client-mod:
+  required: <prefix><error><game> <error>needs the current Blockcraft mod. Install Fabric Loader, Fabric API and the latest Blockcraft mod for Minecraft 26.3, then reconnect.
+play:
+  games:
+    quicksg: <quicksg>QuickSG
+    emeraldrush: <emeraldrush>EmeraldRush
+    duell: <duell>Duel
+    bedwars: <bedwars>BedWars
+    mlgrush: <mlgrush>MLG Rush
+    knockbackffa: <knockbackffa>Knockback FFA
+    zombies: <zombies>Zombies
+    cores: <cores>Cores
+    sternenfront: <sternenfront>Clone Wars
+    endergames: <endergames>EnderGames
+    ttt: <ttt>TTT
+    ttt2: <ttt>TTT 2
+    skywars: <skywars>SkyWars
+    archive: <archive>Time Capsule
+  usage: '<prefix><error>Usage: /play \<game>'
+  starting: "<prefix><muted>The server for <game> <muted>is starting. You'll connect when it's ready, in about a minute."
+  waiting: "<prefix><muted>The server for <game> <muted>is starting. You'll connect when it's ready."
+  start-failed: "<prefix><error>Could not start the server for <game><error>. Try again shortly."
+  unavailable: "<prefix><muted>No round of <game> <muted>is open right now. Try again shortly."
+  no-room-for-party: "<prefix><muted>No round of <game> <muted>has room for your whole party of <accent><count> players<muted>."
+  already: "<prefix><error>You're already on this server."
+  connecting: "<prefix><muted>Opening a round of <game> <muted>for you…"
+  rematch: "<prefix><muted>Rematch! Opening a new round of <game> <muted>for both of you…"
+  rematch-unavailable: "<prefix><muted>No round of <game> <muted>has room for both of you right now. Try again shortly."
+login:
+  version: "<prefix><error>This Minecraft version is too old. <muted>Use Minecraft Java <accent><version><muted> or a newer supported version."
+  maintenance:
+    - "<prefix><muted>You can't join <error><ip> <muted>right now."
+    - " <muted>The network is undergoing <error>maintenance<muted>."
+  full:
+    - "<prefix><muted>The server has reached its <error>player limit <muted>of <error><max><muted>."
+    - "<error>"
+    - "<muted>Only <error>players <muted>with the <error>Premium rank <muted>can still <error>join."
+    - "<muted>Discord: <error><discord>"
+  error:
+    - "<prefix><muted>The database for <error><ip> <muted>is currently unavailable."
+    - " <muted>Try again in a few minutes."
+
+msg:
+  usage: "<prefix><error>Use /msg \\<name> \\<message>"
+  reply-usage: "<prefix><error>Use /r \\<message>"
+  self:
+    - "<prefix><error>You can't message yourself. <muted>Your echo has the day off."
+    - "<prefix><error>You can't message yourself. <muted>Enderman Mail doesn't deliver thoughts."
+    - "<prefix><error>You can't message yourself. <muted>Try a message in a bottle. There’s a pond nearby."
+  offline: "<prefix><error>That player isn't online."
+  disabled: "<prefix><error><player> <muted>isn't accepting private messages right now."
+  nobody-to-answer: "<prefix><error>You haven't messaged anyone yet."
+  to-target: "<white><sender> <success>» <target><muted>: <white><message>"
+  to-sender: "<white><sender> <error>« <target><muted>: <white><message>"
+  afk: "<prefix><accent><player> <muted>is AFK and can read your message later."
+ignore:
+  usage:
+    - "<prefix><muted>Ignore: <accent>/ignore \\<player>"
+    - "<prefix><muted>Stop ignoring: <accent>/unignore \\<player>"
+    - "<prefix><muted>Your list: <accent>/ignore list"
+  unknown: "<prefix><error>The network doesn’t know <accent><player><error>."
+  self: "<prefix><muted>Sometimes that would be nice. You can't do it, though."
+  staff: "<prefix><error>You can't ignore staff members."
+  already: "<prefix><muted>You're already ignoring <accent><player><muted>."
+  full: "<prefix><error>You're already ignoring <accent><max> <error>players."
+  added: "<prefix><success>You're now ignoring <accent><player><success>. You won't receive messages, invitations, or requests from <accent><player><success>."
+  not-ignored: "<prefix><error>You aren't ignoring <accent><player><error>."
+  removed: "<prefix><success>You're no longer ignoring <accent><player><success>."
+  list-empty: "<prefix><muted>You aren't ignoring anyone."
+  list-header: "<prefix><muted>Ignored players <dark>(<accent><count><dark>/<muted><max><dark>)"
+  list-entry: "<bullet><muted><player>"
+party:
+  help:
+    - "<bullet><primary>PARTY HELP <dark>●"
+    - ""
+    - "<primary>Party <arrow><reset><muted>Show this list: <accent>/party help"
+    - "<primary>Party <arrow><reset><muted>Invite players: <accent>/party invite \\<player>"
+    - "<primary>Party <arrow><reset><muted>List all members: <accent>/party list"
+    - "<primary>Party <arrow><reset><muted>Leave the party: <accent>/party leave"
+    - "<primary>Party <arrow><reset><muted>Accept an invitation: <accent>/party accept"
+    - "<primary>Party <arrow><reset><muted>Decline an invitation: <accent>/party deny"
+    - "<primary>Party <arrow><reset><muted>Remove a player: <accent>/party kick \\<player>"
+    - "<primary>Party <arrow><reset><muted>Transfer leadership: <accent>/party promote \\<player>"
+    - "<primary>Party <arrow><reset><muted>Ask for an invitation: <accent>/party join \\<Leader>"
+    - "<primary>Party <arrow><reset><muted>Party-Chat: <accent>/pc \\<message>"
+  join-usage: "<primary>Party <arrow><reset><muted>Use: <accent>/party join \\<Leader>"
+  invite-usage: "<primary>Party <arrow><reset><muted>Use: <accent>/party invite \\<player>"
+  invite-no-permission: "<primary>Party <arrow><reset><error>You don't have permission to invite players."
+  kick-usage: "<primary>Party <arrow><reset><muted>Use: <accent>/party kick \\<player>"
+  kick-no-permission: "<primary>Party <arrow><reset><error>You don't have permission to remove players."
+  promote-usage: "<primary>Party <arrow><reset><muted>Use: <accent>/party promote \\<player>"
+  target-offline: "<primary>Party <arrow><reset><error>That player isn't online."
+  target-not-leader: "<primary>Party <arrow><reset><error>That player isn't a party leader."
+  target-in-party: "<primary>Party <arrow><reset><error>That player is already in a party."
+  invites-disabled: "<primary>Party <arrow><reset><error><player> <muted>isn't accepting party invitations right now."
+  invite-self:
+    - "<primary>Party <arrow><reset><error>You can't invite yourself. <muted>You're already on your guest list."
+    - "<primary>Party <arrow><reset><error>You can't invite yourself. <muted>Your shadow doesn't count as a second player."
+  already-in-party: "<primary>Party <arrow><reset><muted>You're already in a party."
+  not-in-party: "<primary>Party <arrow><reset><muted>You aren't in a party."
+  only-leader-invites: "<primary>Party <arrow><reset><error>Only party leaders can invite players."
+  only-leader-kicks: "<primary>Party <arrow><reset><error>Only party leaders can remove players."
+  only-leader-promotes: "<primary>Party <arrow><reset><error>Only party leaders can transfer leadership."
+  promote-self: "<primary>Party <arrow><reset><muted>You're already the party leader."
+  promoted: "<primary>Party <arrow><reset><accent><player><success> now leads the party."
+  leader-handed-over: "<primary>Party <arrow><reset><muted>The party leader disconnected. <accent><player><muted> now leads the party."
+  not-your-member: "<primary>Party <arrow><reset><muted>That player isn't in your party."
+  created: "<primary>Party <arrow><reset><success>You created a party."
+  list-leader: "<primary>Party <arrow><reset><success>Leader: <accent><player> <success>- <accent><server>"
+  list-members: "<primary>Party <arrow><reset><success>Members:"
+  list-member: "<primary>Party <arrow><reset><accent><player> <success>- <accent><server>"
+  leader-offline: "<primary>Party <arrow><reset><error>The party leader isn't online."
+  disbanded-by-leave: "<primary>Party <arrow><reset><error>The party leader left, so the party disbanded."
+  disbanded-by-disconnect: "<primary>Party <arrow><reset><error>The party disbanded because its leader disconnected."
+  left-and-disbanded: "<primary>Party <arrow><reset><error>You left and the party disbanded."
+  left: "<primary>Party <arrow><reset><error>You left the party."
+  member-left: "<primary>Party <arrow><reset><accent><player> <error>left the party."
+  full: "<primary>Party <arrow><reset><error>The party is full."
+  invited: "<primary>Party <arrow><reset><success>You invited <accent><player><success> to the party."
+  invite-received: "<primary>Party <arrow><reset><accent><player><success> invited you to their party."
+  invite-buttons: "<primary>Party <arrow><reset><buttons>"
+  invite-accept-hover: "<accent>Click to accept the invitation."
+  invite-deny-hover: "<muted>Click to decline the invitation."
+  denied: "<primary>Party <arrow><reset><muted>You declined the invitation."
+  denied-by: "<primary>Party <arrow><reset><accent><player> <muted>declined your invitation."
+  join-requested: "<primary>Party <arrow><reset><success>You asked <accent><player><success> for a party invitation."
+  join-request: "<primary>Party <arrow><reset><accent><player><success> wants to join your party."
+  join-request-click: "<primary>Party <arrow><reset><success>Invite <accent><player><success> with <accent>/party invite <player><success>."
+  join-request-hover: "<accent>Click to invite <player>."
+  join-requests-disabled: "<primary>Party <arrow><reset><error><player> <muted>isn't accepting requests to join right now."
+  join-request-cooldown: "<primary>Party <arrow><reset><error>You just asked for an invitation."
+  not-invited: "<primary>Party <arrow><reset><muted>You don't have an invitation."
+  invite-expired: "<primary>Party <arrow><reset><error>That invitation expired."
+  joined: "<primary>Party <arrow><reset><success>You joined the party led by <accent><player><success>."
+  member-joined-leader: "<primary>Party <arrow><reset><accent><player><success> joined the party."
+  member-joined: "<primary>Party <arrow><reset><accent><player><success> joined the party."
+  kicked: "<primary>Party <arrow><reset><error>You were removed from the party led by <accent><player><error>."
+  kicked-leader: "<primary>Party <arrow><reset><success>You removed <accent><player><success> from the party."
+  kicked-members: "<primary>Party <arrow><reset><accent><player><error> was removed from the party."
+  chat: "<primary>Party <arrow><reset><error><player><white>: <accent><message>"
+  chat-usage: "<primary>Party <arrow><reset><muted>Enter a message to send to your party."
+  chat-empty: "<primary>Party <arrow><reset><muted>The message can't be empty."
+  leader-moved: "<primary>Party <arrow><reset><success>The party joined <accent><server><success>."
+  following: "<primary>Party <arrow><reset><success>The party is joining <accent><server><success>."
+  no-room: "<primary>Party <arrow><reset><error>There is no room for you on <accent><server><error>, so you are staying here."
+
+prefix: "<primary><ip> <dark>» <reset>"
+player-only: "<error>Only players can use this command!"
+player-unknown: "<prefix><error>Unknown player <accent><player><error>."
+player-ambiguous: "<prefix><error>The name <accent><player> <error>matches multiple players. Use an unambiguous name."
+no-permission: "<prefix><error>You do not have permission to do that."
+request-failed: "<prefix><error>The request could not be completed. Please let a staff member know."
+request:
+  accept: "<success>[Accept]"
+  decline: "<error>[Decline]"
+command-blocked: "<prefix><error>Unavailable!"
+blocked-replies:
+  pl: &plugins
+    - "<muted>Plugins (6): <success>Coffee, Patience, Redstone, Kevos, Spaghetti, Diary"
+    - "<muted>Plugins (6): <success>Coffee, Coffee, Coffee, Coffee, Coffee, Coffee"
+  plugins: *plugins
+  version: "<muted>This server runs <primary>Blockcraft 1.8.9-nostalgie<muted>. Latest version? As far as we're concerned."
+kicked-to-lobby: "<prefix><muted>You were <error>disconnected <muted>from <game><muted>. Reason: <error><reason>"
+kicked-to-lobby-no-reason: "<prefix><muted>You were <error>disconnected <muted>from <game><muted>."
+resource-pack:
+  retrying: "<muted>The download failed. Retrying."
+  unsupported-profile: "<error>No resource pack profile is available for this destination yet.<newline><muted>Please reconnect."
+  prompt: "<primary><ip> <muted>requires our resource pack for <white>custom menus and icons<muted>."
+  unavailable: "<error>Our resource pack is currently unavailable.<newline><muted>Please try again later."
+  declined: "<error>Blockcraft requires the resource pack.<newline><muted>Enable server resource packs for Blockcraft and reconnect."
+  failed: "<error>The resource pack could not load.<newline><muted>Check your connection and reconnect."
+  timeout: "<error>The resource pack took too long to load.<newline><muted>Check your connection and reconnect."
+broadcast:
+  friends: "<primary>Did you know? <bullet><muted>Use <click:suggest_command:'/friend jump '><hover:show_text:'<muted>Click to put the command in chat'><accent>/friend jump</hover></click><muted> to spectate a friend's round."
+  premium: "<primary>Did you know? <bullet><muted>Ranks such as Premium help support <ip>. Find them at <shop>."
+  report: "<primary>Did you know? <bullet><muted>Use <click:suggest_command:'/report '><hover:show_text:'<muted>Click to put the command in chat'><accent>/report</hover></click><muted> to tell staff about suspicious behavior."
+  teamspeak: "<primary>Did you know? <bullet><muted>Join our TeamSpeak at <teamspeak>."
+  support: "<primary>Did you know? <bullet><muted>Use <click:suggest_command:'/support'><hover:show_text:'<muted>Click to put the command in chat'><accent>/support</hover></click><muted> for help with questions or problems."
+  youtuber: "<primary>Did you know? <bullet><muted>Make videos about <ip>? Use <click:suggest_command:'/youtuber'><hover:show_text:'<muted>Click to put the command in chat'><accent>/youtuber</hover></click><muted> to learn about the YouTuber rank."
+  discord: "<primary>Did you know? <bullet><muted>Use <click:suggest_command:'/discord'><hover:show_text:'<muted>Click to put the command in chat'><accent>/discord</hover></click><muted> for help and news."
+  pond: "<primary>Did you know? <bullet><muted>They say a golden carp lives in the pond. Patience helps."
+  retro: "<primary>Did you know? <bullet><muted>Some button sequences are older than Minecraft."
+  secrets: "<primary>Did you know? <bullet><muted>The villager lost his receipts. Ask the pond."
+help:
+- <bullet><primary>COMMANDS <dark>● <muted>Click a command to put it in chat.
+- ''
+- ' <accent>Play'
+- '  <click:suggest_command:''/lobby''><hover:show_text:''<muted>Return to a lobby from anywhere.''><primary>/lobby <muted>- <white>Return to the lobby.</hover></click>'
+- '  <click:suggest_command:''/play ''><hover:show_text:''<muted>Join an available round, for example /play bedwars.''><primary>/play <Game> <muted>- <white>Join a game.</hover></click>'
+- '  <click:suggest_command:''/duel ''><hover:show_text:''<muted>Both players must be in a lobby with no party or queue. Choose rules in the arena.''><primary>/duel <Player> <muted>- <white>Challenge someone to a duel.</hover></click>'
+- '  <click:suggest_command:''/ranked''><hover:show_text:''<muted>Find an opponent with a similar Elo. Use /ranked leave to stop.''><primary>/ranked <muted>- <white>Find a ranked duel opponent.</hover></click>'
+- '  <click:suggest_command:''/rejoin''><hover:show_text:''<muted>Works while the round is holding your slot.''><primary>/rejoin <muted>- <white>Return to your current round.</hover></click>'
+- '  <click:suggest_command:''/afk''><hover:show_text:''<muted>Toggle AFK. Move to come back.''><primary>/afk <muted>- <white>Mark yourself away.</hover></click>'
+- ''
+- ' <accent>Friends & Parties'
+- '  <click:suggest_command:''/friend ''><hover:show_text:''<muted>Add friends and spectate their rounds with /friend jump.''><primary>/friend <muted>- <white>Manage your friends.</hover></click>'
+- '  <click:suggest_command:''/party ''><hover:show_text:''<muted>Invite players and join rounds together.''><primary>/party <muted>- <white>Start a party.</hover></click>'
+- '  <click:suggest_command:''/msg ''><hover:show_text:''<muted>Use /r to answer the last private message.''><primary>/msg <Player> <Message> <muted>- <white>Send a private message.</hover></click>'
+- '  <click:suggest_command:''/ignore ''><hover:show_text:''<muted>Players you ignore cannot message or invite you.''><primary>/ignore <muted>- <white>Manage ignored players.</hover></click>'
+- ''
+- ' <accent>Profile'
+- '  <click:suggest_command:''/stats''><hover:show_text:''<muted>In games only. Add a name to show another player’s stats.''><primary>/stats <muted>- <white>View your stats.</hover></click>'
+- '  <click:suggest_command:''/top ''><hover:show_text:''<muted>In games only: kills, deaths, wins, loses or points.''><primary>/top <Stat> <muted>- <white>View the game leaderboard.</hover></click>'
+- '  <click:suggest_command:''/level''><hover:show_text:''<muted>Show your progress and upcoming rewards.''><primary>/level <muted>- <white>View your level and progress.</hover></click>'
+- '  <click:suggest_command:''/coins''><hover:show_text:''<muted>Use /coins top to see who has the most coins.''><primary>/coins <muted>- <white>View your coins.</hover></click>'
+- '  <click:suggest_command:''/erfolge''><hover:show_text:''<muted>See achievements you have earned and those still to unlock.''><primary>/erfolge <muted>- <white>Open achievements.</hover></click>'
+- '  <click:suggest_command:''/elo''><hover:show_text:''<muted>Use /elo top to see the season leaders.''><primary>/elo <muted>- <white>View your Duel Elo.</hover></click>'
+- '  <click:suggest_command:''/daily''><hover:show_text:''<muted>Lobby only. Claim a new reward every day.''><primary>/daily <muted>- <white>View your daily reward streak.</hover></click>'
+- ''
+- ' <accent>Server'
+- '  <click:suggest_command:''/report ''><hover:show_text:''<muted>Staff will review your report.''><primary>/report <Player> <muted>- <white>Report a player.</hover></click>'
+- '  <click:suggest_command:''/discord''><hover:show_text:''<muted>Find help and news on Discord.''><primary>/discord <muted>- <white>Open Discord or link your account.</hover></click>'
+- '  <click:suggest_command:''/premium''><hover:show_text:''<muted>Use /premium for shop ranks and /yt for the YouTuber rank.''><primary>/premium /yt <muted>- <white>Learn about ranks.</hover></click>'
+- '  <click:suggest_command:''/ping''><hover:show_text:''<muted>Your connection latency in milliseconds.''><primary>/ping <muted>- <white>View your ping.</hover></click>'
+- ''
+ranked:
+  joined: "<prefix><muted>Looking for a ranked opponent. Your Elo: <accent><rating> <dark>(season <season>)<muted>. Use /ranked leave to stop."
+  already: "<prefix><muted>You're already looking for a ranked opponent."
+  left: "<prefix><muted>You left the ranked queue."
+  not-queued: "<prefix><muted>You're not in the ranked queue."
+  lobby-only: "<prefix><error>You can only join the ranked queue from a lobby."
+  party: "<prefix><error>Ranked duels are solo. Leave your party first."
+  failed: "<prefix><error>Couldn't load your Elo. Try again shortly."
+  searching: "<duell>Ranked <dark>· <muted>Searching <accent><time> <dark>· <muted>± <range> Elo"
+  found: "<prefix><muted>Opponent found: <accent><opponent> <dark>(<white><rating> Elo<dark>)<muted>. This duel counts toward your Elo."
+  cancelled: "<prefix><muted>The ranked duel was canceled. Use /ranked to search again."
+rejoin:
+  offer: "<prefix><muted>Your round is still underway and holding your place."
+  button: "<success>[Return to Round]"
+  button-hover: "<muted>Click to return to your current round."
+  returning: "<prefix><muted>Returning you to your round…"
+  none: "<prefix><muted>No active round is holding a place for you."
+ping:
+  - "<prefix><muted>Your ping is <success><ping> ms<muted>."
+  - "<prefix><muted>Your ping is <success><ping> ms<muted>. The ender pearl came by mail."
+  - "<prefix><muted>Your ping is <success><ping> ms<muted>. Measured without a redstone repeater."
+  - "<prefix><muted>Your ping is <success><ping> ms<muted>. The villager calls that delivery time."
+online: "<prefix><muted>There are <accent><count> <muted>players online."
+mod: "<prefix><muted>There are <accent><count> <muted>staff members online."
+seen:
+  usage: '<prefix><muted>Usage: <error>/seen \<player>'
+  online: "<prefix><accent><player> <muted>is online on <accent><server><muted>."
+  offline: "<prefix><accent><player> <muted>was last online <accent><time> <muted>ago."
+playtime:
+  total: "<prefix><accent><player> <muted>has played for <accent><time><muted>."
+duration:
+  second: second
+  seconds: seconds
+  minute: minute
+  minutes: minutes
+  hour: hour
+  hours: hours
+  day: day
+  days: days
+  week: week
+  weeks: weeks
+  month: month
+  months: months
+  year: year
+  years: years
+  remaining: "<time>"
+  permanent: "<error>Permanent"
+friends:
+  anniversary-one: "<primary>Friends <arrow><reset><muted>You and <accent><player> <muted>have been friends for a year today. Time for a duel?"
+  anniversary: "<primary>Friends <arrow><reset><muted>You and <accent><player> <muted>have been friends for <accent><years> <muted>years today. Time for a duel?"
+  help:
+    - "<bullet><primary>FRIEND COMMANDS <dark>●"
+    - ""
+    - "<primary>Friends <arrow><reset><muted>Show this list: <accent>/friend help"
+    - '<primary>Friends <arrow><reset><muted>Send a request: <accent>/friend add \<player>'
+    - '<primary>Friends <arrow><reset><muted>Accept a request: <accent>/friend accept \<player>'
+    - '<primary>Friends <arrow><reset><muted>Decline a request: <accent>/friend deny \<player>'
+    - '<primary>Friends <arrow><reset><muted>Remove a friend: <accent>/friend remove \<player>'
+    - "<primary>Friends <arrow><reset><muted>List friends: <accent>/friends"
+    - '<primary>Friends <arrow><reset><muted>Join or spectate a friend: <accent>/friend jump \<player>'
+  usage-add: '<primary>Friends <arrow><reset><muted>Usage: <accent>/friend add \<player>'
+  usage-accept: '<primary>Friends <arrow><reset><muted>Usage: <accent>/friend accept \<player>'
+  usage-deny: '<primary>Friends <arrow><reset><muted>Usage: <accent>/friend deny \<player>'
+  usage-remove: '<primary>Friends <arrow><reset><muted>Usage: <accent>/friend remove \<player>'
+  usage-jump: '<primary>Friends <arrow><reset><muted>Usage: <accent>/friend jump \<player>'
+  unknown: "<primary>Friends <arrow><reset><error>The network doesn't know <accent><player><error>."
+  self: "<primary>Friends <arrow><reset><muted>You're already your own best friend."
+  already: "<primary>Friends <arrow><reset><muted><player> <muted>is already your friend."
+  full: "<primary>Friends <arrow><reset><error>You already have <accent><max> <error>friends."
+  target-full: "<primary>Friends <arrow><reset><error><player><error>'s friends list is full."
+  requests-disabled: "<primary>Friends <arrow><reset><error><player> <muted>isn't receiving friend requests right now."
+  already-requested: "<primary>Friends <arrow><reset><muted>You and <accent><player> <muted>already have a pending request."
+  requested: "<primary>Friends <arrow><reset><success>Your request to <accent><player> <success>expires in <accent><minutes> <success>minutes."
+  request-received: "<primary>Friends <arrow><reset><accent><player> <success>wants to be your friend."
+  request-buttons: "<primary>Friends <arrow><reset><buttons>"
+  request-accept-hover: "<accent>Click to add <player> as a friend."
+  request-deny-hover: "<muted>Click to decline the request from <player>."
+  no-request: "<primary>Friends <arrow><reset><error>There is no pending request from <accent><player><error>."
+  accepted: "<primary>Friends <arrow><reset><success><player> <success>is now your friend."
+  accepted-by: "<primary>Friends <arrow><reset><success><player> <success>accepted your request."
+  denied: "<primary>Friends <arrow><reset><muted>You declined the request from <accent><player><muted>."
+  not-a-friend: "<primary>Friends <arrow><reset><error><player> <error>isn't your friend."
+  removed: "<primary>Friends <arrow><reset><muted><player> <muted>is no longer your friend."
+  removed-by: "<primary>Friends <arrow><reset><muted><player> <muted>removed you from their friends list."
+  list-header: "<primary>Friends <arrow><reset><muted>Your friends <dark>(<accent><count><dark>/<muted><max><dark>)"
+  list-empty: '<primary>Friends <arrow><reset><muted>No friends yet. <accent>/friend add \<player>'
+  list-online: "<bullet><success><player> <dark>● <muted><server>"
+  list-offline: "<bullet><muted><player> <dark>● <muted>Offline"
+  list-request: "<bullet><accent><player> <muted>wants to be your friend."
+  list-request-hover: "<accent>Click to accept <player>."
+  offline: "<primary>Friends <arrow><reset><muted><player> <muted>is not online."
+  already-there: "<primary>Friends <arrow><reset><muted>You're already on the same server as <accent><player><muted>."
+  unavailable: "<primary>Friends <arrow><reset><error>The server <accent><player> <error>is on isn't accepting players."
+  jumping: "<primary>Friends <arrow><reset><success>Joining <accent><player> <success>on <accent><server><success>."
+  watching: "<primary>Friends <arrow><reset><success>The round for <accent><player> <success>has already started <dark>● <success>spectating on <accent><server><success>."
+  joined: "<primary>Friends <arrow><reset><success><player> <success>is now online."
+  joined-anniversary: "<primary>Friends <arrow><reset><success><player> <success>is online and celebrating <accent><years> years <ip><success>."
+  joined-anniversary-one: "<primary>Friends <arrow><reset><success><player> <success>is online and celebrating <accent>one year <ip><success>."
+  left: "<primary>Friends <arrow><reset><muted><player> <muted>is now offline."
+duel:
+  usage: "<prefix><muted>/duel <Player> opens the duel rules in the lobby. In the Duel Zone, hit a player with the challenge sword. Use /duel cancel to withdraw your invitation."
+  unavailable: "<prefix><error>You cannot challenge this player right now."
+  self: "<prefix><error>You cannot challenge yourself."
+  busy:
+    not-in-lobby: "<prefix><error>You can only challenge from a lobby. <muted>Use /lobby to get there."
+    in-party: "<prefix><error>You cannot challenge anyone while in a party. <muted>Use /party leave to exit."
+    in-queue: "<prefix><error>You're waiting for a ranked duel. <muted>Use /ranked leave to stop."
+    vanished: "<prefix><error>You cannot challenge anyone while vanished."
+  pending: "<prefix><error>You already have a pending challenge. <muted>Use /duel cancel to withdraw it."
+  cooldown: "<prefix><error>Wait <accent><seconds> seconds<error> before challenging again."
+  target-busy: "<prefix><accent><player> <error>cannot be challenged right now. <muted>Both players must be in a lobby with no party or queue."
+  expired: "<prefix><error>This duel invitation has expired."
+  invitation: "<prefix><accent><player> <muted>challenges you: <mode> <dark>· <combat> <dark>· <muted>Best of <games>. Click to accept or hit back in the Duel Zone. This invitation expires in <seconds> seconds."
+  buttons: "<prefix><buttons>"
+  accept-hover: "<muted>Accept the challenge and enter the arena."
+  decline-hover: "<muted>Decline the challenge and notify your challenger."
+  sent: "<prefix><success>Invitation sent. <muted>Click here to cancel."
+  cancel-hover: "<muted>Cancel the challenge."
+  cancelled: "<prefix><muted>The challenge was canceled or expired."
+  declined: "<prefix><accent><player> <muted>declined your challenge."
+  you-declined: "<prefix><muted>You declined the challenge."
+  accepted: "<prefix><accent><player> <success>accepted. <muted>You'll both enter a private arena shortly."
+  no-arena: "<prefix><error>No duel arena is available right now. <muted>Try again shortly."
+  you-accepted: "<prefix><success>Challenge accepted. <muted>You'll both enter a private arena shortly."
+  legacy: "<accent>1.8 PvP"
+  modern: "<accent>Modern PvP"
+  mode:
+    vs: "<duell>1v1"
+    sg: "<duell>Survival Games"
+    superjump: "<duell>SuperJump"
+    sumo: "<duell>Sumo"
+    mlgrush: "<duell>MLG Rush"
+    throw: "<duell>Throw Fight"
+report:
+  usage: "<error>Reports <arrow><reset>Usage: <error>/report [player] [reason] [details]"
+  notify:
+    status-on: "<error>Reports <arrow><reset>Notifications: <success>ON"
+    status-off: "<error>Reports <arrow><reset>Notifications: <error>OFF"
+    disabled: "<error>Reports <arrow><reset>Report notifications are now <error>OFF<reset>."
+    already-disabled: "<error>Reports <arrow><reset>Report notifications are already <error>OFF<reset>."
+    enabled: "<error>Reports <arrow><reset>Report notifications are now <success>ON<reset>."
+    already-enabled: "<error>Reports <arrow><reset>Report notifications are already <success>ON<reset>."
+    usage: "<error>Reports <arrow><reset>Toggle notifications with <error>/report notify [on|off]"
+    failed: "<error>Reports <arrow><reset><error>Could not save your setting. Try again."
+  unknown-player: "<error>Reports <arrow><reset><error>This player is unknown or not visible."
+  self: "<error>Reports <arrow><reset>You cannot report yourself!"
+  exists: "<error>Reports <arrow><reset>You've already reported this player!"
+  invalid-player: "<error>Reports <arrow><reset>That isn't a valid player name."
+  reason-too-long: "<error>Reports <arrow><reset>Your reason must be at most <error><bold><max> <reset><muted>characters."
+  error: "<error>Reports <arrow><reset>Could not save your report. Try again later."
+  cooldown: "<error>Reports <arrow><reset>You can use this command again in <error><bold><seconds> <reset><muted>seconds."
+  success: "<error>Reports <arrow><reset><muted>You reported <error><bold><player><reset><muted> successfully."
+  claimed: "<error>Reports <arrow><reset><muted>A staff member is reviewing your report <accent>#<id><muted>. Thank you for your help!"
+  offline-server: Offline
+  claim:
+    taken: "<error>Reports <arrow><reset><muted>You're now handling report <accent>#<id><muted>."
+    unavailable: "<error>Reports <arrow><reset><muted>Report <accent>#<id><muted> has already been claimed or closed."
+    closed: "<error>Reports <arrow><reset><muted>Report <accent>#<id><muted> is already closed."
+  staff:
+    notice: "<error>Reports <arrow><reset><accent><bold><reporter> <reset><muted>reported <target><muted>!"
+    target: "<error><bold><reported>"
+    goto-command: "/goto <reported>"
+    hover:
+      - "<error><bold><reported>"
+      - ""
+      - "<muted>Reporter: <accent><reporter>"
+      - "<muted>Reason: <accent><reason>"
+      - "<muted>Server: <accent><server>"
+    hover-goto:
+      - ""
+      - "<muted>Click to jump to <accent><reported><muted>."
+    reason: "<error>Reports <arrow><reset><muted>Reason: <accent><reason>"
+    count: "<error>Reports <arrow><reset><muted>There are now <accent><count> <muted>reports against <error><reported><muted>."
+setmax:
+  current: <prefix><muted>The player limit is <accent><max><muted>.
+  done: <prefix><muted>Set the maximum <accent>player count<muted> to <accent><max><muted>.
+moderation:
+  self: <prefix><error>You cannot do that to yourself.
+  protected: <prefix><error>This player has a rank equal to or above yours.
+  issuer-outranks: <prefix><error>This was issued by someone who outranks you.
+  error: <prefix><error>Could not save this punishment. Try again.
+ban:
+  use-strafe: <prefix><error>Use <accent>/strafe
+  notify:
+  - <error><bold>Punishment <arrow><reset><error><player><muted> was banned from the <error>network <muted>.
+  - '<error><bold>Punishment <arrow><reset><muted>Reason: <error><reason>'
+  - '<error><bold>Punishment <arrow><reset><muted>By: <error><issuer>'
+  - '<error><bold>Punishment <arrow><reset><muted>Length: <error><remaining>'
+  screen-temporary:
+  - <muted>You were banned on the <primary><ip> network<muted>.
+  - ' <muted>Reason: <white><reason> '
+  - ' '
+  - ' <muted>Time remaining:'
+  - <white><remaining>
+  - ' '
+  - ' <muted>Think the ban was unfair? Submit an <accent>appeal<muted> on the forum:'
+  - ' <accent><website>/Forum '
+  - ' <muted>or on TeamSpeak:'
+  - ' <accent><teamspeak>'
+  screen-permanent:
+  - <muted>You were banned on the <primary><ip> network<muted>.
+  - ' <muted>Reason: <white><reason> '
+  - ' '
+  - ' <muted>This ban is <error>permanent<muted>. It will end'
+  - ' <muted>only if staff lift it.'
+  - ' '
+  - ' <muted>Think the ban was unfair? Submit an <accent>appeal<muted> on the forum:'
+  - ' <accent><website>/Forum '
+  - ' <muted>or on TeamSpeak:'
+  - ' <accent><teamspeak>'
+mute:
+  use-strafe: <prefix><muted>Use <error>/strafe \<name> \<reason>
+  notify:
+  - <prefix><muted>Player <error><player> <muted>was muted.
+  - '<prefix><muted>Reason: <error><reason>'
+  - '<prefix><muted>By: <error><issuer>'
+  - '<prefix><muted>Time remaining: <error><remaining>'
+  screen-temporary:
+  - <muted>You were muted on the <primary><ip> network<muted>.
+  - ' <muted>Reason: <white><reason> '
+  - ' '
+  - ' <muted>Time remaining:'
+  - <white><remaining>
+  - ' '
+  - ' <muted>Think the mute was unfair? Submit an <accent>appeal<muted> on the forum:'
+  - ' <accent><website>/Forum '
+  - ' <muted>or on TeamSpeak:'
+  - ' <accent><teamspeak>'
+  screen-permanent:
+  - <muted>You were muted on the <primary><ip> network<muted>.
+  - ' <muted>Reason: <white><reason> '
+  - ' '
+  - ' <muted>This mute is <error>permanent<muted>. It will end'
+  - ' <muted>only if staff lift it.'
+  - ' '
+  - ' <muted>Think the mute was unfair? Submit an <accent>appeal<muted> on the forum:'
+  - ' <accent><website>/Forum '
+  - ' <muted>or on TeamSpeak:'
+  - ' <accent><teamspeak>'
+  check-failed: <prefix><error>Could not check your message. Try again shortly.
+unban:
+  usage: <prefix><muted>Usage:<error> /unban \<player>
+  not-banned: <prefix><muted>This <error>player <muted>is not banned.
+  done: <prefix><muted>This <error>player <muted>has been unbanned.
+  notify:
+  - <error><bold>Punishment <arrow><reset><muted>Player <accent><player> <muted>was unbanned by <error><issuer><muted>.
+unmute:
+  usage: <prefix><muted>Usage:<error> /unmute \<player>
+  not-muted: <prefix><muted>This <error>player <muted>is not muted.
+  done: <prefix><muted>This <error>player <muted>has been unmuted.
+  notify:
+  - <prefix><muted>Player <error><player> <muted>was unmuted by <error><issuer><muted>.
+tempban:
+  usage: <prefix><muted>Usage:<error> /tempban \<player> \<duration> \<reason>
+  unbannable: <prefix><error>You cannot ban this player!
+  already-banned: <prefix><muted>This <error>player <muted>is already banned.
+  too-long: <prefix><error>A ban can last up to <accent><days> days<error>. For a permanent ban, use <accent>/strafe<error>.
+  units: &id001
+  - <prefix><muted>Enter the duration as a number and a unit, such as <error>30m<muted>, <error>12h <muted>or <error>16d<muted>.
+  - '<prefix><muted>Units: <error>s <muted>| <error>m <muted>| <error>h <muted>| <error>d <muted>| <error>w <muted>| <error>mon <muted>| <error>y'
+  done: <prefix><muted>Player <error><player><muted> was banned.
+tempmute:
+  usage: '<prefix><error>Usage: /tempmute \<player> \<duration> \<reason>'
+  already-muted: <prefix><error>This player is already muted.
+  too-long: <prefix><error>A mute can last up to <accent><days> days<error>. For a permanent mute, use <accent>/strafe<error>.
+  units: *id001
+  done: <prefix><muted>You muted <error><player><muted>.
+banlist:
+  empty: <prefix><accent>No players are banned right now.
+  header: '<prefix><muted>Currently banned: '
+  entry: <prefix><error><player> <dark>| <muted>/check<error> <player>
+  newest: <prefix><muted>Showing the latest <accent><shown> <muted>entries.
+  count: '<prefix><muted>Banned players: <accent><count>'
+mutelist:
+  empty: <prefix><muted>No <error>players <muted>are muted right now.
+  header: '<prefix><muted>Currently muted <error>players<muted>:'
+  entry: <prefix><error><player> <dark>| <muted>/check <player>
+  newest: <prefix><muted>Showing the latest <accent><shown> <muted>entries.
+  count: '<prefix><muted>Muted players: <accent><count>'
+kick:
+  usage: <prefix><muted>Use <error>/kick \<player> \<reason>
+  offline: <prefix><muted>This <error>player <muted>is offline.
+  done: <prefix><muted>You kicked the <error>player <muted>from the network.
+  notify:
+  - <prefix><error><player><muted> was kicked from the <primary><ip> network <muted>by <error><issuer><muted>.
+  - '<prefix><muted>Reason: <success><reason>'
+  screen:
+  - <muted>You were kicked from the <primary><ip> network<muted>.
+  - ' <muted>Reason: <white><reason>'
+check:
+  usage: '<prefix><muted>Usage: <error>/check \<player>'
+  banned:
+  - <prefix><dark><strikethrough>---------------------------------
+  - ''
+  - '<prefix><muted>Player: <accent><player>'
+  - '<prefix><muted>Banned by: <accent><issuer>'
+  - '<prefix><muted>Reason: <accent><reason>'
+  - '<prefix><muted>Time remaining: <accent><remaining>'
+  - ''
+  not-banned:
+  - <prefix><dark><strikethrough>---------------------------------
+  - ''
+  - <prefix><muted>This player is not banned.
+  - ''
+  muted:
+  - <prefix><dark><strikethrough>---------------------------------
+  - ''
+  - '<prefix><muted>Player: <accent><player>'
+  - '<prefix><muted>Muted by: <accent><issuer>'
+  - '<prefix><muted>Reason: <accent><reason>'
+  - '<prefix><muted>Time remaining: <accent><remaining>'
+  - ''
+  - <prefix><dark><strikethrough>---------------------------------
+  not-muted:
+  - <prefix><dark><strikethrough>---------------------------------
+  - ''
+  - <prefix><muted>This player is not muted.
+  - ''
+  - <prefix><dark><strikethrough>---------------------------------
+  - ''
+history:
+  usage: '<prefix><muted>Usage: <error>/history \<player>'
+  header: '<prefix><muted>Punishments for <accent><player><muted>: <accent><bans> <muted>bans <dark>| <accent><mutes> <muted>mutes'
+  empty: <prefix><muted>No punishments recorded for <accent><player><muted>.
+  entry: <prefix><type> <dark>| <muted><date> <dark>| <accent><issuer> <dark>| <muted><reason> <dark>| <muted><duration><revoked>
+  revoked: ' <dark>| <success>lifted by <accent><revoker>'
+  count: <prefix><muted>Showing <accent><shown> <muted>of <accent><total><muted>.
+  type-ban: <error>Ban
+  type-mute: <accent>Mute
+  date-format: yyyy-MM-dd HH:mm
+stafflog:
+  usage: '<prefix><muted>Usage: <error>/stafflog \<player> [page]'
+  empty: <prefix><muted>No staff actions by or against <accent><player> <muted>are recorded.
+  no-page: '<prefix><error>That page doesn''t exist. <muted>Pages: <accent><pages>'
+  header: <prefix><primary>Staff actions by and against <accent><player> <dark>| <muted>Page <accent><page><muted>/<accent><pages> <dark>| <accent><total> <muted>entries
+  entry: <prefix><muted><date> <dark>| <accent><issuer> <primary><action><target><detail> <dark>[<muted><server><dark>]
+  target: ' <muted>on <accent><target>'
+  detail: ' <dark>(<muted><detail><dark>)'
+  next: '<prefix><muted>Next page: <accent>/stafflog <player> <next>'
+  date-format: yyyy-MM-dd HH:mm
+  labels:
+    back: Teleported back
+    build.on: Build mode on
+    build.off: Build mode off
+    clear: Cleared inventory
+    coins.give: Gave coins
+    coins.take: Took coins
+    coins.set: Set coins
+    fly.on: Flight on
+    fly.off: Flight off
+    food: Restored hunger
+    freeze.on: Froze player
+    freeze.off: Unfroze player
+    gamemode.survival: Survival mode
+    gamemode.creative: Creative mode
+    gamemode.adventure: Adventure mode
+    gamemode.spectator: Spectator mode
+    heal: Healed
+    invsee.read: Viewed inventory
+    invsee.edit: Edited inventory
+    kill: Killed player
+    kill.entities: Removed entities
+    nick.on: Nickname on
+    nick.off: Nickname off
+    speed: Set speed
+    staff.on: Staff mode on
+    staff.off: Staff mode off
+    staff.spectate.start: Started spectating
+    staff.spectate.stop: Stopped spectating
+    sudo: Ran as player
+    tp: Teleported player
+    tp.to: Teleported self
+    tpall: Brought everyone here
+    tphere: Brought player here
+    vanish.on: Vanish on
+    vanish.off: Vanish off
+    broadcast: Sent BlockCast
+    event: Changed events
+    rank: Set rank
+strafe:
+  unknown-number: <error><bold>Punishment <arrow><reset><error>Unknown number.
+  unbannable: <error><bold>Punishment <arrow><reset><error>You cannot ban this player!
+  overwrite: <error><bold>Punishment <arrow><reset><error>This player already has a punishment. It will be replaced…
+  done: <error><bold>Punishment <arrow><reset><success>Punishment issued.
+  list-header: <error><bold>Punishments <dark>| <muted>/strafe \<player> \<number>
+  list-entry: ' <accent><number> <dark>| <type> <dark>| <white><reason> <dark>| <muted><duration>'
+strike:
+  usage: <prefix><error>Incorrect usage. <muted>Use <accent>/strike \<player> \<reason>
+  offline: <prefix><error>This player isn't online!
+  target-needs-permission: '<prefix><error>Grant the group of <accent><player><error> this permission: <accent><permission>'
+  received: <prefix><error>You received a <accent><bold>strike <reset><error>! <dark>[<accent>#<count><dark>]
+  done: <prefix><muted>Staff member <accent><player><muted> received a strike.
+  max-reached: <prefix><muted>Player <accent><player><muted> reached the strike limit and was banned <dark>[<error>#<count><dark>]
+  ban-reason: Strike limit exceeded
+  ban-issuer: StrikeSystem
+strikes:
+  not-collected: <prefix><error>No strike records are collected for you…
+  header: <prefix><muted>Strikes for <accent><player>
+  count: '<prefix><muted>Strikes: <error><count>'
+  entry: '<prefix><muted>Reason <number>: <white><reason> <dark>(<muted><issuer><dark>)'
+  footer: <prefix><dark><strikethrough>-----------------------------
+showstrikes:
+  usage: '<prefix><error>Usage: <accent>/showstrikes \<player>'
+delstrike:
+  usage: '<prefix><error>Usage: <accent>/delstrike \<player>'
+  none: <prefix><error>This player has no strikes!
+  done: <prefix><muted>A strike was removed from <accent><player><muted> <dark>[<accent>#<number><dark>]
+  received: <prefix><muted>One of your strikes was removed! <dark>[<accent>#<number><dark>]
+  remaining: '<prefix><muted>Remaining strikes: <accent><remaining>'
+warn:
+  usage: <prefix><error>/warn \<player> [reason]
+  protected: <prefix><muted>You cannot warn this <error>player<muted>.
+  offline: '<prefix><muted>The <error>player<muted> is offline or could not be found. '
+  offline-click: <success>Click here<error> to warn "<accent><player><error>" anyway.
+  offline-hover: <success><player>Warn <player> anyway…
+  broadcast: <muted>Player <error><bold>"<player>"<reset><muted> received a <accent>warning <dark>(<accent><count><dark>/<accent><max><dark>)<muted>.
+  broadcast-reason: '<muted>Player <error><bold>"<player>"<reset><muted> received a <accent>warning <dark>(<accent><count><dark>/<accent><max><dark>)<muted>. Reason: <accent><reason>'
+  you-have: <prefix><muted>You have <error><count><dark>/<accent><max> <muted>warnings.
+  kick-screen:
+  - <error>You were kicked for reaching <accent><count><dark>/<accent><max> <error>warnings.
+  ban-hint:
+  - ''
+  - <prefix><error>Player <accent><player><error> should now be
+  - <prefix><error>banned for too many <accent>warnings<error>.
+  ban-click: <success>Click here<error> to select a punishment for "<accent><player><error>".
+  ban-hover: <success>Open /strafe <player>…
+warns:
+  usage: <prefix><error>/warns \<clear|get|list> [player]
+  clear-all-confirm: <success>Click here<error> to confirm clearing all warnings.
+  clear-confirm: <success>Click here<error> to confirm clearing the warnings for "<accent><player><error>".
+  clear-hover: <success>Clear all warnings…
+  cleared-all: <prefix><success>Cleared all warnings.
+  cleared: <prefix><success>Cleared <accent><count> warnings <success>for "<accent><player><success>".
+  get: '<prefix><success>Warnings for <accent><player><success>: <accent><count><success>.'
+  entry: <prefix><muted>#<number> <dark>| <white><reason> <dark>| <muted>by <accent><issuer>
+  no-reason: <muted>no reason
+  unknown-issuer: <muted>unknown
+  too-many: <prefix><error>There are too many players to display.<accent>
+  list-header: <dark>----------<primary>Warnings (<count>)<dark>----------
+  list-entry: '<prefix><accent>  <player>: <error><count>'
+werbung:
+  too-many: <prefix><error>There are too many messages to display.<accent>
+  header: <prefix><dark>---------<primary><count> filtered messages saved.<dark>----------
+  entry: '<prefix><error><player> <muted>(<server>): <error><message>'
+  cleared: <prefix><muted><count>Deleted <count> entries.
+tc:
+  online-header: '<error>Team Chat <arrow><reset><muted>Currently in team chat:'
+  online-entry: <muted>   - <error><player><muted> -<error> <server>
+  usage: <error>Team Chat <arrow><reset><muted>Use <accent>/tc \<message> <muted>to message all staff members.
+  format: '<error>Team Chat <arrow><reset><accent><player><reset> (<server>): <primary><message>'
+watch:
+  joined: '<prefix><error><player> <muted>is online: <accent><reports> <muted>open reports and <accent><punishments> <muted>punishments in the past <accent><days> <muted>days.'
+  banned-alts: <prefix><error><player> <muted>is using a connection shared by <accent><count> <muted>banned accounts.
+private-chat:
+  spam: <prefix><error>Please wait a moment. Possible spam detected!
+  word-filtered: '<prefix><muted>Your message was filtered. <error>Reason: blocked word.'
+  ad-filtered:
+  - '<prefix><muted>Your message was filtered. <error>Reason: possible advertising.'
+  - <prefix><error>Staff will review it.
+  filtered-notify: '<prefix><muted>Player <error><player><muted> wrote privately: <error><message> <muted>on <error><server>'
+staff-buttons:
+  name-hover: <muted>Click for <primary>/whois <player>
+  goto: <dark>[<primary>Goto<dark>]
+  goto-hover: <muted>Join <accent><player><muted>'s server
+  whois: <dark>[<accent>Whois<dark>]
+  whois-hover: <muted>Show <primary>/whois <player>
+  alts: <dark>[<error>Alts<dark>]
+  alts-hover: <muted>Show <primary>/alts <player>
+freeze:
+  quit-punished: <prefix><error><player> <muted>left the network while frozen and was automatically punished.
+  switch-denied: <prefix><error>You are frozen and cannot switch servers.
+alts:
+  usage: '<prefix><muted>Usage: <error>/alts \<player>'
+  none: <prefix><muted>No other accounts shared a connection with <accent><player> <muted>in the past <accent><days> <muted>days.
+  header: '<prefix><accent><count> <muted>accounts shared a connection with <accent><player> <muted>in the last <accent><days> <muted>days:'
+  entry: <prefix><bullet><accent><player> <dark>| <muted>last seen <time> ago<ban-flag><mute-flag>
+  banned: ' <dark>| <error>banned'
+  muted: ' <dark>| <accent>muted'
+  hover: <muted>Click for <primary>/whois <player>
+  blocked:
+  - <prefix><muted>A <error>banned account <muted>used your connection on <error><ip><muted>.
+  - ' '
+  - ' <muted>Think this is a mistake? Contact us on the forum:'
+  - ' <primary><website>/Forum'
+find:
+  usage: '<prefix><muted>Usage: /find \<player>'
+  found: <prefix><success>The player is on <accent><server><success>.
+  offline: <prefix><accent>The player is offline.
+goto:
+  usage: '<prefix><muted>Usage: /goto \<player>'
+  offline: <prefix><accent>The player is offline.
+  already: <prefix><muted>You're already with <accent><player> <muted>on <accent><server><muted>.
+  connecting: <prefix><muted>Connecting to <accent><server> <muted>to join <accent><player><muted>…
+cc:
+  cleared: <prefix><muted>The <success>chat <muted>was cleared!
+event:
+  status-auto: '<prefix><muted>Scheduled events active today: <accent><occasions>'
+  status-forced: '<prefix><muted>Forced events: <accent><occasions> <dark>| <muted>Restore the schedule with <accent>/event auto'
+  nothing: none
+  unknown: <prefix><error>Unknown event <accent><occasion><error>. <muted>Choose <accent><occasions><muted>, or use <accent>none <muted>or <accent>auto<muted>.
+globalmute:
+  enabled: <prefix><muted><accent>Global mute <muted>is now <success>on<muted>.
+  disabled: <prefix><muted><accent>Global mute <muted>is now <error>off<muted>.
+chatslow:
+  usage: <prefix><muted>Use <error>/chatslow \<seconds> <muted>or <error>/chatslow off
+  enabled: <prefix><muted>Chat is <accent>slowed<muted> to one message every <accent><seconds> seconds<muted>.
+  disabled: <prefix><muted>Chat is no longer <accent>slowed<muted>.
+bc:
+  usage: <prefix><muted>Use <error>/bc \<message>
+  cooldown: <prefix><muted>You can use this command again in <error><bold><seconds> <reset><muted>seconds.
+  format:
+  - ''
+  - <error>BlockCast <dark><bold>•» <reset><muted><message>
+  - ''
+motd:
+  brand: '         <dark><strikethrough>   </strikethrough> <primary><bold><ip></bold> <dark><strikethrough>   </strikethrough>'
+  maintenance-version: <error>Maintenance <muted><online><dark>/<muted><max>
+  maintenance-line: <muted>The network is in <error>maintenance<muted>!
+  wrong-version: <error><bold>Wrong version!
+  sample:
+  - <accent><ip>
+  - '<muted>Online: <accent><online><dark>/<muted><max>'
+  - ''
+  - <muted>Discord <dark>● <accent><discord>
+  - <muted>Website <dark>● <accent><website>
+  - <muted>Shop <dark>● <accent><shop>
+  usage:
+  - <prefix><error>/motd setdefault \<motd>
+  - <prefix><error>/motd add \<motd>
+  - <prefix><error>/motd del \<number>
+  - <prefix><error>/motd clear
+  - <prefix><error>/motd list
+  del-usage: <prefix><error>/motd del \<number>
+  del-range: <prefix><error>/motd del \<number 1-<max>>
+  list-header: <prefix><dark>----------<primary>Server List Messages<dark>----------
+  list-default: '<prefix><primary>Default message: <muted><motd>'
+  list-empty: <prefix><muted>No random messages. Add one with <accent>/motd add \<motd><muted>.
+  list-entry: '<prefix><number>: <muted><motd>'
+  cleared: <prefix><muted>Deleted <count> random messages!
+  default-set: <prefix><muted>Default message set to "<white><motd><muted>".
+  added: <prefix><muted>Added "<white><motd><muted>".
+  removed: <prefix><muted>Removed "<white><motd><muted>".
+  birthday: <accent><ip> <muted>turns <accent><years> years old <muted>today!
+  birthday-one: <accent><ip> <muted>turns <accent>one year old <muted>today!
+  season:
+    new-years-eve: <gradient:#ffd700:#ff4500><bold>New Year’s Eve!</bold></gradient> <muted>Fireworks in the lobby at midnight.
+    christmas: <gradient:#e53935:#43a047><bold>Merry Christmas!</bold></gradient> <muted>Santa is waiting.
+    advent: <gradient:#c62828:#ffca28><bold>Advent!</bold></gradient> <muted>A new door every day.
+    winter: <gradient:#e3f2fd:#4fc3f7><bold>It’s snowing!</bold></gradient> <muted>Dress warmly.
+    halloween: <gradient:#ff8f00:#7b1fa2><bold>Halloween!</bold></gradient> <muted>Trick or treat?
+    easter: <gradient:#f8bbd0:#aed581><bold>Happy Easter!</bold></gradient> <muted>Look for eggs in the lobby.
+    may-the-fourth: <gradient:#ff6a1f:#45d6ff><bold>May the Fourth be with you!</bold></gradient> <muted>Earn extra coins in Clone Wars.
+    og: <gradient:#ffd54f:#8d6e63><bold>OG Mode!</bold></gradient> <muted>Play BedWars on classic maps.
+  welcome-back: <muted>Welcome back, <accent><player><muted>.
+  welcome-back-friend: <muted>Welcome back, <accent><player><muted>! <success>1 <muted>friend online.
+  welcome-back-friends: <muted>Welcome back, <accent><player><muted>! <success><count> <muted>friends online.
+wartungen:
+  countdown-60: <prefix><muted>The <error><ip> network <muted>enters <error>maintenance <muted>in <error>one minute<muted>.
+  countdown-30: <prefix><muted>The <error><ip> network <muted>enters <error>maintenance <muted>in <error>30 seconds<muted>.
+  countdown-10: <prefix><muted>The <error><ip> network <muted>enters <error>maintenance <muted>in <error>10 seconds<muted>.
+  countdown-5: <prefix><muted>The <error><ip> network <muted>enters <error>maintenance <muted>in <error>5 seconds<muted>.
+  enabled: <prefix><muted>The <error><ip> network <muted>is <error>now <muted>in <error>maintenance<muted>.
+  enabled-now: <prefix><accent>Maintenance mode <muted>is now <success>on<muted>.
+  cancelled: <prefix><muted>The scheduled <accent>maintenance <muted>was canceled.
+  disabled: <prefix><accent>Maintenance mode <muted>is now <error>off<muted>.
+  kick-screen:
+  - <prefix><muted>The <error><ip> network <muted>is now in maintenance<error>.
+  - ' <muted>You cannot <error>join <muted>the <error>network <muted>right now.'
+restart:
+  countdown-60: <prefix><muted>The <error><ip> network <muted>restarts in <error>one minute<muted>.
+  countdown-30: <prefix><muted>The <error><ip> network <muted>restarts in <error>30 seconds<muted>.
+  countdown-10: <prefix><muted>The <error><ip> network <muted>restarts in <error>10 seconds<muted>.
+  countdown-5: <prefix><muted>The <error><ip> network <muted>restarts in <error>5 seconds<muted>.
+  kick-screen: <prefix><muted>The server is restarting.
+  already-pending: <prefix><error>A restart is already underway.
+rank:
+  usage: '<prefix><muted>Usage: <error>/rank \<player> [rank] [duration]'
+  current: <prefix><accent><player> <muted>has rank <accent><rank><muted>.
+  current-temporary: <prefix><accent><player> <muted>has rank <accent><rank> <muted>until <accent><until><muted>, then returns to <accent><fallback><muted>.
+  done: <prefix><accent><player> <muted>now has rank <accent><rank><muted>.
+  done-temporary: <prefix><accent><player> <muted>now has rank <accent><rank> <muted>until <accent><until><muted>, then returns to <accent><fallback><muted>.
+  received: <prefix><muted>Your rank is now <accent><rank><muted>.
+  premium-kept: <prefix><accent><player> <muted>purchased <premium>Premium <muted>in the shop and keeps it.
+  received-temporary: <prefix><muted>Your rank is now <accent><rank> <muted>until <accent><until><muted>.
+  unknown: <prefix><error>Unknown rank <accent><rank><error>.
+  above-own: <prefix><error>You can only assign ranks below your own.
+  not-above: <prefix><error>A temporary rank must be above the permanent rank <accent><fallback><error>.
+  too-long: <prefix><error>A temporary rank lasts at most <accent><days> days<error>. Leave out the duration for a permanent rank.
+  units:
+  - <prefix><muted>Enter the duration as a number and a unit, such as <error>12h<muted>, <error>7d <muted>or <error>1mon<muted>.
+  - '<prefix><muted>Units: <error>s <muted>| <error>m <muted>| <error>h <muted>| <error>d <muted>| <error>w <muted>| <error>mon <muted>| <error>y'
+  failed: <prefix><error>Could not load or save the rank for <accent><player><error>. Check the console.
+  date-format: yyyy-MM-dd HH:mm
+serverjoin:
+  unknown: <prefix><error>That server is unavailable.
+  denied: <prefix><error>You cannot join this server directly right now.
+  closed: <prefix><error>There are no free slots on that server.
+servers:
+  empty: <prefix><error>No servers are registered.
+  header: <prefix><muted><accent><count> <muted>servers registered.
+  entry: <prefix><accent><server> <dark>| <muted><group> <dark>| <accent><state> <dark>| <success><online><dark>/<success><max> <dark>| <tps> <muted>TPS <dark>| <mspt> <muted>ms <dark>| <muted>Heartbeat <age> ago
+  entry-stale: <prefix><error><server> <dark>| <error><group> <dark>| <error><state> <dark>| <error><online><dark>/<error><max> <dark>| <error>Heartbeat <age> ago
+  health:
+    good: <success><value>
+    warn: <accent><value>
+    critical: <error><value>
+list:
+  lines:
+  - <muted><bold><strikethrough>------------  <accent><bold><ip> Network <dark><bold>- <muted><bold>List <muted><bold><strikethrough>------------
+  - ' '
+  - '<muted>Players on dem Network: <success><network>'
+  - <muted>Players on <error><server><muted>:<success> <count>
+  - ' '
+  - <muted><bold><strikethrough>------------  <accent><bold><ip> Network <dark><bold>- <muted><bold>List <muted><bold><strikethrough>------------
+whois:
+  usage: '<prefix><muted>Usage: <error>/whois \<player>'
+  lines:
+  - <prefix><dark><strikethrough>---------------------------------
+  - '<prefix><muted>Player: <accent><player>'
+  - '<prefix><muted>UUID: <accent><uuid>'
+  - '<prefix><muted>Rank: <accent><rank>'
+  - '<prefix><muted>First login: <accent><first>'
+  - '<prefix><muted>Last seen: <accent><last>'
+  - '<prefix><muted>Playtime: <accent><playtime>'
+  - '<prefix><muted>Server: <accent><server> <dark>| <muted>Ping: <ping>'
+  - '<prefix><muted>Version: <client>'
+  - '<prefix><muted>Coins: <accent><coins>'
+  - '<prefix><muted>Shared connections: <alts>'
+  - '<prefix><muted>Ban: <ban>'
+  - '<prefix><muted>Mute: <mute>'
+  - '<prefix><muted>Strikes: <accent><strikes> <dark>| <muted>Warnings: <accent><warns>'
+  - '<prefix><muted>History: <accent><bans> <muted>Bans <dark>| <accent><mutes> <muted>Mutes <dark>| <muted>/history <player>'
+  - <prefix><dark><strikethrough>---------------------------------
+  ago: <time> ago
+  now: <success>online now
+  offline: <error>Offline
+  none: <muted>None
+  punishment: <error><reason> <dark>(<remaining><dark>)
+  unknown-rank: unknown
+  ping: <primary><ping>ms
+  client: <primary><version> <dark>(<muted>protocol <protocol><dark>)
+  client-range: <first> - <last>
+  alts: <primary><count> Accounts <muted>(<primary>/alts<muted>)
+  alts-hover: <muted>Click for <primary>/alts <player>
+premium:
+- <bullet><primary>ABOUT THE <premium>PREMIUM <dark>· <primary>RANK <dark>●
+- '  <muted>Want to support us by buying the <premium>Premium <dark>· <muted>rank?'
+- '  <muted>Visit the shop: <underlined><shop>'
+- '  <muted>Prices<dark>:'
+- '  <arrow><white>3 months<dark>: <muted>€10'
+- '  <arrow><white>Lifetime<dark>: <muted>€30'
+youtuber:
+  info:
+  - <bullet><primary>ABOUT THE <youtuber>YOUTUBER <dark>· <primary>RANK <dark>●
+  - ''
+  - <muted>Use <error>/youtuber 250 <muted>to see the <error>requirements <muted>for <error>Premium+<muted>.
+  - <muted>Use <error>/youtuber 500 <muted>to see the <error>requirements <muted>for <error>YouTuber<muted>.
+  requirements-250:
+  - <bullet><primary>REQUIREMENTS FOR <error>PREMIUM+ <dark>· <primary>RANK <dark>●
+  - ''
+  - <arrow><muted>Your <error>channel <muted>needs at least <error>250 subscribers<muted>.
+  - <arrow><muted>You need a reasonable number of <error>views<muted>.
+  - <arrow><muted>You also need to make at least <error>one video<muted>.
+  - <arrow><muted>The <error>video <muted>must meet reasonable standards for <error>quality <muted>and <error>length<muted>.
+  - <muted>Meet all the requirements? Apply for <error>Premium+ <muted>on the forum at <error><website>
+  requirements-500:
+  - <bullet><primary>REQUIREMENTS FOR <error>YOUTUBER <dark>· <primary>RANK <dark>●
+  - ''
+  - <arrow><muted>Your <error>channel <muted>needs at least <error>500 subscribers<muted>.
+  - <arrow><muted>You need a reasonable number of <error>views<muted>.
+  - <arrow><muted>You also need to make at least <error>one video<muted>.
+  - <arrow><muted>The <error>video <muted>must meet reasonable standards for <error>quality <muted>and <error>length<muted>.
+  - <muted>Meet all the requirements? Apply for <error>YouTuber <muted>on the forum at <error><website>
+info:
+  regeln:
+  - <bullet><primary>RULES <dark>●
+  - ''
+  - <arrow><muted>Be respectful. <error>No insults<muted>, threats or provocation.
+  - <arrow><muted>No <error>cheats<muted>, mods that give an advantage or bug abuse.
+  - <arrow><muted>No <error>teaming <muted>in solo games.
+  - <arrow><muted>No <error>advertising <muted>other servers or offers.
+  - <arrow><muted>Saw a rule violation? Use <accent>/report<muted>.
+  teamspeak:
+  - '<prefix><muted>Our TeamSpeak: <accent><teamspeak>'
+  website:
+  - '<prefix><muted>Our website: <accent><website>'
+  bewerben:
+  - <bullet><primary>STAFF APPLICATIONS <dark>●
+  - ''
+  - <arrow><muted>Want to help <ip> as a staff member?
+  - '<arrow><muted>Apply on our website: <accent><website>'
+joinme:
+  limit: <prefix><error>You've reached the limit for this command.
+  cleared: <prefix><error>You cleared all JoinMe entries!
+  frame: <accent><obfuscated>|||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||
+  click: <arrow><muted>CLICK HERE to <accent>join <muted>the <accent>server<muted>!
+  click-hover: <error>Connect
+  game:
+    default: <arrow><accent><player><muted> is playing now!
+    quicksg: <arrow><accent><player><muted> is playing <quicksg>QuickSG<muted>!
+    duell: <arrow><accent><player><muted> is playing <duell>Duel<muted>!
+    emeraldrush: <arrow><accent><player><muted> is playing <emeraldrush>EmeraldRush<muted>!
+    bedwars: <arrow><accent><player><muted> is playing <bedwars>BedWars<muted>!
+    mlgrush: <arrow><accent><player><muted> is playing <mlgrush>MLG Rush<muted>!
+    knockbackffa: <arrow><accent><player><muted> is playing <knockbackffa>Knockback FFA<muted>!
+    zombies: <arrow><accent><player><muted> is playing <zombies>Zombies<muted>!
+    cores: <arrow><accent><player><muted> is playing <cores>Cores<muted>!
+    sternenfront: <arrow><accent><player><muted> is playing <sternenfront>Clone Wars<muted>!
+    endergames: <arrow><accent><player><muted> is playing <endergames>EnderGames<muted>!
+    ttt: <arrow><accent><player><muted> is playing <ttt>TTT<muted>!
+    ttt2: <arrow><accent><player><muted> is playing <ttt>TTT 2<muted>!
+    skywars: <arrow><accent><player><muted> is playing <skywars>SkyWars<muted>!
+discord:
+  invite: '<prefix><muted>Our Discord: <accent><discord>'
+alerts:
+  no-lobby: 'No lobby is reachable on <ip>! Players online: <online>.'
+  lobby-back: 'A lobby is reachable again on <ip>. Players online: <online>.'
+  lag: '<server> on <ip> is lagging: <mspt> ms per tick, <tps> TPS.'
+  lag-over: '<server> on <ip> has recovered: <mspt> ms per tick, <tps> TPS.'
+  incident: 'Incident on <ip>: <incident>'
+welcome:
+  announcement:
+  - <prefix><accent><player> <muted>is here for the first time as player <primary>#<number><muted>!
+  - <prefix><muted>Welcome <accent><player> <muted>in chat in the next <accent><seconds> seconds<muted>.
+  newcomer:
+  - <prefix><muted>Hello <accent><player><muted>! You are player <primary>#<number><muted>.
+  - <prefix><muted>The lobby already knows. Let’s see who says hello first.
+  greeted: <prefix><accent><greeters> <muted>welcome you. Enjoy <ip>!
+  greeted-one: <prefix><accent><greeters> <muted>welcomes you. Enjoy <ip>!
+  greeters:
+    separator: '<muted>, '
+    last-separator: '<muted> and '
+    others: <count> more
+  og:
+  - <prefix><muted>You played on the old <ip> network. Your <dark>[<accent>OG<dark>] <muted>tag is in the lobby under Extras, then Chat Tags.
+  - <prefix><muted>Thanks for coming back.
+  anniversary: <prefix><muted>You first played on <ip> <accent><years> years <muted>ago today. Thanks for being here! Your cake gadget is waiting under Lobby Extras.
+  anniversary-one: <prefix><muted>You first played on <ip> <accent>one year <muted>ago today. Thanks for being here! Your cake gadget is waiting under Lobby Extras.
+support:
+  already-open: "<primary>Support <arrow><reset><error>You already have an open request. Please wait for a support team member."
+  opened:
+    - "<primary>Support <arrow><reset><success>Your support request is open!"
+    - '<primary>Support <arrow><reset><muted>Once someone joins, use <accent>/support \<message> <muted>to contact them.'
+  staff-notify:
+    - "<dark><strikethrough>---------------------------------"
+    - "<primary>Support <arrow><reset><muted>Player <accent><player><muted> requested support."
+    - "<primary>Support <arrow><reset><muted>Use <accent>/support accept <player> <muted>to take it."
+  staff-click: "<primary>Support <arrow><reset><muted>Click <accent><bold>HERE<reset> <muted>to take the request!"
+  staff-click-hover: "<error>Click to take the support request."
+  staff-footer: "<dark><strikethrough>---------------------------------"
+  accept-usage: '<primary>Support <arrow><reset><error>Usage: /support accept \<player>'
+  close-usage: '<primary>Support <arrow><reset><error>Usage: /support close \<player>'
+  target-offline: "<primary>Support <arrow><reset><error>Player <accent><player> <error>is offline."
+  no-request: "<primary>Support <arrow><reset><error>This player has no open support request."
+  already-assigned: "<primary>Support <arrow><reset><error>Another staff member is already helping <accent><player><error>."
+  accepted: "<primary>Support <arrow><reset><success>You're now helping <accent><player><success>."
+  accepted-notify: '<primary>Support <arrow><reset><success><staff> accepted your request. Tell them what happened with /support \<message>.'
+  not-yours: "<primary>Support <arrow><reset><error>You aren't handling a request for this player."
+  closed: "<primary>Support <arrow><reset><success>You closed the request for <accent><player><success>."
+  closed-notify: "<primary>Support <arrow><reset><success><staff> closed your request. Thank you for your patience."
+  no-own-request: "<primary>Support <arrow><reset><error>You don't have an active request. Open one with /support."
+  wait: "<primary>Support <arrow><reset><error>Please wait for a staff member to accept your request."
+  supporter-offline: "<primary>Support <arrow><reset><error>The staff member who accepted your request is offline."
+  empty-message: "<primary>Support <arrow><reset><error>Enter a valid message."
+  chat: "<error><player>: <muted><message>"
+  waiting-on-join: "<primary>Support <arrow><reset><accent><count> <muted>requests are waiting. <accent>Click <muted>to see the list."
+  list-empty: "<primary>Support <arrow><reset><muted>There are no open support requests right now."
+  list-header: "<primary>Support <arrow><reset><muted>Open support requests: <accent><count>"
+  list-waiting: "<primary>Support <arrow><reset><error>Waiting <muted>for <accent><waited><muted>: <accent><player> <dark>(<accent>Click to take<dark>)"
+  list-assigned: "<primary>Support <arrow><reset><success>With <staff> <muted>for <accent><waited><muted>: <accent><player>"

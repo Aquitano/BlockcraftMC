@@ -1,0 +1,27 @@
+package me.blockcraft.system.command.player;
+
+import com.velocitypowered.api.command.BrigadierCommand;
+import com.velocitypowered.api.proxy.Player;
+import me.blockcraft.system.command.CommandSupport;
+
+public final class YouTuberCommand {
+
+    private final CommandSupport support;
+
+    public YouTuberCommand(CommandSupport support) {
+        this.support = support;
+    }
+
+    public BrigadierCommand create() {
+        return new BrigadierCommand(BrigadierCommand.literalArgumentBuilder("youtuber")
+                .executes(support.asPlayer((player, context) -> send(player, "youtuber.info")))
+                .then(BrigadierCommand.literalArgumentBuilder("250")
+                        .executes(support.asPlayer((player, context) -> send(player, "youtuber.requirements-250"))))
+                .then(BrigadierCommand.literalArgumentBuilder("500")
+                        .executes(support.asPlayer((player, context) -> send(player, "youtuber.requirements-500")))));
+    }
+
+    private void send(Player player, String key) {
+        support.messages(player).getLines(key).forEach(player::sendMessage);
+    }
+}

@@ -1,0 +1,17 @@
+# For photographing the deploy screen, the kill cam and the landings: the software client draws a few frames a second,
+# so every wait is long enough to reach and shoot each state. Prices stay real; one bot kill pays for a hero. The first
+# landing of a round is the craft and every later one the drop.
+countdown:
+  lobby: 900
+respawn:
+  seconds: 60
+  auto-seconds: 90
+  planning-seconds: 150
+  first-seconds: 90
+killcam:
+  ticks: 500
+bots:
+  kill-points: 650
+presentation:
+  landing:
+    styles: {craft: 0, drop: 1, arrival: 0}
