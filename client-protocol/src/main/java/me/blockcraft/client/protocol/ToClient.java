@@ -95,4 +95,35 @@ public sealed interface ToClient {
 
     /** The side of a block a shot hit, by the way it faces. */
     enum Face { DOWN, UP, NORTH, SOUTH, WEST, EAST }
+
+    /**
+     * This tick of the Force lightning that the player with entity id {@code caster} channels: an arc from {@code from}
+     * to each of {@code to}, which shows for {@code ticks} unless the next tick's message replaces it. {@code seed} shapes
+     * the arcs. An arc that struck nobody ends at a point; the caster's own mod draws that one along its own look,
+     * {@code reach} blocks out or to the first block in the way.
+     */
+    record ForceLightning(int caster, Anchor from, List<Anchor> to, float reach, long seed, int ticks) implements ToClient {
+
+        public ForceLightning {
+            to = List.copyOf(to);
+        }
+    }
+
+    /** Where an arc starts or ends: on an entity, as the viewer's mod knows it, or at a point in the world. */
+    sealed interface Anchor {
+
+        /** {@code x}, {@code y} and {@code z} blocks from where the entity with id {@code entity} stands. */
+        record OnEntity(int entity, float x, float y, float z) implements Anchor {
+        }
+
+        record At(double x, double y, double z) implements Anchor {
+        }
+    }
+
+    /**
+     * An orbital strike's beacon marks {@code x}, {@code y}, {@code z}: a beam in {@code colour} stands {@code height}
+     * blocks up from it for {@code ticks}, unless a message for the same spot replaces it.
+     */
+    record Beacon(double x, double y, double z, float height, int colour, int ticks) implements ToClient {
+    }
 }

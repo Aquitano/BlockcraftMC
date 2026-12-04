@@ -25,6 +25,10 @@ public final class Codec {
     private static final int MAX_TEXT = 256;
     /** Past the world border, which no point in a world lies beyond. */
     private static final double MAX_COORDINATE = 30_000_000;
+    /** Further from an entity than any of its parts. */
+    private static final float MAX_OFFSET = 64;
+    /** Longer than any beam or arc the server draws, and as far as any reach. */
+    private static final float MAX_LENGTH = 512;
 
     private Codec() {
     }
@@ -130,6 +134,25 @@ public final class Codec {
                     out.writeByte(face.ordinal());
                     out.writeInt(colour);
                 }
+                case ToClient.ForceLightning(int caster, ToClient.Anchor from, List<ToClient.Anchor> to, float reach, long seed,
+                                             int ticks) -> {
+                    out.writeByte(6);
+                    out.writeInt(caster);
+                    writeAnchor(out, from);
+                    writeList(out, to, anchor -> writeAnchor(out, anchor));
+                    out.writeFloat(reach);
+                    out.writeLong(seed);
+                    out.writeInt(ticks);
+                }
+                case ToClient.Beacon(double x, double y, double z, float height, int colour, int ticks) -> {
+                    out.writeByte(7);
+                    out.writeDouble(x);
+                    out.writeDouble(y);
+                    out.writeDouble(z);
+                    out.writeFloat(height);
+                    out.writeInt(colour);
+                    out.writeInt(ticks);
+                }
             }
         });
     }
@@ -160,8 +183,47 @@ public final class Codec {
             case 3 -> new ToClient.Stopped(in.readInt(), in.readFloat());
             case 4 -> new ToClient.Deflected(readCoordinate(in), readCoordinate(in), readCoordinate(in), in.readInt(), in.readBoolean());
             case 5 -> new ToClient.Impact(readCoordinate(in), readCoordinate(in), readCoordinate(in), readFace(in), in.readInt());
+            case 6 -> new ToClient.ForceLightning(in.readInt(), readAnchor(in), readList(in, () -> readAnchor(in)),
+                    readBounded(in, MAX_LENGTH), in.readLong(), in.readInt());
+            case 7 -> new ToClient.Beacon(readCoordinate(in), readCoordinate(in), readCoordinate(in), readBounded(in, MAX_LENGTH),
+                    in.readInt(), in.readInt());
             default -> throw new Malformed();
         });
+    }
+
+    private static void writeAnchor(DataOutputStream out, ToClient.Anchor anchor) throws IOException {
+        switch (anchor) {
+            case ToClient.Anchor.OnEntity(int entity, float x, float y, float z) -> {
+                out.writeByte(0);
+                out.writeInt(entity);
+                out.writeFloat(x);
+                out.writeFloat(y);
+                out.writeFloat(z);
+            }
+            case ToClient.Anchor.At(double x, double y, double z) -> {
+                out.writeByte(1);
+                out.writeDouble(x);
+                out.writeDouble(y);
+                out.writeDouble(z);
+            }
+        }
+    }
+
+    private static ToClient.Anchor readAnchor(DataInputStream in) throws IOException {
+        return switch (in.readUnsignedByte()) {
+            case 0 -> new ToClient.Anchor.OnEntity(in.readInt(), readBounded(in, MAX_OFFSET), readBounded(in, MAX_OFFSET),
+                    readBounded(in, MAX_OFFSET));
+            case 1 -> new ToClient.Anchor.At(readCoordinate(in), readCoordinate(in), readCoordinate(in));
+            default -> throw new Malformed();
+        };
+    }
+
+    private static float readBounded(DataInputStream in, float bound) throws IOException {
+        float value = in.readFloat();
+        if (!Float.isFinite(value) || Math.abs(value) > bound) {
+            throw new Malformed();
+        }
+        return value;
     }
 
     private static void writeWeapon(DataOutputStream out, ToClient.Weapon weapon) throws IOException {
