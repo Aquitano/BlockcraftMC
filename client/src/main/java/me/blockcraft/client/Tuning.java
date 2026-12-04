@@ -56,6 +56,45 @@ final class Tuning {
     static final int FLASH_ALPHA = 230;
     static final int MAX_FLASHES = 8;
 
+    static final int LIGHTNING_COLOUR = 0x9466FF;
+    static final int LIGHTNING_CORE_COLOUR = 0xF6F0FF;
+    static final float LIGHTNING_GLOW_RADIUS = 0.13f;
+    static final float LIGHTNING_CORE_RADIUS = 0.025f;
+    static final int LIGHTNING_GLOW_ALPHA = 160;
+    static final int LIGHTNING_CORE_ALPHA = 255;
+    /** How far each midpoint of an arc may stray sideways, as a share of its segment. */
+    static final float LIGHTNING_ROUGHNESS = 0.22f;
+    static final int LIGHTNING_RESHAPE_TICKS = 2;
+    /** A fork is this long in blocks, at most a share of its arc. */
+    static final float LIGHTNING_FORK_MIN_BLOCKS = 0.5f;
+    static final float LIGHTNING_FORK_MAX_BLOCKS = 1.2f;
+    /** A fork's width as a share of its arc's. */
+    static final float LIGHTNING_FORK_WIDTH = 0.6f;
+    /** Each shape flashes at a brightness between this and full. */
+    static final float LIGHTNING_DIMMEST = 0.55f;
+    static final float LIGHTNING_END_RADIUS = 0.35f;
+    static final float LIGHTNING_HAND_RADIUS = 0.2f;
+    static final int LIGHTNING_END_ALPHA = 150;
+    /** A line of lightning is full width from this many blocks from the eye, and thins to this share of it at the eye. */
+    static final float LIGHTNING_FULL_WIDTH_BLOCKS = 3;
+    static final float LIGHTNING_NEAREST_WIDTH = 0.15f;
+    static final int MAX_LIGHTNING_CASTS = 8;
+    static final int MAX_LIGHTNING_ARCS = 8;
+    /** Where the player's own casting hand shows in first person: blocks ahead of, left of and below the eye. */
+    static final float CAST_HAND_FORWARD = 0.5f;
+    static final float CAST_HAND_LEFT = 0.3f;
+    static final float CAST_HAND_DROP = 0.28f;
+
+    static final float BEACON_GLOW_RADIUS = 0.45f;
+    static final float BEACON_CORE_RADIUS = 0.08f;
+    static final float BEACON_GROUND_RADIUS = 1.1f;
+    static final int BEACON_GLOW_ALPHA = 170;
+    static final int BEACON_CORE_ALPHA = 220;
+    /** A beam's light dips by this share and back over each pulse. */
+    static final float BEACON_PULSE_DEPTH = 0.35f;
+    static final float BEACON_PULSE_SECONDS = 0.8f;
+    static final int MAX_BEACONS = 4;
+
     private Tuning() {
     }
 }

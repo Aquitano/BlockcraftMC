@@ -117,6 +117,8 @@ public final class Combat {
             case ToClient.Stopped stopped -> effects.stop(stopped.sequence(), stopped.distance());
             case ToClient.Deflected deflected -> glows.deflected(deflected);
             case ToClient.Impact impact -> glows.impact(impact);
+            case ToClient.ForceLightning lightning -> glows.lightning(lightning);
+            case ToClient.Beacon beacon -> glows.beacon(beacon);
         }
     }
 
