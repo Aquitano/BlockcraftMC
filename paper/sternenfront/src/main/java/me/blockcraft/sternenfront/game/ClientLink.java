@@ -11,6 +11,8 @@ import org.bukkit.Color;
 import org.bukkit.Location;
 import org.bukkit.block.BlockFace;
 import org.bukkit.configuration.ConfigurationSection;
+import org.bukkit.entity.Entity;
+import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 
 import java.util.Arrays;
@@ -34,6 +36,9 @@ public final class ClientLink {
                 Math.clamp(read.decimal("combat.client-shots.off-view-degrees"), 1, 180),
                 Math.clamp(read.integer("combat.client-shots.vent-rewind-ticks"), 0, 20));
     }
+
+    /** A tick's arcs show this long, so a message that comes late leaves no gap. */
+    private static final int LIGHTNING_TICKS = 3;
 
     private final SternenfrontGame game;
     private final ClientShots.Rules shotRules;
@@ -109,6 +114,32 @@ public final class ClientLink {
     /** {@code faction}'s bolt or beam ended on {@code face} of a block at {@code at}: every mod in the world marks it there. */
     public void impact(Location at, BlockFace face, Faction faction) {
         sendAll(at, new ToClient.Impact(at.getX(), at.getY(), at.getZ(), ToClient.Face.valueOf(face.name()), faction.bolt().asRGB()));
+    }
+
+    /**
+     * This tick of {@code caster}'s Force lightning: arcs from {@code hand} to the chest of each of {@code struck}, or to
+     * {@code air} when it struck nobody. Each mod in the world is told the entities it draws, a body rig's torso where it
+     * sees one.
+     */
+    public void lightning(Player caster, Location hand, List<LivingEntity> struck, Location air, double reach, long seed) {
+        for (var viewer : caster.getWorld().getPlayers()) {
+            var to = struck.isEmpty() ? List.<ToClient.Anchor>of(new ToClient.Anchor.At(air.getX(), air.getY(), air.getZ()))
+                    : struck.stream().map(target -> anchor(viewer, target, BattleEffects.chest(target))).toList();
+            send(viewer, new ToClient.ForceLightning(caster.getEntityId(), anchor(viewer, caster, hand), to, (float) reach, seed,
+                    LIGHTNING_TICKS));
+        }
+    }
+
+    private ToClient.Anchor anchor(Player viewer, Entity actor, Location at) {
+        var drawn = game.drawnAs(viewer, actor);
+        var stands = drawn.getLocation();
+        return new ToClient.Anchor.OnEntity(drawn.getEntityId(), (float) (at.getX() - stands.getX()),
+                (float) (at.getY() - stands.getY()), (float) (at.getZ() - stands.getZ()));
+    }
+
+    /** An orbital strike's beacon marks {@code at}: every mod in the world stands a beam {@code height} blocks up from it. */
+    public void beacon(Location at, float height, Color colour, int ticks) {
+        sendAll(at, new ToClient.Beacon(at.getX(), at.getY(), at.getZ(), height, colour.asRGB(), ticks));
     }
 
     private void sendAll(Location at, ToClient message) {

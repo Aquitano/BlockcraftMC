@@ -14,6 +14,7 @@ import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.EquipmentSlot;
+import org.bukkit.util.BoundingBox;
 import org.bukkit.util.RayTraceResult;
 import org.bukkit.util.Vector;
 
@@ -33,6 +34,16 @@ public final class Combat {
     private static final int GUARD_AFTER_CLICK_TICKS = 3;
     private static final int SWING_HELD_TICKS = 3;
     private static final int HUD_REFRESH_TICKS = 4;
+    /**
+     * A lunge ends before the ground under the middle of the feet drops further than a standing player falls in a tick,
+     * where the client would leave the ground and slide on under air drag.
+     */
+    private static final double LUNGE_DROP = -Lunge.RESTING_FALL;
+    private static final double LUNGE_FOOT = 0.1;
+    /** Lifts the body off the ground it stands on, so a step along it does not count the ground as in the way. */
+    private static final double LUNGE_LIFT = 0.05;
+    private static final double LUNGE_CLEARANCE = 0.05;
+    private static final double KNEE = 0.5;
 
     private static final class State {
         private final Guard guard;
@@ -227,7 +238,54 @@ public final class Combat {
         state.sweep = new SaberSweep(bladeHeight(player), game.heroes().sabers().colour(player, hero),
                 damage, config.meleeRange(), config.meleeAngle(), config.sweepTicks(), game.tick(), state.reverseSwing);
         state.reverseSwing = !state.reverseSwing;
+        lunge(player);
         advanceSweep(player, state);
+    }
+
+    /**
+     * Carries a grounded hero up to {@code heroes.saber.lunge} along their heading, short of walls, bodies and drops. A
+     * sprinter already moves faster than the step would, so chained swings never outpace a sprint.
+     */
+    private void lunge(Player player) {
+        double distance = game.heroes().config().saber().lunge();
+        Entity body = player;
+        var facing = player.getLocation().getDirection().setY(0);
+        if (distance <= 0 || !body.isOnGround() || player.isSprinting() || facing.lengthSquared() < 1e-6) {
+            return;
+        }
+        facing.normalize();
+        var world = player.getWorld();
+        var others = game.targets().stream().filter(target -> !target.equals(player) && target.getWorld().equals(world))
+                .map(LivingEntity::getBoundingBox).toList();
+        var standing = player.getBoundingBox();
+        standing.resize(standing.getMinX(), standing.getMinY() + LUNGE_LIFT, standing.getMinZ(),
+                standing.getMaxX(), standing.getMaxY(), standing.getMaxZ());
+        double room = Lunge.room(standing, facing, Math.min(distance, furnitureRoom(player, facing, distance)), moved -> {
+            var centre = moved.getCenter();
+            var footing = new BoundingBox(centre.getX() - LUNGE_FOOT, moved.getMinY() - LUNGE_LIFT - LUNGE_DROP, centre.getZ() - LUNGE_FOOT,
+                    centre.getX() + LUNGE_FOOT, moved.getMinY() - LUNGE_LIFT, centre.getZ() + LUNGE_FOOT);
+            return !world.hasCollisionsIn(moved) && world.hasCollisionsIn(footing) && others.stream().noneMatch(moved::overlaps);
+        });
+        if (room <= 0) {
+            return;
+        }
+        var feet = player.getLocation();
+        var ground = world.getBlockAt(feet.getBlockX(), (int) Math.floor(feet.getY() - 0.5000001), feet.getBlockZ());
+        player.setVelocity(Lunge.velocity(facing, room, ground.getType().getSlipperiness()));
+    }
+
+    /** How far ahead the body has before a furniture collider, which is an entity rather than a block. */
+    private double furnitureRoom(Player player, Vector facing, double distance) {
+        double half = player.getWidth() / 2;
+        double room = distance;
+        for (double height : new double[] {KNEE, player.getHeight() - KNEE}) {
+            var from = player.getLocation().add(0, height, 0);
+            var hit = FurnitureSolids.rayTrace(from, facing, distance + half);
+            if (hit != null) {
+                room = Math.min(room, hit.getHitPosition().distance(from.toVector()) - half - LUNGE_CLEARANCE);
+            }
+        }
+        return room;
     }
 
     private void advanceSweep(Player player, State state) {

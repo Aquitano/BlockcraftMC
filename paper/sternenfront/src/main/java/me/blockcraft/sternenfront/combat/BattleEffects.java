@@ -9,7 +9,6 @@ import org.bukkit.Color;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.Particle;
-import org.bukkit.World;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.block.Block;
 import org.bukkit.entity.LivingEntity;
@@ -24,7 +23,6 @@ import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Random;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
@@ -53,18 +51,9 @@ public final class BattleEffects {
     private static final double HAND_DROP = .35;
     private static final double HAND_REACH = .4;
     private static final int IGNITION_SPARKS = 6;
-    private static final int BOLT_LEVELS = 3;
-    private static final double BOLT_ROUGHNESS = 0.1;
-    private static final double BOLT_SPACING = 0.35;
-    private static final int BOLT_FORKS = 2;
-    private static final double FORK_MIN = 0.5;
-    private static final double FORK_MAX = 1;
-    private static final int HAND_SPARKS = 2;
     private static final int WIND_UP_GUSTS = 2;
     private static final double WIND_UP_REACH = 0.8;
     private static final double WIND_UP_SPEED = 0.12;
-    private static final Color LIGHTNING_COLOUR = Color.fromRGB(0xA8B4FF);
-    private static final Color LIGHTNING_CORE = Color.fromRGB(0xEAF4FF);
     private static final Vector UP = new Vector(0, 1, 0);
     private static final Vector STILL = new Vector();
     private static final int VENT_INTERVAL = 3;
@@ -505,52 +494,6 @@ public final class BattleEffects {
             var at = from.clone().add(direction.clone().multiply(along));
             spawnSparingOwner(shooter, at, Particle.FLAME, null);
             spawnSparingOwner(shooter, at, Particle.SMOKE, null);
-        }
-    }
-
-    /** One tick of a bolt from the casting hand: a white zigzag in violet with a fork or two, shaped by {@code seed}. */
-    public void lightning(Player caster, Location from, Location to, long seed) {
-        var random = new Random(seed);
-        var path = LightningPath.arc(from.toVector(), to.toVector(), BOLT_LEVELS, BOLT_ROUGHNESS, random);
-        strand(caster, from.getWorld(), path);
-        if (enabled) {
-            for (var fork : LightningPath.forks(path, 1 + random.nextInt(BOLT_FORKS), FORK_MIN, FORK_MAX, BOLT_ROUGHNESS, random)) {
-                strand(caster, from.getWorld(), fork);
-            }
-        }
-        to.getWorld().spawnParticle(Particle.ELECTRIC_SPARK, to, 1, .12, .2, .12, .02, null, true);
-    }
-
-    /** Dust along {@code path}: a white core at every step and, with effects on, violet round every third. */
-    private void strand(Player caster, World world, List<Vector> path) {
-        var core = new Particle.DustOptions(LIGHTNING_CORE, 0.5f);
-        var glow = new Particle.DustOptions(LIGHTNING_COLOUR, 0.9f);
-        double ahead = 0;
-        int placed = 0;
-        for (int index = 0; index + 1 < path.size(); index++) {
-            var start = path.get(index);
-            var line = path.get(index + 1).clone().subtract(start);
-            double length = line.length();
-            for (; ahead < length; ahead += BOLT_SPACING) {
-                var at = start.clone().add(line.clone().multiply(ahead / length)).toLocation(world);
-                spawnSparingOwner(caster, at, Particle.DUST, core);
-                if (enabled && placed++ % 3 == 0) {
-                    spawnSparingOwner(caster, at, Particle.DUST, glow);
-                }
-            }
-            ahead -= length;
-        }
-    }
-
-    /** Sparks crawling over the hand that channels lightning. */
-    public void crackle(Player caster, Location hand) {
-        if (!enabled) {
-            return;
-        }
-        var random = ThreadLocalRandom.current();
-        for (int spark = 0; spark < HAND_SPARKS; spark++) {
-            spawnSparingOwner(caster, hand.clone().add(random.nextDouble(-.12, .12), random.nextDouble(-.12, .12), random.nextDouble(-.12, .12)),
-                    Particle.ELECTRIC_SPARK, null);
         }
     }
 

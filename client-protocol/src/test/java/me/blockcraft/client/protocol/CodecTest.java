@@ -30,7 +30,11 @@ public class CodecTest {
                 new ToClient.WeaponState(0.5f, 12, Optional.of(new Heat.Window(1, 3)), 40, List.of(38, 40), OptionalInt.of(3)),
                 new ToClient.Stopped(41, 12.5f),
                 new ToClient.Deflected(-1204.5, 71.25, 380.125, 0x3D8BFF, true),
-                new ToClient.Impact(-1204.5, 71.25, 380.125, ToClient.Face.WEST, 0xFF3D3D))) {
+                new ToClient.Impact(-1204.5, 71.25, 380.125, ToClient.Face.WEST, 0xFF3D3D),
+                new ToClient.ForceLightning(812, new ToClient.Anchor.OnEntity(812, -0.3f, 1.2f, 0.4f),
+                        List.of(new ToClient.Anchor.OnEntity(90, 0, 1.1f, 0), new ToClient.Anchor.At(-1204.5, 71.25, 380.125)),
+                        10, -3L, 3),
+                new ToClient.Beacon(-1204.5, 71.25, 380.125, 30, 0xFF2020, 12))) {
             assertEquals(Optional.of(message), Codec.decodeToClient(Codec.encode(message)));
         }
     }
@@ -51,5 +55,7 @@ public class CodecTest {
         assertTrue(Codec.decodeToClient(new byte[Codec.MAX_STATE_BYTES + 1]).isEmpty());
         assertEquals(Optional.empty(), Codec.decodeToClient(Codec.encode(new ToClient.Deflected(Double.NaN, 64, 0, 0, false))));
         assertEquals(Optional.empty(), Codec.decodeToClient(Codec.encode(new ToClient.Impact(0, 1e12, 0, ToClient.Face.UP, 0))));
+        assertEquals(Optional.empty(), Codec.decodeToClient(Codec.encode(new ToClient.ForceLightning(1,
+                new ToClient.Anchor.OnEntity(1, Float.NaN, 0, 0), List.of(), 10, 0, 3))));
     }
 }

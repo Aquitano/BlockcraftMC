@@ -248,11 +248,20 @@ server sets to the faction's `bolt` colour on a bolt and to the blade's colour o
   once the server's `Impact` arrives.
 - A bolt blocked or parried by a blade sends every mod in the world `Deflected`, which sparks and flashes there in the
   blade's colour.
+- Each tick of Force lightning sends every mod in the world `ForceLightning`: the caster's hand and the chest of each
+  fighter the last pulse struck, or the point ahead where it ends in the air, each as an offset from the entity that
+  mod draws, a body rig's torso where it sees one. The mod draws a jagged violet arc round a white core to each, with a
+  fork or two, which jumps to a new shape and brightness every two ticks, and throws sparks at the hand and every end.
+  The caster's own hand shows low on the left of their first-person view, and their own arc into the air follows their
+  own look. An arc thins as it nears the eye. The server draws no lightning particles; replays record none either.
+- While an orbital strike is incoming, every mod in the world gets `Beacon` every ten ticks and stands a pulsing red
+  beam of light 30 blocks up from the beacon, over a glow on the ground. The server still rings each blast's spot in
+  dust.
 
 All of it is drawn with vanilla's eyes render type over a plain white texture the mod ships: unlit, and tested against
 depth without writing it, so glass and water behind a glow still show. Iris shader packs draw it as spider eyes, which
 add their light unless the pack blends them otherwise; without Iris it blends like glass. None of it goes into Iris's
-shadow map. Sizes, lengths, counts and the hum's levels are
+shadow map. Sizes, lengths, counts, colours and the hum's levels are
 constants in the mod's `Tuning`.
 
 A blaster item is a stick that the pack draws by the hoe's item model, since a stick does nothing of its own on a
@@ -382,6 +391,12 @@ the feedback. What their comments leave out:
   runs into reach during it still cuts. A click up to three ticks before the next swing is ready swings as soon as it
   is, along the hero's heading at that moment, unless the guard goes up first. Switching weapons or guarding cancels the rest of the sweep. A viewer who sees a
   hero's body rig hears the saber's sounds on its torso, because a client drops a sound on an entity it does not draw.
+- A swing on the ground carries the hero up to `heroes.saber.lunge` blocks along their heading, unless they sprint. The
+  step ends short of a wall, a furniture collider, another fighter's body or any drop under the middle of the feet, such
+  as a slab's edge, since a hero who leaves the ground would slide on further. The server sets it as a velocity sized to
+  the ground's friction, which GrimAC expects the client to take. The velocity keeps a standing player's small downward
+  pull, so the client stays on the ground for the whole step. A swing every `combat.melee.swing-ticks` while walking
+  stays slower than a sprint.
 
 ## What keeps a player going
 

@@ -25,6 +25,8 @@ import java.util.concurrent.ThreadLocalRandom;
  * Clone Wars' light as the mod draws it. Items whose pack model it knows ({@link Glow}) are tagged as their render state
  * is filled and drawn through it: a bolt or beam in place of its model, a lit blade over the pack's. Bolts that land on a
  * block leave sparks and a glowing mark, a bolt meeting a blade flashes in the blade's colour, and a held blade hums.
+ * Force lightning ({@link Lightning}) and the beams that mark an orbital strike ({@link Beacons}) are drawn as the server
+ * describes them.
  */
 public final class Glows {
 
@@ -64,6 +66,8 @@ public final class Glows {
     private final Map<Entity, SaberHum> hums = new IdentityHashMap<>();
     private final Spots marks = new Spots(Tuning.MAX_MARKS, Tuning.MARK_SECONDS, Tuning.MARK_ALPHA);
     private final Spots flashes = new Spots(Tuning.MAX_FLASHES, Tuning.FLASH_SECONDS, Tuning.FLASH_ALPHA);
+    private final Lightning lightning = new Lightning();
+    private final Beacons beacons = new Beacons();
 
     /** As {@code stack}'s render state is filled for {@code owner} in {@code context}, after the state was cleared. */
     public void tag(Tagged state, ItemStack stack, ItemDisplayContext context, @Nullable ItemOwner owner) {
@@ -106,15 +110,22 @@ public final class Glows {
         return false;
     }
 
-    /** The marks and flashes, once a frame with the level's other submissions. */
+    /** The marks, flashes, lightning and beacons, once a frame with the level's other submissions. */
     void collectSubmits(LevelRenderContext context) {
         if (ShadowPass.now()) {
             return;
         }
-        var camera = Minecraft.getInstance().gameRenderer.mainCamera().position();
+        var client = Minecraft.getInstance();
+        var camera = client.gameRenderer.mainCamera().position();
         long now = System.nanoTime();
         submit(context, marks, camera, now);
         submit(context, flashes, camera, now);
+        if (lightning.showing(client)) {
+            context.submitNodeCollector().submitCustomGeometry(context.poseStack(), Light.TYPE, lightning);
+        }
+        if (beacons.showing(camera, now)) {
+            context.submitNodeCollector().submitCustomGeometry(context.poseStack(), Light.TYPE, beacons);
+        }
     }
 
     private static void submit(LevelRenderContext context, Spots spots, Vec3 camera, long now) {
@@ -140,6 +151,8 @@ public final class Glows {
         });
         blades.values().removeIf(look -> now - look.seenAt > FORGET_BLADE_NANOS);
         hum(client, level, player);
+        lightning.tick(client);
+        beacons.tick();
     }
 
     /**
@@ -215,6 +228,14 @@ public final class Glows {
         flashes.add(at, Vec3.ZERO, deflected.parried() ? Tuning.PARRY_FLASH_RADIUS : Tuning.BLOCK_FLASH_RADIUS, deflected.colour());
     }
 
+    void lightning(ToClient.ForceLightning message) {
+        lightning.receive(message);
+    }
+
+    void beacon(ToClient.Beacon beacon) {
+        beacons.receive(beacon);
+    }
+
     private static void sparks(ClientLevel level, Vec3 at, Vec3 away, int count, double speed) {
         var random = ThreadLocalRandom.current();
         for (int spark = 0; spark < count; spark++) {
@@ -233,5 +254,7 @@ public final class Glows {
         hums.clear();
         marks.clear();
         flashes.clear();
+        lightning.clear();
+        beacons.clear();
     }
 }
