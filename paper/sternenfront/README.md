@@ -382,6 +382,11 @@ the feedback. What their comments leave out:
   runs into reach during it still cuts. A click up to three ticks before the next swing is ready swings as soon as it
   is, along the hero's heading at that moment, unless the guard goes up first. Switching weapons or guarding cancels the rest of the sweep. A viewer who sees a
   hero's body rig hears the saber's sounds on its torso, because a client drops a sound on an entity it does not draw.
+- A swing on the ground carries the hero up to `heroes.saber.lunge` blocks along their heading, unless they sprint. The
+  step ends short of a wall, a furniture collider, another fighter's body or a drop of more than 0.6 blocks under the
+  middle of the feet, and raising the guard during the sweep stops it. The server sets it as a velocity sized to the
+  ground's friction, so GrimAC expects the client to take it, and a swing every `combat.melee.swing-ticks` while
+  walking stays slower than a sprint.
 
 ## What keeps a player going
 

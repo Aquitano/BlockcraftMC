@@ -550,12 +550,14 @@ heroes:
   # A saber hits for damage once every combat.melee.swing-ticks, which the client's attack indicator shows. Its blade
   # grows by one of its ignition lengths per tick and is whole ignite-ticks after it is drawn. A saber hero whose guard
   # is up (hand raised by holding right click) takes blocked-share of a blade's hit, and walks at guard-walk of the pace
-  # without sprinting, as does the champion with the relic blade. Colours are RGB hex; white is for whoever found every
-  # kyber crystal, relic is the marks of the relic blade.
+  # without sprinting, as does the champion with the relic blade. A swing on the ground carries a hero who is not
+  # sprinting up to lunge blocks forward, short of walls, bodies and drops; raising the guard stops it. Colours are RGB
+  # hex; white is for whoever found every kyber crystal, relic is the marks of the relic blade.
   saber:
     damage: 8
     blocked-share: 0.3
     guard-walk: 0.7
+    lunge: 1
     ignite-ticks: 6
     leap-cooldown-seconds: 5
     leap-forward: 1.4
