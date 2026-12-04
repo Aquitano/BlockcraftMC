@@ -34,8 +34,11 @@ public final class Combat {
     private static final int GUARD_AFTER_CLICK_TICKS = 3;
     private static final int SWING_HELD_TICKS = 3;
     private static final int HUD_REFRESH_TICKS = 4;
-    /** A lunge ends with the middle of the feet over ground no further down than this, within this of the middle. */
-    private static final double LUNGE_DROP = 0.6;
+    /**
+     * A lunge ends before the ground under the middle of the feet drops further than a standing player falls in a tick,
+     * where the client would leave the ground and slide on under air drag.
+     */
+    private static final double LUNGE_DROP = -Lunge.RESTING_FALL;
     private static final double LUNGE_FOOT = 0.1;
     /** Lifts the body off the ground it stands on, so a step along it does not count the ground as in the way. */
     private static final double LUNGE_LIFT = 0.05;

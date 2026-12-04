@@ -19,7 +19,7 @@ final class Lunge {
      * A player standing still falls this far into the ground each tick. A velocity without it lifts them off the ground
      * for a tick, under air drag, and the step overshoots.
      */
-    private static final double RESTING_FALL = -0.0784;
+    static final double RESTING_FALL = -0.0784;
 
     private Lunge() {
     }
