@@ -12,9 +12,14 @@ import java.util.function.Predicate;
  */
 final class Lunge {
 
-    static final double STEP = 0.25;
+    private static final double STEP = 0.25;
     /** On the ground a player keeps the block's slipperiness times this of their velocity each tick. */
     private static final double DRAG = 0.91;
+    /**
+     * A player standing still falls this far into the ground each tick. A velocity without it lifts them off the ground
+     * for a tick, under air drag, and the step overshoots.
+     */
+    private static final double RESTING_FALL = -0.0784;
 
     private Lunge() {
     }
@@ -35,6 +40,6 @@ final class Lunge {
 
     /** The velocity that slides a grounded player {@code room} blocks along {@code facing} on a block of {@code slipperiness}. */
     static Vector velocity(Vector facing, double room, double slipperiness) {
-        return facing.clone().multiply(room * (1 - slipperiness * DRAG));
+        return facing.clone().multiply(room * (1 - slipperiness * DRAG)).setY(RESTING_FALL);
     }
 }

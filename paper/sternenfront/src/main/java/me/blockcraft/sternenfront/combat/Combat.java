@@ -49,7 +49,6 @@ public final class Combat {
         private SaberSweep sweep;
         private boolean reverseSwing;
         private long raiseUntil;
-        private long lungeUntil;
         private boolean guarding;
         private long leapUntil;
         private int leapTicks;
@@ -136,10 +135,6 @@ public final class Combat {
             state.swingHeld = false;
             state.raiseUntil = game.tick() + GUARD_AFTER_CLICK_TICKS;
             state.guard.tick(game.tick(), true);
-            if (game.tick() < state.lungeUntil) {
-                state.lungeUntil = 0;
-                player.setVelocity(new Vector());
-            }
             player.startUsingItem(EquipmentSlot.HAND);
         }
     }
@@ -240,7 +235,7 @@ public final class Combat {
         state.sweep = new SaberSweep(bladeHeight(player), game.heroes().sabers().colour(player, hero),
                 damage, config.meleeRange(), config.meleeAngle(), config.sweepTicks(), game.tick(), state.reverseSwing);
         state.reverseSwing = !state.reverseSwing;
-        lunge(player, state);
+        lunge(player);
         advanceSweep(player, state);
     }
 
@@ -248,7 +243,7 @@ public final class Combat {
      * Carries a grounded hero up to {@code heroes.saber.lunge} along their heading, short of walls, bodies and drops. A
      * sprinter already moves faster than the step would, so chained swings never outpace a sprint.
      */
-    private void lunge(Player player, State state) {
+    private void lunge(Player player) {
         double distance = game.heroes().config().saber().lunge();
         Entity body = player;
         var facing = player.getLocation().getDirection().setY(0);
@@ -268,13 +263,12 @@ public final class Combat {
                     centre.getX() + LUNGE_FOOT, moved.getMinY() - LUNGE_LIFT, centre.getZ() + LUNGE_FOOT);
             return !world.hasCollisionsIn(moved) && world.hasCollisionsIn(footing) && others.stream().noneMatch(moved::overlaps);
         });
-        if (room < Lunge.STEP) {
+        if (room <= 0) {
             return;
         }
         var feet = player.getLocation();
         var ground = world.getBlockAt(feet.getBlockX(), (int) Math.floor(feet.getY() - 0.5000001), feet.getBlockZ());
         player.setVelocity(Lunge.velocity(facing, room, ground.getType().getSlipperiness()));
-        state.lungeUntil = game.tick() + config.sweepTicks();
     }
 
     /** How far ahead the body has before a furniture collider, which is an entity rather than a block. */
