@@ -213,7 +213,9 @@ public final class Powers {
                     || !game.hittable(faction, target) || game.isProtected(target) || !LineOfSight.clear(eye, toward)) {
                 continue;
             }
-            game.strike(player, target, push.damage(), DamageType.MAGIC);
+            if (game.strike(player, target, push.damage(), DamageType.MAGIC)) {
+                game.bots().hit(target, false, tick);
+            }
             target.setVelocity(toward.normalize().multiply(push.strength()).setY(push.up()));
         }
         return true;
@@ -397,6 +399,7 @@ public final class Powers {
                 flight.struck().add(target.getUniqueId());
                 if (game.strike(thrower, target, config.saberThrow().damage(), DamageType.TRIDENT)) {
                     SoundCue.SABER_HIT.play(next, 0.8f);
+                    game.bots().hit(target, false, tick);
                 }
             }
         }

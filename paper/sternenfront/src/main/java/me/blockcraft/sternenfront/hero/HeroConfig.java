@@ -10,15 +10,15 @@ import java.util.EnumMap;
 import java.util.Map;
 
 /** The {@code heroes} section of Sternenfront's config.yml, and what killing a hero pays ({@code rewards.hero}). */
-public record HeroConfig(int cost, int perFaction, Points points, Map<Hero, Double> health, Saber saber,
-                         Map<HeroAbility, Integer> cooldownSeconds, Push push, Throw saberThrow, Grip grip,
+public record HeroConfig(int cost, int perFaction, Points points, Map<Hero, Double> health, Map<Hero, Double> speed,
+                         Saber saber, Map<HeroAbility, Integer> cooldownSeconds, Push push, Throw saberThrow, Grip grip,
                          Jetpack jetpack, Grapple grapple, Orbital orbital, Rally rally, Rocket rocket,
                          Lightning lightning, int reward) {
 
     public record Points(int kill, int capture, int neutralise, int headshot, int multikill) { }
 
     public record Saber(double damage, double blockedShare, Color jedi, Color sith, Color white, Color relic, int igniteTicks,
-                        int humTicks, int leapCooldownSeconds, double leapForward, double leapUp) { }
+                        int leapCooldownSeconds, double leapForward, double leapUp, float guardWalk) { }
 
     public record Push(double range, double angle, double strength, double up, double damage, int windUpTicks) { }
 
@@ -63,6 +63,7 @@ public record HeroConfig(int cost, int perFaction, Points points, Map<Hero, Doub
         var config = section(root, "heroes");
         var points = section(config, "points");
         var health = section(config, "health");
+        var speed = BundledDefaults.strict(section(config, "speed"));
         var saber = section(config, "saber");
         var colors = section(saber, "colors");
         var abilities = section(config, "abilities");
@@ -77,8 +78,11 @@ public record HeroConfig(int cost, int perFaction, Points points, Map<Hero, Doub
         var lightning = section(abilities, "force-lightning");
         int lightningTicks = Math.max(1, lightning.getInt("ticks"));
         var healthByHero = new EnumMap<Hero, Double>(Hero.class);
-        Arrays.stream(Hero.values()).filter(hero -> hero != Hero.CHAMPION)
-                .forEach(hero -> healthByHero.put(hero, Math.max(1, health.getDouble(hero.key()))));
+        var speedByHero = new EnumMap<Hero, Double>(Hero.class);
+        Arrays.stream(Hero.values()).filter(hero -> hero != Hero.CHAMPION).forEach(hero -> {
+            healthByHero.put(hero, Math.max(1, health.getDouble(hero.key())));
+            speedByHero.put(hero, Math.clamp(speed.decimal(hero.key()), 0.5, 2));
+        });
         var cooldowns = new EnumMap<HeroAbility, Integer>(HeroAbility.class);
         Arrays.stream(HeroAbility.values())
                 .forEach(ability -> cooldowns.put(ability, Math.max(1, section(abilities, ability.key()).getInt("cooldown-seconds"))));
@@ -89,11 +93,12 @@ public record HeroConfig(int cost, int perFaction, Points points, Map<Hero, Doub
                         Math.max(0, points.getInt("neutralise")), Math.max(0, points.getInt("headshot")),
                         Math.max(0, points.getInt("multikill"))),
                 Map.copyOf(healthByHero),
+                Map.copyOf(speedByHero),
                 new Saber(Math.max(0, saber.getDouble("damage")), Math.clamp(saber.getDouble("blocked-share"), 0, 1),
                         color(colors, "jedi"), color(colors, "sith"), color(colors, "white"), color(colors, "relic"),
-                        Math.max(0, saber.getInt("ignite-ticks")), Math.max(10, saber.getInt("hum-ticks")),
+                        Math.max(0, saber.getInt("ignite-ticks")),
                         Math.max(1, saber.getInt("leap-cooldown-seconds")), saber.getDouble("leap-forward"),
-                        saber.getDouble("leap-up")),
+                        saber.getDouble("leap-up"), (float) Math.clamp(BundledDefaults.strict(saber).decimal("guard-walk"), 0, 1)),
                 Map.copyOf(cooldowns),
                 new Push(Math.max(1, push.getDouble("range")), Math.clamp(push.getDouble("angle"), 1, 180),
                         push.getDouble("strength"), push.getDouble("up"), Math.max(0, push.getDouble("damage")),
@@ -117,6 +122,10 @@ public record HeroConfig(int cost, int perFaction, Points points, Map<Hero, Doub
 
     public double health(Hero hero) {
         return health.getOrDefault(hero, 50.0);
+    }
+
+    public double speed(Hero hero) {
+        return speed.getOrDefault(hero, 1.0);
     }
 
     public int cooldownTicks(HeroAbility ability) {

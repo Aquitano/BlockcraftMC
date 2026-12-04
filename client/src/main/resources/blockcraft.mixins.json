@@ -6,6 +6,9 @@
     "AbstractClientPlayerMixin",
     "CameraMixin",
     "FirstPersonHandsAndItemsRendererMixin",
+    "ItemModelResolverMixin",
+    "ItemStackRenderStateMixin",
+    "LayerRenderStateAccessor",
     "LocalPlayerMixin",
     "MinecraftMixin",
     "MouseHandlerMixin"

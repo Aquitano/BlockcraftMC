@@ -5,7 +5,7 @@ import org.bukkit.entity.LivingEntity;
 import org.bukkit.util.Vector;
 
 /**
- * How far a bolt pushes whoever it hits along its flight ({@code combat.hit-push}): {@code perDamage} blocks a tick for
+ * How far a bolt pushes a bot it hits along its flight ({@code combat.hit-push}): {@code perDamage} blocks a tick for
  * each point of damage, at most {@code most}.
  */
 public record HitPush(double perDamage, double most) {

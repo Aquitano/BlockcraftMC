@@ -387,16 +387,24 @@ public final class FurnitureSolids implements Listener, AutoCloseable {
         if (event.getEntity().getPersistentDataContainer().has(COLLIDER)) event.setCancelled(true);
     }
 
+    /** Where a ray first met a solid, and whether that was a furniture collider, given as the block it stands in. */
+    public record Hit(RayTraceResult result, boolean furniture) {}
+
     public static RayTraceResult rayTrace(Location start, Vector direction, double distance) {
+        var hit = trace(start, direction, distance);
+        return hit == null ? null : hit.result();
+    }
+
+    public static Hit trace(Location start, Vector direction, double distance) {
         var block = start.getWorld().rayTraceBlocks(start, direction, distance, org.bukkit.FluidCollisionMode.NEVER, true);
         double limit = block == null ? distance : start.toVector().distance(block.getHitPosition());
         var box = BoundingBox.of(start, start.clone().add(direction.clone().multiply(limit))).expand(.01);
-        RayTraceResult result = block;
+        var result = block == null ? null : new Hit(block, false);
         for (var entity : start.getWorld().getNearbyEntities(box, entity -> entity.getPersistentDataContainer().has(COLLIDER))) {
             var hit = entity.getBoundingBox().rayTrace(start.toVector(), direction, limit);
             if (hit != null) {
                 limit = start.toVector().distance(hit.getHitPosition());
-                result = new RayTraceResult(hit.getHitPosition(), start.getWorld().getBlockAt(hit.getHitPosition().toLocation(start.getWorld())), hit.getHitBlockFace());
+                result = new Hit(new RayTraceResult(hit.getHitPosition(), start.getWorld().getBlockAt(hit.getHitPosition().toLocation(start.getWorld())), hit.getHitBlockFace()), true);
             }
         }
         return result;

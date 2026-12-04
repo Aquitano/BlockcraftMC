@@ -97,15 +97,16 @@ A heavy, player or bot, takes `heavy.firing-vulnerability` times the damage whil
 Its class card says so as `Beim Feuern verwundbarer`. `classes` sets each class's health, pace and size per faction.
 
 The deploy screen offers reinforcements bought with battle points for one life: the Republic's ARC trooper and clone
-commando, between which a right click on the card switches, and the Separatists' BX commando droid. Each type has two
-slots beside the heroes. `reinforcement-units` sets their cost, limit, health and speed, `blasters.arc-repeater`,
+commando, between which a right click on the card switches, and the Separatists' BX commando droid. Beside the heroes
+the Republic has one slot of each type and the Separatists two droid slots, so each side fields at most two at once.
+`reinforcement-units` sets their cost, limit, health and speed, `blasters.arc-repeater`,
 `blasters.commando-carbine` and `blasters.dc17m` their weapons, and `abilities` their abilities.
 
 Only the deploy button buys a reinforcement or hero (see [Redeployment](#redeployment)). An automatic deployment without
 confirmation uses the free class, and a failed deployment refunds the points and the slot. Death, disconnect and round
 end release the unit. Taking the relic releases it too and gives the champion's loadout. Heroes, the champion and
-reinforcements heal like every unit, by `regen`, at a med station and from a bot medic. `heroes.health` sets a hero's
-health. None of them is a permanent unlock.
+reinforcements heal like every unit, by `regen`, at a med station and from a bot medic. `heroes.health` and
+`heroes.speed` set a hero's health and pace. None of them is a permanent unlock.
 
 ## Bots
 
@@ -208,9 +209,10 @@ the mouse while a blaster is in hand:
   `single`, one pull per click. A click up to three ticks before the gun is ready, or while it comes up from a sprint,
   fires as soon as it can. Firing or aiming ends a sprint and keeps the player from starting one.
 - Holding right click aims. The view narrows to `aim.zoom` of its width, or through a long rifle's reticle to
-  `aim.scope-zoom`, whatever the client's FOV effects are set to, and the mouse turns slower by as much. With a speeder
-  under the crosshair, or at a block while sneaking, right click stays the game's and boards or uses it. A block within
-  reach still gets its use while the player aims, so the battlefield's devices and secrets answer.
+  `aim.scope-zoom`, whatever the client's FOV effects are set to, and the mouse turns slower by as much. At a block
+  while sneaking, right click stays the game's and uses it. A block within reach or an entity under the crosshair still
+  gets its use while the player aims, so the battlefield's devices and secrets answer and a speeder boards, which ends
+  the aim because a passenger's clicks are the game's.
 - As a passenger, with a blade in hand, or before the server has sent the mod its arsenal, every click is the game's
   own. F and Q use abilities either way.
 
@@ -224,16 +226,41 @@ own. Heat is the server's: the mod mirrors it to know when the gun fires and tak
 speeder's cannon shares the rider's heat, and the report after each cannon shot says when the gun last fired.
 
 The mod draws the shooter's own shot at once: its sound, a muzzle flash at `presentation.muzzle-flash.own-scale`, the
-gun kicking into its firing pose, `recoil` degrees per bolt that come back down over `combat.recoil-recovery-ticks`,
+gun kicking into its firing pose, `recoil` degrees per bolt that stay until the player pulls the view back down,
 and the bolt, or a long rifle's beam, as the model and colour everyone else sees. The server sends the shooter none of
 their own bolt, trail, beam or shot sound, and tells the mod how far out each bolt stopped, so the drawn bolt or beam
 ends there too. Hit markers, hit sounds and the headshot rattle stay the server's. While a
 blaster is in hand the client draws no block outline.
 
+The mod also draws the light of every bolt and blade, its own and everyone else's. It knows them by the pack model their
+item names in `custom_model_data` and takes their colour from the item's first `custom_model_data` colour, which the
+server sets to the faction's `bolt` colour on a bolt and to the blade's colour on a saber or the relic blade:
+
+- A bolt or beam display shows a white core in a glow of its colour instead of its model, with a trail behind a moving
+  bolt as long as it flies in under half a tick. The server's dust trail and scorch marks still show under it.
+- A lit blade, in first person, held in third person or on a rig, keeps its pack model and gets a white core, a glow in
+  its colour and a ribbon through where it was over the last eighth of a second, except the player's own blade in first
+  person. The relic blade is black and has no core. A held blade hums the pack's `saber.hum` on a loop, louder and
+  higher the faster its tip moves, or for the player's own blade in first person, as it swings; the server no longer
+  plays the hum.
+- A bolt or beam that ends on a block sends every mod in the world `Impact` with the point and the face it hit, which
+  sparks there and leaves a mark on the face that glows in its colour and fades. The shooter's own bolt marks only
+  once the server's `Impact` arrives.
+- A bolt blocked or parried by a blade sends every mod in the world `Deflected`, which sparks and flashes there in the
+  blade's colour.
+
+All of it is drawn with vanilla's eyes render type over a plain white texture the mod ships: unlit, and tested against
+depth without writing it, so glass and water behind a glow still show. Iris shader packs draw it as spider eyes, which
+add their light unless the pack blends them otherwise; without Iris it blends like glass. None of it goes into Iris's
+shadow map. Sizes, lengths, counts and the hum's levels are
+constants in the mod's `Tuning`.
+
 A blaster item is a stick that the pack draws by the hoe's item model, since a stick does nothing of its own on a
 click. Each Sternenfront map carries the datapack `datapacks/sternenfront`, which sets the overworld's
 `fog_end_distance` to 65536. Without it the overworld's own fog, which ends 1024 blocks out, hazes the far side of a
-battlefield.
+battlefield. The same datapack adds `minecraft:arrow`, the damage every bolt deals, to the `no_impact` and
+`no_knockback` damage type tags. A bolt hit then sends a player no velocity, so it never replaces the run their own
+client moves them by; without the tags every hit stalls a running player.
 
 Music and cantina audio use the Music category, and combat effects use the Players category. Rockets and orbital strikes
 continue after their owner falls, and lightning ends with the caster.
@@ -351,7 +378,9 @@ the feedback. What their comments leave out:
 - A player's bolts meet targets where that player's screen showed them (`combat.lag-compensation`). Walls, shields,
   guard and parry stay in the present, and bots' shots see only the present.
 - A saber swing (`combat.melee`) sweeps through every enemy ahead, including when aimed at air, and each enemy takes
-  damage or blocks once per swing. Switching weapons or guarding cancels the rest of the sweep. A viewer who sees a
+  damage or blocks once per swing. The sweep keeps the heading of the click but moves with the hero, so a hero who
+  runs into reach during it still cuts. A click up to three ticks before the next swing is ready swings as soon as it
+  is, along the hero's heading at that moment, unless the guard goes up first. Switching weapons or guarding cancels the rest of the sweep. A viewer who sees a
   hero's body rig hears the saber's sounds on its torso, because a client drops a sound on an entity it does not draw.
 
 ## What keeps a player going

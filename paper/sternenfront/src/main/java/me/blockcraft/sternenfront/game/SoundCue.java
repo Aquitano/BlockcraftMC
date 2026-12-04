@@ -24,7 +24,6 @@ public enum SoundCue {
     BOLT_WHIZZ("bolt.whizz"),
     SABER_IGNITE("saber.ignite"),
     SABER_RETRACT("saber.retract"),
-    SABER_HUM("saber.hum"),
     SABER_SWING("saber.swing"),
     SABER_HIT("saber.hit"),
     SABER_CLASH("saber.clash"),

@@ -44,9 +44,10 @@ bots:
   # A bot with a long rifle sees marksman.sight-range blocks instead, and aims with aim-share of its profile's aim-spread.
   marksman: {sight-range: 56, aim-share: 0.4}
   # A bolt that hits a bot throws its aim off: a headshot as far back as a fresh target, a body hit hit-flinch of the
-  # way. An enemy bolt passing within combat-feedback.near-miss.radius of a bot's eyes suppresses it by up to near-miss,
-  # the nearer the more, to at most max; it fades from full over fade-ticks. A suppressed bot's spread widens by spread
-  # times its suppression, so full suppression scatters it 1 + spread times as wide.
+  # way. A blade's swing, a thrown saber and a Force push that hurt a bot count as a body hit. An enemy bolt passing
+  # within combat-feedback.near-miss.radius of a bot's eyes suppresses it by up to near-miss, the nearer the more, to at
+  # most max; it fades from full over fade-ticks. A suppressed bot's spread widens by spread times its suppression, so
+  # full suppression scatters it 1 + spread times as wide.
   shaken: {hit-flinch: 0.5, near-miss: 0.35, max: 0.75, fade-ticks: 30, spread: 1.5}
   # A bot turns toward enemy gunfire within hearing-range blocks, and toward an enemy sprinting within footstep-range
   # blocks, and a fireteam that loses a member treats where the killer stood as contact, for alarm-ticks each.
@@ -217,7 +218,7 @@ combat:
     break-ticks: 30
     parry-ticks: 5
     cost-per-damage: 2
-  melee: {range: 3.5, angle: 120, swing-ticks: 12, sweep-ticks: 4}
+  melee: {range: 3.5, angle: 120, swing-ticks: 10, sweep-ticks: 4}
   # Spread multiplies while moving, aiming (holding right click) and off the ground, and grows by hot times the
   # barrel's heat. In a long rifle's scope it then shrinks to nothing over settle-ticks. A sprint lowers the gun, which
   # cannot fire until sprint-recovery-ticks after the sprint ends. Damage holds to falloff-from of a weapon's range, then
@@ -229,33 +230,34 @@ combat:
     airborne: 1.8
     hot: 0.5
     settle-ticks: 12
-    sprint-recovery-ticks: 5
+    sprint-recovery-ticks: 3
     falloff-from: 0.5
     falloff-minimum: 0.6
     blasters:
-      pistol: {moving: 1.25, sprint-recovery-ticks: 3}
-      twin-pistol: {moving: 1.25, sprint-recovery-ticks: 3}
+      pistol: {moving: 1.25, sprint-recovery-ticks: 2}
+      twin-pistol: {moving: 1.25, sprint-recovery-ticks: 2}
       heavy-rifle: {sprint-recovery-ticks: 6}
-      long-rifle: {sprint-recovery-ticks: 8}
-      repeater: {moving: 1.7, aiming: 0.4, airborne: 2.2, sprint-recovery-ticks: 10}
+      long-rifle: {sprint-recovery-ticks: 7}
+      repeater: {moving: 1.4, aiming: 0.4, airborne: 2.2, sprint-recovery-ticks: 7}
   # A player's bolts and long-rifle shots meet enemies where that player's screen showed them: their ping plus
   # interpolation-ms, the client's smoothing of other fighters, in the past, but never more than max-ms. A high-ping shooter
   # can then hit an enemy who has just stepped behind cover on their own screen; max-ms bounds how far behind that can be.
   # Walls, shields, guard and parry are judged in the present, and bots' shots entirely so.
   lag-compensation: {enabled: true, max-ms: 200, interpolation-ms: 100}
-  # A bolt pushes whoever it hits, bots included, along its flight: per-damage blocks a tick for each point of damage, at
-  # most max. Ground friction stops it within about 2.2 times that in blocks, so 0.2 carries about 0.45 blocks. Only
-  # someone standing on the ground is pushed, and only where ground goes on under the spot the push carries them to,
-  # so it never takes anyone over an edge. A headshot throws a bot's aim off as a fresh target does.
+  # A bolt pushes a bot it hits along its flight: per-damage blocks a tick for each point of damage, at most max. Ground
+  # friction stops it within about 2.2 times that in blocks, so 0.2 carries about 0.45 blocks. Only a bot standing on the
+  # ground is pushed, and only where ground goes on under the spot the push carries it to, so it never goes over an
+  # edge. A player is not pushed: the server does not know the run their client keeps, so a push would replace it. A
+  # headshot throws a bot's aim off as a fresh target does.
   hit-push: {per-damage: 0.025, max: 0.2}
-  # A blaster's recoil kicks the shooter's view up and brings it back down over recoil-recovery-ticks.
-  recoil-recovery-ticks: 4
   # The client mod decides when a shot leaves and the server checks each one. A shot may come grace-ticks earlier than
   # the gun's interval, a sprint's recovery or the end of a vent allow, since the client counts ticks on its own clock,
   # and the gun still waits whole intervals between shots. A shot whose look strays more than off-view-degrees from the
   # last look the client reported is refused. Paper can drop one move after a teleport and keep a look a tick old, so
-  # the limit allows a quick turn within that tick and refuses only a shot behind the player.
-  client-shots: {grace-ticks: 2, off-view-degrees: 90}
+  # the limit allows a quick turn within that tick and refuses only a shot behind the player. A pull that tries to catch a
+  # vent is judged on the meter as the player saw it, their ping earlier but at most vent-rewind-ticks, though never on
+  # a vent that has ended by the time it arrives.
+  client-shots: {grace-ticks: 2, off-view-degrees: 90, vent-rewind-ticks: 6}
 speeders:
   enabled: true
   health: 60
@@ -463,14 +465,14 @@ heavy:
 # multiplies damage by headshot. Each bolt kicks the shooter's view up by recoil degrees. Both gun heroes use the
 # twin-pistol profile.
 blasters:
-  a280: {mode: single, damage: 3.5, headshot: 1.5, heat: 18, cooldown-ticks: 12, bolts: 3, burst-ticks: 2, spread: 0.009, speed: 5, range: 95, recoil: 0.6}
+  a280: {mode: single, damage: 3.5, headshot: 1.5, heat: 26, cooldown-ticks: 12, bolts: 3, burst-ticks: 2, spread: 0.009, speed: 5, range: 95, recoil: 0.6}
   e11d: {mode: automatic, damage: 4, headshot: 1.5, heat: 9, cooldown-ticks: 4, bolts: 1, burst-ticks: 0, spread: 0.01, speed: 4.5, range: 80, recoil: 0.5}
   dc17m: {mode: automatic, damage: 4.5, headshot: 1.5, heat: 8, cooldown-ticks: 4, bolts: 1, burst-ticks: 0, spread: 0.014, speed: 5, range: 80, recoil: 0.5}
   carbine: {mode: automatic, damage: 4, headshot: 1.5, heat: 8, cooldown-ticks: 4, bolts: 1, burst-ticks: 0, spread: 0.012, speed: 4.5, range: 90, recoil: 0.5}
-  repeater: {mode: automatic, damage: 2.5, headshot: 1.25, heat: 14, cooldown-ticks: 8, bolts: 3, burst-ticks: 2, spread: 0.05, speed: 7, range: 60, recoil: 0.7}
+  repeater: {mode: automatic, damage: 2.5, headshot: 1.25, heat: 14, cooldown-ticks: 8, bolts: 3, burst-ticks: 2, spread: 0.035, speed: 7, range: 60, recoil: 0.7}
   arc-repeater: {mode: automatic, damage: 2.5, headshot: 1.25, heat: 8, cooldown-ticks: 8, bolts: 3, burst-ticks: 2, spread: 0.025, speed: 7, range: 75, recoil: 0.7}
-  commando-carbine: {mode: automatic, damage: 5, headshot: 1.25, heat: 12, cooldown-ticks: 4, bolts: 1, burst-ticks: 0, spread: 0.035, speed: 4.5, range: 28, recoil: 0.6}
-  long-rifle: {mode: single, damage: 11, headshot: 1.85, heat: 34, cooldown-ticks: 24, bolts: 1, burst-ticks: 0, spread: 0.025, speed: 6, range: 160, recoil: 2.5}
+  commando-carbine: {mode: automatic, damage: 5, headshot: 1.25, heat: 12, cooldown-ticks: 4, bolts: 1, burst-ticks: 0, spread: 0.035, speed: 4.5, range: 36, recoil: 0.6}
+  long-rifle: {mode: single, damage: 11, headshot: 1.85, heat: 60, cooldown-ticks: 24, bolts: 1, burst-ticks: 0, spread: 0.025, speed: 6, range: 160, recoil: 2.5}
   pistol: {mode: single, damage: 3.5, headshot: 1.5, heat: 10, cooldown-ticks: 4, bolts: 1, burst-ticks: 0, spread: 0.015, speed: 4.5, range: 70, recoil: 0.8}
   twin-pistol: {mode: single, damage: 3.5, headshot: 1.6, heat: 7, cooldown-ticks: 4, bolts: 2, burst-ticks: 2, spread: 0.008, speed: 5, range: 80, recoil: 0.6}
   # Separatist weapons inherit their matching Republic profile unless overridden here.
@@ -483,8 +485,8 @@ blasters:
 
 # These slots are independent of named heroes. A purchase lasts one life; limit: 0 disables a unit.
 reinforcement-units:
-  clone-commando: {cost: 300, limit: 2, health: 32, speed: 1}
-  arc-trooper: {cost: 250, limit: 2, health: 32, speed: 1}
+  clone-commando: {cost: 300, limit: 1, health: 32, speed: 1}
+  arc-trooper: {cost: 250, limit: 1, health: 32, speed: 1}
   commando-droid: {cost: 300, limit: 2, health: 26, speed: 1.12}
 
 # Each ability's cooldown and what it does. A grenade or mining charge explodes fuse-ticks after the throw and hurts enemies
@@ -539,15 +541,22 @@ heroes:
     bounty-hunter: 100
     sith: 120
     commander: 100
-  # A saber hits for damage with the sword's cooldown. Its blade grows by one of its ignition lengths per tick and is
-  # whole ignite-ticks after it is drawn. A saber hero whose guard is up (hand raised by holding right click) takes
-  # blocked-share of a blade's hit. Colours are RGB hex; white is for whoever found every kyber crystal, relic is the
-  # marks of the relic blade.
+  # Each hero's pace, as a class's: 1 is a trooper's, and the champion of the relic runs with Speed I instead.
+  speed:
+    jedi: 1.2
+    bounty-hunter: 1
+    sith: 1.2
+    commander: 1
+  # A saber hits for damage once every combat.melee.swing-ticks, which the client's attack indicator shows. Its blade
+  # grows by one of its ignition lengths per tick and is whole ignite-ticks after it is drawn. A saber hero whose guard
+  # is up (hand raised by holding right click) takes blocked-share of a blade's hit, and walks at guard-walk of the pace
+  # without sprinting, as does the champion with the relic blade. Colours are RGB hex; white is for whoever found every
+  # kyber crystal, relic is the marks of the relic blade.
   saber:
     damage: 8
     blocked-share: 0.3
+    guard-walk: 0.7
     ignite-ticks: 6
-    hum-ticks: 40
     leap-cooldown-seconds: 5
     leap-forward: 1.4
     leap-up: 0.7
@@ -557,7 +566,7 @@ heroes:
   # deals damage over that time, a share every pulse-ticks. The jetpack thrusts for seconds. The orbital strike falls
   # delay-ticks after the beacon lands, blasts times within radius.
   abilities:
-    force-push: {cooldown-seconds: 8, range: 7, angle: 70, strength: 1.7, up: 0.5, damage: 2, wind-up-ticks: 5}
+    force-push: {cooldown-seconds: 8, range: 7, angle: 70, strength: 0.8, up: 0.5, damage: 5, wind-up-ticks: 5}
     saber-throw: {cooldown-seconds: 10, range: 14, speed: 1.2, damage: 9}
     force-grip: {cooldown-seconds: 14, range: 14, seconds: 2, damage: 7, pulse-ticks: 10}
     jetpack: {cooldown-seconds: 12, seconds: 4, thrust: 0.4}
@@ -629,10 +638,10 @@ combat-feedback:
   # An enemy bolt, a bot's too, that passes within radius blocks of a player's eyes without hitting them whizzes past at
   # up to volume, louder and higher the nearer it came. Each pass also darkens the edges of their screen in coarse grey
   # pixels by up to suppression of the darkest step, by how near it came, to at most max-suppression; it fades from the
-  # darkest over fade-ticks. The middle of the screen stays clear.
+  # darkest over fade-ticks. The middle of the screen stays clear. A hero hears the whizz but keeps a clear screen.
   near-miss: {radius: 3.0, volume: 0.8, suppression: 0.35, max-suppression: 0.75, fade-ticks: 20}
   # A headshot rings the victim's helmet at volume, tilts their view back from the hit's own tilt and shakes the picture
-  # for ticks. Their aim stays where it was.
+  # for ticks. Their aim stays where it was. A hero is not rattled.
   headshot-rattle: {ticks: 8, volume: 0.8}
 
 intro:

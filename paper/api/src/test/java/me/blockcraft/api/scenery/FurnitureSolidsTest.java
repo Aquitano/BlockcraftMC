@@ -14,7 +14,9 @@ import java.lang.reflect.Proxy;
 import java.util.List;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertSame;
+import static org.junit.Assert.assertTrue;
 
 public class FurnitureSolidsTest {
     @Test
@@ -59,9 +61,11 @@ public class FurnitureSolidsTest {
                     case "getBlockAt" -> null;
                     default -> throw new AssertionError(method.getName());
                 });
-        var hit = FurnitureSolids.rayTrace(new Location(world, 0, .5, 0), new Vector(1, 0, 0), 10);
-        assertEquals(new Vector(2, .5, 0), hit.getHitPosition());
-        var above = FurnitureSolids.rayTrace(new Location(world, 0, 1.5, 0), new Vector(1, 0, 0), 10);
-        assertEquals(new Vector(5, 1.5, 0), above.getHitPosition());
+        var hit = FurnitureSolids.trace(new Location(world, 0, .5, 0), new Vector(1, 0, 0), 10);
+        assertEquals(new Vector(2, .5, 0), hit.result().getHitPosition());
+        assertTrue(hit.furniture());
+        var above = FurnitureSolids.trace(new Location(world, 0, 1.5, 0), new Vector(1, 0, 0), 10);
+        assertEquals(new Vector(5, 1.5, 0), above.result().getHitPosition());
+        assertFalse(above.furniture());
     }
 }

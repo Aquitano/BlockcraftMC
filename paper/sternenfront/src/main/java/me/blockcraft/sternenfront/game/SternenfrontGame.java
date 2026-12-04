@@ -242,7 +242,8 @@ public final class SternenfrontGame implements RoundHost.Game {
         this.map = maps.main();
         this.lobby = lobby;
         this.teams = new Teams(config.playersPerTeam());
-        this.loadouts = new Loadouts(messages, config);
+        var combatConfig = CombatConfig.from(plugin.getConfig());
+        this.loadouts = new Loadouts(messages, config, heroConfig.saber(), combatConfig);
         this.summary = new RoundSummary(plugin, messages, new RoundSummary.Rewards(config.rewards().kill(), config.rewards().win()), stats);
         summary.silenceKills();
         summary.withoutDefeatTitles();
@@ -266,7 +267,7 @@ public final class SternenfrontGame implements RoundHost.Game {
         this.handling = WeaponHandling.from(plugin.getConfig().getConfigurationSection("combat.handling"));
         this.presentationConfig = PresentationConfig.from(plugin.getConfig());
         this.bolts = new Bolts(this);
-        this.link = new ClientLink(this, ClientLink.Settings.from(plugin.getConfig()));
+        this.link = new ClientLink(this, ClientLink.shotRules(plugin.getConfig()));
         this.effects = new BattleEffects(this);
         this.spectacle = new Spectacle(this);
         this.music = new BattleMusic(this, BattleMusic.Settings.from(plugin.getConfig()));
@@ -283,7 +284,7 @@ public final class SternenfrontGame implements RoundHost.Game {
         this.reinforcementUnits = new ReinforcementUnits(ReinforcementConfig.from(plugin.getConfig()), battlePoints, messages, loadouts);
         this.feel = feel;
         this.feedback = new CombatFeedback(this);
-        this.combat = new Combat(this, CombatConfig.from(plugin.getConfig()));
+        this.combat = new Combat(this, combatConfig);
         this.speeders = new Speeders(this, SpeederConfig.from(plugin.getConfig()));
         this.hitPush = HitPush.from(plugin.getConfig());
         this.glint = new ScopeGlint(this, ScopeGlint.Settings.from(plugin.getConfig()));
@@ -1328,13 +1329,20 @@ public final class SternenfrontGame implements RoundHost.Game {
         }
     }
 
-    /** A fresh pull of the trigger during a vent tries the vent's window. */
+    /**
+     * A fresh pull of the trigger during a vent tries the vent's window. Every pull gets the gun's state back, since the
+     * client may still show a vent that has ended here.
+     */
     public void clientTrigger(Player player, boolean down) {
         var fighter = fighters.get(player.getUniqueId());
-        if (fighter == null || !down || !onField(player) || !fighter.heat().venting(tick)) {
+        if (fighter == null || !down) {
             return;
         }
-        switch (fighter.heat().pull(tick)) {
+        fighter.shots().changed();
+        if (!onField(player) || !fighter.heat().venting(tick)) {
+            return;
+        }
+        switch (fighter.heat().pull(tick, link.shotRules().ventSeenAt(tick, player.getPing()))) {
             case CAUGHT -> vented(player);
             case MISSED -> ventMissed(player);
             case NOT_COUNTED -> { }
@@ -1580,8 +1588,10 @@ public final class SternenfrontGame implements RoundHost.Game {
     }
 
     /**
-     * A bolt flying along {@code direction} hurts its victim without the vanilla knockback, which would throw them about,
-     * and pushes them a little along its flight instead. A headshot rattles a player's view; any hit throws a bot's aim off.
+     * A bolt flying along {@code direction} hurts its victim and pushes a bot a little along its flight. The map's
+     * datapack tags arrow damage {@code no_impact} and {@code no_knockback}, so the hurt neither knocks anyone back nor
+     * sends a player the server's velocity, which would replace the run their own client moves them by. A headshot
+     * rattles a player's view; any hit throws a bot's aim off.
      */
     public void boltHit(LivingEntity shooter, Blaster blaster, LivingEntity victim, double damage, boolean headshot, Vector direction) {
         if (isProtected(victim)) {
@@ -1591,18 +1601,22 @@ public final class SternenfrontGame implements RoundHost.Game {
         if (victim instanceof Player) {
             lastBolt.put(victim.getUniqueId(), blaster);
         }
-        var velocity = victim.getVelocity();
         hurt(shooter, victim, damage, DamageSource.builder(DamageType.ARROW), headshot);
         if (victim.isDead() || speeders.faction(victim).isPresent()) {
-            victim.setVelocity(velocity);
             return;
         }
-        victim.setVelocity(velocity.add(hitPush.of(victim, direction, damage)));
-        if (!(victim instanceof Player player)) {
-            bots.hit(victim, headshot, tick);
-        } else if (headshot) {
-            feedback.headshotTaken(player, direction);
+        if (victim instanceof Player player) {
+            feedback.boltTaken(player, direction);
+            if (headshot) {
+                feedback.headshotTaken(player, direction);
+            }
+            return;
         }
+        var push = hitPush.of(victim, direction, damage);
+        if (push.lengthSquared() > 0) {
+            victim.setVelocity(victim.getVelocity().add(push));
+        }
+        bots.hit(victim, headshot, tick);
     }
 
     /** Hurts the victim in {@code by}'s name, so the kill is theirs, and shows them the hit. */

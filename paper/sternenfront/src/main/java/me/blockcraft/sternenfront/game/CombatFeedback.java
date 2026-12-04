@@ -289,25 +289,42 @@ public final class CombatFeedback {
 
     /**
      * An enemy bolt passed {@code at}, {@code closeness} of the way from the edge of the near-miss radius to the eyes: it
-     * whizzes by louder and higher the nearer it came, and the edges of the screen darken with the suppression.
+     * whizzes by louder and higher the nearer it came, and unless the player is a hero the edges of the screen darken
+     * with the suppression.
      */
     public void nearMiss(Player player, Location at, double closeness) {
         double jitter = ThreadLocalRandom.current().nextDouble(-WHIZZ_PITCH_SPREAD, WHIZZ_PITCH_SPREAD);
         SoundCue.BOLT_WHIZZ.playTo(player, at, (float) (nearMiss.volume() * (0.35 + 0.65 * closeness)),
                 (float) (0.85 + 0.3 * closeness + jitter));
-        state(player).passed(closeness, nearMiss);
+        if (game.heroOf(player).isEmpty()) {
+            state(player).passed(closeness, nearMiss);
+        }
     }
 
     /**
      * A bolt along {@code direction} took the player in the head: their helmet rings, their view tilts back from the way
-     * the hit tilted it, and the picture shakes for {@link Rattle#ticks()}.
+     * the hit tilted it, and the picture shakes for {@link Rattle#ticks()}. A hero takes it unshaken.
      */
     public void headshotTaken(Player player, Vector direction) {
+        if (game.heroOf(player).isPresent()) {
+            return;
+        }
         var state = state(player);
         state.rattledAt = game.tick();
-        float from = player.getLocation().setDirection(direction.clone().multiply(-1)).getYaw() - player.getYaw();
-        state.rattleYaw = from + 180;
+        state.rattleYaw = cameFrom(player, direction) + 180;
         SoundCue.HEADSHOT_TAKEN.playTo(player, rattle.volume());
+    }
+
+    /**
+     * Tilts the player's view from the side a bolt along {@code direction} came from. Bolt damage carries no knockback,
+     * and vanilla sends this tilt only with knockback.
+     */
+    public void boltTaken(Player player, Vector direction) {
+        player.sendHurtAnimation(cameFrom(player, direction));
+    }
+
+    private static float cameFrom(Player player, Vector direction) {
+        return player.getLocation().setDirection(direction.clone().multiply(-1)).getYaw() - player.getYaw();
     }
 
     /** The edges darken under fire and the picture shakes after a headshot, one step at a time as each fades. */

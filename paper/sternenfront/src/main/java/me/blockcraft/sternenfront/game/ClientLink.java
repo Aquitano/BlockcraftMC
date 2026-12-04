@@ -7,6 +7,9 @@ import me.blockcraft.client.protocol.Codec;
 import me.blockcraft.client.protocol.ToClient;
 import me.blockcraft.client.protocol.ToServer;
 import me.blockcraft.sternenfront.combat.BattleEffects;
+import org.bukkit.Color;
+import org.bukkit.Location;
+import org.bukkit.block.BlockFace;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.entity.Player;
 
@@ -24,28 +27,25 @@ import java.util.stream.Collectors;
  */
 public final class ClientLink {
 
-    /** How the server checks the mod's shots, and how fast the view comes back down after a blaster's recoil. */
-    public record Settings(ClientShots.Rules shots, int recoilRecoveryTicks) {
-
-        public static Settings from(ConfigurationSection config) {
-            var read = BundledDefaults.strict(config);
-            return new Settings(new ClientShots.Rules(Math.clamp(read.integer("combat.client-shots.grace-ticks"), 0, 10),
-                    Math.clamp(read.decimal("combat.client-shots.off-view-degrees"), 1, 180)),
-                    Math.clamp(read.integer("combat.recoil-recovery-ticks"), 1, 40));
-        }
+    /** How the server checks the mod's shots, from {@code combat.client-shots}. */
+    public static ClientShots.Rules shotRules(ConfigurationSection config) {
+        var read = BundledDefaults.strict(config);
+        return new ClientShots.Rules(Math.clamp(read.integer("combat.client-shots.grace-ticks"), 0, 10),
+                Math.clamp(read.decimal("combat.client-shots.off-view-degrees"), 1, 180),
+                Math.clamp(read.integer("combat.client-shots.vent-rewind-ticks"), 0, 20));
     }
 
     private final SternenfrontGame game;
-    private final Settings settings;
+    private final ClientShots.Rules shotRules;
     private final Set<UUID> sieging = new HashSet<>();
 
-    ClientLink(SternenfrontGame game, Settings settings) {
+    ClientLink(SternenfrontGame game, ClientShots.Rules shotRules) {
         this.game = game;
-        this.settings = settings;
+        this.shotRules = shotRules;
     }
 
     public ClientShots.Rules shotRules() {
-        return settings.shots();
+        return shotRules;
     }
 
     /** Bytes on {@link Channels#INPUT}; anything they do not decode to is dropped. */
@@ -80,7 +80,7 @@ public final class ClientLink {
                 : List.of(new ToClient.Cue(blaster.shotSound().key(), 1));
         return new ToClient.Weapon(stats.mode(), stats.cooldownTicks(), stats.heat(), stats.bolts(), stats.burstTicks(),
                 stats.spread(), stats.speed(), stats.range(), blaster.isLongRifle() && game.combat().config().precisionHitscan(),
-                game.handling().factors(blaster), new ToClient.Recoil((float) stats.recoil(), settings.recoilRecoveryTicks()),
+                game.handling().factors(blaster), (float) stats.recoil(),
                 new ToClient.Sight((float) (blaster.isLongRifle() ? aim.scopeZoom() : aim.zoom()), blaster.isLongRifle()),
                 new ToClient.Report(sounds, heavy ? flash.ownScale() * flash.heavyScale() / flash.scale() : flash.ownScale(),
                         blaster.dual()));
@@ -98,6 +98,22 @@ public final class ClientLink {
     /** Where the bolt of {@code shooter}'s shot numbered {@code sequence} stopped, so their mod's drawing stops there too. */
     public void stopped(Player shooter, int sequence, double distance) {
         send(shooter, new ToClient.Stopped(sequence, (float) distance));
+    }
+
+    /** A bolt met {@code blocker}'s lit blade at {@code at}: every mod in the world flashes it in the blade's colour. */
+    public void deflected(Player blocker, Location at, boolean parried) {
+        var blade = game.heroOf(blocker).map(hero -> game.heroes().sabers().colour(blocker, hero)).orElse(Color.WHITE);
+        sendAll(at, new ToClient.Deflected(at.getX(), at.getY(), at.getZ(), blade.asRGB(), parried));
+    }
+
+    /** {@code faction}'s bolt or beam ended on {@code face} of a block at {@code at}: every mod in the world marks it there. */
+    public void impact(Location at, BlockFace face, Faction faction) {
+        sendAll(at, new ToClient.Impact(at.getX(), at.getY(), at.getZ(), ToClient.Face.valueOf(face.name()), faction.bolt().asRGB()));
+    }
+
+    private void sendAll(Location at, ToClient message) {
+        var bytes = Codec.encode(message);
+        at.getWorld().getPlayers().forEach(viewer -> viewer.sendPluginMessage(game.plugin(), Channels.STATE, bytes));
     }
 
     /** Once a tick: the arsenal again when a siege began or ended, and the gun's state when the client has news. */

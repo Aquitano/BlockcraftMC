@@ -311,8 +311,8 @@ public final class Bots implements Listener {
     }
 
     /**
-     * A bolt that hits a bot throws its aim off as a hit throws a player's: in the head as far as a fresh target does,
-     * elsewhere {@code hit-flinch} of the way, so its next shots settle again.
+     * A bolt, a blade or a Force push that hits a bot throws its aim off as a hit throws a player's: in the head as far as
+     * a fresh target does, elsewhere {@code hit-flinch} of the way, so its next shots settle again.
      */
     public void hit(Entity entity, boolean headshot, long tick) {
         var soldier = bodies.get(entity.getUniqueId());

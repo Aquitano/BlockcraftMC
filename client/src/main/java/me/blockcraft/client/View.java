@@ -1,6 +1,5 @@
 package me.blockcraft.client;
 
-import me.blockcraft.client.protocol.ToClient;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.renderer.RenderPipelines;
@@ -9,8 +8,9 @@ import net.minecraft.util.Mth;
 
 /**
  * The view down a blaster: the sights narrow it smoothly to the weapon's zoom whatever the FOV effects are set to, the
- * mouse turns it slower by as much, a long rifle's scope shows its reticle, and each bolt kicks it up and lets it come
- * back down. The kick plays out per frame through the mouse's turns, so it is as smooth as the picture.
+ * mouse turns it slower by as much, a long rifle's scope shows its reticle, and each bolt kicks it up, where it stays
+ * until the player pulls it back. The kick plays out per frame through the mouse's turns, so it is as smooth as the
+ * picture.
  */
 public final class View {
 
@@ -32,8 +32,6 @@ public final class View {
     private float target = 1;
     private boolean scope;
     private double kickLeft;
-    private double raised;
-    private int recoveryTicks = 1;
     private long lastFrame;
 
     void tick(Minecraft client, float targetZoom, boolean scoped) {
@@ -55,9 +53,8 @@ public final class View {
         return fov * Mth.lerp(Math.clamp(partialTick, 0, 1), lastZoom, zoom);
     }
 
-    void kick(ToClient.Recoil recoil) {
-        kickLeft += recoil.degrees();
-        recoveryTicks = Math.max(1, recoil.recoveryTicks());
+    void kick(float degrees) {
+        kickLeft += degrees;
     }
 
     /** A mouse turn of {@code yaw} and {@code pitch}, slowed by the zoom and carrying this frame's share of the recoil. */
@@ -67,11 +64,8 @@ public final class View {
         lastFrame = now;
         double up = kickLeft * Math.min(1, ticks / KICK_TICKS);
         kickLeft -= up;
-        raised += up;
-        double down = kickLeft > 1e-3 ? 0 : raised * Math.min(1, ticks * 3 / recoveryTicks);
-        raised -= down;
         double slowed = Mth.lerp(Math.clamp(partialTick, 0, 1), lastZoom, zoom);
-        return new Turn(yaw * slowed, pitch * slowed + (down - up) / DEGREES_PER_TURN);
+        return new Turn(yaw * slowed, pitch * slowed - up / DEGREES_PER_TURN);
     }
 
     void drawReticle(GuiGraphicsExtractor graphics) {

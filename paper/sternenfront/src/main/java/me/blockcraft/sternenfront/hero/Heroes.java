@@ -134,6 +134,7 @@ public final class Heroes {
             }
             loadouts.dress(player, faction, hero.head());
             loadouts.health(player, config.health(hero));
+            Loadouts.fit(player, config.speed(hero), 1);
         }
         player.getInventory().setHeldItemSlot(0);
         var bar = new LocalizedBossBar(colour(hero, faction), BossBar.Overlay.NOTCHED_10);

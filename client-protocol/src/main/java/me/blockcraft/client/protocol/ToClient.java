@@ -22,14 +22,10 @@ public sealed interface ToClient {
     /**
      * One pull of the trigger fires {@code bolts} bolts {@code burstTicks} apart and heats the gun by {@code heat}; the next
      * pull waits {@code cooldownTicks}. A bolt flies {@code speed} blocks a tick for up to {@code range} blocks, or
-     * arrives at once when {@code hitscan}.
+     * arrives at once when {@code hitscan}. Each bolt turns the view up by {@code recoil} degrees, where it stays.
      */
     record Weapon(FireMode mode, int cooldownTicks, double heat, int bolts, int burstTicks, double spread, double speed,
-                  double range, boolean hitscan, Handling.Factors handling, Recoil recoil, Sight sight, Report report) {
-    }
-
-    /** Each bolt turns the view up by {@code degrees}, which comes back down over {@code recoveryTicks}. */
-    record Recoil(float degrees, int recoveryTicks) {
+                  double range, boolean hitscan, Handling.Factors handling, float recoil, Sight sight, Report report) {
     }
 
     /** At the sights the view narrows to {@code zoom} of its width, through the reticle when {@code scope}. */
@@ -85,4 +81,18 @@ public sealed interface ToClient {
      */
     record Stopped(int sequence, float distance) implements ToClient {
     }
+
+    /**
+     * A bolt met a lit blade at {@code x}, {@code y}, {@code z}, which glows in {@code colour}: the blade blocked it, or
+     * sent it back when {@code parried}.
+     */
+    record Deflected(double x, double y, double z, int colour, boolean parried) implements ToClient {
+    }
+
+    /** A bolt or beam in {@code colour} ended on the {@code face} of a block, at {@code x}, {@code y}, {@code z} on that face. */
+    record Impact(double x, double y, double z, Face face, int colour) implements ToClient {
+    }
+
+    /** The side of a block a shot hit, by the way it faces. */
+    enum Face { DOWN, UP, NORTH, SOUTH, WEST, EAST }
 }

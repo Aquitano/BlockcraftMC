@@ -23,6 +23,8 @@ public final class Codec {
     public static final int MAX_STATE_BYTES = 32_768;
     private static final int MAX_LIST = 64;
     private static final int MAX_TEXT = 256;
+    /** Past the world border, which no point in a world lies beyond. */
+    private static final double MAX_COORDINATE = 30_000_000;
 
     private Codec() {
     }
@@ -112,6 +114,22 @@ public final class Codec {
                     out.writeInt(sequence);
                     out.writeFloat(distance);
                 }
+                case ToClient.Deflected(double x, double y, double z, int colour, boolean parried) -> {
+                    out.writeByte(4);
+                    out.writeDouble(x);
+                    out.writeDouble(y);
+                    out.writeDouble(z);
+                    out.writeInt(colour);
+                    out.writeBoolean(parried);
+                }
+                case ToClient.Impact(double x, double y, double z, ToClient.Face face, int colour) -> {
+                    out.writeByte(5);
+                    out.writeDouble(x);
+                    out.writeDouble(y);
+                    out.writeDouble(z);
+                    out.writeByte(face.ordinal());
+                    out.writeInt(colour);
+                }
             }
         });
     }
@@ -140,6 +158,8 @@ public final class Codec {
                         in.readBoolean() ? OptionalInt.of(in.readInt()) : OptionalInt.empty());
             }
             case 3 -> new ToClient.Stopped(in.readInt(), in.readFloat());
+            case 4 -> new ToClient.Deflected(readCoordinate(in), readCoordinate(in), readCoordinate(in), in.readInt(), in.readBoolean());
+            case 5 -> new ToClient.Impact(readCoordinate(in), readCoordinate(in), readCoordinate(in), readFace(in), in.readInt());
             default -> throw new Malformed();
         });
     }
@@ -161,8 +181,7 @@ public final class Codec {
         out.writeDouble(handling.hot());
         out.writeInt(handling.settleTicks());
         out.writeInt(handling.sprintRecoveryTicks());
-        out.writeFloat(weapon.recoil().degrees());
-        out.writeInt(weapon.recoil().recoveryTicks());
+        out.writeFloat(weapon.recoil());
         out.writeFloat(weapon.sight().zoom());
         out.writeBoolean(weapon.sight().scope());
         writeList(out, weapon.report().sounds(), cue -> {
@@ -181,9 +200,25 @@ public final class Codec {
         return new ToClient.Weapon(FireMode.values()[mode], in.readInt(), in.readDouble(), in.readInt(), in.readInt(),
                 in.readDouble(), in.readDouble(), in.readDouble(), in.readBoolean(),
                 new Handling.Factors(in.readDouble(), in.readDouble(), in.readDouble(), in.readDouble(), in.readInt(), in.readInt()),
-                new ToClient.Recoil(in.readFloat(), in.readInt()),
+                in.readFloat(),
                 new ToClient.Sight(in.readFloat(), in.readBoolean()),
                 new ToClient.Report(readList(in, () -> new ToClient.Cue(readText(in), in.readFloat())), in.readFloat(), in.readBoolean()));
+    }
+
+    private static double readCoordinate(DataInputStream in) throws IOException {
+        double coordinate = in.readDouble();
+        if (!Double.isFinite(coordinate) || Math.abs(coordinate) > MAX_COORDINATE) {
+            throw new Malformed();
+        }
+        return coordinate;
+    }
+
+    private static ToClient.Face readFace(DataInputStream in) throws IOException {
+        int face = in.readUnsignedByte();
+        if (face >= ToClient.Face.values().length) {
+            throw new Malformed();
+        }
+        return ToClient.Face.values()[face];
     }
 
     /** Thrown inside a read only, which turns it into an empty result. */
