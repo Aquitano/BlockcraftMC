@@ -5,11 +5,9 @@ import com.velocitypowered.api.event.connection.DisconnectEvent;
 import com.velocitypowered.api.event.player.PlayerChannelRegisterEvent;
 import com.velocitypowered.api.event.player.ServerPreConnectEvent;
 import com.velocitypowered.api.proxy.Player;
-import com.velocitypowered.api.proxy.ProxyServer;
 import com.velocitypowered.api.proxy.messages.MinecraftChannelIdentifier;
 import me.blockcraft.client.protocol.Channels;
 import me.blockcraft.common.message.Messages;
-import me.blockcraft.system.LiveSession;
 import me.blockcraft.system.LobbyConnector;
 import me.blockcraft.system.PlayerChoices;
 import me.blockcraft.system.SystemConfig;
@@ -18,6 +16,7 @@ import net.kyori.adventure.text.event.ClickEvent;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import org.slf4j.Logger;
 
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -33,18 +32,15 @@ public final class ClientModGate {
 
     private static final MinecraftChannelIdentifier MOD = MinecraftChannelIdentifier.from(Channels.STATE);
 
-    private final ProxyServer proxy;
     private final Set<String> groups;
     private final Optional<String> downloadUrl;
     private final ServerDirectory directory;
     private final Messages messages;
     private final PlayerChoices choices;
-    private final Set<UUID> modded = ConcurrentHashMap.newKeySet();
+    private final Map<UUID, Player> modded = new ConcurrentHashMap<>();
     private final Logger logger;
 
-    public ClientModGate(ProxyServer proxy, SystemConfig.ClientMod mod, ServerDirectory directory, Messages messages, PlayerChoices choices,
-                         Logger logger) {
-        this.proxy = proxy;
+    public ClientModGate(SystemConfig.ClientMod mod, ServerDirectory directory, Messages messages, PlayerChoices choices, Logger logger) {
         this.groups = mod.groups();
         this.downloadUrl = mod.downloadUrl();
         this.directory = directory;
@@ -55,16 +51,14 @@ public final class ClientModGate {
 
     @Subscribe
     public void onRegister(PlayerChannelRegisterEvent event) {
-        if (event.getChannels().contains(MOD) && modded.add(event.getPlayer().getUniqueId())) {
+        if (event.getChannels().contains(MOD) && modded.put(event.getPlayer().getUniqueId(), event.getPlayer()) != event.getPlayer()) {
             logger.info("{} plays with the Blockcraft mod", event.getPlayer().getUsername());
         }
     }
 
     @Subscribe
     public void onDisconnect(DisconnectEvent event) {
-        if (LiveSession.endedBy(event, proxy)) {
-            modded.remove(event.getPlayer().getUniqueId());
-        }
+        modded.remove(event.getPlayer().getUniqueId(), event.getPlayer());
     }
 
     @Subscribe
@@ -80,7 +74,7 @@ public final class ClientModGate {
 
     /** Whether {@code player} may join {@code group}: it needs no mod, or they have it. */
     public boolean admits(Player player, String group) {
-        return !groups.contains(group) || modded.contains(player.getUniqueId());
+        return !groups.contains(group) || modded.get(player.getUniqueId()) == player;
     }
 
     public void refuse(Player player, String group) {

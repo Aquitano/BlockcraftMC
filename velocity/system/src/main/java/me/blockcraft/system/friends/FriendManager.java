@@ -84,8 +84,12 @@ public final class FriendManager {
                 return;
             }
             if (repository.requestsTo(sender.getUniqueId(), config.friends().requestMinutes()).stream()
-                    .anyMatch(request -> request.uuid().equals(target.uuid())) && !ignoresSender(target, sender)) {
-                accept(sender, target);
+                    .anyMatch(request -> request.uuid().equals(target.uuid()))) {
+                if (ignoresSender(target, sender)) {
+                    sender.sendMessage(choices.messages(messages, sender).get("friends.requests-disabled", named(target)));
+                } else {
+                    accept(sender, target);
+                }
                 return;
             }
             int max = config.friends().max();
