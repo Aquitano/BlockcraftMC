@@ -51,8 +51,9 @@ public final class ClientModGate {
 
     @Subscribe
     public void onRegister(PlayerChannelRegisterEvent event) {
-        if (event.getChannels().contains(MOD) && modded.put(event.getPlayer().getUniqueId(), event.getPlayer()) != event.getPlayer()) {
-            logger.info("{} plays with the Blockcraft mod", event.getPlayer().getUsername());
+        var player = event.getPlayer();
+        if (event.getChannels().contains(MOD) && player.isActive() && modded.put(player.getUniqueId(), player) != player) {
+            logger.info("{} plays with the Blockcraft mod", player.getUsername());
         }
     }
 

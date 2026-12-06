@@ -63,6 +63,7 @@ public class LobbyConnectorTest {
     private final Player player = (Player) Proxy.newProxyInstance(Player.class.getClassLoader(), new Class<?>[]{Player.class},
             (fake, method, args) -> switch (method.getName()) {
                 case "getUniqueId" -> playerId;
+                case "isActive" -> true;
                 case "getUsername" -> "Steve";
                 case "getEffectiveLocale" -> null;
                 case "getCurrentServer" -> connection();
