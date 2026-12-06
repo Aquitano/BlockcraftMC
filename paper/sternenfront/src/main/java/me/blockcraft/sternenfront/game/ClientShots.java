@@ -58,6 +58,7 @@ public final class ClientShots {
     private int expected;
     private int acknowledged = -1;
     private long burstFrom;
+    private int burstTicks;
     private int followUps;
     private int followUpsLeft;
     private final List<Integer> rejected = new ArrayList<>();
@@ -116,8 +117,8 @@ public final class ClientShots {
             return Verdict.LOWERED;
         }
         if (shot.followUp()) {
-            long due = burstFrom + (long) (followUps + 1) * stats.burstTicks();
-            if (followUpsLeft <= 0 || tick > due + rules.lateTicks()) {
+            long due = burstFrom + (long) (followUps + 1) * burstTicks;
+            if (followUpsLeft <= 0) {
                 return Verdict.NO_BURST;
             }
             if (tick + rules.graceTicks() < due) {
@@ -125,7 +126,7 @@ public final class ClientShots {
             }
             followUps++;
             followUpsLeft--;
-            return Verdict.FOLLOWED;
+            return tick > due + rules.lateTicks() ? Verdict.NO_BURST : Verdict.FOLLOWED;
         }
         var verdict = switch (held.get().heat().fire(tick, stats.cooldownTicks(), stats.heat(), rules.graceTicks())) {
             case TOO_SOON -> Verdict.TOO_SOON;
@@ -135,6 +136,7 @@ public final class ClientShots {
         };
         if (verdict.fires()) {
             burstFrom = tick;
+            burstTicks = stats.burstTicks();
             followUps = 0;
             followUpsLeft = stats.bolts() - 1;
         }
@@ -153,6 +155,11 @@ public final class ClientShots {
         fired = 0;
         refused.clear();
         return tally;
+    }
+
+    /** A new life ends the last one's burst, though its shots keep counting. */
+    public void deployed() {
+        followUpsLeft = 0;
     }
 
     /** The number the client's next shot carries. */

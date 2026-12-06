@@ -14,7 +14,7 @@ import static org.junit.Assert.assertEquals;
 
 public class ClientShotsTest {
 
-    private static final ClientShots.Rules RULES = new ClientShots.Rules(2, 25, 6, 10);
+    private static final ClientShots.Rules RULES = new ClientShots.Rules(2, 25, 6, 30);
     private static final Blaster.Stats CARBINE = new Blaster.Stats(4, 1.5, 10, 4, 1, 0, 0.01, 4.5, 90, FireMode.AUTOMATIC, 0.5);
     private static final Blaster.Stats REPEATER = new Blaster.Stats(2.5, 1.25, 10, 8, 3, 2, 0.05, 7, 60, FireMode.AUTOMATIC, 0.7);
     private static final Handling.Factors HANDLING = new Handling.Factors(1.4, 0.5, 1.8, 0.5, 12, 5);
@@ -112,6 +112,35 @@ public class ClientShotsTest {
     public void aFollowUpHeldBackPastItsBurstIsRefused() {
         assertEquals(ClientShots.Verdict.FIRED, fire(standing(100), REPEATER, 0, false));
         assertEquals(ClientShots.Verdict.FOLLOWED, fire(standing(112), REPEATER, 0, true));
-        assertEquals(ClientShots.Verdict.NO_BURST, fire(standing(115), REPEATER, 0, true));
+        assertEquals(ClientShots.Verdict.NO_BURST, fire(standing(140), REPEATER, 0, true));
+    }
+
+    @Test
+    public void aClientAtFiveTicksASecondKeepsItsWholeBurst() {
+        assertEquals(ClientShots.Verdict.FIRED, fire(standing(100), REPEATER, 0, false));
+        assertEquals(ClientShots.Verdict.FOLLOWED, fire(standing(108), REPEATER, 0, true));
+        assertEquals(ClientShots.Verdict.FOLLOWED, fire(standing(116), REPEATER, 0, true));
+    }
+
+    @Test
+    public void aLateFollowUpCostsOnlyItsOwnBolt() {
+        assertEquals(ClientShots.Verdict.FIRED, fire(standing(100), REPEATER, 0, false));
+        assertEquals(ClientShots.Verdict.NO_BURST, fire(standing(133), REPEATER, 0, true));
+        assertEquals(ClientShots.Verdict.FOLLOWED, fire(standing(134), REPEATER, 0, true));
+    }
+
+    @Test
+    public void aNewLifeEndsTheLastLifesBurstButKeepsCounting() {
+        assertEquals(ClientShots.Verdict.FIRED, fire(standing(100), REPEATER, 0, false));
+        shots.deployed();
+        assertEquals(ClientShots.Verdict.NO_BURST, fire(standing(102), REPEATER, 0, true));
+        assertEquals(2, shots.expected());
+    }
+
+    @Test
+    public void aFollowUpIsDueOnTheSpacingOfThePullThatStartedIt() {
+        assertEquals(ClientShots.Verdict.FIRED, fire(standing(100), REPEATER, 0, false));
+        var slowerBurst = new Blaster.Stats(2.5, 1.25, 10, 8, 3, 6, 0.05, 7, 60, FireMode.AUTOMATIC, 0.7);
+        assertEquals(ClientShots.Verdict.FOLLOWED, fire(standing(102), slowerBurst, 0, true));
     }
 }
