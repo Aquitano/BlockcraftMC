@@ -156,7 +156,7 @@ public final class DistantBattle {
         var window = List.copyOf(heard);
         heard.clear();
         listening = game.combatants().size() >= MIN_FIGHTERS;
-        if (window.isEmpty()) return;
+        if (!listening || window.isEmpty()) return;
         var fights = fights(window, settings.cellSize());
         for (var fighter : game.combatants()) {
             if (!(fighter instanceof Player player) || Scenes.isViewing(player)) continue;
