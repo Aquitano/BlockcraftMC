@@ -106,7 +106,7 @@ public final class MessageCommand {
         if (!gate.allows(sender, text)) {
             return;
         }
-        var message = Placeholder.component("message", CommandSupport.typedText(sender, text));
+        var message = Placeholder.component("message", CommandSupport.typedText(sender, visibility, text));
         target.sendMessage(choices.messages(messages, target).get("msg.to-target", message,
                 Placeholder.component("sender", answerable(target, sender)), name("target", target)));
         if (choices.enabled(target, PlayerSetting.SOUNDS)) {

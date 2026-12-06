@@ -156,15 +156,18 @@ public final class CommandSupport {
         return source instanceof Player player ? PlayerReference.known(player.getUniqueId(), player.getUsername()) : PlayerReference.named("Console");
     }
 
-    /** What a player typed, with legacy {@code &} codes only for those who may colour public chat. */
-    public static Component typedText(Player sender, String text) {
-        return rendersColourCodes(sender)
-                ? ChatColourCodes.render(text)
-                : Component.text(text);
+    /** What a player typed, with legacy {@code &} codes only for those whose public chat is coloured too. */
+    public static Component typedText(Player sender, PlayerVisibility visibility, String text) {
+        return rendersColourCodes(sender, visibility) ? ChatColourCodes.render(text) : Component.text(text);
     }
 
-    public static boolean rendersColourCodes(Player sender) {
-        return sender.hasPermission(SystemPermissions.CHAT_COLOR);
+    /** As on Paper: a worn nick turns the colours off, so they cannot give the wearer away. */
+    public static boolean rendersColourCodes(Player sender, PlayerVisibility visibility) {
+        return sender.hasPermission(SystemPermissions.CHAT_COLOR) && visibility.nick(sender).isEmpty();
+    }
+
+    public boolean rendersColourCodes(Player sender) {
+        return rendersColourCodes(sender, visibility);
     }
 
     public static String currentServer(Player player) {

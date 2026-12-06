@@ -64,7 +64,7 @@ public final class PrivateChatGate {
         if (!mutes.allows(sender)) {
             return false;
         }
-        boolean coloured = CommandSupport.rendersColourCodes(sender);
+        boolean coloured = support.rendersColourCodes(sender);
         if (!sender.hasPermission(SystemPermissions.CHAT_WORDS_BYPASS) && filter.hasBlockedWord(text, coloured)) {
             sender.sendMessage(messages.get("private-chat.word-filtered"));
             notifyStaff(sender, text);

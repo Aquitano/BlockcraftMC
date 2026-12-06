@@ -286,7 +286,7 @@ public final class PartyManager {
             return;
         }
         var line = messages.get("party.chat", name(player),
-                Placeholder.component("message", CommandSupport.typedText(player, message)));
+                Placeholder.component("message", CommandSupport.typedText(player, visibility, message)));
         Stream.concat(Stream.of(party.get().leader()), party.get().members().stream())
                 .flatMap(memberId -> proxy.getPlayer(memberId).stream())
                 .filter(recipient -> !ignores.ignores(recipient, player))
