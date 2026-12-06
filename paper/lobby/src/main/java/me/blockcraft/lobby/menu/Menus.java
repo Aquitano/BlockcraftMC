@@ -128,7 +128,11 @@ public record Menus(
     }
 
     public void openTrails(Player player) {
-        openCosmetics(player, CosmeticKinds.trails(this, player));
+        openTrails(player, this::openExtras);
+    }
+
+    void openTrails(Player player, Consumer<Player> back) {
+        openCosmetics(player, CosmeticKinds.trails(this, player, back));
     }
 
     public void openFriends(Player player) {
