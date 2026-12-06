@@ -81,6 +81,7 @@ public final class ClientModGateTest {
                 });
 
         gate.onRegister(new PlayerChannelRegisterEvent(closed, List.of(MinecraftChannelIdentifier.from(Channels.STATE))));
+        assertFalse(gate.admits(closed, "sternenfront"));
         assertTrue(gate.admits(current, "sternenfront"));
     }
 }
