@@ -35,12 +35,13 @@ public final class ServerRestart {
      */
     public static Countdown start(Plugin plugin, Arena arena, int seconds, Consumer<TimerBar> owner, Runnable beforeLeaving,
                                   Runnable untilLobby, IntConsumer returningIn) {
-        int lobbyIn = Math.max(MINIMUM_SECONDS, seconds);
+        int duration = Math.max(MINIMUM_SECONDS, seconds);
+        int lobbyIn = duration - SHUTDOWN_GRACE_SECONDS;
         arena.announceRestart(lobbyIn);
         var bar = new TimerBar(BlockcraftApi.get().messages(), "arena.restart-bar", lobbyIn);
         owner.accept(bar);
         bar.update(lobbyIn);
-        return Countdown.start(plugin, lobbyIn + SHUTDOWN_GRACE_SECONDS, remaining -> {
+        return Countdown.start(plugin, duration, remaining -> {
             int secondsLeft = remaining - SHUTDOWN_GRACE_SECONDS;
             if (secondsLeft >= 1) {
                 bar.update(secondsLeft);
