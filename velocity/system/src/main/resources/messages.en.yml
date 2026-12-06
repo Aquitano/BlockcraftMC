@@ -626,6 +626,7 @@ stafflog:
 strafe:
   unknown-number: <error><bold>Punishment <arrow><reset><error>Unknown number.
   unbannable: <error><bold>Punishment <arrow><reset><error>You cannot ban this player!
+  permanent-active: <error><bold>Punishment <arrow><reset><error>This player is already banned permanently. A shorter punishment does not replace the ban.
   overwrite: <error><bold>Punishment <arrow><reset><error>This player already has a punishment. It will be replaced…
   done: <error><bold>Punishment <arrow><reset><success>Punishment issued.
   list-header: <error><bold>Punishments <dark>| <muted>/strafe \<player> \<number>

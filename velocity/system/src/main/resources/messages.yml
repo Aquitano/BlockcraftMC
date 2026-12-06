@@ -390,6 +390,7 @@ stafflog:
 strafe:
   unknown-number: "<error><bold>Strafe <arrow><reset><error>Diese Nummer ist unbekannt."
   unbannable: "<error><bold>Strafe <arrow><reset><error>Du kannst diesen Spieler nicht bannen!"
+  permanent-active: "<error><bold>Strafe <arrow><reset><error>Dieser Spieler ist bereits dauerhaft gebannt. Eine kürzere Strafe ersetzt den Bann nicht."
   overwrite: "<error><bold>Strafe <arrow><reset><error>Dieser Spieler wurde bereits bestraft. Seine Strafe wird nun überschrieben…"
   done: "<error><bold>Strafe <arrow><reset><success>Du hast den Spieler erfolgreich bestraft."
   list-header: "<error><bold>Strafen <dark>| <muted>/strafe \\<Spieler> \\<Nummer>"
