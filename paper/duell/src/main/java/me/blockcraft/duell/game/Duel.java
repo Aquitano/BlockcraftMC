@@ -560,7 +560,7 @@ public final class Duel {
 
     private GameScoreboard.Board board(Messages messages) {
         return new GameScoreboard.Board(modeLine(messages), mapLine(messages),
-                roundTimer == null ? config.countdowns().round() : roundTimer.remaining(), tourProgress(messages));
+                roundTimer == null ? config.countdowns().round() : roundTimer.remaining(), tourProgress(messages), challenge != null);
     }
 
     private Component modeLine(Messages messages) {

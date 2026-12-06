@@ -17,7 +17,11 @@ import java.util.Optional;
 public final class GameScoreboard {
 
     /** What every viewer's sidebar shares until the duel ends. */
-    public record Board(Component mode, Component map, int secondsLeft, List<Component> tour) {
+    public record Board(Component mode, Component map, int secondsLeft, List<Component> tour, boolean challenge) {
+
+        private String seriesHeading() {
+            return challenge ? "scoreboard.best-of-three" : "scoreboard.tour";
+        }
     }
 
     private final Messages messages;
@@ -46,7 +50,7 @@ public final class GameScoreboard {
         if (!board.tour().isEmpty()) {
             var lines = new ArrayList<>(board.tour());
             tourScore.ifPresent(lines::add);
-            sections.add(new GameSidebar.Section(localized.get("scoreboard.tour", icons), lines));
+            sections.add(new GameSidebar.Section(localized.get(board.seriesHeading(), icons), lines));
         }
         show(viewer, board, sections);
     }
@@ -61,7 +65,7 @@ public final class GameScoreboard {
                     duellists.stream().map(GameSidebar::value).toList()));
         }
         if (!board.tour().isEmpty()) {
-            sections.add(new GameSidebar.Section(localized.get("scoreboard.tour", icons), board.tour()));
+            sections.add(new GameSidebar.Section(localized.get(board.seriesHeading(), icons), board.tour()));
         }
         show(viewer, board, sections);
     }
