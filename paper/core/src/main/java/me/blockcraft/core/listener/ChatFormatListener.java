@@ -52,9 +52,12 @@ public final class ChatFormatListener implements Listener {
         var source = event.getPlayer();
         var api = BlockcraftApi.get();
         event.viewers().removeIf(viewer -> viewer instanceof Player watcher && api.ignores().ignores(watcher, source));
-        var tag = api.settings().get(source, PlayerSetting.CHAT_TAG).flatMap(ChatTagChoice::parse)
+        // A nick wears a default player's look, so the real account's tag and colours would give it away.
+        boolean nicked = nicks.of(source).isPresent();
+        var tag = api.settings().get(source, PlayerSetting.CHAT_TAG).filter(ignored -> !nicked).flatMap(ChatTagChoice::parse)
                 .map(chosen -> chosen.text(api.messages()).append(Component.space()))
                 .orElse(Component.empty());
+        boolean coloured = !nicked && source.hasPermission(ChatPermissions.CHAT_COLOR);
         var rank = Ranks.prefix(source);
         int level = api.nickStats().level(source, api.xp().level(source));
         var levelBadge = messages.get("chat.level", Formatter.number("level", level));
@@ -67,7 +70,7 @@ public final class ChatFormatListener implements Listener {
         var hovers = new ConcurrentHashMap<Messages, ConcurrentHashMap<Component, HoverEvent<Component>>>();
         event.renderer((ChatRenderer) (player, displayName, message, viewer) -> {
             var shownRank = rank.map(prefix -> prefix.shownTo(viewer)).orElse(Component.empty());
-            var body = rendered(player, colours.computeIfAbsent(message, text -> colour(player, text)), viewer);
+            var body = rendered(player, colours.computeIfAbsent(message, text -> coloured ? colour(text) : text), viewer);
             var localized = viewer instanceof Player watcher ? PaperLanguage.messages(messages, watcher) : messages;
             var line = new Line(shownRank, name(player, displayName, viewer), body, localized);
             return lines.computeIfAbsent(line, key -> {
@@ -136,10 +139,7 @@ public final class ChatFormatListener implements Listener {
                 : shown;
     }
 
-    private static Component colour(Player source, Component message) {
-        if (!source.hasPermission(ChatPermissions.CHAT_COLOR)) {
-            return message;
-        }
+    private static Component colour(Component message) {
         return LegacyComponentSerializer.legacyAmpersand().deserialize(PlainTextComponentSerializer.plainText().serialize(message));
     }
 }
