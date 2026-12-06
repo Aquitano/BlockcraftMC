@@ -19,6 +19,7 @@ import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.ClickType;
 import org.bukkit.event.inventory.InventoryClickEvent;
+import org.bukkit.event.inventory.InventoryCloseEvent;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.InventoryHolder;
 import org.bukkit.inventory.ItemStack;
@@ -75,7 +76,7 @@ public abstract class Menu implements InventoryHolder {
         }
     }
 
-    private record ToolbarEntry(ItemStack icon, Consumer<Player> action) {
+    private record ToolbarEntry(ItemStack icon, Optional<Consumer<Player>> action) {
     }
 
     private record Exit(MenuIcon icon, String messageKey, Consumer<Player> action) {
@@ -154,6 +155,9 @@ public abstract class Menu implements InventoryHolder {
     }
 
     protected void onSettingChanged(Player player, PlayerSetting setting) {
+    }
+
+    protected void onClosed(Player player, InventoryCloseEvent.Reason reason) {
     }
 
     /**
@@ -235,6 +239,15 @@ public abstract class Menu implements InventoryHolder {
      * ordinary item between panes. A button set again once the menu is open changes in place.
      */
     protected void toolbar(ToolbarButton button, ItemStack icon, Consumer<Player> action) {
+        toolbar(button, icon, Optional.of(action));
+    }
+
+    /** A wide button that only shows something, so a click on it stays silent. */
+    protected void toolbar(ToolbarButton button, ItemStack icon) {
+        toolbar(button, icon, Optional.empty());
+    }
+
+    private void toolbar(ToolbarButton button, ItemStack icon, Optional<Consumer<Player>> action) {
         if (button == closeToolbarButton) {
             closeToolbarButton = null;
         }
@@ -423,13 +436,19 @@ public abstract class Menu implements InventoryHolder {
             slot = area.slot();
             clicked = items[slot];
         }
-        if (fillerSlots.get(slot) || informational.get(slot) || !isEnabled(player, slot, event)) {
+        if (fillerSlots.get(slot) || informational.get(slot)) {
+            return;
+        }
+        if (!isEnabled(player, slot, event)) {
+            Sounds.MENU_DENY.play(player);
             return;
         }
         for (var button : toolbar.entrySet()) {
             if (button.getKey().covers(slot)) {
-                Sounds.MENU_CLICK.play(player);
-                button.getValue().action().accept(player);
+                button.getValue().action().ifPresent(action -> {
+                    Sounds.MENU_CLICK.play(player);
+                    action.accept(player);
+                });
                 return;
             }
         }

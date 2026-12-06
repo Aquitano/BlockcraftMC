@@ -36,7 +36,7 @@ menu:
   back: "<arrow><error>Back"
   close: "<arrow><error>Close"
 settings:
-  duel-invites: "Receive duel invitations"
+  duel-invites: "<arrow><primary>Duel invitations"
   pack-details: "Resource pack"
   pack-title: "<arrow><primary>Resource pack"
   pack-retry: "Download again"
@@ -50,7 +50,7 @@ settings:
     declined: "<muted>You declined the resource pack."
     failed: "<error>The resource pack could not be loaded."
   failed: "<prefix><error>Couldn't save your setting. Please try again."
-  effects: "Lobby particles and previews"
+  effects: "<arrow><primary>Lobby particles and previews"
   title: "<arrow><primary>Settings"
   save: "<success>Save"
   saved: "<prefix><muted>Settings saved."
@@ -160,7 +160,7 @@ profile:
   coins-lore:
     - "<muted>Buy heads, shirts, effects, and Premium."
     - "<muted>Earn level rewards with XP."
-    - "<click>Open coin shop"
+    - "<click>Open Lobby Shop"
   coins-hub-lore:
     - "<muted>Spend coins in the lobby shop."
     - "<muted>Spending coins doesn't change your level."

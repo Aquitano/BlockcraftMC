@@ -1,6 +1,9 @@
 package me.blockcraft.reports.menu;
 
+import io.papermc.paper.registry.data.dialog.body.DialogBody;
+import io.papermc.paper.registry.data.dialog.type.DialogType;
 import me.blockcraft.api.BlockcraftApi;
+import me.blockcraft.api.dialog.Dialogs;
 import me.blockcraft.api.menu.Menu;
 import me.blockcraft.reports.ReportsPlugin;
 import me.blockcraft.api.proxy.ProxyMessaging;
@@ -155,8 +158,15 @@ public final class ReportMenus {
         openPunish(player, report, reported, Optional.empty());
     }
 
+    /** A step that cannot be taken back asks once more, and {@code back} returns to the dialog it came from. */
+    void confirm(Player player, Component title, Component question, Component yes, Consumer<Player> action, Consumer<Player> back) {
+        var no = PaperLanguage.messages(BlockcraftApi.get().messages(), player).get("menu.back");
+        Dialogs.show(player, Dialogs.create(title, List.of(DialogBody.plainMessage(question)), List.of(),
+                DialogType.confirmation(Dialogs.button(yes, action), Dialogs.button(no, back))));
+    }
+
     /** {@code draft} is the custom punishment a rejected form carried, so the moderator corrects it instead of retyping it. */
-    private void openPunish(Player player, Report report, Optional<String> reported, Optional<PunishDialog.Custom> draft) {
+    void openPunish(Player player, Report report, Optional<String> reported, Optional<PunishDialog.Custom> draft) {
         if (!allowed(player) || !punishmentsAllowed(player)) {
             return;
         }

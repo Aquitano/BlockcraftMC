@@ -70,9 +70,9 @@ final class CosmeticKinds {
                 Optional.empty(), hat -> messages.get("hats.equipped"), messages.get("cosmetics.removed"), Optional.empty());
     }
 
-    static CosmeticKind<Trail> trails(Menus menus, Player viewer) {
+    static CosmeticKind<Trail> trails(Menus menus, Player viewer, Consumer<Player> back) {
         var messages = menus.messages(viewer);
-        return new CosmeticKind<>(PlayerSetting.TRAIL, messages.get("trails.title"), 1, menus::openExtras,
+        return new CosmeticKind<>(PlayerSetting.TRAIL, messages.get("trails.title"), 1, back,
                 List.of(Trail.values()), Trail::key, trail -> ItemStack.of(trail.icon()),
                 trail -> messages.get("trails.name." + trail.key()),
                 trail -> List.of(messages.get("trails.lore." + trail.key())), true, Optional.empty(),

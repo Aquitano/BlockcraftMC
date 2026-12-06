@@ -12,6 +12,7 @@ import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.InventoryClickEvent;
+import org.bukkit.event.inventory.InventoryCloseEvent;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.plugin.Plugin;
 
@@ -66,6 +67,14 @@ public final class DuelChallengeMenu extends Menu {
         submitted = true;
         Menu.close(player);
         ProxyMessaging.send(plugin, player, new ProxyMessage.DuelCancel(setup.ticket()));
+    }
+
+    @Override
+    protected void onClosed(Player player, InventoryCloseEvent.Reason reason) {
+        if (!submitted && reason == InventoryCloseEvent.Reason.PLAYER) {
+            submitted = true;
+            ProxyMessaging.send(plugin, player, new ProxyMessage.DuelCancel(setup.ticket()));
+        }
     }
 
     @Override

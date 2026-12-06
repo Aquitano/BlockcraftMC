@@ -289,7 +289,7 @@ language:
   en-active: "English <green>✓"
 
 settings:
-  duel-invites: "Duelleinladungen erhalten"
+  duel-invites: "<arrow><primary>Duelleinladungen"
   pack-details: "Ressourcenpaket"
   pack-title: "<arrow><primary>Ressourcenpaket"
   pack-retry: "Erneut laden"
@@ -303,7 +303,7 @@ settings:
     declined: "<muted>Du hast das Ressourcenpaket abgelehnt."
     failed: "<error>Das Ressourcenpaket konnte nicht geladen werden."
   failed: "<prefix><error>Deine Einstellung konnte nicht gespeichert werden. Bitte versuche es erneut."
-  effects: "Lobby-Partikel und Vorschauen"
+  effects: "<arrow><primary>Lobby-Partikel und Vorschauen"
   title: "<arrow><primary>Einstellungen"
   save: "<success>Speichern"
   saved: "<prefix><muted>Einstellungen gespeichert."
@@ -411,7 +411,7 @@ profile:
   coins-lore:
     - "<muted>Köpfe, Hemden, Effekte und Premium kaufen."
     - "<muted>Level-Belohnungen verdienst du mit XP."
-    - "<click>Coin-Shop öffnen"
+    - "<click>Lobby-Shop öffnen"
   coins-hub-lore:
     - "<muted>Coins gibst du im Lobby-Shop aus."
     - "<muted>Dein Level bleibt dabei erhalten."

@@ -82,7 +82,9 @@ public final class SignRenderer {
         return List.of(
                 localized.get("sign.name", Placeholder.component("name", name)),
                 shared.get("game-status." + status.availability().name().toLowerCase(Locale.ROOT)),
-                localized.get("sign.players", Formatter.number("online", status.online()), Formatter.number("max", status.maxPlayers())),
+                status.maxPlayers() > 0 || status.online() > 0
+                        ? localized.get("sign.players", Formatter.number("online", status.online()), Formatter.number("max", status.maxPlayers()))
+                        : Component.empty(),
                 localized.get(status.clickable() ? joinKey : "sign.retry"));
     }
 
