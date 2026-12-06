@@ -24,7 +24,7 @@ public final class ClientModGateTest {
     @Test
     public void aRefusedSecondLoginKeepsTheLiveSessionsMod() {
         var proxy = new FakeProxy();
-        var gate = new ClientModGate(proxy.server, new SystemConfig.ClientMod(Set.of("sternenfront"), Optional.empty()), null, null, null,
+        var gate = new ClientModGate(new SystemConfig.ClientMod(Set.of("sternenfront"), Optional.empty()), null, null, null,
                 NOPLogger.NOP_LOGGER);
         var player = proxy.join("Modded");
         gate.onRegister(new PlayerChannelRegisterEvent(player, List.of(MinecraftChannelIdentifier.from(Channels.STATE))));
@@ -42,5 +42,25 @@ public final class ClientModGateTest {
 
         gate.onDisconnect(new DisconnectEvent(player, LoginStatus.SUCCESSFUL_LOGIN));
         assertFalse(gate.admits(player, "sternenfront"));
+    }
+
+    @Test
+    public void aReplacementConnectionDoesNotInheritTheMod() {
+        var proxy = new FakeProxy();
+        var gate = new ClientModGate(new SystemConfig.ClientMod(Set.of("sternenfront"), Optional.empty()), null, null, null,
+                NOPLogger.NOP_LOGGER);
+        var modded = proxy.join("Modded");
+        gate.onRegister(new PlayerChannelRegisterEvent(modded, List.of(MinecraftChannelIdentifier.from(Channels.STATE))));
+        var replacement = (Player) Proxy.newProxyInstance(Player.class.getClassLoader(), new Class<?>[]{Player.class},
+                (self, method, args) -> switch (method.getName()) {
+                    case "getUniqueId" -> modded.getUniqueId();
+                    case "equals" -> self == args[0];
+                    case "hashCode" -> System.identityHashCode(self);
+                    default -> throw new AssertionError(method.getName());
+                });
+
+        assertFalse(gate.admits(replacement, "sternenfront"));
+        gate.onDisconnect(new DisconnectEvent(replacement, LoginStatus.SUCCESSFUL_LOGIN));
+        assertTrue(gate.admits(modded, "sternenfront"));
     }
 }
