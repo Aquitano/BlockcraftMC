@@ -182,6 +182,12 @@ public final class ServerDirectory {
         return record.isEmpty() || fresh() && (record.get().group().equals(lobbyGroup) || enter(player, server) != Entry.CLOSED);
     }
 
+    /** Whether a connection the proxy started for the player is still on its way, which is what a held seat means. */
+    public synchronized boolean connecting(UUID player) {
+        expireSeats();
+        return seats.containsKey(player);
+    }
+
     /** Gives up the seat the player holds on that server, if any; a seat elsewhere belongs to a newer attempt. */
     public synchronized void release(UUID player, String server) {
         if (unseat(player, server)) {

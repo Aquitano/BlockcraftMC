@@ -131,6 +131,9 @@ public final class LobbyConnector {
             clientMod.refuse(player, group);
             return;
         }
+        if (directory.connecting(player.getUniqueId())) {
+            return;
+        }
         var localized = choices.messages(messages, player);
         var game = game(group, localized);
         var seated = Stream.concat(Stream.of(player.getUniqueId()), parties.followersOf(player.getUniqueId()).stream()).toList();
@@ -171,7 +174,7 @@ public final class LobbyConnector {
         var here = player.getCurrentServer().map(connection -> connection.getServer().getServerInfo().getName());
         var there = opponent.getCurrentServer().map(connection -> connection.getServer().getServerInfo().getName());
         var group = here.filter(there.orElse("")::equals).flatMap(directory::groupOf);
-        if (group.isEmpty()) {
+        if (group.isEmpty() || directory.connecting(player.getUniqueId()) || directory.connecting(opponent.getUniqueId())) {
             return;
         }
         var pair = List.of(player, opponent);
