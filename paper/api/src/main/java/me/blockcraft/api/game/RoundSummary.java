@@ -368,7 +368,7 @@ public final class RoundSummary {
                     : localized.get("summary.result.winner", Placeholder.unparsed("winner", names));
             var score = scores.get(player.getUniqueId());
             var result = localized.get(winners.containsKey(player.getUniqueId()) ? "summary.result.win"
-                    : winnerNames().isEmpty() ? "summary.result.draw" : "summary.result.lose");
+                    : winnerNames().isEmpty() ? "summary.result.draw" : "summary.result.lose", Placeholder.unparsed("winner", names));
             var lines = details(localized, score, winnerLine, curiosity.map(fact -> localized.get("curiosity." + fact.kind().key(),
                     Placeholder.unparsed("player", Bukkit.getPlayer(fact.player()).getName()), Formatter.number("value", fact.value()))));
             var details = detailsButton(player, lines);
@@ -552,7 +552,7 @@ public final class RoundSummary {
         }
 
         Component compact(Messages messages, Component game, Component result, Component details) {
-            return messages.get("summary.compact", Placeholder.component("game", game),
+            return messages.get(coins > 0 ? "summary.compact" : "summary.compact-xp", Placeholder.component("game", game),
                     Placeholder.component("result", result), Formatter.number("coins", coins), Formatter.number("xp", xp),
                     Placeholder.component("details", details));
         }

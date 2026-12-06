@@ -4,6 +4,7 @@ import me.blockcraft.api.pack.DisplayFont;
 import me.blockcraft.common.message.Messages;
 import me.blockcraft.common.network.NetworkConfig;
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import net.kyori.adventure.title.Title;
 import org.junit.Rule;
@@ -37,6 +38,18 @@ public class RoundSummaryTest {
                 messages.get("summary.details"));
 
         assertEquals("» Duell · Sieg · +19 Coins · +11 XP · [Details]", plain(line));
+    }
+
+    @Test
+    public void aRoundThatPaidNoCoinsLeavesThemOutOfTheCompactResult() throws Exception {
+        var score = new RoundSummary.Score("Steve");
+        score.xp = 5;
+        var messages = messages();
+
+        var line = score.compact(messages, Component.text("QuickSG"), messages.get("summary.result.lose",
+                Placeholder.unparsed("winner", "Alex")), messages.get("summary.details"));
+
+        assertEquals("» QuickSG · Niederlage · Gewinner: Alex · +5 XP · [Details]", plain(line));
     }
 
     @Test

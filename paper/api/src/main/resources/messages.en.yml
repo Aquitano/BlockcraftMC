@@ -259,10 +259,11 @@ summary:
     coins: "<accent>+<coins> coins"
     xp: "<success>+<xp> XP"
   compact: "<arrow><game> <dark>· <result> <dark>· <accent>+<coins> coins <dark>· <success>+<xp> XP <dark>· <details>"
+  compact-xp: "<arrow><game> <dark>· <result> <dark>· <success>+<xp> XP <dark>· <details>"
   spectator: "<arrow><game> <dark>· <result> <dark>· <details>"
   result:
     win: "<success>Win"
-    lose: "<error>Loss"
+    lose: "<error>Loss <dark>· <muted>Winner<dark>: <white><winner>"
     draw: "<accent>Draw"
     winner: "<muted>Winner<dark>: <white><winner>"
   game: "<arrow><primary><game>"
