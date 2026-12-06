@@ -113,6 +113,7 @@ import java.util.HashSet;
 import java.util.Set;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
@@ -2085,9 +2086,12 @@ public final class SternenfrontGame implements RoundHost.Game {
         var awards = tally.awards();
         awards.forEach(award -> Optional.ofNullable(Bukkit.getPlayer(award.winner()))
                 .ifPresent(player -> summary.awardCoins(player, config.rewards().award())));
-        tally.lines().forEach((id, line) -> Optional.ofNullable(Bukkit.getPlayer(id)).ifPresent(player ->
-                summary.note(player, messages(player).get("recap.battle", Formatter.number("points", line.points()),
-                        Formatter.number("captures", line.count(RoundTally.Deed.CAPTURE))))));
+        tally.lines().forEach((id, line) -> Optional.ofNullable(Bukkit.getPlayer(id)).ifPresent(player -> {
+            summary.note(player, messages(player).get("recap.battle", Formatter.number("points", line.points()),
+                    Formatter.number("captures", line.count(RoundTally.Deed.CAPTURE))));
+            line.standout().ifPresent(deed -> summary.note(player, messages(player).get(
+                    "recap.deed." + deed.name().toLowerCase(Locale.ROOT), Formatter.number("count", line.count(deed)))));
+        }));
         round.end();
         announce(awards);
         career.close(tally.lines());

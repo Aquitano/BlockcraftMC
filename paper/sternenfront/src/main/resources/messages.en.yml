@@ -76,6 +76,10 @@ scoreboard:
 # A card's tooltip opens over the cards' lowest row, so it stays at three lines: the name, the price and the click. The
 recap:
   battle: "<muted>Battle points <white><points> <dark>· <muted>Posts <white><captures>"
+  deed:
+    defence: "<muted>Posts defended <white><count>"
+    assist: "<muted>Assists <white><count>"
+    headshot: "<muted>Headshots <white><count>"
 
 feedback:
   kill: "<error>Elimination <success>+<points> BP"
