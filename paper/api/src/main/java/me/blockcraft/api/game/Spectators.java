@@ -121,7 +121,15 @@ public final class Spectators implements Listener {
     }
 
     void joinedRunning(Player spectator) {
-        arena.joinedRunning(spectator, button(spectator, "arena.running-pick", () -> pick(spectator)),
+        offerSpectating(spectator, "arena.running");
+    }
+
+    void eliminated(Player spectator) {
+        offerSpectating(spectator, "arena.eliminated");
+    }
+
+    private void offerSpectating(Player spectator, String key) {
+        arena.offerSpectating(spectator, key, button(spectator, "arena.running-pick", () -> pick(spectator)),
                 button(spectator, "arena.running-lobby", () -> ProxyMessaging.hub(plugin, spectator)));
     }
 

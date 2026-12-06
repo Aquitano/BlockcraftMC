@@ -12,6 +12,7 @@ import me.blockcraft.api.game.LobbyHotbar;
 import me.blockcraft.api.game.MapVote;
 import me.blockcraft.api.game.PlayerReset;
 import me.blockcraft.api.game.Round;
+import me.blockcraft.api.game.RoundStart;
 import me.blockcraft.api.game.RoundSummary;
 import me.blockcraft.api.game.StatsMenus;
 import me.blockcraft.api.game.StatsRepository;
@@ -30,6 +31,7 @@ import me.blockcraft.api.game.rush.MapPool;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.tag.resolver.Formatter;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
+import net.kyori.adventure.title.Title;
 import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
@@ -228,6 +230,9 @@ public final class StandaloneRushGame {
                     previousScores[1] = score(1);
                     PaperLanguage.broadcast(language -> messages.forLanguage(language).get("round.point", Formatter.number("red_score", score(0)),
                             Formatter.number("blue_score", score(1)), Placeholder.unparsed("player", players.get(scorer).getName())));
+                    if (Math.max(score(0), score(1)) < config.scoreTarget()) {
+                        showPoint(players.get(scorer));
+                    }
                     refresh();
                 }
             }
@@ -240,10 +245,23 @@ public final class StandaloneRushGame {
             }
         });
         session.activate();
+        RoundStart.go(round.players());
         round.spectators().forEach(player -> player.teleport(spectatorSpawn()));
         PaperLanguage.broadcast(language -> messages.forLanguage(language).get("round.start", Formatter.number("target", config.scoreTarget()),
                 Placeholder.unparsed("map", arena.name())));
         refresh();
+    }
+
+    private void showPoint(Player scorer) {
+        var viewers = new ArrayList<>(round.players());
+        viewers.addAll(round.spectators());
+        for (var viewer : viewers) {
+            var localized = PaperLanguage.messages(messages, viewer);
+            var title = Title.title(localized.get("round.point-title", Placeholder.unparsed("player", scorer.getName())),
+                    localized.get("round.point-subtitle", Formatter.number("red_score", score(0)), Formatter.number("blue_score", score(1))));
+            var sound = viewer.equals(scorer) ? Sounds.NOTIFY : participants.contains(viewer.getUniqueId()) ? Sounds.LOSE : null;
+            BlockcraftApi.get().notifications().important(viewer, title, sound);
+        }
     }
 
     private int score(int slot) {

@@ -48,6 +48,8 @@ rotation:
   changed: "<prefix><success>New arena: <map><success>! Your score and streak carry over."
 death:
   kill: "<prefix><success>You knocked <accent><player> <success>off the island."
+  kill-paid: "<prefix><success>You knocked <accent><player> <success>off the island. <accent>+<coins> coins"
+  kill-unpaid: "<prefix><success>You knocked <accent><player> <success>off the island. <muted>Just beaten, no coins this time."
   killed: "<prefix><accent><player> <muted>knocked you off the island."
   fell: "<prefix><muted>You fell. Try again!"
   streak: "<prefix><accent><player> <muted>is on a streak of <accent><streak> kills<muted>!"

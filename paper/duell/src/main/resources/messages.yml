@@ -103,6 +103,8 @@ throw:
 
 mlgrush:
   point: "<prefix><accent><player> <muted>bricht das Bett! <accent><score><muted>/<accent><target> <muted>Punkte."
+  point-title: "<accent><player> bricht das Bett!"
+  point-subtitle: "<accent><score><muted>/<accent><target> <muted>Punkte"
   started: "<prefix><muted>Baue zum Gegner und brich sein Bett. Wer zuerst <accent><target> Punkte <muted>hat, gewinnt."
   result: "<muted>Deine Rush-Bilanz: <accent><score><muted>/<accent><target> <muted>Punkte."
   item-stick: "<primary>Rückstoß-Stick"

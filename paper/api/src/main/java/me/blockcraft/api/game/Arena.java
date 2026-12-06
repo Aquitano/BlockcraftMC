@@ -54,8 +54,8 @@ public final class Arena {
     }
 
     /** Told to whoever joined a round already running, with the buttons to pick a player and to leave. */
-    void joinedRunning(Player spectator, Component pick, Component lobby) {
-        spectator.sendMessage(PaperLanguage.messages(messages, spectator).get("arena.running", Placeholder.component("pick", pick),
+    void offerSpectating(Player spectator, String key, Component pick, Component lobby) {
+        spectator.sendMessage(PaperLanguage.messages(messages, spectator).get(key, Placeholder.component("pick", pick),
                 Placeholder.component("lobby", lobby)));
     }
 

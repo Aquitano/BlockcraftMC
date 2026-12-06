@@ -21,7 +21,7 @@ protection:
   fight: "<error>Protection ended <dark>● <primary>Fight!"
 
 game:
-  draw: "<prefix><error>It's a draw. The round will restart!"
+  draw: "<prefix><accent>It's a draw! <muted>Nobody won the round."
 
 
 timer:

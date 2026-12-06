@@ -14,6 +14,8 @@ round:
   map: "<prefix><muted>Map: <accent><map><muted>. Use /hub to return to the lobby, where /navigator opens the game menu."
   start: "<prefix><muted>Let's go on <accent><map><muted>! First to <accent><target> points <muted>wins."
   point: "<prefix><accent><player> <muted>scores! <red>Red <red_score> <dark>· <blue>Blue <blue_score>"
+  point-title: "<accent><player> scores!"
+  point-subtitle: "<red>Red <red_score> <dark>· <blue>Blue <blue_score>"
   forfeit: "<prefix><accent><player> <muted>left the match. The opponent wins."
   result: "<arrow><muted>Beds broken: <accent><score> <dark>· <muted>Target: <accent><target>"
 item:
