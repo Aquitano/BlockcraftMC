@@ -743,13 +743,16 @@ public final class Deployment {
         boolean first = !controls.containsKey(id) && !briefing.containsKey(id);
         var defaults = player.locale().getLanguage().equals("de") ? ClickNames.GERMAN : ClickNames.ENGLISH;
         var localized = game.messages(player);
-        var bound = controlLines(localized, weapon, keys, first, CONTROL_BINDINGS.stream().<Component>map(Component::keybind).toList(),
+        var bound = controlLines(localized, weapon, keys, CONTROL_BINDINGS.stream().<Component>map(Component::keybind).toList(),
                 Component.keybind("key.attack"), Component.keybind("key.use"));
-        var assumed = controlLines(localized, weapon, keys, first, CONTROL_KEYS.stream().<Component>map(Component::text).toList(),
+        var assumed = controlLines(localized, weapon, keys, CONTROL_KEYS.stream().<Component>map(Component::text).toList(),
                 Component.text(defaults.attack()), Component.text(defaults.use()));
         var lines = new ArrayList<Minimap.Line>();
         for (int index = 0; index < bound.size(); index++) {
             lines.add(new Minimap.Line(bound.get(index), UiFont.width(assumed.get(index))));
+        }
+        if (first && postToHeadFor(player).isPresent()) {
+            lines.add(Minimap.Line.of(localized.get("deploy.target")));
         }
         briefing.put(id, told);
         if (!game.brief(player, lines, () -> told(id, told))) {
@@ -764,11 +767,11 @@ public final class Deployment {
     }
 
     /**
-     * What the weapon's clicks do, which key each ability is on by the name its tile has, and on a {@code first} landing what the yellow corners
-     * mean, a line each. {@code named}, {@code attack} and {@code use} name the keys: the client's own bindings for the
-     * line a player reads, and the default ones' names for the width the line is centred by.
+     * What the weapon's clicks do and which key each ability is on by the name its tile has, a line each. {@code named},
+     * {@code attack} and {@code use} name the keys: the client's own bindings for the line a player reads, and the
+     * default ones' names for the width the line is centred by.
      */
-    private static List<Component> controlLines(Messages messages, Optional<String> weapon, List<String> keys, boolean first, List<Component> named,
+    private static List<Component> controlLines(Messages messages, Optional<String> weapon, List<String> keys, List<Component> named,
                                          Component attack, Component use) {
         var lines = new ArrayList<Component>();
         weapon.ifPresent(key -> lines.add(messages.get(key, Placeholder.component("attack", attack), Placeholder.component("use", use))));
@@ -780,9 +783,6 @@ public final class Deployment {
         }
         if (!abilities.isEmpty()) {
             lines.add(Component.join(JoinConfiguration.separator(messages.get("deploy.controls-gap")), abilities));
-        }
-        if (first) {
-            lines.add(messages.get("deploy.target"));
         }
         return lines;
     }
