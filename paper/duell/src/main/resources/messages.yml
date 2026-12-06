@@ -244,6 +244,7 @@ scoreboard:
   mode: "<muted><icon:mode> MODUS"
   mode-rating: "<mode> <dark>· <muted><rating>"
   tour: "<muted><icon:mode> TOUR"
+  best-of-three: "<muted><icon:mode> BEST OF 3"
   tour-progress: "<muted>Spiel <accent><game><muted>/<accent><total>"
   tour-score: "<accent><wins> <dark>: <accent><opponent-wins>"
   mode-voting: "<muted>Abstimmung läuft"
@@ -277,6 +278,6 @@ ready:
 challenge:
   unplayable: "<prefix><muted>Der gewählte Modus hat hier keine spielbare Map, deshalb wird ein anderer Modus gespielt."
   locked: "<prefix><muted>Die Regeln dieser Herausforderung stehen fest. Mit /hub kannst du das Duell verlassen."
-  best-of-three: "Best of 3"
+  best-of-three: "Bis zu drei Spiele"
   game-draw: "<prefix><accent><mode> <muted>endet unentschieden. Das Spiel zählt als eines der drei."
   result-note: "<muted>Deine Bilanz im Best of 3: <accent><score><muted>/<accent><games> <muted>Spiele gewonnen."
