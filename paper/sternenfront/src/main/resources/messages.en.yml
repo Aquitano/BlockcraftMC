@@ -18,6 +18,10 @@ round:
     - "<prefix><muted>Capture the command posts and hold them!"
   winner: "<prefix><primary><faction> <primary>wins with <accent><tickets> <primary>reinforcements left!"
   draw: "<prefix><muted>Time's up. Both factions have the same number of reinforcements."
+  ends-banner: "<accent><minutes> min left <dark>· <standing>"
+  ahead: "<success>We lead <accent><own>:<enemy>"
+  behind: "<error>We trail <accent><own>:<enemy>"
+  level: "<muted>Level <accent><own>:<enemy>"
 
 timer:
   round: "<sternenfront>Time remaining <dark>● <white><time>"

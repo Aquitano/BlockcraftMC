@@ -627,6 +627,10 @@ round:
     - "<prefix><muted>Los geht's! Erobere die Posten und halte sie."
   winner: "<prefix><primary>Sieg für <faction> <primary>mit <accent><tickets> <primary>Verstärkung!"
   draw: "<prefix><muted>Die Zeit ist um. Beide Fraktionen haben gleich viel Verstärkung."
+  ends-banner: "<accent>Noch <minutes> Min. <dark>· <standing>"
+  ahead: "<success>Wir führen <accent><own>:<enemy>"
+  behind: "<error>Wir liegen zurück <accent><own>:<enemy>"
+  level: "<muted>Gleichstand <accent><own>:<enemy>"
 
 timer:
   round: "<sternenfront>Verbleibende Zeit <dark>● <white><time>"

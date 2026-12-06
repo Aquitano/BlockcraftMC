@@ -1092,7 +1092,7 @@ public final class SternenfrontGame implements RoundHost.Game {
         secondsLeft = config.roundSeconds();
         round.clock(new TimerBar(messages, "timer.round", config.roundSeconds()), remaining -> {
             secondsLeft = remaining;
-            round.announceEnd(remaining);
+            clockTicked(remaining);
             dirty |= round.clockOnSidebar();
         }, () -> endRound(reinforcements.leader()));
         loop = Bukkit.getScheduler().runTaskTimer(plugin, this::tickRound, 1L, 1L);
@@ -1178,10 +1178,29 @@ public final class SternenfrontGame implements RoundHost.Game {
         }
         warnTickets();
         acts.second(lowestTickets(), tick / TICKS_PER_SECOND).ifPresent(this::actBegins);
-        objective.update(reinforcements, secondsLeft, tick);
+        objective.update(reinforcements, secondsLeft, secondsLeft <= callouts.finalSeconds(), tick);
         if (dirty) {
             dirty = false;
             refreshAll();
+        }
+    }
+
+    private void clockTicked(int remaining) {
+        if (callouts.timeWarnings().contains(remaining)) {
+            var minutes = Formatter.number("minutes", remaining / 60);
+            for (var player : round.players()) {
+                factionOf(player).ifPresent(side -> {
+                    int own = reinforcements.left(side);
+                    int enemy = reinforcements.left(side.enemy());
+                    notice(player, "round.ends-banner", minutes, Placeholder.component("standing", messages(player).get(
+                            own > enemy ? "round.ahead" : own < enemy ? "round.behind" : "round.level",
+                            Formatter.number("own", own), Formatter.number("enemy", enemy))));
+                });
+            }
+        }
+        if (remaining == callouts.finalSeconds() && callouts.finalVolume() > 0) {
+            round.players().forEach(player -> player.playSound(player, Sound.BLOCK_NOTE_BLOCK_BELL, SoundCategory.PLAYERS,
+                    callouts.finalVolume(), 0.8f));
         }
     }
 

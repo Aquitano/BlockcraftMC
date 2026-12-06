@@ -42,7 +42,7 @@ final class ObjectiveHud {
         }
     }
 
-    void update(Reinforcements reinforcements, int secondsLeft, long tick) {
+    void update(Reinforcements reinforcements, int secondsLeft, boolean finalSeconds, long tick) {
         var badges = Component.text();
         for (int index : game.posts().indices()) {
             badges.append(badge(game.posts(), index, tick)).append(Component.space());
@@ -51,7 +51,7 @@ final class ObjectiveHud {
                 Placeholder.component("own", Component.text(reinforcements.left(faction), faction.text())),
                 Placeholder.component("posts", badges.build()),
                 Placeholder.component("enemy", Component.text(reinforcements.left(faction.enemy()), faction.enemy().text())),
-                Placeholder.unparsed("time", TimerBar.clock(secondsLeft)))));
+                Placeholder.component("time", Component.text(TimerBar.clock(secondsLeft), finalSeconds ? NamedTextColor.RED : NamedTextColor.WHITE)))));
         Bukkit.getOnlinePlayers().forEach(this::show);
     }
 
