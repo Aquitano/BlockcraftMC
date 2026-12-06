@@ -70,6 +70,10 @@ public final class DuelSeries {
         return schedule;
     }
 
+    public boolean challenged() {
+        return winsNeeded > 0;
+    }
+
     public int gameIndex() {
         return gameIndex;
     }
