@@ -46,7 +46,7 @@ public final class WarnRepository {
     public List<WarnCount> counts() {
         return db.queryList("SELECT w.player_uuid, COALESCE(p.name, w.player_uuid::text) AS name, COUNT(*) AS warns "
                         + "FROM bc_warns w LEFT JOIN bc_players p ON p.uuid = w.player_uuid "
-                        + "GROUP BY w.player_uuid, p.name ORDER BY warns DESC",
+                        + "GROUP BY w.player_uuid, p.name ORDER BY warns DESC, w.player_uuid",
                 row -> new WarnCount(row.getObject("player_uuid", UUID.class), row.getString("name"), row.getInt("warns")));
     }
 
