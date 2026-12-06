@@ -192,17 +192,22 @@ public final class Game implements RoundHost.Game {
         if (!isIngame() || !isAlive(victim)) {
             return;
         }
+        boolean quit = round.quitting(victim);
         var death = summary.resolveDeath(event);
         death.broadcast();
         death.killer().ifPresentOrElse(killer -> {
             summary.awardKill(killer, victim, Defeat.OUT);
-            if (kits.kit(killer) == Kit.STARTER && kits.kit(victim) == Kit.DIAMOND) {
+            if (!quit && kits.kit(killer) == Kit.STARTER && kits.kit(victim) == Kit.DIAMOND) {
                 summary.moment(killer, ACHIEVEMENTS, "david-gegen-goliath", Placeholder.unparsed("player", victim.getName()));
             }
-        }, () -> summary.awardCoins(victim, config.rewards().death()));
+        }, () -> {
+            if (!quit) {
+                summary.awardCoins(victim, config.rewards().death());
+            }
+        });
         summary.death(victim);
         round.eliminate(victim);
-        Tasks.later(plugin, 1L, () -> checkWinner(false));
+        Tasks.later(plugin, 1L, () -> checkWinner(quit));
         round.respawn(victim, RESPAWN_DELAY_TICKS);
         refreshAll();
     }

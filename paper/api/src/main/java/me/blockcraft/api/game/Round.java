@@ -72,6 +72,7 @@ public final class Round implements Listener {
     private boolean playsOn;
     private PlayArea playArea;
     private String map;
+    private UUID quitting;
     private Supplier<GameSidebar.Headcount> headcount = () -> new GameSidebar.Headcount(playerCount(), spectatorCount());
 
     public record PlayArea(World world, BoundingBox box) { }
@@ -170,12 +171,25 @@ public final class Round implements Listener {
 
     /**
      * A player who quits a running round mid-fight dies first, so that the game's own death handling credits the last
-     * hit and drops what they carried.
+     * hit and drops what they carried. While that death is handled, {@link #quitting} tells it apart from a fair one.
      */
     public void dieOnQuit(Player player) {
         if (phase == GamePhase.INGAME && players.contains(player.getUniqueId()) && !player.isDead()) {
-            player.setHealth(0.0);
+            quitting = player.getUniqueId();
+            try {
+                player.setHealth(0.0);
+            } finally {
+                quitting = null;
+            }
         }
+    }
+
+    /**
+     * Whether the player is dying because they quit: a win handed over this way, and what the quitter's death would
+     * otherwise earn, are not fair play, so that two accounts cannot farm them.
+     */
+    public boolean quitting(Player player) {
+        return player.getUniqueId().equals(quitting);
     }
 
     /** Returns whether the player was playing; leaving a running round counts as a loss, and as a death unless they left dead. */

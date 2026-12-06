@@ -57,7 +57,7 @@ public final class QuickSGPlugin extends JavaPlugin {
                     new DeathListener(game),
                     new ProtectionListener(game, api.buildMode()),
                     WorldProtection.during(game::isLobby, api.buildMode()).rescue(game::lobbySpawn),
-                    new ArenaProtection(game::frozen),
+                    new ArenaProtection(player -> game.frozen() && game.isAlive(player)),
                     game.lobbyHotbar(),
                     new ItemListener(game, messages, lootChests, new CompassTracker(messages, config.tracker())));
             return game;

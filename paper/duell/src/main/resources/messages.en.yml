@@ -277,3 +277,6 @@ ready:
 challenge:
   unplayable: "<prefix><muted>There's no playable map here for that mode, so you'll play a different mode."
   locked: "<prefix><muted>The rules for this challenge are set. Use /hub to leave the duel."
+  best-of-three: "Best of 3"
+  game-draw: "<prefix><accent><mode> <muted>ends in a draw. It still counts as one of the three games."
+  result-note: "<muted>Your best-of-3 record: <accent><score><muted>/<accent><games> <muted>games won."

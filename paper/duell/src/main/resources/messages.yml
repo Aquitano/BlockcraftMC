@@ -277,3 +277,6 @@ ready:
 challenge:
   unplayable: "<prefix><muted>Der gewählte Modus hat hier keine spielbare Map, deshalb wird ein anderer Modus gespielt."
   locked: "<prefix><muted>Die Regeln dieser Herausforderung stehen fest. Mit /hub kannst du das Duell verlassen."
+  best-of-three: "Best of 3"
+  game-draw: "<prefix><accent><mode> <muted>endet unentschieden. Das Spiel zählt als eines der drei."
+  result-note: "<muted>Deine Bilanz im Best of 3: <accent><score><muted>/<accent><games> <muted>Spiele gewonnen."
