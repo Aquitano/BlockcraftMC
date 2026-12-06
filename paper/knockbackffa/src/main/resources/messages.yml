@@ -48,6 +48,8 @@ rotation:
   changed: "<prefix><success>Neue Arena: <map><success>! Deine Punkte und Serien bleiben erhalten."
 death:
   kill: "<prefix><success>Du hast <accent><player> <success>von der Insel gestoßen."
+  kill-paid: "<prefix><success>Du hast <accent><player> <success>von der Insel gestoßen. <accent>+<coins> Coins"
+  kill-unpaid: "<prefix><success>Du hast <accent><player> <success>von der Insel gestoßen. <muted>Eben erst besiegt, diesmal keine Coins."
   killed: "<prefix><accent><player> <muted>hat dich von der Insel gestoßen."
   fell: "<prefix><muted>Du bist gefallen. Neuer Versuch!"
   streak: "<prefix><accent><player> <muted>hat eine Serie von <accent><streak> Kills<muted>!"
