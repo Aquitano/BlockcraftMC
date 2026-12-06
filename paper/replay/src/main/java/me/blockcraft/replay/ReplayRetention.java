@@ -24,6 +24,23 @@ final class ReplayRetention {
         if (!Files.isDirectory(config.directory(), LinkOption.NOFOLLOW_LINKS)) {
             return;
         }
+        long recording = 0;
+        try (var files = Files.newDirectoryStream(config.directory(), "*.part")) {
+            var expired = now.minusSeconds(config.limits().maxDurationTicks() / 20L + 3600);
+            for (Path path : files) {
+                if (!path.getFileName().toString().matches("[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\\.part")
+                        || !Files.isRegularFile(path, LinkOption.NOFOLLOW_LINKS)) {
+                    continue;
+                }
+                if (Files.getLastModifiedTime(path, LinkOption.NOFOLLOW_LINKS).toInstant().isBefore(expired)) {
+                    Files.deleteIfExists(path);
+                } else {
+                    recording += Files.size(path);
+                }
+            }
+        } catch (IOException error) {
+            logger.warn("Could not remove expired incomplete replays", error);
+        }
         var archives = new ArrayList<Archive>();
         try (var files = Files.newDirectoryStream(config.directory(), "*.bcr")) {
             for (Path path : files) {
@@ -47,7 +64,8 @@ final class ReplayRetention {
             return;
         }
         archives.sort(Comparator.comparing(Archive::modified));
-        long total = archives.stream().filter(archive -> !favourites.contains(archive.id())).mapToLong(Archive::bytes).sum();
+        long total = recording + archives.stream().filter(archive -> !favourites.contains(archive.id())).mapToLong(Archive::bytes).sum();
+        long budget = config.maxStoredBytes() - config.limits().maxArchiveBytes();
         int recoveries = 0;
         for (var archive : archives) {
             if (Thread.currentThread().isInterrupted()) {
@@ -62,7 +80,7 @@ final class ReplayRetention {
                     continue;
                 }
                 if (!active.contains(archive.id()) && (archive.modified().isBefore(now.minus(config.retention()))
-                        || total > config.maxStoredBytes())) {
+                        || total > budget)) {
                     repository.remove(archive.id());
                     if (Files.deleteIfExists(archive.path())) {
                         total -= archive.bytes();
@@ -77,18 +95,6 @@ final class ReplayRetention {
             } catch (IOException | RuntimeException error) {
                 logger.warn("Could not maintain replay {}", archive.id(), error);
             }
-        }
-        try (var files = Files.newDirectoryStream(config.directory(), "*.part")) {
-            var expired = now.minusSeconds(config.limits().maxDurationTicks() / 20L + 3600);
-            for (Path path : files) {
-                if (path.getFileName().toString().matches("[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\\.part")
-                        && Files.isRegularFile(path, LinkOption.NOFOLLOW_LINKS)
-                        && Files.getLastModifiedTime(path, LinkOption.NOFOLLOW_LINKS).toInstant().isBefore(expired)) {
-                    Files.deleteIfExists(path);
-                }
-            }
-        } catch (IOException error) {
-            logger.warn("Could not remove expired incomplete replays", error);
         }
     }
 }

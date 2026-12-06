@@ -390,6 +390,7 @@ stafflog:
 strafe:
   unknown-number: "<error><bold>Strafe <arrow><reset><error>Diese Nummer ist unbekannt."
   unbannable: "<error><bold>Strafe <arrow><reset><error>Du kannst diesen Spieler nicht bannen!"
+  permanent-active: "<error><bold>Strafe <arrow><reset><error>Dieser Spieler ist bereits dauerhaft gebannt. Eine kürzere Strafe ersetzt den Bann nicht."
   overwrite: "<error><bold>Strafe <arrow><reset><error>Dieser Spieler wurde bereits bestraft. Seine Strafe wird nun überschrieben…"
   done: "<error><bold>Strafe <arrow><reset><success>Du hast den Spieler erfolgreich bestraft."
   list-header: "<error><bold>Strafen <dark>| <muted>/strafe \\<Spieler> \\<Nummer>"
@@ -662,6 +663,7 @@ play:
   starting: "<prefix><muted>Der Server für <game> <muted>startet für dich. Du wirst verbunden, sobald er bereit ist, das dauert etwa eine Minute."
   waiting: "<prefix><muted>Der Server für <game> <muted>startet gerade. Du wirst verbunden, sobald er bereit ist."
   start-failed: "<prefix><error>Der Server für <game> <error>konnte gerade nicht gestartet werden. Versuch es gleich noch einmal."
+  busy: "<prefix><muted>Gerade laufen zu viele Spiele gleichzeitig, deshalb kann <game> <muted>noch nicht starten. Versuch es in ein paar Minuten noch einmal."
   games:
     quicksg: "<quicksg>QuickSG"
     emeraldrush: "<emeraldrush>EmeraldRush"

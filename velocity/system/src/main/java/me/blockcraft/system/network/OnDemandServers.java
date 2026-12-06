@@ -95,7 +95,7 @@ public final class OnDemandServers {
         player.sendMessage(choices.messages(messages, player).get(switch (outcome.get().reply()) {
             case STARTING -> "play.starting";
             case WAITING -> "play.waiting";
-            case BUSY -> "play.start-failed";
+            case BUSY -> "play.busy";
         }, game));
         apply(outcome.get().effects());
         return true;

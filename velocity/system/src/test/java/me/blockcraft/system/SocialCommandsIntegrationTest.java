@@ -28,6 +28,7 @@ import me.blockcraft.system.ignore.IgnoreList;
 import me.blockcraft.system.moderation.MuteGate;
 import me.blockcraft.system.moderation.PrivateChatGate;
 import me.blockcraft.system.network.ServerDirectory;
+import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import org.junit.Before;
 import org.junit.Rule;
@@ -179,6 +180,18 @@ public class SocialCommandsIntegrationTest {
     }
 
     @Test
+    public void addingSomeoneWhoAlreadyAskedAcceptsTheirRequest() throws Exception {
+        var viewer = join("Viewer");
+        var requester = join("Requester");
+        repository.request(requester.getUniqueId(), viewer.getUniqueId());
+
+        commands.execute("friend add Requester", viewer);
+
+        assertTrue(repository.areFriends(viewer.getUniqueId(), requester.getUniqueId()));
+        assertLast(viewer, "friends.accepted", "Requester");
+    }
+
+    @Test
     public void hiddenAndOfflineRequestsRemainManageableByTheirStoredNames() throws Exception {
         var viewer = join("Viewer");
         var hidden = join("Hidden");
@@ -203,6 +216,28 @@ public class SocialCommandsIntegrationTest {
         assertTrue(repository.areFriends(viewer.getUniqueId(), offline.getUniqueId()));
         commands.execute("friend remove Offline", viewer);
         assertFalse(repository.areFriends(viewer.getUniqueId(), offline.getUniqueId()));
+    }
+
+    @Test
+    public void aVanishedAccountAnswersLikeAnOfflineOneUnlessTheAskerSeesVanishedPlayers() throws Exception {
+        var viewer = join("Viewer");
+        var staff = join("Staff", SystemPermissions.SEE_VANISHED);
+        var hidden = join("Hidden");
+        var masked = join("Masked");
+        var offline = join("Offline");
+        visibility.setVanished(hidden, true);
+        nick(masked, "Disguise");
+        visibility.setVanished(masked, true);
+        proxy.leave(offline);
+        var lookup = new PlayerLookup(proxy.server, visibility, players, messages);
+
+        for (var name : List.of("Hidden", "Masked", "Offline")) {
+            var found = lookup.findVisible(viewer, name, Component.empty()).orElseThrow();
+            assertEquals(name, found.name());
+            assertTrue(found.online().isEmpty());
+        }
+        assertEquals(Optional.of(hidden), lookup.findVisible(staff, "Hidden", Component.empty()).orElseThrow().online());
+        assertTrue(lookup.findVisible(staff, "Masked", Component.empty()).isEmpty());
     }
 
     @Test

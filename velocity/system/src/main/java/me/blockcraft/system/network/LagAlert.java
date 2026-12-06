@@ -5,6 +5,7 @@ import me.blockcraft.common.network.ServerRecord;
 import me.blockcraft.system.SystemConfig;
 import org.slf4j.Logger;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.Locale;
@@ -28,17 +29,19 @@ public final class LagAlert {
         this.messages = messages;
         this.incidents = incidents;
         this.webhook = new AlertWebhook(config.alerts(), logger, Instant.EPOCH);
-        this.recorded = new LagWatch(config.alerts().lagMspt(), config.alerts().lagPolls());
-        this.watch = new LagWatch(config.alerts().lagMspt(), config.alerts().lagPolls());
+        var sustained = Duration.ofSeconds((long) config.discovery().pollSeconds() * Math.max(0, config.alerts().lagPolls() - 1));
+        this.recorded = new LagWatch(config.alerts().lagMspt(), sustained);
+        this.watch = new LagWatch(config.alerts().lagMspt(), sustained);
     }
 
     void check(List<ServerRecord> alive) {
-        var toRecord = recorded.poll(alive);
+        var now = Instant.now();
+        var toRecord = recorded.poll(alive, now);
         toRecord.forEach(change -> incidents.record(change.lagging() ? Incidents.Kind.LAG : Incidents.Kind.LAG_OVER,
                 change.server().name(), String.format(Locale.ROOT, "%.1f mspt, %.1f tps",
                         change.server().status().mspt(), change.server().status().tps())));
         recorded.announced(toRecord);
-        var changes = watch.poll(alive);
+        var changes = watch.poll(alive, now);
         if (changes.isEmpty()) {
             return;
         }

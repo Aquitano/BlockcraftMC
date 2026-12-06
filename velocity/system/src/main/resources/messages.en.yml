@@ -45,6 +45,7 @@ play:
   starting: "<prefix><muted>The server for <game> <muted>is starting. You'll connect when it's ready, in about a minute."
   waiting: "<prefix><muted>The server for <game> <muted>is starting. You'll connect when it's ready."
   start-failed: "<prefix><error>Could not start the server for <game><error>. Try again shortly."
+  busy: "<prefix><muted>Too many games are running right now, so <game> <muted>can't start yet. Try again in a few minutes."
   unavailable: "<prefix><muted>No round of <game> <muted>is open right now. Try again shortly."
   no-room-for-party: "<prefix><muted>No round of <game> <muted>has room for your whole party of <accent><count> players<muted>."
   already: "<prefix><error>You're already on this server."
@@ -626,6 +627,7 @@ stafflog:
 strafe:
   unknown-number: <error><bold>Punishment <arrow><reset><error>Unknown number.
   unbannable: <error><bold>Punishment <arrow><reset><error>You cannot ban this player!
+  permanent-active: <error><bold>Punishment <arrow><reset><error>This player is already banned permanently. A shorter punishment does not replace the ban.
   overwrite: <error><bold>Punishment <arrow><reset><error>This player already has a punishment. It will be replaced…
   done: <error><bold>Punishment <arrow><reset><success>Punishment issued.
   list-header: <error><bold>Punishments <dark>| <muted>/strafe \<player> \<number>

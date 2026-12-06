@@ -211,7 +211,7 @@ public final class SystemPlugin {
         var clientMod = new ClientModGate(config.clientMod(), directory, messages, choices, logger);
         var lobby = new LobbyConnector(directory, parties, config, messages, onDemand, choices, clientMod);
         onDemand.ifPresent(sleeping -> sleeping.connect(lobby));
-        var ranked = new RankedQueue(proxy, directory, lobby, parties, onDemand,
+        var ranked = new RankedQueue(proxy, directory, lobby, parties, visibility, onDemand,
                 new EloRepository(database, config.ranked().elo()), config.ranked().queue(), messages, logger, Clock.systemUTC(), choices);
         var punishments = new PunishmentService(proxy, repositories.punishments(), messages, choices);
         var challenges = new DuelChallenges(proxy, directory, lobby, parties, ranked,
@@ -298,7 +298,7 @@ public final class SystemPlugin {
         register(new StaffLogCommand(support, lookup, staffActions, config, staffButtons).create());
         register(new StrafeCommand(support, moderationActions, config).create());
         new StrikeCommands(support, lookup, repositories.strikes(), punishments, config, messages).create().forEach(this::register);
-        new WarnCommands(support, proxy, lookup, repositories.warns(), config, messages).create().forEach(this::register);
+        new WarnCommands(support, proxy, lookup, visibility, repositories.warns(), config, messages).create().forEach(this::register);
         register(new WerbungCommand(support, lookup, repositories.adLog(), messages).create());
 
         register(new TeamChatCommand(support, proxy, messages).create());
@@ -342,7 +342,7 @@ public final class SystemPlugin {
         register(new PartyCommand(support, lookup, parties).create());
         register(challenges.command(support));
         register(new PartyChatCommand(support, parties, privateChat).create());
-        var joinMe = new JoinMeCommand(support, proxy, visibility, config, directory, messages);
+        var joinMe = new JoinMeCommand(support, proxy, visibility, ignores, config, directory, messages);
         register(joinMe.create());
         register(new ServerJoinCommand(support, proxy, directory, joinMe).create());
         register(new SupportCommand(support, proxy, supportSessions, muteGate, messages).create());
