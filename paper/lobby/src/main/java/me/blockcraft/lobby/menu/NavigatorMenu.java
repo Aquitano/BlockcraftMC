@@ -7,6 +7,7 @@ import me.blockcraft.api.pack.MenuIcon;
 import me.blockcraft.api.item.Items;
 import me.blockcraft.api.pack.UiFont;
 import me.blockcraft.api.proxy.ProxyMessaging;
+import me.blockcraft.api.sound.Sounds;
 import me.blockcraft.common.network.GroupStatus;
 import me.blockcraft.lobby.LobbyPermissions;
 import me.blockcraft.lobby.config.LobbyLocation;
@@ -109,6 +110,16 @@ final class NavigatorMenu extends Menu {
         return page == Page.GAMES && slot == ARCHIVE_SLOT ? LobbyLocation.ARCHIVE : page.games.get(slot);
     }
 
+    private Optional<String> group(LobbyLocation game) {
+        return Optional.ofNullable(menus.config().navigatorGroups().get(game)).filter(group -> !group.isBlank());
+    }
+
+    @Override
+    protected Sounds clickSound(int slot, InventoryClickEvent event) {
+        var game = destination(slot);
+        return game != null && !event.isRightClick() && group(game).isEmpty() ? Sounds.MENU_DENY : Sounds.MENU_CLICK;
+    }
+
     @Override
     protected void stylePackedItem(int slot, ItemStack item) {
         var styled = Items.of(item).tooltipStyle(TOOLTIP);
@@ -202,8 +213,8 @@ final class NavigatorMenu extends Menu {
             if (event.isRightClick()) {
                 menus.warp(player, game);
             } else {
-                String group = menus.config().navigatorGroups().get(game);
-                if (group == null || group.isBlank()) {
+                var group = group(game);
+                if (group.isEmpty()) {
                     player.sendMessage(messages.get("navigator.unavailable"));
                     return;
                 }
@@ -213,7 +224,7 @@ final class NavigatorMenu extends Menu {
                         menus.openNavigator(closed);
                         return;
                     }
-                    ProxyMessaging.play(menus.plugin(), closed, group);
+                    ProxyMessaging.play(menus.plugin(), closed, group.get());
                 });
             }
             return;

@@ -48,12 +48,12 @@ final class ProgressionMenu extends ListMenu<Achievement> {
         var progress = profiles.xp().levels().progress(profiles.xp().total(viewer));
         toolbar(ToolbarButton.LEFT, MenuIcon.ACHIEVEMENTS.item()
                 .name(messages.get("level.menu.level", Formatter.number("level", progress.level())))
-                .lore(messages.getLines("level.menu.level-lore")).build(), ignored -> { });
+                .lore(messages.getLines("level.menu.level-lore")).build());
         toolbar(ToolbarButton.MIDDLE, MenuIcon.ENCHANTING.item()
                 .name(messages.get("level.menu.xp", Formatter.number("xp", progress.into()),
                         Formatter.number("needed", progress.needed())))
                 .lore(messages.getLines("level.menu.xp-lore", Formatter.number("next", progress.level() + 1),
-                        Formatter.number("missing", progress.needed() - progress.into()))).build(), ignored -> { });
+                        Formatter.number("missing", progress.needed() - progress.into()))).build());
         var next = nextReward(rewards, owned);
         toolbar(ToolbarButton.RIGHT, MenuIcon.WIN_EFFECTS.item()
                 .name(messages.get("level.menu.next"))
@@ -61,7 +61,7 @@ final class ProgressionMenu extends ListMenu<Achievement> {
                                 Placeholder.component("reward", reward.cosmetic().orElseThrow().name(messages)),
                                 Formatter.number("level", reward.threshold())))
                         .orElseGet(() -> List.of(messages.get("level.cosmetics-complete"))))
-                .build(), ignored -> { });
+                .build());
         back.ifPresentOrElse(this::backButton, this::closeButton);
         refreshButton();
         show(rewards);
@@ -117,11 +117,6 @@ final class ProgressionMenu extends ListMenu<Achievement> {
     protected boolean selectable(Achievement milestone) {
         return milestone.cosmetic().filter(reward -> owned.contains(reward.item()) && !equipped(reward)
                 && PlayerSettings.allowed(viewer, reward.setting())).isPresent();
-    }
-
-    @Override
-    protected boolean isEnabled(Player player, int slot, InventoryClickEvent event) {
-        return slot >= ListLayout.COLUMNS;
     }
 
     @Override
