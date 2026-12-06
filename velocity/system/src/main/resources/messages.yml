@@ -666,6 +666,9 @@ play:
     ttt2: "<ttt>TTT 2"
     skywars: "<skywars>SkyWars"
     archive: "<archive>Zeitkapsel"
+    lobby: "Lobby"
+    story: "<primary>Einsatz"
+    replay: "Replay"
 msg:
   usage: "<prefix><error>Benutze /msg \\<Name> \\<Nachricht>"
   reply-usage: "<prefix><error>Benutze /r \\<Nachricht>"
@@ -704,7 +707,7 @@ online: "<prefix><muted>Es sind momentan <accent><count> <muted>Spieler online."
 mod: "<prefix><muted>Es sind <accent><count> <muted>Teammitglieder online."
 seen:
   usage: "<prefix><muted>Ausführung: <error>/seen \\<Spieler>"
-  online: "<prefix><accent><player> <muted>ist gerade auf dem Server <accent><server><muted> online."
+  online: "<prefix><accent><player> <muted>ist gerade online <dark>● <accent><server>"
   offline: "<prefix><accent><player> <muted>war zuletzt vor <accent><time> <muted>online."
 playtime:
   total: "<prefix><accent><player> <muted>war bereits <accent><time> <muted>online."
@@ -858,8 +861,8 @@ friends:
   offline: "<primary>Freunde <arrow><reset><muted><player> <muted>ist gerade nicht online."
   already-there: "<primary>Freunde <arrow><reset><muted>Du bist bereits auf dem Server von <accent><player><muted>."
   unavailable: "<primary>Freunde <arrow><reset><error>Der Server von <accent><player> <error>nimmt gerade keine Spieler auf."
-  jumping: "<primary>Freunde <arrow><reset><success>Du springst zu <accent><player> <success>auf <accent><server><success>."
-  watching: "<primary>Freunde <arrow><reset><success>Die Runde von <accent><player> <success>läuft schon <dark>● <success>du schaust auf <accent><server> <success>zu."
+  jumping: "<primary>Freunde <arrow><reset><success>Du springst zu <accent><player> <dark>● <accent><server>"
+  watching: "<primary>Freunde <arrow><reset><success>Die Runde von <accent><player> <success>läuft schon <dark>● <success>du schaust bei <accent><server> <success>zu."
   joined: "<primary>Freunde <arrow><reset><success><player> <success>ist jetzt online."
   joined-anniversary: "<primary>Freunde <arrow><reset><success><player> <success>ist jetzt online und feiert heute <accent><years> Jahre <ip><success>."
   joined-anniversary-one: "<primary>Freunde <arrow><reset><success><player> <success>ist jetzt online und feiert heute <accent>ein Jahr <ip><success>."
@@ -936,9 +939,9 @@ party:
   chat: "<primary>Party <arrow><reset><error><player><white>: <accent><message>"
   chat-usage: "<primary>Party <arrow><reset><muted>Bitte gib eine Nachricht ein, um sie an deine Party zu senden."
   chat-empty: "<primary>Party <arrow><reset><muted>Die Nachricht darf nicht leer sein."
-  leader-moved: "<primary>Party <arrow><reset><success>Die Party hat den Server <accent><server><success> betreten."
-  following: "<primary>Party <arrow><reset><success>Die Party betritt den Server <accent><server><success>."
-  no-room: "<primary>Party <arrow><reset><error>Auf <accent><server> <error>ist kein Platz mehr für dich, du bleibst hier."
+  leader-moved: "<primary>Party <arrow><reset><success>Die Party wechselt zu <accent><server><success>."
+  following: "<primary>Party <arrow><reset><success>Du folgst der Party zu <accent><server><success>."
+  no-room: "<primary>Party <arrow><reset><accent><server> <error>hat keinen Platz mehr für dich, du bleibst hier."
 
 discord:
   invite: "<prefix><muted>Unser Discord: <accent><discord>"

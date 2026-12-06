@@ -6,6 +6,7 @@ import me.blockcraft.common.message.Messages;
 import me.blockcraft.common.network.ProxyMessage.FriendsReply;
 import me.blockcraft.common.settings.PlayerSetting;
 import me.blockcraft.common.sound.FeedbackSound;
+import me.blockcraft.system.LobbyConnector;
 import me.blockcraft.system.RequestButtons;
 import me.blockcraft.system.pack.NetworkPack;
 import me.blockcraft.system.PlayerChoices;
@@ -162,8 +163,10 @@ public final class FriendManager {
         player.sendMessage(choices.messages(messages, player).get("friends.list-header", Formatter.number("count", friends.size()),
                 Formatter.number("max", config.friends().max())));
         for (var friend : friends) {
-            player.sendMessage(choices.messages(messages, player).get(friend.online() ? "friends.list-online" : "friends.list-offline",
-                    Placeholder.unparsed("player", friend.name()), Placeholder.unparsed("server", friend.server())));
+            var localized = choices.messages(messages, player);
+            player.sendMessage(localized.get(friend.online() ? "friends.list-online" : "friends.list-offline",
+                    Placeholder.unparsed("player", friend.name()),
+                    Placeholder.component("server", LobbyConnector.titleOn(directory, friend.server(), localized))));
         }
     }
 
@@ -179,7 +182,7 @@ public final class FriendManager {
                 return;
             }
             String target = server.get().getServerInfo().getName();
-            var where = Placeholder.unparsed("server", target);
+            var where = Placeholder.component("server", LobbyConnector.titleOn(directory, target, choices.messages(messages, player)));
             switch (directory.enter(player.getUniqueId(), target)) {
                 case SEATED -> player.sendMessage(choices.messages(messages, player).get("friends.jumping", named(friend), where));
                 case WATCHING -> {

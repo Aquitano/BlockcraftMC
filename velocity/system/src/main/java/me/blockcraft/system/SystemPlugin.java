@@ -247,7 +247,7 @@ public final class SystemPlugin {
             case NetworkRequest.PresetPunishment punishment -> moderationActions.preset(player, punishment.target(), punishment.number());
         }, support::messages, task -> proxy.getScheduler().buildTask(this, task).schedule(), logger));
 
-        var tabHeader = new TabHeaderListener(proxy, visibility, config, messages, choices);
+        var tabHeader = new TabHeaderListener(proxy, visibility, config, messages, choices, directory);
 
         var events = proxy.getEventManager();
         events.register(this, new ClientVersionListener(BuildConstants.MINECRAFT, messages));
@@ -352,7 +352,7 @@ public final class SystemPlugin {
         register(new PingCommand(support).create());
         register(new ModCommand(support, proxy).create());
         register(new OnlineCommand(support, visibility).create());
-        register(new SeenCommand(support, visibility, repositories.players()).create());
+        register(new SeenCommand(support, visibility, repositories.players(), directory).create());
         register(new PlaytimeCommand(support, lookup, repositories.players(), playtime).create());
         for (var info : config.infoCommands()) {
             if (!messages.has(InfoCommand.messageKey(info.name())) || proxy.getCommandManager().hasCommand(info.name())) {
