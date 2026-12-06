@@ -84,7 +84,7 @@ public final class FriendManager {
                 return;
             }
             if (repository.requestsTo(sender.getUniqueId(), config.friends().requestMinutes()).stream()
-                    .anyMatch(request -> request.uuid().equals(target.uuid()))) {
+                    .anyMatch(request -> request.uuid().equals(target.uuid())) && !ignoresSender(target, sender)) {
                 accept(sender, target);
                 return;
             }
@@ -97,8 +97,7 @@ public final class FriendManager {
                 sender.sendMessage(choices.messages(messages, sender).get("friends.target-full", named(target)));
                 return;
             }
-            if (!choices.enabled(target.uuid(), PlayerSetting.FRIEND_REQUESTS)
-                    || ignores.ignores(target.uuid(), sender.getUniqueId())) {
+            if (!takesRequests(target) || ignoresSender(target, sender)) {
                 sender.sendMessage(choices.messages(messages, sender).get("friends.requests-disabled", named(target)));
                 return;
             }
@@ -111,6 +110,18 @@ public final class FriendManager {
                     Formatter.number("minutes", config.friends().requestMinutes())));
             target.online().ifPresent(online -> invite(online, sender));
         });
+    }
+
+    private boolean takesRequests(PlayerLookup.Target target) {
+        return target.online().isPresent()
+                ? choices.enabled(target.uuid(), PlayerSetting.FRIEND_REQUESTS)
+                : choices.storedEnabled(target.uuid(), PlayerSetting.FRIEND_REQUESTS);
+    }
+
+    private boolean ignoresSender(PlayerLookup.Target target, Player sender) {
+        return target.online().isPresent()
+                ? ignores.ignores(target.uuid(), sender.getUniqueId())
+                : ignores.storedIgnores(target.uuid(), sender.getUniqueId());
     }
 
     public void accept(Player player, String name) {

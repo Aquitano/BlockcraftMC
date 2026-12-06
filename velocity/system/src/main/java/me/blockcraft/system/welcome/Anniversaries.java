@@ -2,6 +2,7 @@ package me.blockcraft.system.welcome;
 
 import com.velocitypowered.api.event.Subscribe;
 import com.velocitypowered.api.event.connection.DisconnectEvent;
+import com.velocitypowered.api.proxy.ProxyServer;
 import me.blockcraft.common.calendar.NetworkCalendar;
 import me.blockcraft.common.db.Database;
 import me.blockcraft.system.LiveSession;
@@ -19,11 +20,13 @@ import java.util.concurrent.ConcurrentHashMap;
  */
 public final class Anniversaries {
 
+    private final ProxyServer proxy;
     private final NetworkCalendar calendar;
     private final Database database;
     private final Map<UUID, LocalDate> firstDays = new ConcurrentHashMap<>();
 
-    public Anniversaries(NetworkCalendar calendar, Database database) {
+    public Anniversaries(ProxyServer proxy, NetworkCalendar calendar, Database database) {
+        this.proxy = proxy;
         this.calendar = calendar;
         this.database = database;
     }
@@ -45,7 +48,7 @@ public final class Anniversaries {
 
     @Subscribe
     public void onDisconnect(DisconnectEvent event) {
-        if (LiveSession.endedBy(event)) {
+        if (LiveSession.endedBy(event, proxy)) {
             firstDays.remove(event.getPlayer().getUniqueId());
         }
     }

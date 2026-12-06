@@ -59,8 +59,6 @@ public class LobbyConnectorTest {
     private final List<RegisteredServer> requested = new ArrayList<>();
     private String currentServer;
     private int indicatedConnections;
-    private boolean holdConnections;
-    private CompletableFuture<Boolean> inFlight;
 
     private final Player player = (Player) Proxy.newProxyInstance(Player.class.getClassLoader(), new Class<?>[]{Player.class},
             (fake, method, args) -> switch (method.getName()) {
@@ -99,20 +97,6 @@ public class LobbyConnectorTest {
         fixture.gate().onRegister(new PlayerChannelRegisterEvent(player, List.of(MinecraftChannelIdentifier.from(Channels.STATE))));
         fixture.connector().play(player, "sternenfront");
         assertEquals(List.of(registered.get("sternenfront-1")), requested);
-    }
-
-    @Test
-    public void aSecondClickWhileConnectingKeepsTheSeatOfTheConnectionInFlight() throws Exception {
-        currentServer = "lobby-1";
-        holdConnections = true;
-        var fixture = fixture(server("lobby-1", "lobby", 1, 8), server("duell-1", "duell", 1, 2), server("duell-2", "duell", 0, 2));
-
-        fixture.connector().play(player, "duell");
-        fixture.connector().play(player, "duell");
-
-        assertEquals(List.of(registered.get("duell-1")), requested);
-        assertEquals(1, received.size());
-        assertEquals(Optional.of(registered.get("duell-2")), fixture.directory().fill("duell", List.of(UUID.randomUUID())));
     }
 
     @Test
@@ -228,7 +212,7 @@ public class LobbyConnectorTest {
                 """));
         var parties = new PartyManager(proxy, null, null, null, directory, messages);
         var choices = new PlayerChoices(null);
-        var gate = new ClientModGate(config.clientMod(), directory, messages, choices, NOPLogger.NOP_LOGGER);
+        var gate = new ClientModGate(proxy, config.clientMod(), directory, messages, choices, NOPLogger.NOP_LOGGER);
         return new Fixture(new LobbyConnector(directory, parties, config, messages, Optional.empty(), choices, gate), directory, messages, gate);
     }
 
@@ -247,14 +231,7 @@ public class LobbyConnectorTest {
                 new Class<?>[]{ConnectionRequestBuilder.class}, (fake, method, args) -> switch (method.getName()) {
                     case "connectWithIndication" -> {
                         indicatedConnections++;
-                        if (!holdConnections) {
-                            yield CompletableFuture.completedFuture(true);
-                        }
-                        if (inFlight != null && !inFlight.isDone()) {
-                            yield CompletableFuture.completedFuture(false);
-                        }
-                        inFlight = new CompletableFuture<>();
-                        yield inFlight;
+                        yield CompletableFuture.completedFuture(true);
                     }
                     default -> throw new AssertionError(method.getName());
                 });

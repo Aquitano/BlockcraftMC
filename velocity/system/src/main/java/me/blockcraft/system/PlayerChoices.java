@@ -86,6 +86,11 @@ public final class PlayerChoices {
                 : Optional.ofNullable(cached.get(setting)));
     }
 
+    /** Skips the live choices, so an account that must look offline answers as an offline one does. */
+    public boolean storedEnabled(UUID player, PlayerSetting setting) {
+        return setting.enabled(repository.get(player, setting));
+    }
+
     public boolean enabled(UUID player, PlayerSetting setting, Optional<String> storedValue) {
         var cached = choices.get(player);
         return setting.enabled(cached == null ? storedValue : Optional.ofNullable(cached.get(setting)));

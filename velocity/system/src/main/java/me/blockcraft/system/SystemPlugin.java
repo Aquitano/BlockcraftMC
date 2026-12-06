@@ -208,7 +208,7 @@ public final class SystemPlugin {
             // Off: no game is shown asleep or starting, whatever an earlier run left in the table.
             proxy.getScheduler().buildTask(this, () -> groupStates.retain(Set.of())).schedule();
         }
-        var clientMod = new ClientModGate(config.clientMod(), directory, messages, choices, logger);
+        var clientMod = new ClientModGate(proxy, config.clientMod(), directory, messages, choices, logger);
         var lobby = new LobbyConnector(directory, parties, config, messages, onDemand, choices, clientMod);
         onDemand.ifPresent(sleeping -> sleeping.connect(lobby));
         var ranked = new RankedQueue(proxy, directory, lobby, parties, visibility, onDemand,
@@ -218,7 +218,7 @@ public final class SystemPlugin {
                 visibility, choices, ignores, onDemand, messages, Clock.systemUTC(), config);
         var muteGate = new MuteGate(repositories.punishments(), punishments, player -> choices.messages(messages, player), logger);
         var spectating = new SpectateRequests();
-        var anniversaries = new Anniversaries(config.calendar(), database);
+        var anniversaries = new Anniversaries(proxy, config.calendar(), database);
         var support = new CommandSupport(visibility, messages, choices::language);
         var networkPack = NetworkPack.start(proxy, config.resourcePack(), dataDirectory, logger, directory::groupOf,
                 support::messages, choices::language);

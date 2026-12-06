@@ -28,6 +28,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Function;
 
@@ -45,7 +46,12 @@ public final class WarnCommands {
     private record PendingClear(String players, Instant askedAt) {
     }
 
-    private record ForcedWarn(String command, Instant at) {
+    private record ForcedWarn(UUID target, Optional<String> reason, Instant at) {
+
+        boolean repeats(ForcedWarn earlier) {
+            return target.equals(earlier.target) && reason.equals(earlier.reason)
+                    && Duration.between(earlier.at, at).compareTo(CONFIRM_TTL) <= 0;
+        }
     }
 
     private final CommandSupport support;
@@ -134,19 +140,23 @@ public final class WarnCommands {
                     .hoverEvent(HoverEvent.showText(messages.get("warn.offline-hover", placeholders))));
             return;
         }
-        var forcedWarn = new ForcedWarn((argument + " " + reason.orElse("")).toLowerCase(), Instant.now());
-        var previous = lastForcedWarn.put(issuer, forcedWarn);
-        if (previous != null && previous.command().equals(forcedWarn.command())
-                && Duration.between(previous.at(), forcedWarn.at()).compareTo(CONFIRM_TTL) <= 0) {
+        var attempt = new ForcedWarn(target.get().uuid(), reason, Instant.now());
+        if (lastForcedWarn.merge(issuer, attempt, (earlier, next) -> next.repeats(earlier) ? earlier : next) != attempt) {
             return;
         }
-        apply(source, target.get(), reason);
+        try {
+            apply(source, target.get(), reason);
+        } catch (RuntimeException failure) {
+            lastForcedWarn.remove(issuer, attempt);
+            throw failure;
+        }
     }
 
     private void apply(CommandSource source, Target target, Optional<String> reason) {
+        String publicName = target.online().map(visibility::shownName).orElse(target.name());
         int count = warns.add(target.uuid(), reason, CommandSupport.sender(source));
         Function<Audience, TagResolver> placeholders = viewer -> TagResolver.resolver(
-                Placeholder.unparsed("player", nameFor(viewer, target)),
+                Placeholder.unparsed("player", nameFor(viewer, target, publicName)),
                 Formatter.number("count", count),
                 Formatter.number("max", config.maxWarns()),
                 Placeholder.unparsed("reason", reason.orElse("")));
@@ -163,16 +173,14 @@ public final class WarnCommands {
             var issuerPlaceholders = placeholders.apply(source);
             support.messages(source).getLines("warn.ban-hint", issuerPlaceholders).forEach(source::sendMessage);
             source.sendMessage(support.messages(source).get("warn.ban-click", issuerPlaceholders)
-                    .clickEvent(ClickEvent.runCommand("/strafe " + nameFor(source, target)))
+                    .clickEvent(ClickEvent.runCommand("/strafe " + nameFor(source, target, publicName)))
                     .hoverEvent(HoverEvent.showText(messages.get("warn.ban-hover", issuerPlaceholders))));
         }
     }
 
     /** Players read the nick, so a warn never unmasks it; the console and staff who see real names read the account. */
-    private String nameFor(Audience viewer, Target target) {
-        return target.online()
-                .map(player -> viewer instanceof CommandSource source ? visibility.nameFor(source, player) : visibility.shownName(player))
-                .orElse(target.name());
+    private String nameFor(Audience viewer, Target target, String publicName) {
+        return viewer instanceof CommandSource source && visibility.seesRealNames(source) ? target.name() : publicName;
     }
 
     private LiteralArgumentBuilder<CommandSource> confirmClear(String literal) {

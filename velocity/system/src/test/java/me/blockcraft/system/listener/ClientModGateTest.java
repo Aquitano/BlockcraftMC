@@ -3,6 +3,7 @@ package me.blockcraft.system.listener;
 import com.velocitypowered.api.event.connection.DisconnectEvent;
 import com.velocitypowered.api.event.connection.DisconnectEvent.LoginStatus;
 import com.velocitypowered.api.event.player.PlayerChannelRegisterEvent;
+import com.velocitypowered.api.proxy.Player;
 import com.velocitypowered.api.proxy.messages.MinecraftChannelIdentifier;
 import me.blockcraft.client.protocol.Channels;
 import me.blockcraft.system.FakeProxy;
@@ -10,6 +11,7 @@ import me.blockcraft.system.SystemConfig;
 import org.junit.Test;
 import org.slf4j.helpers.NOPLogger;
 
+import java.lang.reflect.Proxy;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -21,12 +23,21 @@ public final class ClientModGateTest {
 
     @Test
     public void aRefusedSecondLoginKeepsTheLiveSessionsMod() {
-        var gate = new ClientModGate(new SystemConfig.ClientMod(Set.of("sternenfront"), Optional.empty()), null, null, null,
+        var proxy = new FakeProxy();
+        var gate = new ClientModGate(proxy.server, new SystemConfig.ClientMod(Set.of("sternenfront"), Optional.empty()), null, null, null,
                 NOPLogger.NOP_LOGGER);
-        var player = new FakeProxy().join("Modded");
+        var player = proxy.join("Modded");
         gate.onRegister(new PlayerChannelRegisterEvent(player, List.of(MinecraftChannelIdentifier.from(Channels.STATE))));
+        var refused = (Player) Proxy.newProxyInstance(Player.class.getClassLoader(), new Class<?>[]{Player.class},
+                (self, method, args) -> switch (method.getName()) {
+                    case "getUniqueId" -> player.getUniqueId();
+                    case "equals" -> self == args[0];
+                    case "hashCode" -> System.identityHashCode(self);
+                    default -> throw new AssertionError(method.getName());
+                });
 
-        gate.onDisconnect(new DisconnectEvent(player, LoginStatus.CONFLICTING_LOGIN));
+        gate.onDisconnect(new DisconnectEvent(refused, LoginStatus.CONFLICTING_LOGIN));
+        gate.onDisconnect(new DisconnectEvent(refused, LoginStatus.PRE_SERVER_JOIN));
         assertTrue(gate.admits(player, "sternenfront"));
 
         gate.onDisconnect(new DisconnectEvent(player, LoginStatus.SUCCESSFUL_LOGIN));
