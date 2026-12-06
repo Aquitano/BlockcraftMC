@@ -22,10 +22,10 @@ import java.util.OptionalInt;
 public final class ClientShots {
 
     /**
-     * How early a shot may come, how far its look may stray from the last look the server heard of, and how many ticks
-     * at most a vent pull is judged before it arrived.
+     * How early a shot may come, how far its look may stray from the last look the server heard of, how many ticks at
+     * most a vent pull is judged before it arrived, and how late a burst's follow-up bolt may come.
      */
-    public record Rules(int graceTicks, double offViewDegrees, int ventRewindTicks) {
+    public record Rules(int graceTicks, double offViewDegrees, int ventRewindTicks, int lateTicks) {
 
         private static final double MS_PER_TICK = 50;
 
@@ -116,10 +116,11 @@ public final class ClientShots {
             return Verdict.LOWERED;
         }
         if (shot.followUp()) {
-            if (followUpsLeft <= 0) {
+            long due = burstFrom + (long) (followUps + 1) * stats.burstTicks();
+            if (followUpsLeft <= 0 || tick > due + rules.lateTicks()) {
                 return Verdict.NO_BURST;
             }
-            if (tick + rules.graceTicks() < burstFrom + (long) (followUps + 1) * stats.burstTicks()) {
+            if (tick + rules.graceTicks() < due) {
                 return Verdict.TOO_SOON;
             }
             followUps++;

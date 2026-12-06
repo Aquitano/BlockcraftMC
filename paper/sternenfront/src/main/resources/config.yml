@@ -256,8 +256,9 @@ combat:
   # last look the client reported is refused. Paper can drop one move after a teleport and keep a look a tick old, so
   # the limit allows a quick turn within that tick and refuses only a shot behind the player. A pull that tries to catch a
   # vent is judged on the meter as the player saw it, their ping earlier but at most vent-rewind-ticks, though never on
-  # a vent that has ended by the time it arrives.
-  client-shots: {grace-ticks: 2, off-view-degrees: 90, vent-rewind-ticks: 6}
+  # a vent that has ended by the time it arrives. A burst's follow-up bolt that comes more than late-ticks after it was
+  # due is refused, so no client keeps one for a vent or a later life.
+  client-shots: {grace-ticks: 2, off-view-degrees: 90, vent-rewind-ticks: 6, late-ticks: 10}
 speeders:
   enabled: true
   health: 60
