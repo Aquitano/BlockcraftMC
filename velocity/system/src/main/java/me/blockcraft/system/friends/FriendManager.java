@@ -84,7 +84,7 @@ public final class FriendManager {
                 return;
             }
             if (repository.requestsTo(sender.getUniqueId(), config.friends().requestMinutes()).stream()
-                    .anyMatch(request -> request.uuid().equals(target.uuid()))) {
+                    .anyMatch(request -> request.uuid().equals(target.uuid())) && !ignoresSender(target, sender)) {
                 accept(sender, target);
                 return;
             }
