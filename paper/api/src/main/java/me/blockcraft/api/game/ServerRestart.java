@@ -1,5 +1,6 @@
 package me.blockcraft.api.game;
 
+import me.blockcraft.api.BlockcraftApi;
 import me.blockcraft.api.proxy.ProxyMessaging;
 import me.blockcraft.api.task.Countdown;
 import me.blockcraft.api.task.Tasks;
@@ -9,12 +10,11 @@ import org.bukkit.plugin.Plugin;
 import java.util.function.IntConsumer;
 
 /**
- * The end of a round: announces the countdown, sends everyone back to a lobby a second before the end so nobody
- * is kicked, then stops the server for the orchestrator to bring it back fresh.
+ * The end of a round: announces the countdown once and counts it down in a boss bar, sends everyone back to a lobby a
+ * second before the end so nobody is kicked, then stops the server for the orchestrator to bring it back fresh.
  */
 public final class ServerRestart {
 
-    private static final int ANNOUNCE_FROM = 5;
     private static final int RETURN_COUNTDOWN_SECONDS = 3;
     private static final int MINIMUM_SECONDS = 7;
 
@@ -34,10 +34,10 @@ public final class ServerRestart {
                                   IntConsumer returningIn) {
         int duration = Math.max(MINIMUM_SECONDS, seconds);
         arena.announceRestart(duration);
+        var bar = new TimerBar(BlockcraftApi.get().messages(), "arena.restart-bar", duration);
+        bar.update(duration);
         return Countdown.start(plugin, duration, remaining -> {
-            if (remaining >= 1 && remaining <= ANNOUNCE_FROM) {
-                arena.announceRestart(remaining);
-            }
+            bar.update(remaining);
             int secondsLeft = remaining - 1;
             if (secondsLeft >= 1) {
                 untilLobby.run();
@@ -46,6 +46,7 @@ public final class ServerRestart {
                 returningIn.accept(secondsLeft);
             }
             if (remaining == 1) {
+                bar.hide();
                 beforeLeaving.run();
                 Bukkit.getOnlinePlayers().forEach(player -> ProxyMessaging.hub(plugin, player));
             }
