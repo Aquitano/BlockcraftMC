@@ -107,6 +107,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
 import java.util.EnumMap;
+import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Set;
@@ -1233,14 +1234,27 @@ public final class SternenfrontGame implements RoundHost.Game {
     }
 
     private void warnTickets() {
+        var low = EnumSet.noneOf(Faction.class);
         for (var faction : Faction.values()) {
             int left = reinforcements.left(faction);
-            Reinforcements.crossed(ticketsBefore.getOrDefault(faction, config.tickets()), left, callouts.ticketWarnings()).ifPresent(warning -> {
-                var tickets = Formatter.number("tickets", left);
-                playersOf(faction).forEach(player -> notice(player, "tickets.low-own", tickets));
-                playersOf(faction.enemy()).forEach(player -> notice(player, "tickets.low-enemy", tickets));
-            });
+            if (Reinforcements.crossed(ticketsBefore.getOrDefault(faction, config.tickets()), left, callouts.ticketWarnings()).isPresent()) {
+                low.add(faction);
+            }
             ticketsBefore.put(faction, left);
+        }
+        if (low.isEmpty()) return;
+        for (var player : round.players()) {
+            factionOf(player).ifPresent(side -> {
+                int own = reinforcements.left(side);
+                int enemy = reinforcements.left(side.enemy());
+                if (low.contains(side) && low.contains(side.enemy())) {
+                    notice(player, "tickets.low-both", Formatter.number("own", own), Formatter.number("enemy", enemy));
+                } else if (low.contains(side)) {
+                    notice(player, "tickets.low-own", Formatter.number("tickets", own));
+                } else {
+                    notice(player, "tickets.low-enemy", Formatter.number("tickets", enemy));
+                }
+            });
         }
     }
 

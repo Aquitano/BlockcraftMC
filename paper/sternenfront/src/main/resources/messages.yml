@@ -360,6 +360,7 @@ post:
 tickets:
   low-own: "<error>Nur noch <accent><tickets> <error>Verstärkung!"
   low-enemy: "<success>Der Feind hat nur noch <accent><tickets> <success>Verstärkung"
+  low-both: "<error>Verstärkung knapp auf beiden Seiten <accent><own>:<enemy>"
 
 act:
   assault:

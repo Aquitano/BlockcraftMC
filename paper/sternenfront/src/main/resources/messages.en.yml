@@ -756,6 +756,7 @@ post:
 tickets:
   low-own: "<error>Only <accent><tickets> <error>reinforcements left!"
   low-enemy: "<success>The enemy has only <accent><tickets> <success>reinforcements left"
+  low-both: "<error>Both sides low on reinforcements <accent><own>:<enemy>"
 act:
   assault:
     banner: "<accent>LANDING <dark>· <muted>Priority post <accent><letter> <muted>counts ×<accent><weight>"
