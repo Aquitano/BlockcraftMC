@@ -734,7 +734,7 @@ public final class SternenfrontGame implements RoundHost.Game {
         fighters.remove(player);
         var faction = teams.leave(player);
         if (!bots.enabled() && faction.isPresent() && teams.members(faction.get()).isEmpty()) {
-            endRound(Optional.of(faction.get().enemy()));
+            endRound(Optional.of(faction.get().enemy()), RoundEnd.Cause.DESERTED);
         }
         refreshAll();
     }
@@ -754,7 +754,7 @@ public final class SternenfrontGame implements RoundHost.Game {
         if (phase() == GamePhase.INGAME && wasPlaying) {
             roster.remove(player.getUniqueId());
             Arrays.stream(Faction.values()).filter(faction -> !bots.enabled() && teams.members(faction).isEmpty()).findFirst()
-                    .ifPresent(faction -> endRound(Optional.of(faction.enemy())));
+                    .ifPresent(faction -> endRound(Optional.of(faction.enemy()), RoundEnd.Cause.DESERTED));
         }
         if (phase() == GamePhase.LOBBY) teamRoster.refresh();
         refreshAll();
@@ -1094,7 +1094,7 @@ public final class SternenfrontGame implements RoundHost.Game {
             secondsLeft = remaining;
             clockTicked(remaining);
             dirty |= round.clockOnSidebar();
-        }, () -> endRound(reinforcements.leader()));
+        }, () -> endRound(reinforcements.leader(), RoundEnd.Cause.TIME));
         loop = Bukkit.getScheduler().runTaskTimer(plugin, this::tickRound, 1L, 1L);
         refreshAll();
     }
@@ -1177,7 +1177,7 @@ public final class SternenfrontGame implements RoundHost.Game {
         field.keySet().stream().filter(Player.class::isInstance).map(Player.class::cast).forEach(this::regenerate);
         round.players().forEach(deployment::showChoosing);
         if (phase() == GamePhase.INGAME && reinforcements.exhausted()) {
-            endRound(reinforcements.leader());
+            endRound(reinforcements.leader(), RoundEnd.Cause.TICKETS);
             return;
         }
         warnTickets();
@@ -1996,7 +1996,7 @@ public final class SternenfrontGame implements RoundHost.Game {
         }
     }
 
-    private void endRound(Optional<Faction> won) {
+    private void endRound(Optional<Faction> won, RoundEnd.Cause cause) {
         if (phase() != GamePhase.INGAME) {
             return;
         }
@@ -2017,11 +2017,19 @@ public final class SternenfrontGame implements RoundHost.Game {
             }
         });
         Bukkit.broadcast(Component.empty());
+        var end = new RoundEnd(won, cause);
         PaperLanguage.broadcast(language -> {
             var localized = messages.forLanguage(language);
-            return won.map(faction -> localized.get("round.winner", factionName(faction, localized),
-                            Formatter.number("tickets", reinforcements.left(faction))))
-                    .orElseGet(() -> localized.get("round.draw"));
+            return localized.get(end.key(), won.map(faction -> TagResolver.resolver(factionName(faction, localized),
+                    Placeholder.component("loser", factionDisplay(faction.enemy(), localized)))).orElse(TagResolver.empty()));
+        });
+        PaperLanguage.broadcast(language -> {
+            var localized = messages.forLanguage(language);
+            return localized.get("round.totals",
+                    Placeholder.component("kolonien", factionDisplay(Faction.KOLONIEN, localized)),
+                    Formatter.number("kolonien-left", reinforcements.left(Faction.KOLONIEN)),
+                    Placeholder.component("hegemonie", factionDisplay(Faction.HEGEMONIE, localized)),
+                    Formatter.number("hegemonie-left", reinforcements.left(Faction.HEGEMONIE)));
         });
         Bukkit.broadcast(Component.empty());
         for (var player : Bukkit.getOnlinePlayers()) {

@@ -16,8 +16,13 @@ round:
   faction: "<arrow><faction><dark>: <accent><players>"
   start:
     - "<prefix><muted>Capture the command posts and hold them!"
-  winner: "<prefix><primary><faction> <primary>wins with <accent><tickets> <primary>reinforcements left!"
-  draw: "<prefix><muted>Time's up. Both factions have the same number of reinforcements."
+  end:
+    tickets: "<prefix><primary><faction> <primary>wins! <loser> <muted>is out of reinforcements."
+    time: "<prefix><primary><faction> <primary>wins! <muted>Time's up, and <faction> <muted>has more reinforcements."
+    deserted: "<prefix><primary><faction> <primary>wins! <loser> <muted>has no fighters left."
+    draw-tickets: "<prefix><muted>Draw. Both factions ran out of reinforcements at once."
+    draw-time: "<prefix><muted>Draw. Time's up, and both factions have the same number of reinforcements."
+  totals: "<prefix><muted>Reinforcements left <dark>· <kolonien> <accent><kolonien-left> <dark>· <hegemonie> <accent><hegemonie-left>"
   ends-banner: "<accent><minutes> min left <dark>· <standing>"
   ahead: "<success>We lead <accent><own>:<enemy>"
   behind: "<error>We trail <accent><own>:<enemy>"

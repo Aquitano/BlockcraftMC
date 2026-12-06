@@ -626,8 +626,13 @@ round:
   faction: "<arrow><faction><dark>: <accent><players>"
   start:
     - "<prefix><muted>Los geht's! Erobere die Posten und halte sie."
-  winner: "<prefix><primary>Sieg für <faction> <primary>mit <accent><tickets> <primary>Verstärkung!"
-  draw: "<prefix><muted>Die Zeit ist um. Beide Fraktionen haben gleich viel Verstärkung."
+  end:
+    tickets: "<prefix><primary>Sieg für <faction><primary>! <loser> <muted>hat keine Verstärkung mehr."
+    time: "<prefix><primary>Sieg für <faction><primary>! <muted>Die Zeit ist um, <faction> <muted>hat mehr Verstärkung."
+    deserted: "<prefix><primary>Sieg für <faction><primary>! <loser> <muted>hat keine Kämpfer mehr."
+    draw-tickets: "<prefix><muted>Unentschieden. Beide Fraktionen haben ihre Verstärkung zugleich aufgebraucht."
+    draw-time: "<prefix><muted>Unentschieden. Die Zeit ist um, und beide Fraktionen haben gleich viel Verstärkung."
+  totals: "<prefix><muted>Verstärkung am Ende <dark>· <kolonien> <accent><kolonien-left> <dark>· <hegemonie> <accent><hegemonie-left>"
   ends-banner: "<accent>Noch <minutes> Min. <dark>· <standing>"
   ahead: "<success>Wir führen <accent><own>:<enemy>"
   behind: "<error>Wir liegen zurück <accent><own>:<enemy>"
