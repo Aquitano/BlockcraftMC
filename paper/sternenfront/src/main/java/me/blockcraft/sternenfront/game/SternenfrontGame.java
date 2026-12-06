@@ -1170,7 +1170,7 @@ public final class SternenfrontGame implements RoundHost.Game {
         }
         update.changes().forEach(this::postChanged);
         if (callouts.notchVolume() > 0) {
-            update.notches().forEach(notch -> notch.movers().forEach(player -> player.playSound(player, Sound.BLOCK_NOTE_BLOCK_HAT,
+            update.notches().forEach(notch -> notch.movers().stream().filter(this::onField).forEach(player -> player.playSound(player, Sound.BLOCK_NOTE_BLOCK_HAT,
                     SoundCategory.PLAYERS, callouts.notchVolume(), (float) (0.8 + notch.share()))));
         }
         if ((tick / TICKS_PER_SECOND) % config.bleedSeconds() == 0) {
