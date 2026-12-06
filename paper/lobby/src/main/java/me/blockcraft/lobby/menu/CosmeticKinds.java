@@ -89,10 +89,7 @@ final class CosmeticKinds {
                 pet -> messages.get("pets.name." + pet.key()),
                 pet -> List.of(messages.get("pets.lore." + pet.key())), true, Optional.empty(),
                 Optional.of(new Preview<>(PREVIEW_LORE, menus.previews()::pet)),
-                Optional.of(new Live<>((player, pet) -> pets.of(player).filter(pet::equals).isPresent(), (player, pet) -> {
-                    pets.release(player.getUniqueId());
-                    pets.spawn(player, pet);
-                })),
+                Optional.of(new Live<>((player, pet) -> pets.of(player).filter(pet::equals).isPresent(), (player, pet) -> pets.sync(player))),
                 pet -> messages.get("pets.chosen." + pet.key()), messages.get("cosmetics.removed"), Optional.empty());
     }
 

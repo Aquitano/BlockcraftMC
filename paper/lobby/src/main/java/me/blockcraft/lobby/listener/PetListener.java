@@ -4,11 +4,12 @@ import me.blockcraft.api.settings.PaperLanguage;
 import me.blockcraft.common.message.Messages;
 import me.blockcraft.api.BlockcraftApi;
 import me.blockcraft.api.nick.NickChangeEvent;
+import me.blockcraft.api.task.Tasks;
 import me.blockcraft.common.settings.PlayerSetting;
 import me.blockcraft.lobby.cosmetic.PetType;
 import me.blockcraft.lobby.cosmetic.Pets;
+import org.bukkit.Bukkit;
 import org.bukkit.Material;
-import org.bukkit.entity.Entity;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -18,13 +19,18 @@ import org.bukkit.event.entity.EntityUnleashEvent;
 import org.bukkit.event.entity.ItemSpawnEvent;
 import org.bukkit.event.player.PlayerInteractEntityEvent;
 import org.bukkit.inventory.EquipmentSlot;
+import org.bukkit.plugin.Plugin;
+
+import java.util.Optional;
 
 public final class PetListener implements Listener {
 
+    private final Plugin plugin;
     private final Pets pets;
     private final Messages messages;
 
-    public PetListener(Pets pets, Messages messages) {
+    public PetListener(Plugin plugin, Pets pets, Messages messages) {
+        this.plugin = plugin;
         this.pets = pets;
         this.messages = messages;
     }
@@ -34,10 +40,13 @@ public final class PetListener implements Listener {
         pets.rename(event.getPlayer());
     }
 
+    /** A warp or a launch snaps the leash, so the pet comes back beside its owner instead of staying behind. */
     @EventHandler
     public void onUnleash(EntityUnleashEvent event) {
-        Entity entity = event.getEntity();
-        pets.ownerOf(entity).ifPresent(pets::release);
+        pets.ownerOf(event.getEntity()).ifPresent(owner -> {
+            pets.release(owner);
+            Tasks.later(plugin, 1L, () -> Optional.ofNullable(Bukkit.getPlayer(owner)).ifPresent(pets::sync));
+        });
     }
 
     @EventHandler

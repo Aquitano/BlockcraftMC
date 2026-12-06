@@ -260,7 +260,7 @@ public final class LobbyPlugin extends JavaPlugin {
                 secretSigns, localizedSigns,
                 new ShopNpcListener(messages, menus, hud, config),
                 new KonamiListener(this, messages, api.unlocks(), secrets, activities.konamiGap()),
-                new PetListener(pets, messages),
+                new PetListener(this, pets, messages),
                 new MoveListener(messages, config, locations, trails, activities.fireworkCooldown(), parkour),
                 new DoubleJumpListener(config, parkour),
                 new GadgetListener(gadgets, parkour),
