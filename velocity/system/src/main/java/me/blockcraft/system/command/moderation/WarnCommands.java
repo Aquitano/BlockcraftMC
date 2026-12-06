@@ -28,6 +28,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Function;
 
@@ -45,7 +46,12 @@ public final class WarnCommands {
     private record PendingClear(String players, Instant askedAt) {
     }
 
-    private record ForcedWarn(String command, Instant at) {
+    private record ForcedWarn(UUID target, Optional<String> reason, Instant at) {
+
+        boolean repeats(ForcedWarn earlier) {
+            return target.equals(earlier.target) && reason.equals(earlier.reason)
+                    && Duration.between(earlier.at, at).compareTo(CONFIRM_TTL) <= 0;
+        }
     }
 
     private final CommandSupport support;
@@ -134,13 +140,16 @@ public final class WarnCommands {
                     .hoverEvent(HoverEvent.showText(messages.get("warn.offline-hover", placeholders))));
             return;
         }
-        var forcedWarn = new ForcedWarn((argument + " " + reason.orElse("")).toLowerCase(), Instant.now());
-        var previous = lastForcedWarn.put(issuer, forcedWarn);
-        if (previous != null && previous.command().equals(forcedWarn.command())
-                && Duration.between(previous.at(), forcedWarn.at()).compareTo(CONFIRM_TTL) <= 0) {
+        var attempt = new ForcedWarn(target.get().uuid(), reason, Instant.now());
+        if (lastForcedWarn.merge(issuer, attempt, (earlier, next) -> next.repeats(earlier) ? earlier : next) != attempt) {
             return;
         }
-        apply(source, target.get(), reason);
+        try {
+            apply(source, target.get(), reason);
+        } catch (RuntimeException failure) {
+            lastForcedWarn.remove(issuer, attempt);
+            throw failure;
+        }
     }
 
     private void apply(CommandSource source, Target target, Optional<String> reason) {
