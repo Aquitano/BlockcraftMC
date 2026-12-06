@@ -662,7 +662,7 @@ public final class ZombiesGame implements RoundHost.Game {
         lieDown(player);
         var corpse = corpses.get(id);
         if (corpse != null) {
-            corpse.teleport(at.clone().add(0, 1.2, 0));
+            LocalizedText.configure(corpse, display -> display.teleport(at.clone().add(0, 1.2, 0)));
         }
     }
 
