@@ -190,7 +190,7 @@ public record Menus(
                 return;
             }
             openCosmetics(player, CosmeticKinds.chatTags(this, player, choices));
-        });
+        }, waiting -> { }, failed -> { });
     }
 
     public void openLobbies(Player player) {
