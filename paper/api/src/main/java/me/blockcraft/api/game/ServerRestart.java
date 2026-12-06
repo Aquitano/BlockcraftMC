@@ -10,13 +10,14 @@ import org.bukkit.plugin.Plugin;
 import java.util.function.IntConsumer;
 
 /**
- * The end of a round: announces the countdown once and counts it down in a boss bar, sends everyone back to a lobby a
- * second before the end so nobody is kicked, then stops the server for the orchestrator to bring it back fresh.
+ * The end of a round: announces the way back to the lobby once and counts it down in a boss bar, sends everyone back
+ * to a lobby, then stops the server a second later, so nobody is kicked, for the orchestrator to bring it back fresh.
  */
 public final class ServerRestart {
 
     private static final int RETURN_COUNTDOWN_SECONDS = 3;
     private static final int MINIMUM_SECONDS = 7;
+    private static final int SHUTDOWN_GRACE_SECONDS = 1;
 
     private ServerRestart() {
     }
@@ -32,20 +33,20 @@ public final class ServerRestart {
      */
     public static Countdown start(Plugin plugin, Arena arena, int seconds, Runnable beforeLeaving, Runnable untilLobby,
                                   IntConsumer returningIn) {
-        int duration = Math.max(MINIMUM_SECONDS, seconds);
-        arena.announceRestart(duration);
-        var bar = new TimerBar(BlockcraftApi.get().messages(), "arena.restart-bar", duration);
-        bar.update(duration);
-        return Countdown.start(plugin, duration, remaining -> {
-            bar.update(remaining);
-            int secondsLeft = remaining - 1;
+        int lobbyIn = Math.max(MINIMUM_SECONDS, seconds);
+        arena.announceRestart(lobbyIn);
+        var bar = new TimerBar(BlockcraftApi.get().messages(), "arena.restart-bar", lobbyIn);
+        bar.update(lobbyIn);
+        return Countdown.start(plugin, lobbyIn + SHUTDOWN_GRACE_SECONDS, remaining -> {
+            int secondsLeft = remaining - SHUTDOWN_GRACE_SECONDS;
             if (secondsLeft >= 1) {
+                bar.update(secondsLeft);
                 untilLobby.run();
             }
             if (secondsLeft >= 1 && secondsLeft <= RETURN_COUNTDOWN_SECONDS) {
                 returningIn.accept(secondsLeft);
             }
-            if (remaining == 1) {
+            if (secondsLeft == 0) {
                 bar.hide();
                 beforeLeaving.run();
                 Bukkit.getOnlinePlayers().forEach(player -> ProxyMessaging.hub(plugin, player));
