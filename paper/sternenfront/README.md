@@ -353,7 +353,9 @@ The map is a boss bar line of its own that the pack's text shader moves into the
 player with the pack is in the round, so the bars keep one order: the objective line, the map, then a post's capture bar
 and the heroes' bars. The map's line also carries the round's short announcements (the spawn on arrival, a post
 secured, the relic, an act, a secret) just under the objective, where a subtitle would cross the crosshair. A player
-without the line gets them as a subtitle.
+without the line gets them as a subtitle. The round's news for players away from it (a post taken, lost or attacked,
+low reinforcements, the score near the end, a hero's landing) goes there as a notice, which any later line replaces and
+which is dropped while an announcement or the landing's lines are up. A player without the line gets no notice.
 
 ## Combat feedback
 
