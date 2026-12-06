@@ -307,6 +307,7 @@ public final class Fighter {
         if (faction == Faction.KOLONIEN) {
             republicReinforcement = republicReinforcement == Reinforcement.ARC_TROOPER
                     ? Reinforcement.CLONE_COMMANDO : Reinforcement.ARC_TROOPER;
+            choosing = choosing.map(current -> current.reinforcement().isPresent() ? current.pick(republicReinforcement) : current);
         }
     }
 

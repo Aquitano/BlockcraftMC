@@ -919,7 +919,12 @@ public final class SternenfrontGame implements RoundHost.Game {
         if (!round.isPlaying(player) || !deployment.deciding(player)) {
             return;
         }
-        fighter(player).cycleReinforcement(factionOrSmallest(player));
+        var fighter = fighter(player);
+        var faction = factionOrSmallest(player);
+        fighter.cycleReinforcement(faction);
+        fighter.choosing().filter(choosing -> choosing.reinforcement()
+                        .filter(unit -> !reinforcementUnits.roster().affordable(player.getUniqueId(), faction, unit)).isPresent())
+                .ifPresent(choosing -> fighter.choosing(Optional.of(choosing.pick(Optional.empty()))));
         deployment.refreshMenu(player);
     }
 
