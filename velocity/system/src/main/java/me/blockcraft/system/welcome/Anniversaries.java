@@ -4,6 +4,7 @@ import com.velocitypowered.api.event.Subscribe;
 import com.velocitypowered.api.event.connection.DisconnectEvent;
 import me.blockcraft.common.calendar.NetworkCalendar;
 import me.blockcraft.common.db.Database;
+import me.blockcraft.system.LiveSession;
 
 import java.time.Instant;
 import java.time.LocalDate;
@@ -44,7 +45,9 @@ public final class Anniversaries {
 
     @Subscribe
     public void onDisconnect(DisconnectEvent event) {
-        firstDays.remove(event.getPlayer().getUniqueId());
+        if (LiveSession.endedBy(event)) {
+            firstDays.remove(event.getPlayer().getUniqueId());
+        }
     }
 
     /** A first join on February 29 comes round on February 28 in the years without one. */
