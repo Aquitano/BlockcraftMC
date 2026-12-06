@@ -5,6 +5,7 @@ import me.blockcraft.common.message.Messages;
 import me.blockcraft.api.BlockcraftApi;
 import me.blockcraft.api.nick.NickChangeEvent;
 import me.blockcraft.api.task.Tasks;
+import me.blockcraft.api.vanish.VanishChangeEvent;
 import me.blockcraft.common.settings.PlayerSetting;
 import me.blockcraft.lobby.cosmetic.PetType;
 import me.blockcraft.lobby.cosmetic.Pets;
@@ -38,6 +39,11 @@ public final class PetListener implements Listener {
     @EventHandler
     public void onNickChange(NickChangeEvent event) {
         pets.rename(event.getPlayer());
+    }
+
+    @EventHandler
+    public void onVanishChange(VanishChangeEvent event) {
+        pets.sync(event.getPlayer());
     }
 
     /** A warp or a launch snaps the leash, so the pet comes back beside its owner instead of staying behind. */

@@ -54,10 +54,14 @@ public final class Pets {
         return messages.forLanguage(language).get("pets.entity-name", Placeholder.unparsed("player", owner.getName()));
     }
 
-    /** Brings the world in line with the owner's chosen pet: spawns it if it is missing, removes one they no longer have. */
+    /**
+     * Brings the world in line with the owner's chosen pet: spawns it if it is missing, removes one they no longer have.
+     * A vanished owner has none, since an animal trotting after nobody would show where they stand.
+     */
     public void sync(Player owner) {
-        var chosen = BlockcraftApi.get().settings().get(owner, PlayerSetting.PET).flatMap(PetType::byKey)
-                .filter(ignored -> owner.hasPermission(LobbyPermissions.PREMIUM));
+        var api = BlockcraftApi.get();
+        var chosen = api.settings().get(owner, PlayerSetting.PET).flatMap(PetType::byKey)
+                .filter(ignored -> owner.hasPermission(LobbyPermissions.PREMIUM) && !api.isVanished(owner));
         if (!chosen.equals(of(owner))) {
             release(owner.getUniqueId());
             chosen.ifPresent(type -> spawn(owner, type));
