@@ -273,6 +273,7 @@ secrets:
     tag: "<muted>[SECRET]"
     name: "<primary><name>"
   already-found: "<prefix><error>Dieses Secret hast du bereits gefunden!"
+  save-retry: "<prefix><muted>Dein Fund konnte gerade nicht gespeichert werden. <accent>Er wird gleich noch einmal eingetragen."
   cake:
     - "<prefix><muted>Der Kuchen ist eine Lüge."
     - "<prefix><muted>Du greifst nach dem Kuchen. Er ist aus Pappe."

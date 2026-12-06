@@ -9,13 +9,15 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.regex.Pattern;
+import java.util.stream.Stream;
 
 /**
  * Whether a chat line holds a blocked word or advertises another server, before anyone's bypass is considered. Public
  * chat on the backends and private chat on the proxy check the same lists, each from its plugin's
  * {@code chat-filter.yml}; the network's own addresses never count. The advertisement terms are loose on purpose to catch obfuscated addresses, so a term that
  * starts or ends with a letter only counts where no further letter is glued to that end: {@code .de} flags
- * "blockcraft.de" but not "ok.denke".
+ * "blockcraft.de" but not "ok.denke". A line is checked as typed and with its {@code &} colour codes taken out, since
+ * players allowed to colour chat would otherwise hide a word from the filter but not from its readers.
  */
 public final class ChatFilter {
 
@@ -28,6 +30,7 @@ public final class ChatFilter {
             "(?<![0-9])((25[0-5]|2[0-4]\\d|[0-1]?\\d{1,2})(?: [.,_] |[.,_])){3}(25[0-5]|2[0-4]\\d|[0-1]?\\d{1,2})(?![0-9])");
 
     private static final Pattern SCHEME = Pattern.compile("^https?://");
+    private static final Pattern COLOUR_CODE = Pattern.compile("&[0-9a-fk-or]", Pattern.CASE_INSENSITIVE);
 
     private final List<Pattern> ownAddresses;
     private final List<String> blockedWords;
@@ -53,14 +56,16 @@ public final class ChatFilter {
     }
 
     public boolean hasBlockedWord(String text) {
-        String lowercase = text.toLowerCase(Locale.ROOT);
-        return blockedWords.stream().anyMatch(lowercase::contains);
+        return readings(text).anyMatch(lowercase -> blockedWords.stream().anyMatch(lowercase::contains));
     }
 
     public boolean isAdvertisement(String text) {
-        String checked = withoutOwnAddresses(text.toLowerCase(Locale.ROOT));
-        return URL.matcher(checked).find() || IP.matcher(checked).find()
-                || advertisementTerms.stream().anyMatch(term -> term.matcher(checked).find());
+        return readings(text).map(this::withoutOwnAddresses).anyMatch(checked -> URL.matcher(checked).find()
+                || IP.matcher(checked).find() || advertisementTerms.stream().anyMatch(term -> term.matcher(checked).find()));
+    }
+
+    private static Stream<String> readings(String text) {
+        return Stream.of(text, COLOUR_CODE.matcher(text).replaceAll("")).distinct().map(reading -> reading.toLowerCase(Locale.ROOT));
     }
 
     private String withoutOwnAddresses(String text) {

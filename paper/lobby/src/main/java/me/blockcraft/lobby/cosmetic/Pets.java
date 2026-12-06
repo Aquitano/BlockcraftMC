@@ -1,8 +1,11 @@
 package me.blockcraft.lobby.cosmetic;
 
+import me.blockcraft.api.BlockcraftApi;
 import me.blockcraft.api.display.LocalizedText;
 import me.blockcraft.common.message.Language;
 import me.blockcraft.common.message.Messages;
+import me.blockcraft.common.settings.PlayerSetting;
+import me.blockcraft.lobby.LobbyPermissions;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import org.bukkit.Bukkit;
@@ -51,7 +54,21 @@ public final class Pets {
         return messages.forLanguage(language).get("pets.entity-name", Placeholder.unparsed("player", owner.getName()));
     }
 
-    public void spawn(Player owner, PetType type) {
+    /**
+     * Brings the world in line with the owner's chosen pet: spawns it if it is missing, removes one they no longer have.
+     * A vanished owner has none, since an animal trotting after nobody would show where they stand.
+     */
+    public void sync(Player owner) {
+        var api = BlockcraftApi.get();
+        var chosen = api.settings().get(owner, PlayerSetting.PET).flatMap(PetType::byKey)
+                .filter(ignored -> owner.hasPermission(LobbyPermissions.PREMIUM) && !api.isVanished(owner));
+        if (!chosen.equals(of(owner))) {
+            release(owner.getUniqueId());
+            chosen.ifPresent(type -> spawn(owner, type));
+        }
+    }
+
+    private void spawn(Player owner, PetType type) {
         Animals pet = owner.getWorld().spawn(owner.getLocation(), type.entityClass(), animal -> {
             animal.setPersistenceRequired(false);
             animal.setPersistent(false);
@@ -71,7 +88,7 @@ public final class Pets {
 
     public Optional<UUID> ownerOf(Entity pet) {
         return petByOwner.entrySet().stream()
-                .filter(entry -> entry.getValue().equals(pet.getUniqueId()))
+                .filter(entry -> entry.getValue().entity().equals(pet.getUniqueId()))
                 .map(Map.Entry::getKey)
                 .findFirst();
     }

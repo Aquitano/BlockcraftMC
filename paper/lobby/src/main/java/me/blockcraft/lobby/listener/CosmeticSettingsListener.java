@@ -10,7 +10,6 @@ import me.blockcraft.common.settings.PlayerSetting;
 import me.blockcraft.lobby.LobbyPermissions;
 import me.blockcraft.lobby.cosmetic.Hat;
 import me.blockcraft.lobby.cosmetic.Head;
-import me.blockcraft.lobby.cosmetic.PetType;
 import me.blockcraft.lobby.cosmetic.Pets;
 import me.blockcraft.lobby.cosmetic.Shirt;
 import me.blockcraft.lobby.cosmetic.Trail;
@@ -84,13 +83,7 @@ public final class CosmeticSettingsListener implements Listener {
                     selected.ifPresentOrElse(trail -> trails.select(player, trail), () -> trails.clear(player));
                 }
             }
-            case PET -> {
-                var selected = value.flatMap(PetType::byKey).filter(ignored -> player.hasPermission(LobbyPermissions.PREMIUM));
-                if (!selected.equals(pets.of(player))) {
-                    pets.release(player.getUniqueId());
-                    selected.ifPresent(pet -> pets.spawn(player, pet));
-                }
-            }
+            case PET -> pets.sync(player);
             case GADGET -> value.flatMap(Gadget::byKey)
                     .ifPresentOrElse(gadget -> gadgets.select(player, gadget), () -> gadgets.clear(player));
             default -> {

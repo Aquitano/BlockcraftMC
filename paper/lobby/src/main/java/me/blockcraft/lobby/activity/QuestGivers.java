@@ -86,7 +86,8 @@ public final class QuestGivers implements AutoCloseable {
         Sounds.MENU_OPEN.play(player);
         var id = player.getUniqueId();
         BlockcraftApi.get().playerTasks().latest(player, () -> quests.stream().map(quest -> progress(id, quest)).toList(),
-                progress -> board(PaperLanguage.messages(messages, player), quests, progress, quest -> claimButton(player, quest)).forEach(player::sendMessage));
+                progress -> board(PaperLanguage.messages(messages, player), quests, progress, quest -> claimButton(player, quest)).forEach(player::sendMessage),
+                waiting -> { }, failed -> { });
     }
 
     private void talk(Player player, Quest quest) {
@@ -96,7 +97,8 @@ public final class QuestGivers implements AutoCloseable {
         Sounds.SHOP_TALK.play(player);
         var id = player.getUniqueId();
         BlockcraftApi.get().playerTasks().latest(player, () -> progress(id, quest),
-                progress -> lines(PaperLanguage.messages(messages, player), quest, progress, done -> claimButton(player, done)).forEach(player::sendMessage));
+                progress -> lines(PaperLanguage.messages(messages, player), quest, progress, done -> claimButton(player, done)).forEach(player::sendMessage),
+                waiting -> { }, failed -> { });
     }
 
     /** What a giver says: their words, the task and how far the player has come, or once it is paid, only thank you. */
