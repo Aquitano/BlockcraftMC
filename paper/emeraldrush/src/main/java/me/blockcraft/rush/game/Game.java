@@ -393,8 +393,9 @@ public final class Game implements RoundHost.Game {
         summary.death(victim);
         lives.put(victim.getUniqueId(), remaining);
         if (remaining == 0) {
+            boolean quit = round.quitting(victim);
             round.eliminate(victim);
-            Tasks.later(scope, 1L, () -> checkWinner(false));
+            Tasks.later(scope, 1L, () -> checkWinner(quit));
         }
         round.respawn(victim, RESPAWN_DELAY_TICKS);
         scoreboard.refreshAll();

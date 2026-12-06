@@ -285,7 +285,8 @@ public final class SkyWarsGame implements RoundHost.Game {
         death.killer().ifPresent(killer -> summary.awardKill(killer, victim, Defeat.OUT));
         summary.death(victim);
         round.eliminate(victim);
-        Tasks.later(plugin, 1L, () -> checkWinner(false));
+        boolean quit = round.quitting(victim);
+        Tasks.later(plugin, 1L, () -> checkWinner(quit));
         round.respawn(victim, 1L);
         refreshAll();
     }
