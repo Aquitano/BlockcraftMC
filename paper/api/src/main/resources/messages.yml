@@ -411,7 +411,7 @@ profile:
   coins-lore:
     - "<muted>Köpfe, Hemden, Effekte und Premium kaufen."
     - "<muted>Level-Belohnungen verdienst du mit XP."
-    - "<click>Coin-Shop öffnen"
+    - "<click>Lobby-Shop öffnen"
   coins-hub-lore:
     - "<muted>Coins gibst du im Lobby-Shop aus."
     - "<muted>Dein Level bleibt dabei erhalten."

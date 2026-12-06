@@ -313,7 +313,7 @@ cosmetics:
   selected: "<success>Kosmetik ausgerüstet."
 shop:
   premium-activating: "<muted>Premium wird aktiviert…"
-  title: "<arrow><primary>Coin-Shop"
+  title: "<arrow><primary>Lobby-Shop"
   profile: "<arrow><primary>Profil"
   profile-lore: "<click>Level, Coins und Statistiken"
   cosmetics: "<arrow><primary>Deine Kosmetik"

@@ -319,7 +319,7 @@ cosmetics:
   selected: <success>Cosmetic equipped.
 shop:
   premium-activating: <muted>Activating Premium…
-  title: <arrow><primary>Coin Shop
+  title: <arrow><primary>Lobby Shop
   profile: <arrow><primary>Profile
   profile-lore: <click>Level, coins and stats
   cosmetics: <arrow><primary>Your Cosmetics

@@ -160,7 +160,7 @@ profile:
   coins-lore:
     - "<muted>Buy heads, shirts, effects, and Premium."
     - "<muted>Earn level rewards with XP."
-    - "<click>Open coin shop"
+    - "<click>Open Lobby Shop"
   coins-hub-lore:
     - "<muted>Spend coins in the lobby shop."
     - "<muted>Spending coins doesn't change your level."
