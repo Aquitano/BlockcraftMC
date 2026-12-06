@@ -452,7 +452,7 @@ extras:
   lobbies: "<arrow><primary>Lobby-Wechsel"
   lobbies-lore: "<bullet><muted>Wechsle auf eine andere Lobby!"
   weapons: "<arrow><primary>Stick-Aussehen"
-  weapons-lore: "<bullet><click>Ein Aussehen für BedWars, MLG Rush und Knockback FFA"
+  weapons-lore: "<bullet><muted>Ein Aussehen für BedWars, MLG Rush und Knockback FFA"
 weapons:
   title: "<arrow><primary>Stick-Aussehen"
   lore:

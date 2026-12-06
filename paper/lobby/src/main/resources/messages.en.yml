@@ -458,7 +458,7 @@ extras:
   lobbies: <arrow><primary>Switch Lobby
   lobbies-lore: <bullet><muted>Switch to another lobby!
   weapons: <arrow><primary>Knockback Stick Skin
-  weapons-lore: <bullet><click>One skin for BedWars, MLG Rush and Knockback FFA
+  weapons-lore: <bullet><muted>One skin for BedWars, MLG Rush and Knockback FFA
 weapons:
   title: <arrow><primary>Knockback Stick Skin
   lore:
