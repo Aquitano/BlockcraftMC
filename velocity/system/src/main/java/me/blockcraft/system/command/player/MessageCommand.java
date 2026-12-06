@@ -106,7 +106,7 @@ public final class MessageCommand {
         if (!gate.allows(sender, text)) {
             return;
         }
-        var message = Placeholder.component("message", CommandSupport.typedText(sender, text));
+        var message = Placeholder.component("message", CommandSupport.typedText(sender, visibility, text));
         target.sendMessage(choices.messages(messages, target).get("msg.to-target", message,
                 visibility.canSee(target, sender) ? Placeholder.component("sender", answerable(target, sender)) : name("sender", sender),
                 name("target", target)));
