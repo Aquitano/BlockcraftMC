@@ -54,6 +54,11 @@ public final class IgnoreList {
         return cached == null ? repository.ignores(player, other) : cached.contains(other);
     }
 
+    /** Skips the list read at login, so an account that must look offline answers as an offline one does. */
+    public boolean storedIgnores(UUID player, UUID other) {
+        return repository.ignores(player, other);
+    }
+
     public List<Ignored> list(Player player) {
         return repository.list(player.getUniqueId());
     }
