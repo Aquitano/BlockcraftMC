@@ -650,8 +650,15 @@ public final class SternenfrontGame implements RoundHost.Game {
         if (player.getWalkSpeed() < 0) {
             player.setWalkSpeed(NORMAL_WALK);
         }
+        boolean rejoined = round.rejoin(player);
+        boolean late = !rejoined && bots.enabled() && round.joinRunning(player);
+        if (late) {
+            var faction = teams.seatLate(player.getUniqueId());
+            roster.put(player.getUniqueId(), faction);
+            BlockcraftApi.get().tabTeams().color(player, faction.text());
+        }
         if (intro.running()) {
-            if (round.rejoin(player)) {
+            if (rejoined || late) {
                 PlayerReset.reset(player, GameMode.ADVENTURE);
                 player.setGameMode(GameMode.SPECTATOR);
                 player.setInvulnerable(true);
@@ -663,7 +670,7 @@ public final class SternenfrontGame implements RoundHost.Game {
             refreshAll();
             return;
         }
-        if (round.rejoin(player)) {
+        if (rejoined) {
             teams.of(player.getUniqueId()).ifPresent(faction -> BlockcraftApi.get().tabTeams().color(player, faction.text()));
             if (player.isDead()) {
                 round.respawn(player, RESPAWN_TICKS);
@@ -671,11 +678,7 @@ public final class SternenfrontGame implements RoundHost.Game {
                 player.teleport(map.overview());
                 deployment.rejoined(player);
             }
-        } else if (bots.enabled() && phase() == GamePhase.INGAME && round.joinRunning(player)) {
-            var faction = Arrays.stream(Faction.values()).min(Comparator.comparingInt(teams::size)).orElseThrow();
-            teams.join(player.getUniqueId(), faction);
-            roster.put(player.getUniqueId(), faction);
-            BlockcraftApi.get().tabTeams().color(player, faction.text());
+        } else if (late) {
             deployment.beginFirst(player);
             bots.fill();
         } else {

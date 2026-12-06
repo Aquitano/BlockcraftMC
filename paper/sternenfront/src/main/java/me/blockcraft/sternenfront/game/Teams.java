@@ -97,6 +97,13 @@ public final class Teams {
         return assigned;
     }
 
+    /** Seats a player who arrives in a running round on the smaller faction. */
+    public Faction seatLate(UUID player) {
+        var faction = smallest();
+        join(player, faction);
+        return faction;
+    }
+
     /** The faction {@link #assignRest} would seat the next player on; ties go to the first. */
     public Faction smallest() {
         return Arrays.stream(Faction.values()).min(Comparator.comparingInt(this::size)).orElseThrow();
