@@ -85,6 +85,8 @@ public final class Deployment {
     private final Set<UUID> retargeted = new HashSet<>();
     /** Who put each dead player on the deploy screen, for its header, until they land. */
     private final Map<UUID, java.util.function.Function<Messages, Component>> killerNames = new HashMap<>();
+    /** How often each player has fallen this round, which picks the field manual's tip their deploy screen shows. */
+    private final Map<UUID, Integer> falls = new HashMap<>();
 
     /** Why a spawn is closed to a side: a post it does not hold or where enemies are near, or the dropship outside its assault. */
     public enum Lock {
@@ -115,6 +117,13 @@ public final class Deployment {
         killerNames.put(victim.getUniqueId(), game.nameOf(killer));
     }
 
+    /** The field manual's tip for a fallen player's deploy screen, one after another with each fall. */
+    public Optional<Component> tip(Player player) {
+        var tips = game.messages(player).getLines("deploy.screen.tips");
+        return Optional.ofNullable(falls.get(player.getUniqueId())).filter(ignored -> !tips.isEmpty())
+                .map(fell -> tips.get((fell - 1) % tips.size()));
+    }
+
     /** Who killed the player now choosing, if anyone did. */
     public Optional<Component> killer(Player player) {
         return Optional.ofNullable(killerNames.get(player.getUniqueId())).map(render -> render.apply(game.messages(player)));
@@ -126,6 +135,7 @@ public final class Deployment {
      */
     void respawned(Player player) {
         briefing.remove(player.getUniqueId());
+        falls.merge(player.getUniqueId(), 1, Integer::sum);
         game.fighter(player).choosing(Optional.of(newChoosing()));
         var killer = Optional.ofNullable(killers.remove(player.getUniqueId()));
         var body = killer.map(Killer::id).map(Bukkit::getEntity)
@@ -810,6 +820,7 @@ public final class Deployment {
         briefing.remove(player.getUniqueId());
         killers.remove(player.getUniqueId());
         killerNames.remove(player.getUniqueId());
+        falls.remove(player.getUniqueId());
         clearNotice(player);
     }
 
@@ -817,6 +828,7 @@ public final class Deployment {
         killCam.clear();
         killers.clear();
         killerNames.clear();
+        falls.clear();
         deployMenus.clear();
         refusals.clear();
         retargeted.clear();

@@ -203,6 +203,20 @@ public class DeployScreenTest {
         }
     }
 
+    @Test
+    public void everyTipOfTheFieldManualFitsTheNoticeLine() {
+        for (var file : List.of("/messages.yml", "/messages.en.yml")) {
+            var tips = Messages.load(Path.of("/nonexistent-deploy-screen-test"), () -> getClass().getResourceAsStream(file))
+                    .getLines("deploy.screen.tips");
+            assertTrue(file, tips.size() > 1);
+            for (var tip : tips) {
+                String line = PlainTextComponentSerializer.plainText().serialize(tip);
+                assertEquals(line, DeployScreen.drawable(line), line);
+                assertTrue(file + " " + line, DeployScreen.labelWidth(line) <= DeployScreen.LINE_WIDTH);
+            }
+        }
+    }
+
     private static DeployScreen.View withPlaces(DeployScreen.View view, List<DeployScreen.Place> places) {
         return new DeployScreen.View(view.faction(), view.step(), view.title(), view.killer(), view.button(), view.order(), view.status(),
                 view.role(), view.classes(), view.specials(), places, view.hint(), view.advice(), view.help());

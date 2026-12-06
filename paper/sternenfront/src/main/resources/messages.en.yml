@@ -560,6 +560,14 @@ deploy:
     hint: Click a card to switch units
     fallback: "Without confirmation: free <class>"
     retargeted: "New target · confirm cost again"
+    tips:
+      - "Hold right click to aim and tighten spread"
+      - "Overheated? Fire in the mark to cool"
+      - "After a sprint the gun needs a moment"
+      - "Holding posts drains enemy reinforcements"
+      - "Battle points buy heroes when you deploy"
+      - "Enemies nearby lock a post as a spawn"
+      - "Medics and med stations heal you"
     recommended: "<target> recommended"
     help:
       ready:

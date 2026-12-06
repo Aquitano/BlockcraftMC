@@ -586,6 +586,15 @@ deploy:
     hint: "Klick auf eine Karte wechselt die Einheit"
     fallback: "Ohne Bestätigung: kostenlos als <class>"
     retargeted: "Neues Ziel · Kosten erneut bestätigen"
+    # Over the map after a fall, one per fall in turn, from the field manual.
+    tips:
+      - "Rechtsklick halten: Zielen senkt Streuung"
+      - "Überhitzt? Abzug im markierten Feld kühlt"
+      - "Nach dem Sprint hebt sich die Waffe erst"
+      - "Mehr Posten halten senkt Feindverstärkung"
+      - "Kampfpunkte kaufen Helden beim Einsatz"
+      - "Feinde nahe sperren einen Posten als Ort"
+      - "Sanitäter und Medistationen heilen dich"
     # Beside the map, 27 letters to a line: after the star, 24 for the starred spawn, and its reason under it.
     recommended: "<target> empfohlen"
     # What a click on a marker does. The list above only names the spawns, so the help points at the map.
