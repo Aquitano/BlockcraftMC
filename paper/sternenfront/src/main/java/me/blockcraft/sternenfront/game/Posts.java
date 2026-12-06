@@ -38,6 +38,7 @@ import java.util.OptionalInt;
 import java.util.OptionalLong;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.IntPredicate;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
@@ -57,7 +58,14 @@ public final class Posts {
 
     /** What changed at a post this second, with the players of the faction that did it who stood in the zone. */
     public record Event(int index, CommandPost.Change change, List<Player> present) { }
-    public record Alert(int index, Faction defender) { }
+    public record Alert(int index, Faction defender) {
+
+        /** The one alert of a second {@code defender} hears: the priority post's if it is among them, else the first. */
+        static Optional<Alert> heard(List<Alert> alerts, Faction defender, IntPredicate priority) {
+            var theirs = alerts.stream().filter(alert -> alert.defender() == defender).toList();
+            return theirs.stream().filter(alert -> priority.test(alert.index())).findFirst().or(() -> theirs.stream().findFirst());
+        }
+    }
     public record Update(List<Event> changes, List<Alert> alerts) { }
 
     private static final int BAR_SEGMENTS = 10;

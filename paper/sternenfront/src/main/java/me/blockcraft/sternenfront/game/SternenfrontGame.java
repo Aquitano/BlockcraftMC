@@ -1154,9 +1154,13 @@ public final class SternenfrontGame implements RoundHost.Game {
         combatants().forEach(entity -> factionOf(entity).ifPresent(faction -> field.put(entity, faction)));
         int alertCooldown = config.radioCooldownSeconds() * 20;
         var update = posts.second(field, tick, alertCooldown);
+        for (var defender : Faction.values()) {
+            Posts.Alert.heard(update.alerts(), defender, posts::priority).ifPresent(alert -> playersOf(defender).forEach(player -> {
+                Sounds.CORE_ALARM.play(player);
+                notice(player, "post.alert-banner", posts.name(alert.index(), messages(player)));
+            }));
+        }
         update.changes().forEach(this::postChanged);
-        update.alerts().forEach(alert -> round.players().stream()
-                .filter(player -> factionOf(player).filter(alert.defender()::equals).isPresent()).forEach(Sounds.CORE_ALARM::play));
         if ((tick / TICKS_PER_SECOND) % config.bleedSeconds() == 0) {
             reinforcements.bleed(posts.owners(), post -> acts.bleedWeight(posts.priority(post)));
             dirty = true;

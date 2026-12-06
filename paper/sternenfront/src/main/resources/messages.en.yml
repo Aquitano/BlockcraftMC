@@ -729,6 +729,7 @@ relic:
 post:
   capture-banner: "<accent>Post <letter> <muted>secured"
   lost-banner: "<error>Post <letter> <muted>lost"
+  alert-banner: "<error>Post <letter> <white><post> <muted>under attack"
   raffinerie: Refinery
   wrack: Wreck
   basar: Bazaar
