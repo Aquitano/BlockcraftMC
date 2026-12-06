@@ -197,6 +197,7 @@ public final class Fighter {
         this.charges.clear();
         this.hero = hero;
         this.reinforcement = Optional.empty();
+        this.shots.deployed();
     }
 
     /** The uses of a class ability left in this life, full on each deployment. */

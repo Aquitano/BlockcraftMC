@@ -128,4 +128,19 @@ public class ClientShotsTest {
         assertEquals(ClientShots.Verdict.NO_BURST, fire(standing(133), REPEATER, 0, true));
         assertEquals(ClientShots.Verdict.FOLLOWED, fire(standing(134), REPEATER, 0, true));
     }
+
+    @Test
+    public void aNewLifeEndsTheLastLifesBurstButKeepsCounting() {
+        assertEquals(ClientShots.Verdict.FIRED, fire(standing(100), REPEATER, 0, false));
+        shots.deployed();
+        assertEquals(ClientShots.Verdict.NO_BURST, fire(standing(102), REPEATER, 0, true));
+        assertEquals(2, shots.expected());
+    }
+
+    @Test
+    public void aFollowUpIsDueOnTheSpacingOfThePullThatStartedIt() {
+        assertEquals(ClientShots.Verdict.FIRED, fire(standing(100), REPEATER, 0, false));
+        var slowerBurst = new Blaster.Stats(2.5, 1.25, 10, 8, 3, 6, 0.05, 7, 60, FireMode.AUTOMATIC, 0.7);
+        assertEquals(ClientShots.Verdict.FOLLOWED, fire(standing(102), slowerBurst, 0, true));
+    }
 }
