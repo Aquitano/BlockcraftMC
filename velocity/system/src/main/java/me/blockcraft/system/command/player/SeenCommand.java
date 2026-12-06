@@ -5,9 +5,11 @@ import com.velocitypowered.api.command.BrigadierCommand;
 import com.velocitypowered.api.command.CommandSource;
 import me.blockcraft.common.moderation.DurationText;
 import me.blockcraft.common.moderation.PlayerRepository;
+import me.blockcraft.system.LobbyConnector;
 import me.blockcraft.system.PlayerVisibility;
 import me.blockcraft.system.SystemPermissions;
 import me.blockcraft.system.command.CommandSupport;
+import me.blockcraft.system.network.ServerDirectory;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 
 import java.time.Duration;
@@ -19,9 +21,11 @@ public final class SeenCommand {
     private final CommandSupport support;
     private final PlayerVisibility visibility;
     private final PlayerRepository players;
+    private final ServerDirectory directory;
 
-    public SeenCommand(CommandSupport support, PlayerVisibility visibility, PlayerRepository players) {
+    public SeenCommand(CommandSupport support, PlayerVisibility visibility, PlayerRepository players, ServerDirectory directory) {
         this.support = support;
+        this.directory = directory;
         this.visibility = visibility;
         this.players = players;
     }
@@ -45,7 +49,7 @@ public final class SeenCommand {
         if (online.size() == 1) {
             source.sendMessage(messages.get("seen.online",
                     Placeholder.unparsed("player", visibility.shownName(online.getFirst())),
-                    Placeholder.unparsed("server", CommandSupport.currentServer(online.getFirst()))));
+                    Placeholder.component("server", LobbyConnector.titleOn(directory, CommandSupport.currentServer(online.getFirst()), messages))));
             return;
         }
         players.byName(name).ifPresentOrElse(

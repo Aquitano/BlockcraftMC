@@ -243,8 +243,10 @@ punishments:
   24: {type: BAN, reason: "Extrem - Extrem kommt zu stande, indem gegen sehr viele Regeln oft und stark verstoßen wird.", duration: permanent}
 
 # Only a client with the Blockcraft mod, in the protocol version this proxy speaks, may switch to a server of groups.
+# A refused player gets download-url as a link to the mod; while it is empty they are sent to the Discord instead.
 client-mod:
   groups: [sternenfront]
+  download-url: ""
 
 # A first join is announced to everyone on a server of groups, with the number the player joined the network under,
 # and those servers count a greeting in chat for greeting-seconds. Once that window closes, the newcomer hears who

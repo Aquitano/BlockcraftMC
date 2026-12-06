@@ -194,7 +194,7 @@ public final class DuelChallenges {
         var cooldown = cooldowns.get(sender.getUniqueId());
         if (cooldown != null && clock.instant().isBefore(cooldown)) {
             long seconds = Math.ceilDiv(Duration.between(clock.instant(), cooldown).toMillis(), 1000);
-            return Optional.of(messages.get("duel.cooldown", Formatter.number("seconds", seconds)));
+            return Optional.of(messages.get("duel.cooldown", Formatter.number("seconds", seconds), Formatter.choice("unit", seconds)));
         }
         if (!reachable(sender, target)) return Optional.of(messages.get("duel.unavailable"));
         if (!available(target) || pending.containsKey(target.getUniqueId())) {

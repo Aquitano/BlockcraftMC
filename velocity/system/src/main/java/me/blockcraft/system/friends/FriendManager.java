@@ -6,6 +6,7 @@ import me.blockcraft.common.message.Messages;
 import me.blockcraft.common.network.ProxyMessage.FriendsReply;
 import me.blockcraft.common.settings.PlayerSetting;
 import me.blockcraft.common.sound.FeedbackSound;
+import me.blockcraft.system.LobbyConnector;
 import me.blockcraft.system.RequestButtons;
 import me.blockcraft.system.pack.NetworkPack;
 import me.blockcraft.system.PlayerChoices;
@@ -28,12 +29,15 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.stream.Collectors;
 
 /**
  * Friendships across the network. A friend is an account, not a session, so the list works for players who are
  * offline; a vanished friend counts as offline and a nicked one goes by their nick, like everywhere else.
  */
 public final class FriendManager {
+
+    private static final int LISTED_OFFLINE = 10;
 
     private record Notice(UUID player, UUID friend, LocalDate day) {
     }
@@ -155,15 +159,26 @@ public final class FriendManager {
                 .clickEvent(ClickEvent.suggestCommand("/friend accept " + name))
                 .hoverEvent(HoverEvent.showText(choices.messages(messages, player).get("friends.list-request-hover", Placeholder.unparsed("player", name))))));
         var friends = entriesFor(player);
+        var localized = choices.messages(messages, player);
         if (friends.isEmpty()) {
-            player.sendMessage(choices.messages(messages, player).get("friends.list-empty"));
+            player.sendMessage(localized.get("friends.list-empty"));
             return;
         }
-        player.sendMessage(choices.messages(messages, player).get("friends.list-header", Formatter.number("count", friends.size()),
+        player.sendMessage(localized.get("friends.list-header", Formatter.number("count", friends.size()),
                 Formatter.number("max", config.friends().max())));
-        for (var friend : friends) {
-            player.sendMessage(choices.messages(messages, player).get(friend.online() ? "friends.list-online" : "friends.list-offline",
-                    Placeholder.unparsed("player", friend.name()), Placeholder.unparsed("server", friend.server())));
+        var byPresence = friends.stream().collect(Collectors.partitioningBy(FriendsReply.Entry::online));
+        for (var friend : byPresence.get(true)) {
+            var name = Placeholder.unparsed("player", friend.name());
+            player.sendMessage(localized.get("friends.list-online", name,
+                            Placeholder.component("server", LobbyConnector.titleOn(directory, friend.server(), localized)))
+                    .clickEvent(ClickEvent.runCommand("/friend jump " + friend.name()))
+                    .hoverEvent(HoverEvent.showText(localized.get("friends.list-online-hover", name))));
+        }
+        var offline = byPresence.get(false);
+        offline.stream().limit(LISTED_OFFLINE).forEach(friend ->
+                player.sendMessage(localized.get("friends.list-offline", Placeholder.unparsed("player", friend.name()))));
+        if (offline.size() > LISTED_OFFLINE) {
+            player.sendMessage(localized.get("friends.list-more-offline", Formatter.number("count", offline.size() - LISTED_OFFLINE)));
         }
     }
 
@@ -179,7 +194,7 @@ public final class FriendManager {
                 return;
             }
             String target = server.get().getServerInfo().getName();
-            var where = Placeholder.unparsed("server", target);
+            var where = Placeholder.component("server", LobbyConnector.titleOn(directory, target, choices.messages(messages, player)));
             switch (directory.enter(player.getUniqueId(), target)) {
                 case SEATED -> player.sendMessage(choices.messages(messages, player).get("friends.jumping", named(friend), where));
                 case WATCHING -> {

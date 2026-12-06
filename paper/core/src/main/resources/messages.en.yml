@@ -15,7 +15,7 @@ duration:
   year: year
   years: years
   remaining: "<time>"
-  permanent: "<dark_red>Permanent"
+  permanent: "<error>Permanent"
 mute:
   blocked:
     - "<prefix><muted>You're currently muted!"
@@ -204,7 +204,7 @@ enchant:
   no-item: "<prefix><error><player> <muted>is not holding an item."
   unsupported: "<prefix><error>The item held by <player> <muted>cannot take this enchantment."
   conflict: "<prefix><error>The item held by <player> <muted>already has an incompatible enchantment."
-  done: "<prefix><muted>Applied <accent><enchantment><muted> to <accent><count> <muted>item(s)."
+  done: "<prefix><muted>Applied <accent><enchantment><muted> to <accent><count> <muted><unit:'0#items|1#item|1<items'>."
 vanish:
   enabled: "<prefix><muted>You are now invisible!"
   disabled: "<prefix><muted>You are visible again!"
@@ -285,8 +285,8 @@ rank:
   self: "<prefix><error>You cannot do that to yourself."
   skipped: "<prefix><error><count> <muted>players were skipped because their rank is equal to or above yours."
 elo:
-  self: "<prefix><muted>Season <accent><season><dark>: <muted>You are <group> <muted>with <accent><rating> <muted>Elo <dark>(<success><wins> <muted>wins, <error><losses> <muted>losses<dark>)"
-  other: "<prefix><muted>Season <accent><season><dark>: <accent><player> <muted>is <group> <muted>with <accent><rating> <muted>Elo <dark>(<success><wins> <muted>wins, <error><losses> <muted>losses<dark>)"
+  self: "<prefix><muted>Season <accent><season><dark>: <muted>You are <group> <muted>with <accent><rating> <muted>Elo <dark>(<success><wins> <muted><wins-unit:'0#wins|1#win|1<wins'>, <error><losses> <muted><losses-unit:'0#losses|1#loss|1<losses'><dark>)"
+  other: "<prefix><muted>Season <accent><season><dark>: <accent><player> <muted>is <group> <muted>with <accent><rating> <muted>Elo <dark>(<success><wins> <muted><wins-unit:'0#wins|1#win|1<wins'>, <error><losses> <muted><losses-unit:'0#losses|1#loss|1<losses'><dark>)"
   unknown: "<prefix><error><player> <muted>has not played a duel this season."
   top:
     separator: "<muted><strikethrough>---------------------------------"

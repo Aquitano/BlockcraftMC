@@ -224,14 +224,13 @@ public final class WarnCommands {
 
     private void list(CommandSource source) {
         var counts = warns.counts();
-        if (counts.size() > MAX_LISTED) {
-            source.sendMessage(support.messages(source).get("warns.too-many"));
-            return;
-        }
         source.sendMessage(support.messages(source).get("warns.list-header", Formatter.number("count", counts.size())));
-        for (var entry : counts) {
+        for (var entry : counts.subList(0, Math.min(counts.size(), MAX_LISTED))) {
             source.sendMessage(support.messages(source).get("warns.list-entry",
                     Placeholder.unparsed("player", entry.name()), Formatter.number("count", entry.count())));
+        }
+        if (counts.size() > MAX_LISTED) {
+            source.sendMessage(support.messages(source).get("warns.most", Formatter.number("shown", MAX_LISTED)));
         }
     }
 }

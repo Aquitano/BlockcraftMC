@@ -208,7 +208,7 @@ public final class SystemPlugin {
             // Off: no game is shown asleep or starting, whatever an earlier run left in the table.
             proxy.getScheduler().buildTask(this, () -> groupStates.retain(Set.of())).schedule();
         }
-        var clientMod = new ClientModGate(config.clientModGroups(), directory, messages, choices, logger);
+        var clientMod = new ClientModGate(config.clientMod(), directory, messages, choices, logger);
         var lobby = new LobbyConnector(directory, parties, config, messages, onDemand, choices, clientMod);
         onDemand.ifPresent(sleeping -> sleeping.connect(lobby));
         var ranked = new RankedQueue(proxy, directory, lobby, parties, onDemand,
@@ -247,7 +247,7 @@ public final class SystemPlugin {
             case NetworkRequest.PresetPunishment punishment -> moderationActions.preset(player, punishment.target(), punishment.number());
         }, support::messages, task -> proxy.getScheduler().buildTask(this, task).schedule(), logger));
 
-        var tabHeader = new TabHeaderListener(proxy, visibility, config, messages, choices);
+        var tabHeader = new TabHeaderListener(proxy, visibility, config, messages, choices, directory);
 
         var events = proxy.getEventManager();
         events.register(this, new ClientVersionListener(BuildConstants.MINECRAFT, messages));
@@ -352,7 +352,7 @@ public final class SystemPlugin {
         register(new PingCommand(support).create());
         register(new ModCommand(support, proxy).create());
         register(new OnlineCommand(support, visibility).create());
-        register(new SeenCommand(support, visibility, repositories.players()).create());
+        register(new SeenCommand(support, visibility, repositories.players(), directory).create());
         register(new PlaytimeCommand(support, lookup, repositories.players(), playtime).create());
         for (var info : config.infoCommands()) {
             if (!messages.has(InfoCommand.messageKey(info.name())) || proxy.getCommandManager().hasCommand(info.name())) {

@@ -52,14 +52,21 @@ public final class LobbyConnector {
     }
 
     public static TagResolver gameName(String group, Messages messages) {
-        String key = "play.games." + group;
-        return Placeholder.component("game", messages.has(key) ? messages.get(key) : Component.text(group));
+        return Placeholder.component("game", title(group, messages));
     }
 
-    /** {@link #game} for the group {@code server} belongs to, or for its own name where it is in none. */
+    public static Component title(String group, Messages messages) {
+        String key = "play.games." + group;
+        return messages.has(key) ? messages.get(key) : Component.text(group);
+    }
+
+    /** {@link #title} of the group {@code server} belongs to, or of its own name where it is in none. */
+    public static Component titleOn(ServerDirectory directory, String server, Messages messages) {
+        return title(directory.groupOf(server).orElse(server), messages);
+    }
+
     public TagResolver gameOn(RegisteredServer server, Messages messages) {
-        var name = server.getServerInfo().getName();
-        return game(directory.groupOf(name).orElse(name), messages);
+        return Placeholder.component("game", titleOn(directory, server.getServerInfo().getName(), messages));
     }
 
     public Set<String> groups() {

@@ -6,6 +6,7 @@ import com.velocitypowered.api.proxy.server.RegisteredServer;
 import me.blockcraft.common.message.Messages;
 import me.blockcraft.common.settings.PlayerSetting;
 import me.blockcraft.common.sound.FeedbackSound;
+import me.blockcraft.system.LobbyConnector;
 import me.blockcraft.system.RequestButtons;
 import me.blockcraft.system.pack.NetworkPack;
 import me.blockcraft.system.PlayerChoices;
@@ -15,6 +16,7 @@ import me.blockcraft.system.ignore.IgnoreList;
 import me.blockcraft.system.network.ServerDirectory;
 import net.kyori.adventure.text.event.ClickEvent;
 import net.kyori.adventure.text.event.HoverEvent;
+import net.kyori.adventure.text.minimessage.tag.resolver.Formatter;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
 
@@ -105,12 +107,12 @@ public final class PartyManager {
             return;
         }
         proxy.getPlayer(party.get().leader()).ifPresentOrElse(
-                leader -> player.sendMessage(localized(player).get("party.list-leader", name(leader), server(leader))),
+                leader -> player.sendMessage(localized(player).get("party.list-leader", name(leader), server(leader, localized(player)))),
                 () -> player.sendMessage(localized(player).get("party.leader-offline")));
         player.sendMessage(localized(player).get("party.list-members"));
         for (UUID memberId : party.get().members()) {
             proxy.getPlayer(memberId).ifPresent(member ->
-                    player.sendMessage(localized(player).get("party.list-member", name(member), server(member))));
+                    player.sendMessage(localized(player).get("party.list-member", name(member), server(member, localized(player)))));
         }
     }
 
@@ -158,7 +160,8 @@ public final class PartyManager {
         }
         invites.put(invitee.getUniqueId(), new Invite(inviter.getUniqueId(), Instant.now()));
         inviter.sendMessage(localized(inviter).get("party.invited", name(invitee)));
-        invitee.sendMessage(localized(invitee).get("party.invite-received", name(inviter)));
+        invitee.sendMessage(localized(invitee).get("party.invite-received", name(inviter),
+                Formatter.number("seconds", INVITE_TTL.toSeconds())));
         if (choices.enabled(invitee, PlayerSetting.SOUNDS)) {
             invitee.playSound(FeedbackSound.NOTIFY.sound(NetworkPack.applied(invitee)));
         }
@@ -296,17 +299,16 @@ public final class PartyManager {
             return;
         }
         String name = server.getServerInfo().getName();
-        var serverName = Placeholder.unparsed("server", name);
-        leader.sendMessage(localized(leader).get("party.leader-moved", serverName));
+        leader.sendMessage(localized(leader).get("party.leader-moved", place(name, localized(leader))));
         for (UUID memberId : party.members()) {
             proxy.getPlayer(memberId)
                     .filter(member -> !member.getCurrentServer().map(current -> current.getServer().equals(server)).orElse(false))
                     .ifPresent(member -> {
                         if (!directory.admit(memberId, name)) {
-                            member.sendMessage(localized(member).get("party.no-room", serverName));
+                            member.sendMessage(localized(member).get("party.no-room", place(name, localized(member))));
                             return;
                         }
-                        member.sendMessage(localized(member).get("party.following", serverName));
+                        member.sendMessage(localized(member).get("party.following", place(name, localized(member))));
                         directory.send(member, server);
                     });
         }
@@ -380,7 +382,11 @@ public final class PartyManager {
         return Placeholder.unparsed("player", visibility.shownName(player));
     }
 
-    private static TagResolver server(Player player) {
-        return Placeholder.unparsed("server", CommandSupport.currentServer(player));
+    private TagResolver server(Player player, Messages localized) {
+        return place(CommandSupport.currentServer(player), localized);
+    }
+
+    private TagResolver place(String server, Messages localized) {
+        return Placeholder.component("server", LobbyConnector.titleOn(directory, server, localized));
     }
 }
