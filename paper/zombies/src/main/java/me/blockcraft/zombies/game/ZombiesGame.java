@@ -429,11 +429,11 @@ public final class ZombiesGame implements RoundHost.Game {
 
     /**
      * The quest's boss broke out: the wave's enemies leave the arena to come again once it spawns on, and nothing that
-     * waited in it strikes into the boss's entrance.
+     * waited in it strikes into the boss's entrance. The wave's event ends, since the sealed fight cannot answer it.
      */
     void pauseWave() {
         enemies.shelve();
-        events.cancelPending();
+        events.end();
         burrower.reset();
     }
 
