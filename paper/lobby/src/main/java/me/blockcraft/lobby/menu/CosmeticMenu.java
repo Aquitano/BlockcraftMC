@@ -16,6 +16,7 @@ import org.bukkit.inventory.ItemStack;
 
 import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 
@@ -27,6 +28,7 @@ final class CosmeticMenu<C> extends Menu {
     private final CosmeticKind<C> kind;
     private final Set<String> owned;
     private final boolean premium;
+    private final List<Integer> slots;
     private final int removeSlot;
 
     CosmeticMenu(Menus menus, CosmeticKind<C> kind, Player viewer, Set<String> owned) {
@@ -35,6 +37,7 @@ final class CosmeticMenu<C> extends Menu {
         this.kind = kind;
         this.owned = new HashSet<>(owned);
         premium = viewer.hasPermission(LobbyPermissions.PREMIUM);
+        slots = layout(kind.choices().size(), kind.rows());
         removeSlot = kind.rows() * COLUMNS - 2;
         refresh(viewer);
         backButton(kind.back());
@@ -43,8 +46,8 @@ final class CosmeticMenu<C> extends Menu {
     private void refresh(Player player) {
         var messages = menus.messages(player);
         var choices = kind.choices();
-        for (int slot = 0; slot < choices.size(); slot++) {
-            var choice = choices.get(slot);
+        for (int index = 0; index < choices.size(); index++) {
+            var choice = choices.get(index);
             boolean unlocked = owns(choice);
             boolean equipped = unlocked && equipped(player, choice);
             var lore = new ArrayList<>(kind.description().apply(choice));
@@ -73,9 +76,9 @@ final class CosmeticMenu<C> extends Menu {
             if (equipped) {
                 icon.glow();
             }
-            set(slot, icon.build());
+            set(slots.get(index), icon.build());
         }
-        set(removeSlot, Items.of(Material.BARRIER).name(messages.get("cosmetics.remove"))
+        set(removeSlot, Items.of(Material.BUCKET).name(messages.get("cosmetics.remove"))
                 .lore(messages.get(selected(player).isPresent() ? "cosmetics.remove-lore" : "cosmetics.empty-remove")).build());
     }
 
@@ -101,8 +104,28 @@ final class CosmeticMenu<C> extends Menu {
         return kind.unlock().flatMap(unlock -> unlock.item().apply(choice));
     }
 
+    /**
+     * Where each choice sits: row by row, each row's choices centred, the last row two slots short for the remove and
+     * exit buttons.
+     */
+    static List<Integer> layout(int choices, int rows) {
+        var slots = new ArrayList<Integer>(choices);
+        for (int row = 0; row < rows && slots.size() < choices; row++) {
+            int width = row == rows - 1 ? COLUMNS - 2 : COLUMNS;
+            int inRow = Math.min(width, choices - slots.size());
+            for (int column = 0; column < inRow; column++) {
+                slots.add(row * COLUMNS + (width - inRow) / 2 + column);
+            }
+        }
+        if (slots.size() < choices) {
+            throw new IllegalArgumentException(choices + " choices do not fit in " + rows + " rows");
+        }
+        return List.copyOf(slots);
+    }
+
     private Optional<C> choiceAt(int slot) {
-        return slot >= 0 && slot < kind.choices().size() ? Optional.of(kind.choices().get(slot)) : Optional.empty();
+        int index = slots.indexOf(slot);
+        return index < 0 ? Optional.empty() : Optional.of(kind.choices().get(index));
     }
 
     private boolean previews(InventoryClickEvent event) {
