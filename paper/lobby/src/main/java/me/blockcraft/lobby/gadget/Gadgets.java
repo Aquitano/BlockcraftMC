@@ -1,5 +1,7 @@
 package me.blockcraft.lobby.gadget;
 
+import io.papermc.paper.datacomponent.DataComponentTypes;
+import io.papermc.paper.datacomponent.item.UseCooldown;
 import me.blockcraft.api.settings.PaperLanguage;
 import me.blockcraft.api.BlockcraftApi;
 import me.blockcraft.api.task.Tasks;
@@ -8,6 +10,7 @@ import me.blockcraft.lobby.item.LobbyItem;
 import net.kyori.adventure.text.minimessage.tag.resolver.Formatter;
 import org.bukkit.Location;
 import org.bukkit.Material;
+import org.bukkit.NamespacedKey;
 import org.bukkit.block.Block;
 import org.bukkit.block.TileState;
 import org.bukkit.block.data.BlockData;
@@ -32,6 +35,7 @@ public final class Gadgets {
     private final Plugin plugin;
     private final Messages messages;
     private final int cooldownTicks;
+    private final NamespacedKey cooldownGroup;
     private final Map<Location, BlockData> painted = new HashMap<>();
     private final Random random = new Random();
 
@@ -39,14 +43,18 @@ public final class Gadgets {
         this.plugin = plugin;
         this.messages = messages;
         cooldownTicks = Math.toIntExact((cooldown.toMillis() + 49) / 50);
+        cooldownGroup = new NamespacedKey(plugin, "gadget");
     }
 
     public void select(Player player, Gadget gadget) {
         var localized = PaperLanguage.messages(messages, player);
-        player.getInventory().setItem(LobbyItem.GADGET.slot(), LobbyItem.GADGET.tag(gadget.item()
+        var item = LobbyItem.GADGET.tag(gadget.item()
                 .name(localized.get("gadgets.name." + gadget.key()))
                 .lore(localized.get("gadgets.held-lore"))
-                .build()));
+                .build());
+        // Vanilla puts the group on this cooldown at every use, a grappling cast included, so it lasts one tick; tryUse sets the real one.
+        item.setData(DataComponentTypes.USE_COOLDOWN, UseCooldown.useCooldown(0.05f).cooldownGroup(cooldownGroup).build());
+        player.getInventory().setItem(LobbyItem.GADGET.slot(), item);
     }
 
     public void clear(Player player) {
@@ -61,9 +69,7 @@ public final class Gadgets {
                     Formatter.number("seconds", seconds)));
             return false;
         }
-        for (var gadget : Gadget.values()) {
-            player.setCooldown(gadget.material(), cooldownTicks);
-        }
+        player.setCooldown(cooldownGroup, cooldownTicks);
         return true;
     }
 
