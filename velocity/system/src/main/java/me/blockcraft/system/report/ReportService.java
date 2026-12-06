@@ -150,7 +150,7 @@ public final class ReportService {
         var reporter = claimed.reporterId().isPresent()
                 ? proxy.getPlayer(claimed.reporterId().get())
                 : proxy.getPlayer(claimed.reporter());
-        reporter.ifPresent(player -> player.sendMessage(choices.messages(messages, player).get("report.claimed", Formatter.number("id", reportId))));
+        reporter.ifPresent(player -> player.sendMessage(choices.messages(messages, player).get("report.claimed")));
         staff.sendMessage(choices.messages(messages, staff).get("report.claim.taken", Formatter.number("id", reportId)));
         return OperationResult.APPLIED;
     }
