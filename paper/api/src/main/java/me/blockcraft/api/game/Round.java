@@ -22,6 +22,7 @@ import org.bukkit.util.BoundingBox;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -63,6 +64,7 @@ public final class Round implements Listener {
     private final List<Countdown> timers = new ArrayList<>();
     private final List<TimerBar> bars = new ArrayList<>();
     private final Map<UUID, Away> away = new HashMap<>();
+    private final Set<UUID> newlyOut = new HashSet<>();
     private final RejoinRepository rejoins;
     /** One queue for every hold and release, so a late write of one round never lands after the next round's. */
     private final SerialTasks<String> rejoinWrites;
@@ -185,6 +187,7 @@ public final class Round implements Listener {
     public boolean leave(Player player, boolean dies) {
         var id = player.getUniqueId();
         spectators.forget(id);
+        newlyOut.remove(id);
         bars.forEach(bar -> bar.hide(player));
         if (!players.remove(id)) {
             return false;
@@ -284,6 +287,7 @@ public final class Round implements Listener {
         players.remove(player.getUniqueId());
         spectators.add(player);
         summary.eliminate(player);
+        newlyOut.add(player.getUniqueId());
     }
 
     /**
@@ -295,14 +299,21 @@ public final class Round implements Listener {
             return false;
         }
         spectators.release(player);
+        newlyOut.remove(player.getUniqueId());
         players.add(player.getUniqueId());
         summary.revive(player);
         return true;
     }
 
-    /** Puts a spectator into the state they watch in; see {@link Spectators#watch}. */
+    /**
+     * Puts a spectator into the state they watch in; see {@link Spectators#watch}. Whoever is out of the running
+     * round is told so once, with the ways to watch or leave, unless the game keeps its kills secret.
+     */
     public void watch(Player player) {
         spectators.watch(player);
+        if (!player.isDead() && newlyOut.remove(player.getUniqueId()) && phase == GamePhase.INGAME && summary.tellOut(player)) {
+            spectators.eliminated(player);
+        }
     }
 
     /** For a game whose players leave the arena when the round ends: whoever respawns after the end goes there too. */
@@ -508,6 +519,7 @@ public final class Round implements Listener {
         }
         stop();
         summary.close();
+        newlyOut.clear();
         summary = nextSummary;
         players().forEach(summary::join);
         spectators.clearTargets();

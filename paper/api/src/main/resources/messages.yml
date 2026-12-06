@@ -153,6 +153,7 @@ arena:
   next-round-bar: "<muted>Nächste Runde in <accent><seconds>s <dark>● <success>Bleib einfach hier"
   spectating: "<prefix><muted>Du schaust <accent><player> <muted>beim Spielen zu."
   running: "<prefix><muted>Die Runde läuft schon, du schaust zu. <pick> <lobby>"
+  eliminated: "<prefix><muted>Du bist ausgeschieden und schaust zu. <pick> <lobby>"
   running-pick: "<primary>[Spieler wählen]"
   running-pick-hover: "<muted>Wähle, wem du zuschauen willst."
   running-lobby: "<primary>[Zur Lobby]"
@@ -706,6 +707,7 @@ elo:
 # The title a killed player sees: what the kill cost them, then who beat them and the health that one had left.
 defeat:
   out: "<error>Ausgeschieden"
+  spectating: "<muted>Du schaust jetzt zu"
   life: "<accent>Ein Leben weniger"
   point: "<accent>Punkt verloren"
   respawn: "<accent>Getötet"

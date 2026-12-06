@@ -86,6 +86,7 @@ arena:
   next-round-in: "<prefix><muted>The next round starts in <accent><seconds> <muted>seconds."
   spectating: "<prefix><muted>You're spectating <accent><player><muted>."
   running: "<prefix><muted>The round is already underway. You're spectating. <pick> <lobby>"
+  eliminated: "<prefix><muted>You're out and spectating now. <pick> <lobby>"
   watching: "<muted>You're watching <accent><player><muted>."
   tracker:
     - " "
@@ -288,6 +289,7 @@ welcome:
   start: "<success>Let's play"
 defeat:
   out: "<error>Eliminated"
+  spectating: "<muted>You're spectating now"
   life: "<accent>Life lost"
   point: "<accent>Point lost"
   respawn: "<accent>Killed"
