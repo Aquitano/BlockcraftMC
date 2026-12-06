@@ -1,5 +1,6 @@
 package me.blockcraft.replay;
 
+import me.blockcraft.api.game.TimerBar;
 import me.blockcraft.api.menu.ListMenu;
 import me.blockcraft.api.pack.MenuIcon;
 import me.blockcraft.common.message.Messages;
@@ -31,7 +32,7 @@ final class ReplayMenu extends ListMenu<ReplayRepository.Entry> {
     protected ItemStack icon(ReplayRepository.Entry entry) {
         var tags = net.kyori.adventure.text.minimessage.tag.resolver.TagResolver.resolver(
                 Placeholder.unparsed("id", entry.id().toString()), Placeholder.unparsed("game", entry.game()),
-                Placeholder.unparsed("map", entry.map()), Formatter.number("seconds", entry.durationTicks() / 20),
+                Placeholder.unparsed("map", entry.map()), Placeholder.unparsed("duration", TimerBar.clock(entry.durationTicks() / 20)),
                 Formatter.date("date", entry.startedAt().atZone(ZoneId.systemDefault())),
                 Placeholder.component("result", messages.get(entry.endReason().equals("MATCH_END") ? "menu.complete" : "menu.partial")),
                 Placeholder.component("mark", entry.favourite() ? messages.get("menu.favourite-mark") : Component.empty()),
