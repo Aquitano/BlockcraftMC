@@ -16,11 +16,10 @@ import net.kyori.adventure.text.event.ClickEvent;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import org.slf4j.Logger;
 
-import java.util.Map;
+import java.util.Collections;
+import java.util.IdentityHashMap;
 import java.util.Optional;
 import java.util.Set;
-import java.util.UUID;
-import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Keeps players without the client mod out of the groups that need it. A modded client registers the mod's channel
@@ -37,7 +36,7 @@ public final class ClientModGate {
     private final ServerDirectory directory;
     private final Messages messages;
     private final PlayerChoices choices;
-    private final Map<UUID, Player> modded = new ConcurrentHashMap<>();
+    private final Set<Player> modded = Collections.synchronizedSet(Collections.newSetFromMap(new IdentityHashMap<>()));
     private final Logger logger;
 
     public ClientModGate(SystemConfig.ClientMod mod, ServerDirectory directory, Messages messages, PlayerChoices choices, Logger logger) {
@@ -52,14 +51,19 @@ public final class ClientModGate {
     @Subscribe
     public void onRegister(PlayerChannelRegisterEvent event) {
         var player = event.getPlayer();
-        if (event.getChannels().contains(MOD) && player.isActive() && modded.put(player.getUniqueId(), player) != player) {
+        if (!event.getChannels().contains(MOD) || !modded.add(player)) {
+            return;
+        }
+        if (player.isActive()) {
             logger.info("{} plays with the Blockcraft mod", player.getUsername());
+        } else {
+            modded.remove(player);
         }
     }
 
     @Subscribe
     public void onDisconnect(DisconnectEvent event) {
-        modded.remove(event.getPlayer().getUniqueId(), event.getPlayer());
+        modded.remove(event.getPlayer());
     }
 
     @Subscribe
@@ -75,7 +79,7 @@ public final class ClientModGate {
 
     /** Whether {@code player} may join {@code group}: it needs no mod, or they have it. */
     public boolean admits(Player player, String group) {
-        return !groups.contains(group) || modded.get(player.getUniqueId()) == player;
+        return !groups.contains(group) || modded.contains(player);
     }
 
     public void refuse(Player player, String group) {
