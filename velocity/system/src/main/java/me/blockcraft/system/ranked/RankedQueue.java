@@ -13,6 +13,7 @@ import me.blockcraft.common.network.ProxyMessage;
 import me.blockcraft.system.LiveSession;
 import me.blockcraft.system.LobbyConnector;
 import me.blockcraft.system.PlayerChoices;
+import me.blockcraft.system.PlayerVisibility;
 import me.blockcraft.system.network.OnDemandServers;
 import me.blockcraft.system.network.ProxyChannel;
 import me.blockcraft.system.network.ServerDirectory;
@@ -55,6 +56,7 @@ public final class RankedQueue {
     private final ServerDirectory directory;
     private final LobbyConnector lobby;
     private final PartyManager parties;
+    private final PlayerVisibility visibility;
     private final Optional<OnDemandServers> onDemand;
     private final EloRepository elo;
     private final Settings settings;
@@ -66,12 +68,13 @@ public final class RankedQueue {
     private final Map<UUID, Match> matches = new HashMap<>();
 
     public RankedQueue(ProxyServer proxy, ServerDirectory directory, LobbyConnector lobby, PartyManager parties,
-                       Optional<OnDemandServers> onDemand, EloRepository elo, Settings settings, Messages messages,
+                       PlayerVisibility visibility, Optional<OnDemandServers> onDemand, EloRepository elo, Settings settings, Messages messages,
                        Logger logger, Clock clock, PlayerChoices choices) {
         this.proxy = proxy;
         this.directory = directory;
         this.lobby = lobby;
         this.parties = parties;
+        this.visibility = visibility;
         this.onDemand = onDemand;
         this.elo = elo;
         this.settings = settings;
@@ -209,7 +212,7 @@ public final class RankedQueue {
     }
 
     private void found(Player player, Matchmaking.Seeker opponent) {
-        var name = proxy.getPlayer(opponent.player()).map(Player::getUsername).orElse("?");
+        var name = proxy.getPlayer(opponent.player()).map(other -> visibility.nameFor(player, other)).orElse("?");
         player.sendMessage(choices.messages(messages, player).get("ranked.found", Placeholder.unparsed("opponent", name),
                 Formatter.number("rating", opponent.rating())));
     }
