@@ -37,8 +37,8 @@ status:
   title: "<arrow><primary>Status <dark>· <accent><id>"
   label: "<primary>New status"
   save: "<success>Save"
-  updated: "<prefix>Status of report <accent><id> <muted>updated to <accent><status>"
-  cancelled: "<prefix>Status update cancelled."
+  updated: "<prefix><muted>Status of report <accent><id> <muted>updated to <accent><status>"
+  cancelled: "<prefix><muted>Status update cancelled."
 menu:
   empty: "<success>No open reports"
   empty-player: "<success>No open reports against <accent><player>"
