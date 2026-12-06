@@ -16,12 +16,14 @@ import me.blockcraft.common.player.PlayerReference;
 import me.blockcraft.system.PlayerVisibility;
 import me.blockcraft.system.SystemPermissions;
 import me.blockcraft.system.rank.ProxyRanks;
+import net.kyori.adventure.audience.Audience;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
 
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
+import java.util.function.BiFunction;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Predicate;
@@ -66,11 +68,15 @@ public final class CommandSupport {
     }
 
     public void broadcast(ProxyServer proxy, Function<Messages, Component> render) {
+        broadcast(proxy, (viewer, catalog) -> render.apply(catalog));
+    }
+
+    public void broadcast(ProxyServer proxy, BiFunction<Audience, Messages, Component> render) {
         proxy.forEachAudience(audience -> {
             if (audience == proxy) {
-                proxy.getAllPlayers().forEach(player -> player.sendMessage(render.apply(messages(player))));
+                proxy.getAllPlayers().forEach(player -> player.sendMessage(render.apply(player, messages(player))));
             } else {
-                audience.sendMessage(render.apply(audience instanceof CommandSource source ? messages(source) : messages));
+                audience.sendMessage(render.apply(audience, audience instanceof CommandSource source ? messages(source) : messages));
             }
         });
     }
