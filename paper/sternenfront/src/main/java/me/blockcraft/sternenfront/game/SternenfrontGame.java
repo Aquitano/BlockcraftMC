@@ -700,6 +700,7 @@ public final class SternenfrontGame implements RoundHost.Game {
 
     @Override
     public void quit(Player player) {
+        link.quit(player);
         if (onField(player)) {
             player.setHealth(0);
         }

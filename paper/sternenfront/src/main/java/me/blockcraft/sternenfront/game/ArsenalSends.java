@@ -1,27 +1,32 @@
 package me.blockcraft.sternenfront.game;
 
+import java.time.Duration;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 
-/** When each player's mod last got the arsenal, so a {@code Hello} that comes right after it gets no second copy. */
+/** When each player's {@code Hello} was last answered with the arsenal, so one that comes right after gets no second copy. */
 final class ArsenalSends {
 
-    /** Shorter than the 20 ticks the mod waits between its own Hellos, so its retry is always answered. */
-    private static final int GAP_TICKS = 10;
+    /**
+     * A quarter of the second the mod waits between its own Hellos, so its retry is answered even when it arrives three
+     * quarters of a second early. Real time, because a lagging server's ticks say nothing about the mod's clock.
+     */
+    private static final long GAP_NANOS = Duration.ofMillis(250).toNanos();
 
-    private final Map<UUID, Long> sentAt = new HashMap<>();
+    private final Map<UUID, Long> answeredAt = new HashMap<>();
 
-    boolean due(UUID player, long tick) {
-        var last = sentAt.get(player);
-        return last == null || tick - last >= GAP_TICKS;
-    }
-
-    void sent(UUID player, long tick) {
-        sentAt.put(player, tick);
+    /** Whether a {@code Hello} at {@code nanos} gets the arsenal; it then counts as answered. */
+    boolean answers(UUID player, long nanos) {
+        var last = answeredAt.get(player);
+        if (last != null && nanos - last < GAP_NANOS) {
+            return false;
+        }
+        answeredAt.put(player, nanos);
+        return true;
     }
 
     void forget(UUID player) {
-        sentAt.remove(player);
+        answeredAt.remove(player);
     }
 }
