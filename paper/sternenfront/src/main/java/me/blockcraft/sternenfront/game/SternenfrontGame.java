@@ -1602,6 +1602,10 @@ public final class SternenfrontGame implements RoundHost.Game {
             cooling(player, messages(player).get("hero.ability." + ability.key() + ".name"), player.getCooldown(ability.material()));
             return;
         }
+        if (!heroes.powers().ready(player, ability)) {
+            Sounds.MENU_DENY.play(player);
+            return;
+        }
         if (!heroes.powers().use(player, faction.get(), hero.get(), ability, tick)) {
             feedback.notice(player, messages(player).get("hero.no-target"));
             Sounds.MENU_DENY.play(player);
