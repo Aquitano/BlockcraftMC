@@ -70,7 +70,7 @@ final class ForceLightning {
     /** The client mods draw the arcs, to whom the last pulse struck or into the air ahead. */
     private void draw(Cast cast) {
         var player = cast.player();
-        var struck = cast.struck().stream().filter(target -> game.onField(target) && target.getWorld().equals(cast.world())).toList();
+        var struck = cast.struck().stream().filter(target -> target.isValid() && game.hittable(cast.faction(), target) && target.getWorld().equals(cast.world())).toList();
         var eye = player.getEyeLocation();
         var facing = eye.getDirection();
         var wall = FurnitureSolids.rayTrace(eye, facing, rules.range());
