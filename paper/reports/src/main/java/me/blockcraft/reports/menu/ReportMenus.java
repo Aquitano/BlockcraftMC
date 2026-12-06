@@ -166,7 +166,7 @@ public final class ReportMenus {
     }
 
     /** {@code draft} is the custom punishment a rejected form carried, so the moderator corrects it instead of retyping it. */
-    private void openPunish(Player player, Report report, Optional<String> reported, Optional<PunishDialog.Custom> draft) {
+    void openPunish(Player player, Report report, Optional<String> reported, Optional<PunishDialog.Custom> draft) {
         if (!allowed(player) || !punishmentsAllowed(player)) {
             return;
         }
