@@ -355,7 +355,8 @@ and the heroes' bars. The map's line also carries the round's short announcement
 secured, the relic, an act, a secret) just under the objective, where a subtitle would cross the crosshair. A player
 without the line gets them as a subtitle. The round's news for players away from it (a post taken, lost or attacked,
 low reinforcements, the score near the end, a hero's landing) goes there as a notice, which any later line replaces and
-which is dropped while an announcement or the landing's lines are up. A player without the line gets no notice.
+which is dropped while an announcement or the landing's lines are up. Only a player on the field gets a notice, and it
+goes away once they leave the field. A player without the line gets none.
 
 ## Combat feedback
 
