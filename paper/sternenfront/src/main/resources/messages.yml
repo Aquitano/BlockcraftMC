@@ -785,7 +785,7 @@ recap:
   battle: "<muted>Kampfpunkte <white><points> <dark>· <muted>Posten <white><captures>"
   # The one deed a fighter did most besides kills and captures, if any.
   deed:
-    defence: "<muted>Posten verteidigt <white><count>"
+    defence: "<muted>Abschüsse am eigenen Posten <white><count>"
     assist: "<muted>Abschusshilfen <white><count>"
     headshot: "<muted>Kopfschüsse <white><count>"
 

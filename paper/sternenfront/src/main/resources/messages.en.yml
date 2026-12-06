@@ -77,7 +77,7 @@ scoreboard:
 recap:
   battle: "<muted>Battle points <white><points> <dark>· <muted>Posts <white><captures>"
   deed:
-    defence: "<muted>Posts defended <white><count>"
+    defence: "<muted>Defence kills <white><count>"
     assist: "<muted>Assists <white><count>"
     headshot: "<muted>Headshots <white><count>"
 
