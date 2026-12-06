@@ -5,6 +5,7 @@ import com.velocitypowered.api.event.connection.DisconnectEvent;
 import com.velocitypowered.api.event.player.PlayerChannelRegisterEvent;
 import com.velocitypowered.api.event.player.ServerPreConnectEvent;
 import com.velocitypowered.api.proxy.Player;
+import com.velocitypowered.api.proxy.ProxyServer;
 import com.velocitypowered.api.proxy.messages.MinecraftChannelIdentifier;
 import me.blockcraft.client.protocol.Channels;
 import me.blockcraft.common.message.Messages;
@@ -32,6 +33,7 @@ public final class ClientModGate {
 
     private static final MinecraftChannelIdentifier MOD = MinecraftChannelIdentifier.from(Channels.STATE);
 
+    private final ProxyServer proxy;
     private final Set<String> groups;
     private final Optional<String> downloadUrl;
     private final ServerDirectory directory;
@@ -40,7 +42,9 @@ public final class ClientModGate {
     private final Set<UUID> modded = ConcurrentHashMap.newKeySet();
     private final Logger logger;
 
-    public ClientModGate(SystemConfig.ClientMod mod, ServerDirectory directory, Messages messages, PlayerChoices choices, Logger logger) {
+    public ClientModGate(ProxyServer proxy, SystemConfig.ClientMod mod, ServerDirectory directory, Messages messages, PlayerChoices choices,
+                         Logger logger) {
+        this.proxy = proxy;
         this.groups = mod.groups();
         this.downloadUrl = mod.downloadUrl();
         this.directory = directory;
@@ -58,7 +62,7 @@ public final class ClientModGate {
 
     @Subscribe
     public void onDisconnect(DisconnectEvent event) {
-        if (LiveSession.endedBy(event)) {
+        if (LiveSession.endedBy(event, proxy)) {
             modded.remove(event.getPlayer().getUniqueId());
         }
     }

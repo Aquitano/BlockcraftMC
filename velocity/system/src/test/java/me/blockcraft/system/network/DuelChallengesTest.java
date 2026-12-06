@@ -72,7 +72,7 @@ public class DuelChallengesTest {
         var ignores = new IgnoreList(null);
         var parties = new PartyManager(proxy.server, visibility, choices, ignores, directory, messages);
         var lobby = new LobbyConnector(directory, parties, config, messages, Optional.empty(), choices,
-                new ClientModGate(new SystemConfig.ClientMod(Set.of(), Optional.empty()), directory, messages, choices, NOPLogger.NOP_LOGGER));
+                new ClientModGate(proxy.server, new SystemConfig.ClientMod(Set.of(), Optional.empty()), directory, messages, choices, NOPLogger.NOP_LOGGER));
         var ranked = new RankedQueue(proxy.server, directory, lobby, parties, visibility, Optional.empty(), null,
                 config.ranked().queue(), messages, null, clock, choices);
         challenges = new DuelChallenges(proxy.server, directory, lobby, parties, ranked, visibility, choices,
