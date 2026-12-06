@@ -190,10 +190,10 @@ kicked-to-lobby: "<prefix><muted>You were <error>disconnected <muted>from <game>
 kicked-to-lobby-no-reason: "<prefix><muted>You were <error>disconnected <muted>from <game><muted>."
 resource-pack:
   retrying: "<muted>The download failed. Retrying."
-  unsupported-profile: "<error>No resource pack profile is available for this destination yet.<newline><muted>Please reconnect."
+  unsupported-profile: "<error>This game mode is not reachable right now.<newline><muted>Try again later or tell us on Discord:<newline><accent><discord>"
   prompt: "<primary><ip> <muted>requires our resource pack for <white>custom menus and icons<muted>."
   unavailable: "<error>Our resource pack is currently unavailable.<newline><muted>Please try again later."
-  declined: "<error>Blockcraft requires the resource pack.<newline><muted>Enable server resource packs for Blockcraft and reconnect."
+  declined: "<error>Blockcraft requires the resource pack.<newline><muted>Multiplayer, select the server, Edit,<newline><muted>Server Resource Packs: <white>Enabled<muted>.<newline><muted>Then reconnect."
   failed: "<error>The resource pack could not load.<newline><muted>Check your connection and reconnect."
   timeout: "<error>The resource pack took too long to load.<newline><muted>Check your connection and reconnect."
 broadcast:
