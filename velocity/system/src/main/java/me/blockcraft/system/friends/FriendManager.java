@@ -83,6 +83,11 @@ public final class FriendManager {
                 sender.sendMessage(choices.messages(messages, sender).get("friends.already", named(target)));
                 return;
             }
+            if (repository.requestsTo(sender.getUniqueId(), config.friends().requestMinutes()).stream()
+                    .anyMatch(request -> request.uuid().equals(target.uuid()))) {
+                accept(sender, target);
+                return;
+            }
             int max = config.friends().max();
             if (repository.countFriends(sender.getUniqueId()) >= max) {
                 sender.sendMessage(choices.messages(messages, sender).get("friends.full", Formatter.number("max", max)));
@@ -110,24 +115,26 @@ public final class FriendManager {
 
     public void accept(Player player, String name) {
         var requests = repository.requestsTo(player.getUniqueId(), config.friends().requestMinutes());
-        findRelated(player, name, requests, "friends.no-request").ifPresent(requester -> {
-            int max = config.friends().max();
-            if (repository.countFriends(player.getUniqueId()) >= max) {
-                player.sendMessage(choices.messages(messages, player).get("friends.full", Formatter.number("max", max)));
-                return;
-            }
-            if (repository.countFriends(requester.uuid()) >= max) {
-                player.sendMessage(choices.messages(messages, player).get("friends.target-full", named(requester)));
-                return;
-            }
-            if (!repository.accept(requester.uuid(), player.getUniqueId(), config.friends().requestMinutes())) {
-                player.sendMessage(choices.messages(messages, player).get("friends.no-request", named(requester)));
-                return;
-            }
-            player.sendMessage(choices.messages(messages, player).get("friends.accepted", named(requester)));
-            requester.online().ifPresent(online ->
-                    online.sendMessage(choices.messages(messages, online).get("friends.accepted-by", Placeholder.unparsed("player", shownName(player)))));
-        });
+        findRelated(player, name, requests, "friends.no-request").ifPresent(requester -> accept(player, requester));
+    }
+
+    private void accept(Player player, PlayerLookup.Target requester) {
+        int max = config.friends().max();
+        if (repository.countFriends(player.getUniqueId()) >= max) {
+            player.sendMessage(choices.messages(messages, player).get("friends.full", Formatter.number("max", max)));
+            return;
+        }
+        if (repository.countFriends(requester.uuid()) >= max) {
+            player.sendMessage(choices.messages(messages, player).get("friends.target-full", named(requester)));
+            return;
+        }
+        if (!repository.accept(requester.uuid(), player.getUniqueId(), config.friends().requestMinutes())) {
+            player.sendMessage(choices.messages(messages, player).get("friends.no-request", named(requester)));
+            return;
+        }
+        player.sendMessage(choices.messages(messages, player).get("friends.accepted", named(requester)));
+        requester.online().ifPresent(online ->
+                online.sendMessage(choices.messages(messages, online).get("friends.accepted-by", Placeholder.unparsed("player", shownName(player)))));
     }
 
     public void deny(Player player, String name) {

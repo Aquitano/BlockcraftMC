@@ -179,6 +179,18 @@ public class SocialCommandsIntegrationTest {
     }
 
     @Test
+    public void addingSomeoneWhoAlreadyAskedAcceptsTheirRequest() throws Exception {
+        var viewer = join("Viewer");
+        var requester = join("Requester");
+        repository.request(requester.getUniqueId(), viewer.getUniqueId());
+
+        commands.execute("friend add Requester", viewer);
+
+        assertTrue(repository.areFriends(viewer.getUniqueId(), requester.getUniqueId()));
+        assertLast(viewer, "friends.accepted", "Requester");
+    }
+
+    @Test
     public void hiddenAndOfflineRequestsRemainManageableByTheirStoredNames() throws Exception {
         var viewer = join("Viewer");
         var hidden = join("Hidden");
