@@ -328,6 +328,7 @@ public final class Round implements Listener {
     @EventHandler(priority = EventPriority.MONITOR)
     public void onRespawn(PlayerRespawnEvent event) {
         var player = event.getPlayer();
+        summary.respawned(player);
         var respawnedIn = phase;
         if (respawnedIn != GamePhase.INGAME && respawnedIn != GamePhase.ENDING) {
             return;
