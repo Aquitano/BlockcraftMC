@@ -7,7 +7,6 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
-import java.util.UUID;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
@@ -17,17 +16,17 @@ public class DistantBattleTest {
     private static final DistantBattle.Settings SETTINGS = new DistantBattle.Settings(true, 40, 16, 6, 4, 6, 28, 160,
             0.35f, 0.15f, 0.85f, 0.7f);
 
-    private static final List<UUID> TWO_SHOOTERS = List.of(UUID.randomUUID(), UUID.randomUUID());
+    private static final List<Faction> BOTH_SIDES = List.of(Faction.KOLONIEN, Faction.HEGEMONIE);
 
     private static List<Heard> shots(double x, double z, int count) {
-        return shots(x, z, count, TWO_SHOOTERS);
+        return shots(x, z, count, BOTH_SIDES);
     }
 
-    private static List<Heard> shots(double x, double z, int count, List<UUID> shooters) {
+    private static List<Heard> shots(double x, double z, int count, List<Faction> sides) {
         var shots = new ArrayList<Heard>();
         for (int shot = 0; shot < count; shot++) {
             shots.add(new Heard(x + shot % 3, z + shot % 5, SoundCue.BLASTER_CARBINE,
-                    Optional.of(shooters.get(shot % shooters.size()))));
+                    Optional.of(sides.get(shot % sides.size()))));
         }
         return shots;
     }
@@ -82,10 +81,10 @@ public class DistantBattleTest {
     }
 
     @Test
-    public void oneShooterAloneIsNoFightHoweverMuchTheyFire() {
-        var fights = DistantBattle.fights(shots(5, 5, 30, List.of(UUID.randomUUID())), 16);
+    public void oneSideFiringAloneIsNoFightHoweverMuchItFires() {
+        var fights = DistantBattle.fights(shots(5, 5, 30, List.of(Faction.KOLONIEN)), 16);
 
-        assertEquals(1, fights.getFirst().shooters());
+        assertEquals(1, fights.getFirst().sides());
         assertEquals(Optional.empty(), DistantBattle.pick(fights, 90, 5, SETTINGS));
     }
 
