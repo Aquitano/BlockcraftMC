@@ -1,6 +1,7 @@
 package me.blockcraft.common.chat;
 
 import me.blockcraft.common.config.YamlFile;
+import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 
 import java.nio.file.Path;
 import java.util.Collection;
@@ -16,7 +17,7 @@ import java.util.stream.Stream;
  * chat on the backends and private chat on the proxy check the same lists, each from its plugin's
  * {@code chat-filter.yml}; the network's own addresses never count. The advertisement terms are loose on purpose to catch obfuscated addresses, so a term that
  * starts or ends with a letter only counts where no further letter is glued to that end: {@code .de} flags
- * "blockcraft.de" but not "ok.denke". A line is checked as typed and with its {@code &} colour codes taken out, since
+ * "blockcraft.de" but not "ok.denke". A line is checked as typed and as {@link ChatColourCodes} renders it, since
  * players allowed to colour chat would otherwise hide a word from the filter but not from its readers.
  */
 public final class ChatFilter {
@@ -30,7 +31,6 @@ public final class ChatFilter {
             "(?<![0-9])((25[0-5]|2[0-4]\\d|[0-1]?\\d{1,2})(?: [.,_] |[.,_])){3}(25[0-5]|2[0-4]\\d|[0-1]?\\d{1,2})(?![0-9])");
 
     private static final Pattern SCHEME = Pattern.compile("^https?://");
-    private static final Pattern COLOUR_CODE = Pattern.compile("&[0-9a-fk-or]", Pattern.CASE_INSENSITIVE);
 
     private final List<Pattern> ownAddresses;
     private final List<String> blockedWords;
@@ -65,7 +65,7 @@ public final class ChatFilter {
     }
 
     private static Stream<String> readings(String text) {
-        return Stream.of(text, COLOUR_CODE.matcher(text).replaceAll("")).distinct().map(reading -> reading.toLowerCase(Locale.ROOT));
+        return Stream.of(text, PlainTextComponentSerializer.plainText().serialize(ChatColourCodes.render(text))).distinct().map(reading -> reading.toLowerCase(Locale.ROOT));
     }
 
     private String withoutOwnAddresses(String text) {

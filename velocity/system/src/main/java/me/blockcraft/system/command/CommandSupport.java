@@ -10,6 +10,7 @@ import com.velocitypowered.api.command.BrigadierCommand;
 import com.velocitypowered.api.command.CommandSource;
 import com.velocitypowered.api.proxy.Player;
 import com.velocitypowered.api.proxy.ProxyServer;
+import me.blockcraft.common.chat.ChatColourCodes;
 import me.blockcraft.common.message.Language;
 import me.blockcraft.common.message.Messages;
 import me.blockcraft.common.player.PlayerReference;
@@ -18,7 +19,6 @@ import me.blockcraft.system.SystemPermissions;
 import me.blockcraft.system.rank.ProxyRanks;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
-import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
 
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
@@ -159,7 +159,7 @@ public final class CommandSupport {
     /** What a player typed, with legacy {@code &} codes only for those who may colour public chat. */
     public static Component typedText(Player sender, String text) {
         return sender.hasPermission(SystemPermissions.CHAT_COLOR)
-                ? LegacyComponentSerializer.legacyAmpersand().deserialize(text)
+                ? ChatColourCodes.render(text)
                 : Component.text(text);
     }
 

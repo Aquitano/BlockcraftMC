@@ -8,6 +8,7 @@ import me.blockcraft.api.rank.Ranks;
 import me.blockcraft.api.sound.Sounds;
 import me.blockcraft.api.task.Tasks;
 import me.blockcraft.api.settings.PaperLanguage;
+import me.blockcraft.common.chat.ChatColourCodes;
 import me.blockcraft.common.message.Messages;
 import me.blockcraft.common.settings.PlayerSetting;
 import me.blockcraft.core.nick.Nicks;
@@ -18,7 +19,6 @@ import net.kyori.adventure.text.event.ClickEvent;
 import net.kyori.adventure.text.event.HoverEvent;
 import net.kyori.adventure.text.minimessage.tag.resolver.Formatter;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
-import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -140,6 +140,6 @@ public final class ChatFormatListener implements Listener {
     }
 
     private static Component colour(Component message) {
-        return LegacyComponentSerializer.legacyAmpersand().deserialize(PlainTextComponentSerializer.plainText().serialize(message));
+        return ChatColourCodes.render(PlainTextComponentSerializer.plainText().serialize(message));
     }
 }
