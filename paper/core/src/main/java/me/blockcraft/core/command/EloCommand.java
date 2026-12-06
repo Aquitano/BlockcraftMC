@@ -46,10 +46,13 @@ public final class EloCommand {
                         }))
                 .then(Commands.argument("player", StringArgumentType.word())
                         .suggests((context, builder) -> {
-                            Bukkit.getOnlinePlayers().stream()
-                                    .map(Player::getName)
-                                    .filter(name -> name.toLowerCase().startsWith(builder.getRemainingLowerCase()))
-                                    .forEach(builder::suggest);
+                            if (context.getSource().getSender() instanceof Player viewer) {
+                                Bukkit.getOnlinePlayers().stream()
+                                        .filter(viewer::canSee)
+                                        .map(Player::getName)
+                                        .filter(name -> name.toLowerCase().startsWith(builder.getRemainingLowerCase()))
+                                        .forEach(builder::suggest);
+                            }
                             return builder.buildFuture();
                         })
                         .executes(context -> {
