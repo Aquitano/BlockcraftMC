@@ -4,6 +4,7 @@ import org.junit.Test;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.OptionalInt;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -61,6 +62,16 @@ public class ReinforcementsTest {
 
         assertTrue(tickets.exhausted());
         assertEquals(Optional.empty(), tickets.leader());
+    }
+
+    @Test
+    public void aFallWarnsOnceAtTheLowestMarkItReached() {
+        var warnings = List.of(50, 25, 10);
+
+        assertEquals(OptionalInt.of(50), Reinforcements.crossed(51, 50, warnings));
+        assertEquals(OptionalInt.empty(), Reinforcements.crossed(50, 49, warnings));
+        assertEquals(OptionalInt.of(10), Reinforcements.crossed(30, 8, warnings));
+        assertEquals(OptionalInt.empty(), Reinforcements.crossed(150, 150, warnings));
     }
 
     @Test

@@ -4,6 +4,7 @@ import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.OptionalInt;
 import java.util.function.IntUnaryOperator;
 import java.util.stream.IntStream;
 
@@ -41,6 +42,11 @@ public final class Reinforcements {
     private static int weighed(List<Optional<Faction>> owners, IntUnaryOperator weight, Faction faction) {
         return IntStream.range(0, owners.size())
                 .filter(index -> owners.get(index).filter(faction::equals).isPresent()).map(weight).sum();
+    }
+
+    /** The lowest of {@code warnings} a fall from {@code before} to {@code after} reinforcements reached, if any. */
+    static OptionalInt crossed(int before, int after, List<Integer> warnings) {
+        return warnings.stream().mapToInt(Integer::intValue).filter(warning -> after <= warning && warning < before).min();
     }
 
     /** Whether a faction is out; {@link #leader} then names the winner, none when both ran out together. */

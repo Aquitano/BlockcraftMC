@@ -742,6 +742,9 @@ post:
   label: "<tint><bold><letter></bold> <white><post>\n<state>\n<progress>"
   bar: "<tint><letter> <dark>· <white><post> <dark>· <state>"
   bar-priority: "<tint><letter> <dark>· <white><post> <dark>· <state> <dark>· <accent>Priority"
+tickets:
+  low-own: "<error>Only <accent><tickets> <error>reinforcements left!"
+  low-enemy: "<success>The enemy has only <accent><tickets> <success>reinforcements left"
 act:
   assault:
     banner: "<accent>LANDING <dark>· <muted>Priority post <accent><letter> <muted>counts ×<accent><weight>"

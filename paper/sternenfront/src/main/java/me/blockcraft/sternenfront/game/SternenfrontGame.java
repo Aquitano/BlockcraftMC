@@ -106,6 +106,7 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
+import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Set;
@@ -220,6 +221,8 @@ public final class SternenfrontGame implements RoundHost.Game {
     private final Map<UUID, Blaster> lastBolt = new HashMap<>();
     private final Set<UUID> strikesReady = new HashSet<>();
     private Reinforcements reinforcements;
+    /** Each side's reinforcements when the last second ended, to warn once as they fall past a mark. */
+    private final Map<Faction, Integer> ticketsBefore = new EnumMap<>(Faction.class);
     private RoundActs acts;
     /** From the assault on, who trails and which post they land next to. */
     private Optional<PriorityPost> front = Optional.empty();
@@ -1060,6 +1063,7 @@ public final class SternenfrontGame implements RoundHost.Game {
         tick = 0;
         fieldKills.clear();
         reinforcements = new Reinforcements(config.tickets());
+        ticketsBefore.clear();
         acts = new RoundActs(config.acts(), config.tickets());
         front = Optional.empty();
         relic = new Relic(this, map.relic(), config.relic().firstSeconds() * TICKS_PER_SECOND);
@@ -1172,11 +1176,24 @@ public final class SternenfrontGame implements RoundHost.Game {
             endRound(reinforcements.leader());
             return;
         }
+        warnTickets();
         acts.second(lowestTickets(), tick / TICKS_PER_SECOND).ifPresent(this::actBegins);
         objective.update(reinforcements, secondsLeft, tick);
         if (dirty) {
             dirty = false;
             refreshAll();
+        }
+    }
+
+    private void warnTickets() {
+        for (var faction : Faction.values()) {
+            int left = reinforcements.left(faction);
+            Reinforcements.crossed(ticketsBefore.getOrDefault(faction, config.tickets()), left, callouts.ticketWarnings()).ifPresent(warning -> {
+                var tickets = Formatter.number("tickets", left);
+                playersOf(faction).forEach(player -> notice(player, "tickets.low-own", tickets));
+                playersOf(faction.enemy()).forEach(player -> notice(player, "tickets.low-enemy", tickets));
+            });
+            ticketsBefore.put(faction, left);
         }
     }
 

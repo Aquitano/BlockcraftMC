@@ -356,6 +356,10 @@ post:
   bar: "<tint><letter> <dark>· <white><post> <dark>· <state>"
   bar-priority: "<tint><letter> <dark>· <white><post> <dark>· <state> <dark>· <accent>Schwerpunkt"
 
+tickets:
+  low-own: "<error>Nur noch <accent><tickets> <error>Verstärkung!"
+  low-enemy: "<success>Der Feind hat nur noch <accent><tickets> <success>Verstärkung"
+
 act:
   assault:
     banner: "<accent>LANDUNG <dark>· <muted>Schwerpunkt <accent><letter> <muted>zählt <accent><weight>-fach"
