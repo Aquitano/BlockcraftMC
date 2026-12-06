@@ -69,8 +69,10 @@ final class CosmeticMenu<C> extends Menu {
             if (milestone.isPresent()) {
                 lore.add(messages.get("cosmetics.earned-only"));
             }
-            kind.preview().ifPresent(preview -> lore.add(messages.get(menus.settings().enabled(player, PlayerSetting.EFFECTS)
-                    ? preview.loreKey() : "cosmetics.preview-disabled")));
+            if (!premiumLocked(choice)) {
+                kind.preview().ifPresent(preview -> lore.add(messages.get(menus.settings().enabled(player, PlayerSetting.EFFECTS)
+                        ? preview.loreKey() : "cosmetics.preview-disabled")));
+            }
             var icon = Items.of(kind.picture().apply(choice)).name(kind.name().apply(choice)).lore(lore)
                     .state(equipped ? MenuState.ACTIVE : unlocked ? MenuState.OWNED : MenuState.LOCKED);
             if (equipped) {
@@ -153,7 +155,7 @@ final class CosmeticMenu<C> extends Menu {
             if (earned && !owns(choice)) {
                 return false;
             }
-            return !equipped(player, choice);
+            return premiumLocked(choice) || !equipped(player, choice);
         }).orElse(true);
     }
 
