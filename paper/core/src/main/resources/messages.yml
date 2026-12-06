@@ -389,7 +389,7 @@ duration:
   year: Jahr
   years: Jahre
   remaining: "<time>"
-  permanent: "<dark_red>Permanent"
+  permanent: "<error>Permanent"
 mute:
   blocked:
     - "<prefix><muted>Derzeit ist der Chat für dich deaktiviert!"

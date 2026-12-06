@@ -225,7 +225,7 @@ tempban:
 mute:
   use-strafe: "<prefix><muted>Nutze <accent>/strafe \\<Spieler> \\<Nummer>"
   notify:
-    - "<prefix><muted>Der Spieler <error><player> <muted>wurde <muted>gemutet."
+    - "<prefix><muted>Der Spieler <error><player> <muted>wurde gemutet."
     - "<prefix><muted>Grund: <error><reason>"
     - "<prefix><muted>Von: <error><issuer>"
     - "<prefix><muted>Verbleibende Zeit: <error><remaining>"
@@ -310,7 +310,7 @@ check:
     - "<prefix><dark><strikethrough>---------------------------------"
     - ""
     - "<prefix><muted>Spieler: <accent><player>"
-    - "<prefix><muted>Gemuted von: <accent><issuer>"
+    - "<prefix><muted>Gemutet von: <accent><issuer>"
     - "<prefix><muted>Grund: <accent><reason>"
     - "<prefix><muted>Verbleibende Zeit: <accent><remaining>"
     - ""
@@ -443,7 +443,7 @@ warns:
   clear-confirm: "<success>Hier klicken<error>, um das Zurücksetzen der Warns von \"<accent><player><error>\" zu bestätigen."
   clear-hover: "<success>Alle Warns zurücksetzen…"
   cleared-all: "<prefix><success>Alle Warns wurden erfolgreich zurückgesetzt."
-  cleared: "<prefix><success>Die <accent>Warns (<count> Warns) <success>von \"<accent><player><success>\", wurden erfolgreich zurückgesetzt."
+  cleared: "<prefix><success>Die <accent>Warns (<count> Warns) <success>von \"<accent><player><success>\" wurden erfolgreich zurückgesetzt."
   get: "<prefix><success>Verwarnungen von <accent><player><success>: <accent><count><success>."
   entry: "<prefix><muted>#<number> <dark>| <white><reason> <dark>| <muted>von <accent><issuer>"
   no-reason: "<muted>ohne Grund"
@@ -460,7 +460,7 @@ werbung:
 tc:
   online-header: "<error>TeamChat <arrow><reset><muted>Im TeamChat sind gerade diese Spieler:"
   online-entry: "<muted>   - <error><player><muted> -<error> <server>"
-  usage: "<error>TeamChat <arrow><reset><muted>Verwende bitte <accent>/tc \\<message> <muted>um eine Nachricht an alle Team-Mitglieder zu senden."
+  usage: "<error>TeamChat <arrow><reset><muted>Verwende bitte <accent>/tc \\<Nachricht> <muted>um eine Nachricht an alle Team-Mitglieder zu senden."
   format: "<error>TeamChat <arrow><reset><accent><player><reset> (<server>): <primary><message>"
 watch:
   joined: "<prefix><error><player> <muted>ist online: <accent><reports> <muted>offene Reports, <accent><punishments> <muted>Strafen in den letzten <accent><days> <muted>Tagen."
@@ -620,7 +620,7 @@ whois:
 
 hub:
   unavailable: "<prefix><error>Derzeit sind keine Lobby-Server verfügbar."
-  already: "<prefix><error>Du bist bereits auf der Lobby."
+  already: "<prefix><error>Du bist bereits in der Lobby."
   connecting: "<prefix><success>Du wirst zur <accent>Lobby <success>verbunden."
 # /ranked: the queue for rated Duell series against a player of similar Elo.
 ranked:

@@ -15,7 +15,7 @@ duration:
   year: year
   years: years
   remaining: "<time>"
-  permanent: "<dark_red>Permanent"
+  permanent: "<error>Permanent"
 mute:
   blocked:
     - "<prefix><muted>You're currently muted!"
