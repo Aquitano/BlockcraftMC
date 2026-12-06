@@ -1,6 +1,7 @@
 package me.blockcraft.lobby.activity;
 
 import me.blockcraft.api.item.Items;
+import me.blockcraft.api.pack.MenuState;
 import me.blockcraft.api.menu.Menu;
 import me.blockcraft.common.message.Messages;
 import net.kyori.adventure.text.minimessage.tag.resolver.Formatter;
@@ -30,6 +31,7 @@ final class AdventMenu extends Menu {
             boolean today = day.getMonth() == Month.DECEMBER && day.getDayOfMonth() == door;
             var item = Items.of(claimed ? Material.PAPER : today ? Material.CHEST : Material.IRON_DOOR)
                     .name(messages.get("seasonal.door", Formatter.number("day", door)))
+                    .state(claimed ? MenuState.OWNED : today ? MenuState.AVAILABLE : MenuState.LOCKED)
                     .lore(messages.get(claimed ? "seasonal.advent-claimed" : today ? "seasonal.advent-open" : "seasonal.advent-closed")).build();
             if (today && !claimed) {
                 set(door - 1, item);
