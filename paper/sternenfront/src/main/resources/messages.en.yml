@@ -438,7 +438,7 @@ deploy:
   rerouted: "<prefix><error>Deployment point closed. <white>New target: <target><white>. <accent>Confirm the cost for <unit> <accent>again."
   lost-paid: "<prefix><error>Your deployment is unsafe. You won't be charged for <unit><error>. You'll deploy as <accent><class> <error>at a safe fallback point."
   status-waiting: "<white>Ready in <accent><seconds> <white>s <dark>· <white>Choose a spawn"
-  status-ready: "<white>Deploy in <accent><seconds> <white>s: <unit> <dark>· <white><target>"
+  status-ready: "<white>Autostart <accent><seconds> <white>s: <unit> <dark>· <white><target>"
   status-closed: "<status> <dark>· <accent>Right-click the planner <dark>· <white>Open menu"
   status-queued: "<success>Deployment queued <dark>· <success><accent><seconds> <success>s left"
   landing: "<white>Approaching <dark>· <muted>Doors open shortly"

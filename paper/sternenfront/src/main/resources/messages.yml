@@ -453,10 +453,10 @@ deploy:
   lost-paid: "<prefix><error>Dein Einsatzort ist unsicher. <unit> <error>kostet dich nichts: Du startest als <accent><class> <error>an einem sicheren Ersatzort."
   # One wording for the wait wherever it shows: the screen's status line, the tooltips and the action bar.
   # Waiting says that the spawn can be chosen meanwhile, as a marker's tooltip under it offers; ready counts down to
-  # the timer's deployment and names whom it deploys and where. The screen's status line holds 43 letters, and the
-  # longest class and spawn come to 42.
+  # the timer's deployment, which needs no click, and names whom it deploys and where. The screen's status line holds
+  # 43 letters, and the longest class and spawn come to 41.
   status-waiting: "<white>Bereit in <accent><seconds> <white>s <dark>· <white>Ort jetzt wählen"
-  status-ready: "<white>Einsatz in <accent><seconds> <white>s: <unit> <dark>· <white><target>"
+  status-ready: "<white>Autostart <accent><seconds> <white>s: <unit> <dark>· <white><target>"
   status-closed: "<status> <dark>· <accent>Rechtsklick mit dem Einsatzplaner <dark>· <white>Menü öffnen"
   status-queued: "<success>Einsatz vorgemerkt <dark>· <success>noch <accent><seconds> <success>s"
   landing: "<white>Landeanflug <dark>· <muted>die Türen öffnen sich gleich"
