@@ -137,7 +137,7 @@ minimap:
 # The key's name is the client's own, so the server can only assume how wide it draws: the default binding's name in
 # German, or in English for any other client.
 killcam:
-  watching: "<muted>Eliminated by <white><killer> <dark>· <wait> <dark>· <muted>Menu: <accent><key>"
+  watching: "<muted>Eliminated by <white><killer> <accent><health> <muted>HP <dark>· <wait> <dark>· <muted>Menu: <accent><key>"
   wait:
     waiting: "<muted>Ready in <accent><seconds> <muted>s"
     ready: "<muted>Autostart <accent><seconds> <muted>s"

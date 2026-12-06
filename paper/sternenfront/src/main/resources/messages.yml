@@ -830,9 +830,10 @@ minimap:
 # The key's name is the client's own, so the server can only assume how wide it draws: the default binding's name in
 # German, or in English for any other client.
 killcam:
-  # With the stage's countdown, as the deploy screen counts it, since the timer ends the shot. The smallest GUI is 426
-  # pixels wide, and the widest name with its countdown and the key's German name comes close.
-  watching: "<muted>Erledigt von <white><killer> <dark>· <wait> <dark>· <muted>Menü: <accent><key>"
+  # The killer's health as it was at the kill, and the stage's countdown as the deploy screen counts it, since the timer
+  # ends the shot. The smallest GUI is 426 pixels wide, and the widest name, a hero's health, the countdown and the
+  # key's German name come close.
+  watching: "<muted>Erledigt von <white><killer> <accent><health> <muted>LP <dark>· <wait> <dark>· <muted>Menü: <accent><key>"
   wait:
     waiting: "<muted>Bereit in <accent><seconds> <muted>s"
     ready: "<muted>Autostart <accent><seconds> <muted>s"

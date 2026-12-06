@@ -70,7 +70,7 @@ public final class Deployment {
     private final Runnable sidebarChanged;
     private final Map<UUID, DeployMenu> deployMenus = new HashMap<>();
     /** Whose kill a dead player watches before they choose where to deploy. */
-    private final Map<UUID, UUID> killers = new HashMap<>();
+    private final Map<UUID, Killer> killers = new HashMap<>();
     private final KillCam killCam;
     /** The controls each player last read on their screen, so a landing explains them again only when they change. */
     private final Map<UUID, List<String>> controls = new HashMap<>();
@@ -107,8 +107,11 @@ public final class Deployment {
         this.killCam = new KillCam(game, presentation, feel.killCam(), this);
     }
 
+    /** Who killed a player, with the health they had left at that moment, which the kill cam shows however it changes. */
+    private record Killer(UUID id, double health) { }
+
     void killedBy(Player victim, LivingEntity killer) {
-        killers.put(victim.getUniqueId(), killer.getUniqueId());
+        killers.put(victim.getUniqueId(), new Killer(killer.getUniqueId(), killer.getHealth()));
         killerNames.put(victim.getUniqueId(), game.nameOf(killer));
     }
 
@@ -124,10 +127,12 @@ public final class Deployment {
     void respawned(Player player) {
         briefing.remove(player.getUniqueId());
         game.fighter(player).choosing(Optional.of(newChoosing()));
-        var killer = Optional.ofNullable(killers.remove(player.getUniqueId())).map(Bukkit::getEntity)
+        var killer = Optional.ofNullable(killers.remove(player.getUniqueId()));
+        var body = killer.map(Killer::id).map(Bukkit::getEntity)
                 .filter(LivingEntity.class::isInstance).map(LivingEntity.class::cast)
                 .filter(game::onField).filter(ignored -> feel.killCam().ticks() > 0);
-        Tasks.sync(game.plugin(), () -> killer.ifPresentOrElse(by -> watchKiller(player, by), () -> openScreen(player)));
+        Tasks.sync(game.plugin(), () -> body.ifPresentOrElse(by -> watchKiller(player, by, killer.orElseThrow().health()),
+                () -> openScreen(player)));
     }
 
     /**
@@ -137,15 +142,15 @@ public final class Deployment {
      * shader pack: a player who cannot fly sinks below the death height, and the overview teleport that answers it,
      * acknowledged while the server holds them at the camera, fails the movement check every round trip.
      */
-    private void watchKiller(Player player, LivingEntity killer) {
+    private void watchKiller(Player player, LivingEntity killer, double health) {
         if (!player.isOnline() || game.phase() != GamePhase.INGAME || !game.isPlaying(player) || !game.choosing(player)) {
             return;
         }
         ghost(player);
-        var start = killCam.film(player, killer);
+        var start = killCam.film(player, killer, health);
         player.teleport(start.clone().subtract(0, player.getEyeHeight(), 0));
         presentation.black(player);
-        BlockcraftApi.get().notifications().status(player, killCam.hint(player, killer));
+        BlockcraftApi.get().notifications().status(player, killCam.hint(player, killer, health));
         clearNotice(player);
         openDeploy(player);
     }
