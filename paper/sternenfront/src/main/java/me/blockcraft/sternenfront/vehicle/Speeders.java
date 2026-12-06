@@ -6,6 +6,7 @@ import org.bukkit.entity.Display;
 import net.kyori.adventure.text.Component;
 import me.blockcraft.api.BlockcraftApi;
 import me.blockcraft.api.item.Items;
+import me.blockcraft.api.sound.Sounds;
 import me.blockcraft.api.world.BlocksChangedEvent;
 import me.blockcraft.sternenfront.appearance.Displays;
 import me.blockcraft.sternenfront.combat.Melee;
@@ -59,6 +60,7 @@ public final class Speeders implements Listener {
     private static final int DAMAGE_EFFECT_TICKS = 4;
     private static final int STEP_LOOKAHEAD_TICKS = 3;
     private static final int BOARDING_GRACE_TICKS = 10;
+    private static final int REFUSAL_REPEAT_TICKS = 20;
     private static final double RAM_REACH = 0.4;
     private static final double EXPLOSION_PUSH = 0.8;
 
@@ -93,6 +95,7 @@ public final class Speeders implements Listener {
     private final SternenfrontGame game;
     private final SpeederConfig config;
     private final List<Craft> craft = new ArrayList<>();
+    private final Map<UUID, Long> refused = new HashMap<>();
 
     public Speeders(SternenfrontGame game, SpeederConfig config) {
         this.game = game;
@@ -370,8 +373,13 @@ public final class Speeders implements Listener {
             return false;
         }
         var value = each.get();
-        if (!game.onField(player) || game.factionOf(player).filter(value.faction::equals).isEmpty()
-                || value.body == null || !value.body.getPassengers().isEmpty() || player.isInsideVehicle()) {
+        if (!game.onField(player) || value.body == null || player.isInsideVehicle()) {
+            return true;
+        }
+        var refusal = BoardingRefusal.of(game.factionOf(player).filter(value.faction::equals).isPresent(),
+                !value.body.getPassengers().isEmpty());
+        if (refusal.isPresent()) {
+            refuse(player, refusal.get());
             return true;
         }
         player.clearActiveItem();
@@ -379,6 +387,17 @@ public final class Speeders implements Listener {
         value.boarded = game.tick();
         player.sendMessage(game.messages(player).get("speeder.controls"));
         return true;
+    }
+
+    /** One click raises an event for each hand, and a held button repeats it, so the reason comes once a second. */
+    private void refuse(Player player, BoardingRefusal refusal) {
+        Long last = refused.get(player.getUniqueId());
+        if (last != null && game.tick() - last < REFUSAL_REPEAT_TICKS) {
+            return;
+        }
+        refused.put(player.getUniqueId(), game.tick());
+        Sounds.MENU_DENY.play(player);
+        game.feedback().notice(player, game.messages(player).get(refusal.message));
     }
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
@@ -461,5 +480,6 @@ public final class Speeders implements Listener {
     public void clear() {
         craft.forEach(each -> destroy(each, game.tick()));
         craft.clear();
+        refused.clear();
     }
 }

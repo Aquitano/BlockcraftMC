@@ -22,6 +22,8 @@ debug:
 
 join:
   introduction: "<prefix><muted>Republik gegen Separatisten: Halte mehr Posten als der Gegner und bring seine Verstärkung auf null. Deine Einheit wählst du beim Einsatz auf dem Schlachtfeld."
+  # To a player who takes a seat in the lobby, not to one who joins a running round or is seated again in place.
+  lobby: "<prefix><muted>Fraktion und Abstimmung sind freiwillig, ohne Wahl wirst du eingeteilt. <accent>Einheiten ansehen <muted>zeigt schon jetzt jede Klasse."
 
 # The lobby hotbar: one choice of the player's own, the round's votes, and the units to read up on. The shared hotbar
 # puts the click before each.
@@ -52,6 +54,10 @@ vote:
       sternenfront: "Tessar"
   map: "<arrow><primary><map>"
   builders: "<bullet><muted>Erbaut von <accent><builders>"
+  # A line on each known map's card, by its template's folder name, about the battlefield it chooses.
+  about:
+    sternenfront: "<bullet><muted>Ein Schiffswrack im Wüstensand, dazu Raffinerie und Basar"
+    sturmwerft: "<bullet><muted>Eine Werft am Meer: Trockendock, Kranbrücke und Turbinenhalle"
   chance: "den Zufall"
   choose: "<click>Wählen"
   preparing: "<prefix><muted>Die Map wird noch vorbereitet. Die Runde startet gleich."
@@ -197,9 +203,9 @@ blaster:
     - "<bullet><muted>Schaden <accent><damage> <icon:damage> <muted>pro Schuss"
     - "<bullet><muted>Reichweite <accent><range> m <icon:range>"
   venting: "<error>Der Blaster kühlt ab …"
-  overheated: "<error>Überhitzt! <muted>Abzug im markierten Feld kühlt sofort."
-  vent-hit: "<success>Notkühlung! <muted>Der Blaster ist bereit."
-  vent-miss: "<error>Daneben! <muted>Die Kühlung dauert länger."
+  overheated: "<error>Feuern im Feld kühlt"
+  vent-hit: "<success>Notkühlung! <muted>Bereit"
+  vent-miss: "<error>Vorbei! <muted>Kühlt länger"
   carbine:
     name: "<white>EE-3-Blasterkarabiner"
     lore:
@@ -453,10 +459,10 @@ deploy:
   lost-paid: "<prefix><error>Dein Einsatzort ist unsicher. <unit> <error>kostet dich nichts: Du startest als <accent><class> <error>an einem sicheren Ersatzort."
   # One wording for the wait wherever it shows: the screen's status line, the tooltips and the action bar.
   # Waiting says that the spawn can be chosen meanwhile, as a marker's tooltip under it offers; ready counts down to
-  # the timer's deployment and names whom it deploys and where. The screen's status line holds 43 letters, and the
-  # longest class and spawn come to 42.
+  # the timer's deployment, which needs no click, and names whom it deploys and where. The screen's status line holds
+  # 43 letters, and the longest class and spawn come to 41.
   status-waiting: "<white>Bereit in <accent><seconds> <white>s <dark>· <white>Ort jetzt wählen"
-  status-ready: "<white>Einsatz in <accent><seconds> <white>s: <unit> <dark>· <white><target>"
+  status-ready: "<white>Autostart <accent><seconds> <white>s: <unit> <dark>· <white><target>"
   status-closed: "<status> <dark>· <accent>Rechtsklick mit dem Einsatzplaner <dark>· <white>Menü öffnen"
   status-queued: "<success>Einsatz vorgemerkt <dark>· <success>noch <accent><seconds> <success>s"
   landing: "<white>Landeanflug <dark>· <muted>die Türen öffnen sich gleich"
@@ -580,6 +586,15 @@ deploy:
     hint: "Klick auf eine Karte wechselt die Einheit"
     fallback: "Ohne Bestätigung: kostenlos als <class>"
     retargeted: "Neues Ziel · Kosten erneut bestätigen"
+    # Over the map after a fall, one per fall in turn, from the field manual.
+    tips:
+      - "Rechtsklick halten: Zielen senkt Streuung"
+      - "Überhitzt? Abzug im markierten Feld kühlt"
+      - "Nach dem Sprint hebt sich die Waffe erst"
+      - "Mehr Posten halten senkt Feindverstärkung"
+      - "Kampfpunkte kaufen Helden beim Einsatz"
+      - "Feinde nahe sperren einen Posten als Ort"
+      - "Sanitäter und Medistationen heilen dich"
     # Beside the map, 27 letters to a line: after the star, 24 for the starred spawn, and its reason under it.
     recommended: "<target> empfohlen"
     # What a click on a marker does. The list above only names the spawns, so the help points at the map.
@@ -768,6 +783,11 @@ hero:
 
 recap:
   battle: "<muted>Kampfpunkte <white><points> <dark>· <muted>Posten <white><captures>"
+  # The one deed a fighter did most besides kills and captures, if any.
+  deed:
+    defence: "<muted>Posten verteidigt <white><count>"
+    assist: "<muted>Abschusshilfen <white><count>"
+    headshot: "<muted>Kopfschüsse <white><count>"
 
 feedback:
   kill: "<error>Abschuss <success>+<points> KP"
@@ -830,7 +850,14 @@ minimap:
 # The key's name is the client's own, so the server can only assume how wide it draws: the default binding's name in
 # German, or in English for any other client.
 killcam:
-  watching: "<muted>Ausgeschaltet von <white><killer> <dark>· <muted>Einsatzmenü öffnen: <accent><key>"
+  # The killer's health as it was at the kill, and the stage's countdown as the deploy screen counts it, since the timer
+  # ends the shot. The smallest GUI is 426 pixels wide, and the widest name, a hero's health, the countdown and the
+  # key's German name come close.
+  watching: "<muted>Erledigt von <white><killer> <accent><health> <muted>LP <dark>· <wait> <dark>· <muted>Menü: <accent><key>"
+  wait:
+    waiting: "<muted>Bereit in <accent><seconds> <muted>s"
+    ready: "<muted>Autostart <accent><seconds> <muted>s"
+    queued: "<success>Einsatz in <accent><seconds> <success>s"
   sneak-key:
     german: "Linke Umschalttaste"
     other: "Left Shift"
@@ -909,6 +936,8 @@ combat:
 speeder:
   name: "<faction> <dark>· <white>Speeder <dark>· <right>Einsteigen"
   controls: "<prefix><muted>Speeder: <accent>W <muted>Gas, <accent>S <muted>Bremse und rückwärts, <accent>A/D <muted>lenken, <accent>Sprint <muted>Boost, <accent>Klick <muted>Bordkanone, <accent>Shift <muted>absteigen. Hohes Tempo rammt Gegner."
+  enemy: "<error>Feindlicher Speeder"
+  occupied: "<error>Speeder besetzt"
   driving: "<accent>Speeder <dark>│ <white><health> LP <dark>│ <white><speed> m/s <dark>│ <muted>Boost <white><boost>%"
 
 support:

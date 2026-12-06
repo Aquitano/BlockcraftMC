@@ -12,6 +12,7 @@ import me.blockcraft.sternenfront.hero.Hero;
 import me.blockcraft.sternenfront.reinforcement.Reinforcement;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.TextComponent;
+import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.junit.Test;
 
@@ -178,6 +179,40 @@ public class DeployScreenTest {
             for (var kind : List.of("headquarters", "post", "dropship")) {
                 String label = plain("deploy.screen.button." + state + "." + kind).replace("<letter>", "E");
                 assertTrue(label, DeployScreen.labelWidth(label) <= 136);
+            }
+        }
+    }
+
+    @Test
+    public void theAutomaticCountdownFitsItsLineForEveryClassAndSpawn() {
+        for (var file : List.of("/messages.yml", "/messages.en.yml")) {
+            var language = Messages.load(Path.of("/nonexistent-deploy-screen-test"), () -> getClass().getResourceAsStream(file),
+                    Placeholder.parsed("accent", ""), Placeholder.parsed("dark", ""));
+            for (var faction : Faction.values()) {
+                for (var role : CombatClass.values()) {
+                    for (var kind : List.of("headquarters", "post", "dropship")) {
+                        var line = PlainTextComponentSerializer.plainText().serialize(language.get("deploy.status-ready",
+                                Placeholder.unparsed("seconds", "99"),
+                                Placeholder.component("unit", language.get(role.messageKey(faction) + ".short")),
+                                Placeholder.component("target", language.get("deploy.screen.target." + kind,
+                                        Placeholder.unparsed("letter", "E")))));
+                        assertTrue(file + " " + line, DeployScreen.labelWidth(line) <= DeployScreen.LINE_WIDTH);
+                    }
+                }
+            }
+        }
+    }
+
+    @Test
+    public void everyTipOfTheFieldManualFitsTheNoticeLine() {
+        for (var file : List.of("/messages.yml", "/messages.en.yml")) {
+            var tips = Messages.load(Path.of("/nonexistent-deploy-screen-test"), () -> getClass().getResourceAsStream(file))
+                    .getLines("deploy.screen.tips");
+            assertTrue(file, tips.size() > 1);
+            for (var tip : tips) {
+                String line = PlainTextComponentSerializer.plainText().serialize(tip);
+                assertEquals(line, DeployScreen.drawable(line), line);
+                assertTrue(file + " " + line, DeployScreen.labelWidth(line) <= DeployScreen.LINE_WIDTH);
             }
         }
     }

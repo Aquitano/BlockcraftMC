@@ -11,7 +11,9 @@ import me.blockcraft.api.task.Tasks;
 import me.blockcraft.sternenfront.config.FeelConfig;
 import me.blockcraft.sternenfront.menu.DeployMenu;
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.minimessage.tag.resolver.Formatter;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
+import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
 import org.bukkit.entity.ItemDisplay;
@@ -25,6 +27,7 @@ import org.bukkit.util.Vector;
 
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalInt;
@@ -60,13 +63,15 @@ final class KillCam implements Listener {
         private final Player viewer;
         private final LivingEntity killer;
         private final ItemDisplay camera;
+        private final double health;
         private int age;
         private boolean seen;
         private OptionalInt endsAt = OptionalInt.empty();
 
-        private Shot(Player viewer, LivingEntity killer, ItemDisplay camera) {
+        private Shot(Player viewer, LivingEntity killer, double health, ItemDisplay camera) {
             this.viewer = viewer;
             this.killer = killer;
+            this.health = health;
             this.camera = camera;
         }
 
@@ -114,20 +119,25 @@ final class KillCam implements Listener {
 
         /** Who the camera shows and how to get the menu back, for as long as the player watches. */
         private void hint() {
-            BlockcraftApi.get().notifications().status(viewer, KillCam.this.hint(viewer, killer));
+            BlockcraftApi.get().notifications().status(viewer, KillCam.this.hint(viewer, killer, health));
         }
     }
 
     /**
-     * Who killed {@code viewer} and the key that opens the menu again, on a plate as wide as the line. The client names
-     * the key, so the plate takes the width of the default binding's name in the client's language.
+     * Who killed {@code viewer} with the {@code health} they had left, when the deploy timer ends the shot, and the key
+     * that opens the menu again, on a plate as wide as the line. The client names the key, so the plate takes the width
+     * of the default binding's name in the client's language.
      */
-    Component hint(Player viewer, LivingEntity killer) {
+    Component hint(Player viewer, LivingEntity killer, double health) {
         var messages = game.messages();
-        var by = Placeholder.component("killer", game.nameOf(killer).apply(game.messages(viewer)));
+        var localized = PaperLanguage.messages(messages, viewer);
+        var by = TagResolver.resolver(Placeholder.component("killer", game.nameOf(killer).apply(game.messages(viewer))),
+                Formatter.number("health", Math.ceil(health)));
+        var wait = Placeholder.component("wait", localized.get("killcam.wait." + deployment.stage(viewer).name().toLowerCase(Locale.ROOT),
+                Formatter.number("seconds", deployment.countdown(viewer))));
         var assumed = messages.get("killcam.sneak-key." + (viewer.locale().getLanguage().equals("de") ? "german" : "other"));
-        return deployment.overWorld(viewer, PaperLanguage.messages(messages, viewer).get("killcam.watching", by, Placeholder.component("key", Component.keybind("key.sneak"))),
-                UiFont.width(PaperLanguage.messages(messages, viewer).get("killcam.watching", by, Placeholder.component("key", assumed))));
+        return deployment.overWorld(viewer, localized.get("killcam.watching", by, wait, Placeholder.component("key", Component.keybind("key.sneak"))),
+                UiFont.width(localized.get("killcam.watching", by, wait, Placeholder.component("key", assumed))));
     }
 
     KillCam(SternenfrontGame game, BattlePresentation presentation, FeelConfig.KillCam settings, Deployment deployment) {
@@ -138,8 +148,11 @@ final class KillCam implements Listener {
         game.plugin().getServer().getPluginManager().registerEvents(this, game.plugin());
     }
 
-    /** Starts the shot of {@code killer} and returns where its camera starts, for the player's eyes to be there too. */
-    Location film(Player viewer, LivingEntity killer) {
+    /**
+     * Starts the shot of {@code killer}, who had {@code health} left at the kill, and returns where its camera starts,
+     * for the player's eyes to be there too.
+     */
+    Location film(Player viewer, LivingEntity killer, double health) {
         stop(viewer);
         var start = spot(killer);
         var camera = start.getWorld().spawn(start, ItemDisplay.class, display -> {
@@ -148,7 +161,7 @@ final class KillCam implements Listener {
             display.setTeleportDuration(FOLLOW_TICKS);
         });
         viewer.showEntity(game.plugin(), camera);
-        var shot = new Shot(viewer, killer, camera);
+        var shot = new Shot(viewer, killer, health, camera);
         shots.put(viewer.getUniqueId(), shot);
         shot.runTaskTimer(game.plugin(), 1, 1);
         return start;

@@ -20,6 +20,12 @@ final class RoundTally {
 
     enum Deed { KILL, HEADSHOT, ASSIST, DEFENCE, CAPTURE }
 
+    /**
+     * The deeds a recap may single out beside the kills the shared summary counts and the captures its own line does,
+     * the help to others first: on a tie the earlier one stands out.
+     */
+    private static final List<Deed> STANDOUTS = List.of(Deed.DEFENCE, Deed.ASSIST, Deed.HEADSHOT);
+
     record Award(String key, UUID winner, int value) { }
 
     static final class Line {
@@ -32,6 +38,12 @@ final class RoundTally {
 
         int count(Deed deed) {
             return deeds.getOrDefault(deed, 0);
+        }
+
+        /** Which of the standouts this fighter did most, and nothing if they did none of them. */
+        Optional<Deed> standout() {
+            return STANDOUTS.stream().filter(deed -> count(deed) > 0)
+                    .reduce((best, next) -> count(next) > count(best) ? next : best);
         }
     }
 

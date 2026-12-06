@@ -4,6 +4,7 @@ import me.blockcraft.sternenfront.game.RoundTally.Deed;
 import org.junit.Test;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 import static org.junit.Assert.assertEquals;
@@ -27,6 +28,23 @@ public class RoundTallyTest {
         tally.did(ann, Deed.HEADSHOT);
 
         assertEquals(List.of(new RoundTally.Award("mvp", ann, 500), new RoundTally.Award("conqueror", ben, 2)), tally.awards());
+    }
+
+    @Test
+    public void theRecapSinglesOutTheMostDoneDeedBesidesKillsAndCapturesWithHelpFirstOnATie() {
+        var tally = new RoundTally();
+        tally.did(ann, Deed.KILL);
+        tally.did(ann, Deed.CAPTURE);
+        assertEquals(Optional.empty(), tally.lines().get(ann).standout());
+        tally.did(ann, Deed.HEADSHOT);
+        tally.did(ann, Deed.HEADSHOT);
+        tally.did(ann, Deed.ASSIST);
+        assertEquals(Optional.of(Deed.HEADSHOT), tally.lines().get(ann).standout());
+        tally.did(ann, Deed.ASSIST);
+        assertEquals(Optional.of(Deed.ASSIST), tally.lines().get(ann).standout());
+        tally.did(ann, Deed.DEFENCE);
+        tally.did(ann, Deed.DEFENCE);
+        assertEquals(Optional.of(Deed.DEFENCE), tally.lines().get(ann).standout());
     }
 
     @Test

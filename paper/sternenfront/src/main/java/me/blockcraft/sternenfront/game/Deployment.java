@@ -70,7 +70,7 @@ public final class Deployment {
     private final Runnable sidebarChanged;
     private final Map<UUID, DeployMenu> deployMenus = new HashMap<>();
     /** Whose kill a dead player watches before they choose where to deploy. */
-    private final Map<UUID, UUID> killers = new HashMap<>();
+    private final Map<UUID, Killer> killers = new HashMap<>();
     private final KillCam killCam;
     /** The controls each player last read on their screen, so a landing explains them again only when they change. */
     private final Map<UUID, List<String>> controls = new HashMap<>();
@@ -85,6 +85,8 @@ public final class Deployment {
     private final Set<UUID> retargeted = new HashSet<>();
     /** Who put each dead player on the deploy screen, for its header, until they land. */
     private final Map<UUID, java.util.function.Function<Messages, Component>> killerNames = new HashMap<>();
+    /** How often each player has fallen this round, which picks the field manual's tip their deploy screen shows. */
+    private final Map<UUID, Integer> falls = new HashMap<>();
 
     /** Why a spawn is closed to a side: a post it does not hold or where enemies are near, or the dropship outside its assault. */
     public enum Lock {
@@ -107,9 +109,19 @@ public final class Deployment {
         this.killCam = new KillCam(game, presentation, feel.killCam(), this);
     }
 
+    /** Who killed a player, with the health they had left at that moment, which the kill cam shows however it changes. */
+    private record Killer(UUID id, double health) { }
+
     void killedBy(Player victim, LivingEntity killer) {
-        killers.put(victim.getUniqueId(), killer.getUniqueId());
+        killers.put(victim.getUniqueId(), new Killer(killer.getUniqueId(), killer.getHealth()));
         killerNames.put(victim.getUniqueId(), game.nameOf(killer));
+    }
+
+    /** The field manual's tip for a fallen player's deploy screen, one after another with each fall. */
+    public Optional<Component> tip(Player player) {
+        var tips = game.messages(player).getLines("deploy.screen.tips");
+        return Optional.ofNullable(falls.get(player.getUniqueId())).filter(ignored -> !tips.isEmpty())
+                .map(fell -> tips.get((fell - 1) % tips.size()));
     }
 
     /** Who killed the player now choosing, if anyone did. */
@@ -123,11 +135,14 @@ public final class Deployment {
      */
     void respawned(Player player) {
         briefing.remove(player.getUniqueId());
+        falls.merge(player.getUniqueId(), 1, Integer::sum);
         game.fighter(player).choosing(Optional.of(newChoosing()));
-        var killer = Optional.ofNullable(killers.remove(player.getUniqueId())).map(Bukkit::getEntity)
+        var killer = Optional.ofNullable(killers.remove(player.getUniqueId()));
+        var body = killer.map(Killer::id).map(Bukkit::getEntity)
                 .filter(LivingEntity.class::isInstance).map(LivingEntity.class::cast)
                 .filter(game::onField).filter(ignored -> feel.killCam().ticks() > 0);
-        Tasks.sync(game.plugin(), () -> killer.ifPresentOrElse(by -> watchKiller(player, by), () -> openScreen(player)));
+        Tasks.sync(game.plugin(), () -> body.ifPresentOrElse(by -> watchKiller(player, by, killer.orElseThrow().health()),
+                () -> openScreen(player)));
     }
 
     /**
@@ -137,15 +152,15 @@ public final class Deployment {
      * shader pack: a player who cannot fly sinks below the death height, and the overview teleport that answers it,
      * acknowledged while the server holds them at the camera, fails the movement check every round trip.
      */
-    private void watchKiller(Player player, LivingEntity killer) {
+    private void watchKiller(Player player, LivingEntity killer, double health) {
         if (!player.isOnline() || game.phase() != GamePhase.INGAME || !game.isPlaying(player) || !game.choosing(player)) {
             return;
         }
         ghost(player);
-        var start = killCam.film(player, killer);
+        var start = killCam.film(player, killer, health);
         player.teleport(start.clone().subtract(0, player.getEyeHeight(), 0));
         presentation.black(player);
-        BlockcraftApi.get().notifications().status(player, killCam.hint(player, killer));
+        BlockcraftApi.get().notifications().status(player, killCam.hint(player, killer, health));
         clearNotice(player);
         openDeploy(player);
     }
@@ -743,13 +758,16 @@ public final class Deployment {
         boolean first = !controls.containsKey(id) && !briefing.containsKey(id);
         var defaults = player.locale().getLanguage().equals("de") ? ClickNames.GERMAN : ClickNames.ENGLISH;
         var localized = game.messages(player);
-        var bound = controlLines(localized, weapon, keys, first, CONTROL_BINDINGS.stream().<Component>map(Component::keybind).toList(),
+        var bound = controlLines(localized, weapon, keys, CONTROL_BINDINGS.stream().<Component>map(Component::keybind).toList(),
                 Component.keybind("key.attack"), Component.keybind("key.use"));
-        var assumed = controlLines(localized, weapon, keys, first, CONTROL_KEYS.stream().<Component>map(Component::text).toList(),
+        var assumed = controlLines(localized, weapon, keys, CONTROL_KEYS.stream().<Component>map(Component::text).toList(),
                 Component.text(defaults.attack()), Component.text(defaults.use()));
         var lines = new ArrayList<Minimap.Line>();
         for (int index = 0; index < bound.size(); index++) {
             lines.add(new Minimap.Line(bound.get(index), UiFont.width(assumed.get(index))));
+        }
+        if (first && postToHeadFor(player).isPresent()) {
+            lines.add(Minimap.Line.of(localized.get("deploy.target")));
         }
         briefing.put(id, told);
         if (!game.brief(player, lines, () -> told(id, told))) {
@@ -764,11 +782,11 @@ public final class Deployment {
     }
 
     /**
-     * What the weapon's clicks do, which key each ability is on by the name its tile has, and on a {@code first} landing what the yellow corners
-     * mean, a line each. {@code named}, {@code attack} and {@code use} name the keys: the client's own bindings for the
-     * line a player reads, and the default ones' names for the width the line is centred by.
+     * What the weapon's clicks do and which key each ability is on by the name its tile has, a line each. {@code named},
+     * {@code attack} and {@code use} name the keys: the client's own bindings for the line a player reads, and the
+     * default ones' names for the width the line is centred by.
      */
-    private static List<Component> controlLines(Messages messages, Optional<String> weapon, List<String> keys, boolean first, List<Component> named,
+    private static List<Component> controlLines(Messages messages, Optional<String> weapon, List<String> keys, List<Component> named,
                                          Component attack, Component use) {
         var lines = new ArrayList<Component>();
         weapon.ifPresent(key -> lines.add(messages.get(key, Placeholder.component("attack", attack), Placeholder.component("use", use))));
@@ -780,9 +798,6 @@ public final class Deployment {
         }
         if (!abilities.isEmpty()) {
             lines.add(Component.join(JoinConfiguration.separator(messages.get("deploy.controls-gap")), abilities));
-        }
-        if (first) {
-            lines.add(messages.get("deploy.target"));
         }
         return lines;
     }
@@ -805,6 +820,7 @@ public final class Deployment {
         briefing.remove(player.getUniqueId());
         killers.remove(player.getUniqueId());
         killerNames.remove(player.getUniqueId());
+        falls.remove(player.getUniqueId());
         clearNotice(player);
     }
 
@@ -812,6 +828,7 @@ public final class Deployment {
         killCam.clear();
         killers.clear();
         killerNames.clear();
+        falls.clear();
         deployMenus.clear();
         refusals.clear();
         retargeted.clear();

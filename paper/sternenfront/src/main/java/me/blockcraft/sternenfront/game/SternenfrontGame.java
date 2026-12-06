@@ -113,6 +113,7 @@ import java.util.HashSet;
 import java.util.Set;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
@@ -177,6 +178,7 @@ public final class SternenfrontGame implements RoundHost.Game {
     private final ClientLink link;
     private final PresentationConfig presentationConfig;
     private final BattleEffects effects;
+    private final DistantBattle distantBattle;
     private final Spectacle spectacle;
     private final BattleMusic music;
     private final BattleRadio radio;
@@ -268,13 +270,16 @@ public final class SternenfrontGame implements RoundHost.Game {
         this.sidebar = new GameSidebar(messages.get("scoreboard.title"), round);
         this.entrance = new LobbyEntrance(round, countdown, hotbar, () -> Optional.of(lobby),
                 () -> Optional.of(phase() == GamePhase.INGAME ? map.spectatorSpawn() : lobby),
-                OptionalInt.of(config.fullSeconds()), player -> { });
+                OptionalInt.of(config.fullSeconds()), player -> {
+                    if (!scope.reseating()) player.sendMessage(messages(player).get("join.lobby"));
+                });
         this.posts = new Posts(messages, map.posts(), config.captureSeconds());
         this.handling = WeaponHandling.from(plugin.getConfig().getConfigurationSection("combat.handling"));
         this.presentationConfig = PresentationConfig.from(plugin.getConfig());
         this.bolts = new Bolts(this);
         this.link = new ClientLink(this, ClientLink.shotRules(plugin.getConfig()));
         this.effects = new BattleEffects(this);
+        this.distantBattle = new DistantBattle(this, DistantBattle.Settings.from(plugin.getConfig()));
         this.spectacle = new Spectacle(this);
         this.music = new BattleMusic(this, BattleMusic.Settings.from(plugin.getConfig()));
         this.radio = new BattleRadio(plugin, plugin.getConfig(), (player, call) -> {
@@ -444,6 +449,10 @@ public final class SternenfrontGame implements RoundHost.Game {
 
     public CombatAnalytics analytics() {
         return analytics;
+    }
+
+    public DistantBattle distantBattle() {
+        return distantBattle;
     }
 
     public CombatFeedback feedback() {
@@ -862,10 +871,15 @@ public final class SternenfrontGame implements RoundHost.Game {
         for (var choice : vote.choices()) {
             var art = mapArt.getOrDefault(choice.key(), VoteScreen.MapArt.UNKNOWN);
             String label = "vote.screen.label." + choice.key();
+            String about = "vote.about." + choice.key();
+            var lore = new ArrayList<Component>();
+            if (localized.has(about)) lore.add(localized.get(about));
+            if (!choice.builders().isEmpty()) {
+                lore.add(localized.get("vote.builders", Placeholder.unparsed("builders", String.join(", ", choice.builders()))));
+            }
             cards.add(new VoteScreen.Card(Optional.of(choice.key()), art.card(), art.icon(),
                     localized.get("vote.map", Placeholder.unparsed("map", choice.name())), localized.has(label) ? plain(localized, label) : choice.name(),
-                    choice.builders().isEmpty() ? List.of() : List.of(localized.get("vote.builders",
-                            Placeholder.unparsed("builders", String.join(", ", choice.builders())))), vote.votes(Optional.of(choice.key()))));
+                    lore, vote.votes(Optional.of(choice.key()))));
         }
         var settled = vote.open() ? Optional.<Optional<String>>empty()
                 : Optional.of(vote.decided().or(() -> vote.choices().stream().findFirst()).map(MapVote.Choice::key));
@@ -1116,6 +1130,7 @@ public final class SternenfrontGame implements RoundHost.Game {
     private void tickRound() {
         tick++;
         effects.tick(tick);
+        distantBattle.tick(tick);
         spectacle.tick(tick);
         posts.tick(tick);
         playMusic();
@@ -1572,7 +1587,7 @@ public final class SternenfrontGame implements RoundHost.Game {
         var eye = player.getEyeLocation();
         player.getWorld().playSound(eye, Sound.BLOCK_FIRE_EXTINGUISH, 0.7f, 1.6f);
         player.getWorld().spawnParticle(Particle.SMOKE, eye.add(eye.getDirection().multiply(0.6)), 8, 0.1, 0.1, 0.1, 0.02);
-        BlockcraftApi.get().notifications().feedbackNow(player, messages(player).get("blaster.overheated"), 10);
+        feedback.notice(player, messages(player).get("blaster.overheated"));
     }
 
     private void vented(Player player) {
@@ -1583,13 +1598,13 @@ public final class SternenfrontGame implements RoundHost.Game {
         player.getWorld().spawnParticle(Particle.CLOUD, muzzle, 6, 0.08, 0.08, 0.08, 0.03);
         player.getWorld().spawnParticle(Particle.WHITE_SMOKE, muzzle, 8, 0.1, 0.1, 0.1, 0.02);
         player.setExp(0);
-        BlockcraftApi.get().notifications().feedbackNow(player, messages(player).get("blaster.vent-hit"), 10);
+        feedback.notice(player, messages(player).get("blaster.vent-hit"));
     }
 
     private void ventMissed(Player player) {
         player.playSound(player.getEyeLocation(), Sound.BLOCK_NOTE_BLOCK_BASS, SoundCategory.PLAYERS, 0.9f, 0.5f);
         player.playSound(player.getEyeLocation(), Sound.BLOCK_LAVA_EXTINGUISH, SoundCategory.PLAYERS, 0.4f, 1.4f);
-        BlockcraftApi.get().notifications().feedbackNow(player, messages(player).get("blaster.vent-miss"), 10);
+        feedback.notice(player, messages(player).get("blaster.vent-miss"));
     }
 
     /** F uses the first ability of a class or a hero, Q the second. */
@@ -2080,9 +2095,12 @@ public final class SternenfrontGame implements RoundHost.Game {
         var awards = tally.awards();
         awards.forEach(award -> Optional.ofNullable(Bukkit.getPlayer(award.winner()))
                 .ifPresent(player -> summary.awardCoins(player, config.rewards().award())));
-        tally.lines().forEach((id, line) -> Optional.ofNullable(Bukkit.getPlayer(id)).ifPresent(player ->
-                summary.note(player, messages(player).get("recap.battle", Formatter.number("points", line.points()),
-                        Formatter.number("captures", line.count(RoundTally.Deed.CAPTURE))))));
+        tally.lines().forEach((id, line) -> Optional.ofNullable(Bukkit.getPlayer(id)).ifPresent(player -> {
+            summary.note(player, messages(player).get("recap.battle", Formatter.number("points", line.points()),
+                    Formatter.number("captures", line.count(RoundTally.Deed.CAPTURE))));
+            line.standout().ifPresent(deed -> summary.note(player, messages(player).get(
+                    "recap.deed." + deed.name().toLowerCase(Locale.ROOT), Formatter.number("count", line.count(deed)))));
+        }));
         round.end();
         announce(awards);
         career.close(tally.lines());
@@ -2110,6 +2128,7 @@ public final class SternenfrontGame implements RoundHost.Game {
         bolts.clear();
         glint.clear();
         effects.clear();
+        distantBattle.clear();
         spectacle.clear();
         music.clear();
         radio.close();
