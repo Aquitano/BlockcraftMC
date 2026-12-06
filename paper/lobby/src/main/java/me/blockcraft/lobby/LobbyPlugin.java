@@ -125,7 +125,6 @@ public final class LobbyPlugin extends JavaPlugin {
         var profiles = api.profiles();
         var messages = Messages.load(getDataPath(), () -> getResource("messages.yml"), () -> getResource("messages.en.yml"), api.tags());
         var locations = Locations.load(api.map().file(this, "locations.yml"), LobbyLocation::key);
-        var coins = api.coins();
         var luckPerms = LuckPermsProvider.get();
 
         var trails = new Trails(config.trailIntervalTicks(), config.trailViewDistance());
@@ -138,7 +137,7 @@ public final class LobbyPlugin extends JavaPlugin {
                 parkour::running);
         closables.add(throwFight);
         var items = new LobbyItems(messages, throwFight::item);
-        var secrets = new Secrets(this, messages, api.unlocks(), coins, config.secretReward());
+        var secrets = new Secrets(this, messages, config.secretReward());
         var chunks = new ChunkTickets(this);
         var spotEntities = new SpotEntities(chunks);
         register(spotEntities);
