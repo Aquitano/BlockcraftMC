@@ -728,6 +728,7 @@ relic:
   lost: "<prefix><muted>The <accent>Darksaber <muted>returns to its resting place."
 post:
   capture-banner: "<accent>Post <letter> <muted>secured"
+  lost-banner: "<error>Post <letter> <muted>lost"
   raffinerie: Refinery
   wrack: Wreck
   basar: Bazaar

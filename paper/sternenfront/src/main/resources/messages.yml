@@ -341,6 +341,7 @@ relic:
 
 post:
   capture-banner: "<accent>Posten <letter> <muted>gesichert"
+  lost-banner: "<error>Posten <letter> <muted>verloren"
   raffinerie: "Raffinerie"
   wrack: "Wrack"
   basar: "Basar"

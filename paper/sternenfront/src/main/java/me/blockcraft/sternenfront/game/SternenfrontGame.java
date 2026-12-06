@@ -120,6 +120,7 @@ import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.function.BiConsumer;
 import java.util.function.Function;
+import java.util.stream.Stream;
 
 /**
  * One round of Sternenfront: the Kolonien against the Hegemonie for the map's command posts. In the lobby players
@@ -193,6 +194,7 @@ public final class SternenfrontGame implements RoundHost.Game {
     private final ObjectiveHud objective;
     private final FieldObjectives fieldObjectives;
     private final Minimap minimap;
+    private final Callouts callouts;
     private final KillFeed killFeed;
     private final Battlefield battlefield;
     private final SupportRewards support;
@@ -293,6 +295,7 @@ public final class SternenfrontGame implements RoundHost.Game {
         this.objective = new ObjectiveHud(this);
         this.fieldObjectives = new FieldObjectives(this, maps.file(FIELD_OBJECTIVES));
         this.minimap = new Minimap(this, Minimap.Settings.from(plugin.getConfig()));
+        this.callouts = Callouts.from(plugin.getConfig());
         this.killFeed = KillFeed.from(plugin.getConfig());
         this.deployment = new Deployment(this, spawnSpots, feel, presentation, () -> dirty = true);
         this.battlefield = new Battlefield(this, Battlefield.Rules.from(plugin.getConfig()));
@@ -1230,19 +1233,32 @@ public final class SternenfrontGame implements RoundHost.Game {
                     awardPoints(player, heroes.config().points().capture(), CombatFeedback.Reward.CAPTURE);
                 });
                 announce(captured.by());
+                playersOf(captured.by()).filter(player -> !event.present().contains(player))
+                        .forEach(player -> notice(player, "post.capture-banner", posts.name(event.index(), messages(player))));
             }
             case CommandPost.Change.Neutralised neutralised -> {
                 radio.post(BattleRadio.Event.LOST, neutralised.from(), event.index(), tick);
                 event.present().forEach(player -> awardPoints(player, heroes.config().points().neutralise(),
                         CombatFeedback.Reward.NEUTRALISE));
                 announce(neutralised.from().enemy());
+                playersOf(neutralised.from())
+                        .forEach(player -> notice(player, "post.lost-banner", posts.name(event.index(), messages(player))));
             }
         }
         dirty = true;
     }
 
     private void announce(Faction gaining) {
-        round.players().stream().filter(player -> factionOf(player).filter(gaining::equals).isPresent()).forEach(Sounds.NOTIFY::play);
+        playersOf(gaining).forEach(Sounds.NOTIFY::play);
+    }
+
+    private Stream<Player> playersOf(Faction faction) {
+        return round.players().stream().filter(player -> factionOf(player).filter(faction::equals).isPresent());
+    }
+
+    /** A line under the objective unless a banner or the landing's lines have it, which drops it. */
+    private void notice(Player player, String key, TagResolver... details) {
+        minimap.notice(player, messages(player).get(key, details), callouts.bannerTicks());
     }
 
     private void guardHeadquarters(LivingEntity player, Faction faction) {

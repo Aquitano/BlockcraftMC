@@ -81,6 +81,8 @@ final class Minimap implements Listener {
         private int briefingTicks;
         /** Whether the line shown is one of the briefing's, which is for a player on the field alone. */
         private boolean briefed;
+        /** Whether the line shown is a notice, which any later line may replace. */
+        private boolean notice;
         private Line drawnAnnouncement = Line.NONE;
         private boolean shown;
     }
@@ -128,8 +130,27 @@ final class Minimap implements Listener {
         }
         panel.announcement = Line.of(line);
         panel.briefed = false;
+        panel.notice = false;
         panel.announcedUntil = game.tick() + ticks;
         draw(player, panel.drawnMap, panel.drawnFeed, game.tick());
+        return true;
+    }
+
+    /**
+     * {@code line} like {@link #announce}, but only where no announcement or briefing has the line now or waits for it;
+     * false where it was dropped.
+     */
+    boolean notice(Player player, Component line, int ticks) {
+        var panel = panels.get(player.getUniqueId());
+        long tick = game.tick();
+        if (panel == null || !panel.shown || !panel.briefing.isEmpty() || tick < panel.announcedUntil && !panel.notice) {
+            return false;
+        }
+        panel.announcement = Line.of(line);
+        panel.briefed = false;
+        panel.notice = true;
+        panel.announcedUntil = tick + ticks;
+        draw(player, panel.drawnMap, panel.drawnFeed, tick);
         return true;
     }
 
@@ -235,10 +256,11 @@ final class Minimap implements Listener {
         if (!game.onField(viewer)) {
             panel.briefing.clear();
             if (panel.briefed) panel.announcedUntil = tick;
-        } else if (tick >= panel.announcedUntil && !panel.briefing.isEmpty()) {
+        } else if ((tick >= panel.announcedUntil || panel.notice) && !panel.briefing.isEmpty()) {
             var next = panel.briefing.poll();
             panel.announcement = next.line();
             panel.briefed = true;
+            panel.notice = false;
             next.shown().run();
             panel.announcedUntil = tick + panel.briefingTicks;
         }

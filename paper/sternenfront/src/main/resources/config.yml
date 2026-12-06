@@ -356,6 +356,11 @@ acts:
   comeback-hero-share: 0.5
   storm-sight-share: 0.6
 
+# A post taken or lost, and the other news of the round, stands under the objective for banner-ticks for the players
+# who did not see it happen. It never cuts off a banner or the landing's lines; a player whose line is taken goes without.
+callouts:
+  banner-ticks: 60
+
 # One player alone takes a neutral post in capture-seconds; a lead of two or three is two or three times as fast.
 posts:
   capture-seconds: 12
