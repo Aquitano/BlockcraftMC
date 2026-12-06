@@ -197,9 +197,9 @@ blaster:
     - "<bullet><muted>Schaden <accent><damage> <icon:damage> <muted>pro Schuss"
     - "<bullet><muted>Reichweite <accent><range> m <icon:range>"
   venting: "<error>Der Blaster kühlt ab …"
-  overheated: "<error>Überhitzt! <muted>Abzug im markierten Feld kühlt sofort."
-  vent-hit: "<success>Notkühlung! <muted>Der Blaster ist bereit."
-  vent-miss: "<error>Daneben! <muted>Die Kühlung dauert länger."
+  overheated: "<error>Feuern im Feld kühlt"
+  vent-hit: "<success>Notkühlung! <muted>Bereit"
+  vent-miss: "<error>Vorbei! <muted>Kühlt länger"
   carbine:
     name: "<white>EE-3-Blasterkarabiner"
     lore:

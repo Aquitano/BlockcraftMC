@@ -207,7 +207,7 @@ public final class CombatFeedback {
      */
     private static final int AIM_HOLD_TICKS = 40;
     /** Wide enough for the longest popup, so the line does not slide when one appears. */
-    private static final int REWARD_WIDTH = 104;
+    static final int REWARD_WIDTH = 104;
     private static final double LOW_HEALTH = 0.4;
     private static final double LOW_HEALTH_REDNESS = 0.8;
     private static final double HIT_FLASH_TICKS = 10;

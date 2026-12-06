@@ -656,9 +656,9 @@ blaster:
   - <bullet><muted>Damage <accent><damage> <icon:damage> <muted>per shot
   - <bullet><muted>Range <accent><range> m <icon:range>
   venting: <error>Blaster cooling…
-  overheated: <error>Overheated! <muted>Pull the trigger in the marked zone to cool instantly.
-  vent-hit: <success>Emergency cooling! <muted>Your blaster is ready.
-  vent-miss: <error>Missed! <muted>Cooling will take longer.
+  overheated: "<error>Fire in mark to cool"
+  vent-hit: "<success>Vented! <muted>Ready"
+  vent-miss: "<error>Missed! <muted>Cools slower"
 ability:
   cooldown: <error><ability> <muted>will be ready in <accent><seconds> s<muted>.
   no-room: <error>There is no room here.
