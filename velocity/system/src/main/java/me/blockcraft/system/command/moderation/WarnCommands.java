@@ -45,6 +45,9 @@ public final class WarnCommands {
     private record PendingClear(String players, Instant askedAt) {
     }
 
+    private record ForcedWarn(String command, Instant at) {
+    }
+
     private final CommandSupport support;
     private final ProxyServer proxy;
     private final PlayerLookup lookup;
@@ -52,7 +55,7 @@ public final class WarnCommands {
     private final WarnRepository warns;
     private final SystemConfig config;
     private final Messages messages;
-    private final Map<PlayerReference, String> lastForcedWarn = new ConcurrentHashMap<>();
+    private final Map<PlayerReference, ForcedWarn> lastForcedWarn = new ConcurrentHashMap<>();
     private final Map<PlayerReference, PendingClear> pendingClears = new ConcurrentHashMap<>();
 
     public WarnCommands(CommandSupport support, ProxyServer proxy, PlayerLookup lookup, PlayerVisibility visibility,
@@ -127,12 +130,14 @@ public final class WarnCommands {
             source.sendMessage(support.messages(source).get("warn.offline"));
             var placeholders = Placeholder.unparsed("player", target.get().name());
             source.sendMessage(support.messages(source).get("warn.offline-click", placeholders)
-                    .clickEvent(ClickEvent.runCommand("/warn " + target.get().name() + FORCE_SUFFIX))
+                    .clickEvent(ClickEvent.runCommand("/warn " + target.get().name() + FORCE_SUFFIX + reason.map(text -> " " + text).orElse("")))
                     .hoverEvent(HoverEvent.showText(messages.get("warn.offline-hover", placeholders))));
             return;
         }
-        String forcedWarn = argument.toLowerCase();
-        if (forcedWarn.equals(lastForcedWarn.put(issuer, forcedWarn))) {
+        var forcedWarn = new ForcedWarn((argument + " " + reason.orElse("")).toLowerCase(), Instant.now());
+        var previous = lastForcedWarn.put(issuer, forcedWarn);
+        if (previous != null && previous.command().equals(forcedWarn.command())
+                && Duration.between(previous.at(), forcedWarn.at()).compareTo(CONFIRM_TTL) <= 0) {
             return;
         }
         apply(source, target.get(), reason);
