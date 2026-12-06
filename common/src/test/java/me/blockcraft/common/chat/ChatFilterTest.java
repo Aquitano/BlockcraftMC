@@ -37,6 +37,14 @@ public class ChatFilterTest {
     }
 
     @Test
+    public void colourCodesDoNotHideWhatReadersSee() {
+        assertTrue(FILTER.hasBlockedWord("fic&rken"));
+        assertTrue(FILTER.hasBlockedWord("hu&cren&Lsohn"));
+        assertTrue(FILTER.isAdvertisement("play.example.n&ret"));
+        assertTrue(FILTER.isAdvertisement("connect 85.214&r.3.9"));
+    }
+
+    @Test
     public void otherServersAreAdvertisements() {
         assertTrue(FILTER.isAdvertisement("kommt auf play.gommehd.net"));
         assertTrue(FILTER.isAdvertisement("blockcraft.de ist besser"));
