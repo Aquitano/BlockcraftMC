@@ -11,6 +11,7 @@ import me.blockcraft.api.task.Tasks;
 import me.blockcraft.sternenfront.config.FeelConfig;
 import me.blockcraft.sternenfront.menu.DeployMenu;
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.minimessage.tag.resolver.Formatter;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
@@ -25,6 +26,7 @@ import org.bukkit.util.Vector;
 
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalInt;
@@ -119,15 +121,19 @@ final class KillCam implements Listener {
     }
 
     /**
-     * Who killed {@code viewer} and the key that opens the menu again, on a plate as wide as the line. The client names
-     * the key, so the plate takes the width of the default binding's name in the client's language.
+     * Who killed {@code viewer}, when the deploy timer ends the shot, and the key that opens the menu again, on a plate as
+     * wide as the line. The client names the key, so the plate takes the width of the default binding's name in the
+     * client's language.
      */
     Component hint(Player viewer, LivingEntity killer) {
         var messages = game.messages();
+        var localized = PaperLanguage.messages(messages, viewer);
         var by = Placeholder.component("killer", game.nameOf(killer).apply(game.messages(viewer)));
+        var wait = Placeholder.component("wait", localized.get("killcam.wait." + deployment.stage(viewer).name().toLowerCase(Locale.ROOT),
+                Formatter.number("seconds", deployment.countdown(viewer))));
         var assumed = messages.get("killcam.sneak-key." + (viewer.locale().getLanguage().equals("de") ? "german" : "other"));
-        return deployment.overWorld(viewer, PaperLanguage.messages(messages, viewer).get("killcam.watching", by, Placeholder.component("key", Component.keybind("key.sneak"))),
-                UiFont.width(PaperLanguage.messages(messages, viewer).get("killcam.watching", by, Placeholder.component("key", assumed))));
+        return deployment.overWorld(viewer, localized.get("killcam.watching", by, wait, Placeholder.component("key", Component.keybind("key.sneak"))),
+                UiFont.width(localized.get("killcam.watching", by, wait, Placeholder.component("key", assumed))));
     }
 
     KillCam(SternenfrontGame game, BattlePresentation presentation, FeelConfig.KillCam settings, Deployment deployment) {
