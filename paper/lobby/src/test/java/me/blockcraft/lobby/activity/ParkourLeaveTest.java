@@ -26,6 +26,7 @@ public class ParkourLeaveTest {
     public void aRunEndsOnlyFarFromBothTheLastAndTheNextCheckpoint() {
         assertFalse(Parkour.strayed(new Location(WORLD, 20, 15, 0), LAST, NEXT, 24));
         assertFalse(Parkour.strayed(new Location(WORLD, -20, 10, 0), LAST, NEXT, 24));
+        assertFalse(Parkour.strayed(new Location(WORLD, 60, 20, 0), LAST, NEXT, 24));
         assertTrue(Parkour.strayed(new Location(WORLD, 0, 10, 30), LAST, NEXT, 24));
         assertTrue(Parkour.strayed(new Location(WORLD, 0, 10, 0), Optional.empty(), Optional.empty(), 24));
     }

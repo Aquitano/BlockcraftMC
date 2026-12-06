@@ -28,7 +28,11 @@ public final class CoinsRepository {
     }
 
     public int get(UUID player) {
-        return db.queryOne("SELECT COINS FROM VCOINS WHERE UUID = ?", row -> row.getInt("COINS"), player).orElse(0);
+        return get(db, player);
+    }
+
+    public static int get(Sql sql, UUID player) {
+        return sql.queryOne("SELECT COINS FROM VCOINS WHERE UUID = ?", row -> row.getInt("COINS"), player).orElse(0);
     }
 
     /** The balance of each of the players in one query; 0 for those without an account, like {@link #get}. */

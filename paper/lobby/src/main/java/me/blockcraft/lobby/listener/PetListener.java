@@ -14,15 +14,18 @@ import org.bukkit.Material;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.entity.EntityDeathEvent;
 import org.bukkit.event.entity.EntityUnleashEvent;
 import org.bukkit.event.entity.ItemSpawnEvent;
 import org.bukkit.event.player.PlayerInteractEntityEvent;
+import org.bukkit.event.player.PlayerTeleportEvent;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.plugin.Plugin;
 
 import java.util.Optional;
+import java.util.UUID;
 
 public final class PetListener implements Listener {
 
@@ -46,13 +49,21 @@ public final class PetListener implements Listener {
         pets.sync(event.getPlayer());
     }
 
-    /** A warp or a launch snaps the leash, so the pet comes back beside its owner instead of staying behind. */
+    /** A launch snaps the leash, so the pet comes back beside its owner instead of staying behind. */
     @EventHandler
     public void onUnleash(EntityUnleashEvent event) {
-        pets.ownerOf(event.getEntity()).ifPresent(owner -> {
-            pets.release(owner);
-            Tasks.later(plugin, 1L, () -> Optional.ofNullable(Bukkit.getPlayer(owner)).ifPresent(pets::sync));
-        });
+        pets.ownerOf(event.getEntity()).ifPresent(this::bringBack);
+    }
+
+    /** A warp can leave the pet where entities no longer tick, so nothing would snap its leash. */
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onTeleport(PlayerTeleportEvent event) {
+        bringBack(event.getPlayer().getUniqueId());
+    }
+
+    private void bringBack(UUID owner) {
+        pets.release(owner);
+        Tasks.later(plugin, 1L, () -> Optional.ofNullable(Bukkit.getPlayer(owner)).ifPresent(pets::sync));
     }
 
     @EventHandler

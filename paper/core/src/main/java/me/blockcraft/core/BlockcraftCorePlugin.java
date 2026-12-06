@@ -101,11 +101,12 @@ public final class BlockcraftCorePlugin extends JavaPlugin {
         networkChat.start(this, api.database(), chat.networkRefresh());
         pluginManager.registerEvents(new GlobalMuteListener(this, networkChat, messages), this);
         pluginManager.registerEvents(new ChatCooldownListener(this, chat.cooldown(), networkChat, messages), this);
-        pluginManager.registerEvents(new ChatFilterListener(this, ChatFilter.load(getDataPath(), api.addresses()), api.server().name(), moderation.adLog(), messages), this);
         var nickRepository = new NickRepository(api.database());
         var nickSection = config.section("nick");
         var nicks = new Nicks(this, nickRepository, nickSection.texts("names"), nickSection.texts("skins"),
                 nickSection.texts("ranks"));
+        pluginManager.registerEvents(new ChatFilterListener(this, ChatFilter.load(getDataPath(), api.addresses()), api.server().name(), moderation.adLog(), messages,
+                nicks), this);
         pluginManager.registerEvents(new NickListener(nicks, messages), this);
         pluginManager.registerEvents(new ChatFormatListener(this, messages, nicks), this);
         pluginManager.registerEvents(new UnknownCommandListener(messages), this);

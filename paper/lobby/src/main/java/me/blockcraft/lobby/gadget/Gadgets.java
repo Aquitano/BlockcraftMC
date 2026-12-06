@@ -52,9 +52,13 @@ public final class Gadgets {
                 .name(localized.get("gadgets.name." + gadget.key()))
                 .lore(localized.get("gadgets.held-lore"))
                 .build());
-        // Vanilla puts the group on this cooldown at every use, a grappling cast included, so it lasts one tick; tryUse sets the real one.
+        // The component only names the group; GadgetListener cancels the cooldown vanilla applies at a use, and tryUse sets the real one.
         item.setData(DataComponentTypes.USE_COOLDOWN, UseCooldown.useCooldown(0.05f).cooldownGroup(cooldownGroup).build());
         player.getInventory().setItem(LobbyItem.GADGET.slot(), item);
+    }
+
+    public NamespacedKey cooldownGroup() {
+        return cooldownGroup;
     }
 
     public void clear(Player player) {

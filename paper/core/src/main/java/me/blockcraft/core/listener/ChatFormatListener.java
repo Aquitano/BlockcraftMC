@@ -8,6 +8,7 @@ import me.blockcraft.api.rank.Ranks;
 import me.blockcraft.api.sound.Sounds;
 import me.blockcraft.api.task.Tasks;
 import me.blockcraft.api.settings.PaperLanguage;
+import me.blockcraft.common.chat.ChatColourCodes;
 import me.blockcraft.common.message.Messages;
 import me.blockcraft.common.settings.PlayerSetting;
 import me.blockcraft.core.nick.Nicks;
@@ -18,7 +19,6 @@ import net.kyori.adventure.text.event.ClickEvent;
 import net.kyori.adventure.text.event.HoverEvent;
 import net.kyori.adventure.text.minimessage.tag.resolver.Formatter;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
-import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -57,7 +57,7 @@ public final class ChatFormatListener implements Listener {
         var tag = api.settings().get(source, PlayerSetting.CHAT_TAG).filter(ignored -> !nicked).flatMap(ChatTagChoice::parse)
                 .map(chosen -> chosen.text(api.messages()).append(Component.space()))
                 .orElse(Component.empty());
-        boolean coloured = !nicked && source.hasPermission(ChatPermissions.CHAT_COLOR);
+        boolean coloured = rendersColourCodes(source, nicks);
         var rank = Ranks.prefix(source);
         int level = api.nickStats().level(source, api.xp().level(source));
         var levelBadge = messages.get("chat.level", Formatter.number("level", level));
@@ -139,7 +139,11 @@ public final class ChatFormatListener implements Listener {
                 : shown;
     }
 
+    static boolean rendersColourCodes(Player source, Nicks nicks) {
+        return nicks.of(source).isEmpty() && source.hasPermission(ChatPermissions.CHAT_COLOR);
+    }
+
     private static Component colour(Component message) {
-        return LegacyComponentSerializer.legacyAmpersand().deserialize(PlainTextComponentSerializer.plainText().serialize(message));
+        return ChatColourCodes.render(PlainTextComponentSerializer.plainText().serialize(message));
     }
 }
