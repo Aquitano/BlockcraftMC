@@ -763,7 +763,7 @@ motd:
   brand: '         <dark><strikethrough>   </strikethrough> <primary><bold><ip></bold> <dark><strikethrough>   </strikethrough>'
   maintenance-version: <error>Maintenance <muted><online><dark>/<muted><max>
   maintenance-line: <muted>The network is in <error>maintenance<muted>!
-  wrong-version: <error><bold>Wrong version!
+  wrong-version: <error>Only <version>
   sample:
   - <accent><ip>
   - '<muted>Online: <accent><online><dark>/<muted><max>'
