@@ -866,6 +866,8 @@ friends:
   list-empty: "<primary>Freunde <arrow><reset><muted>Du hast noch keine Freunde. <accent>/friend add \\<Spieler>"
   list-online: "<bullet><success><player> <dark>● <muted><server>"
   list-offline: "<bullet><muted><player> <dark>● <muted>Offline"
+  list-online-hover: "<muted>Klicke, um zu <accent><player> <muted>zu springen."
+  list-more-offline: "<bullet><muted>und <accent><count> <muted>weitere offline"
   list-request: "<bullet><accent><player> <muted>möchte dein Freund werden."
   list-request-hover: "<accent>Klicke, um <player> anzunehmen."
   offline: "<primary>Freunde <arrow><reset><muted><player> <muted>ist gerade nicht online."
