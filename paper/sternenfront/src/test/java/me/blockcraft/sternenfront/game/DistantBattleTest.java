@@ -7,6 +7,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
@@ -16,10 +17,17 @@ public class DistantBattleTest {
     private static final DistantBattle.Settings SETTINGS = new DistantBattle.Settings(true, 40, 16, 6, 4, 6, 28, 160,
             0.35f, 0.15f, 0.85f, 0.7f);
 
+    private static final List<UUID> TWO_SHOOTERS = List.of(UUID.randomUUID(), UUID.randomUUID());
+
     private static List<Heard> shots(double x, double z, int count) {
+        return shots(x, z, count, TWO_SHOOTERS);
+    }
+
+    private static List<Heard> shots(double x, double z, int count, List<UUID> shooters) {
         var shots = new ArrayList<Heard>();
         for (int shot = 0; shot < count; shot++) {
-            shots.add(new Heard(x + shot % 3, z + shot % 5, SoundCue.BLASTER_CARBINE, false));
+            shots.add(new Heard(x + shot % 3, z + shot % 5, SoundCue.BLASTER_CARBINE,
+                    Optional.of(shooters.get(shot % shooters.size()))));
         }
         return shots;
     }
@@ -28,7 +36,7 @@ public class DistantBattleTest {
     public void touchingCellsMakeOneFightThatSoundsItsBlastOverItsShots() {
         var heard = new ArrayList<>(shots(10, 10, 5));
         heard.addAll(shots(20, 12, 3));
-        heard.add(new Heard(22, 14, SoundCue.GRENADE_EXPLODE, true));
+        heard.add(new Heard(22, 14, SoundCue.GRENADE_EXPLODE, Optional.empty()));
         heard.addAll(shots(100, 100, 2));
         var fights = new ArrayList<>(DistantBattle.fights(heard, 16));
         fights.sort(Comparator.comparingDouble(DistantBattle.Fight::x));
@@ -71,6 +79,24 @@ public class DistantBattleTest {
         assertTrue(fights.getFirst().distance(70, 2) > SETTINGS.near());
         assertEquals(Optional.empty(), DistantBattle.pick(fights, 70, 2, SETTINGS));
         assertEquals(Optional.of(33), DistantBattle.pick(fights, 90, 2, SETTINGS).map(DistantBattle.Fight::shots));
+    }
+
+    @Test
+    public void oneShooterAloneIsNoFightHoweverMuchTheyFire() {
+        var fights = DistantBattle.fights(shots(5, 5, 30, List.of(UUID.randomUUID())), 16);
+
+        assertEquals(1, fights.getFirst().shooters());
+        assertEquals(Optional.empty(), DistantBattle.pick(fights, 90, 5, SETTINGS));
+    }
+
+    @Test
+    public void aFightSoundsFromTheMiddleOfItsCellsNotFromItsShooters() {
+        var heard = new ArrayList<>(shots(1, 1, 10));
+        heard.addAll(shots(20, 2, 10));
+        var fight = DistantBattle.fights(heard, 16).getFirst();
+
+        assertEquals(16, fight.x(), 1e-9);
+        assertEquals(8, fight.z(), 1e-9);
     }
 
     @Test
