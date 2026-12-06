@@ -38,7 +38,7 @@ public final class LobbyCountdown implements Listener {
     /** Competitive rounds need two players; cooperative games can opt into a lower minimum. */
     public static final int ROUND_MINIMUM = 2;
 
-    private static final Set<Integer> ANNOUNCE_AT = Set.of(60, 30, 15, 10, 5, 4, 3, 2, 1);
+    private static final Set<Integer> ANNOUNCE_AT = Set.of(60, 30, 10, 5);
     private static final int AUDIBLE_FROM = 5;
     private static final Title.Times SECOND_TIMES = Title.Times.times(Duration.ZERO, Duration.ofMillis(500), Duration.ofMillis(250));
 
