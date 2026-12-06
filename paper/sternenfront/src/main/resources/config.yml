@@ -567,7 +567,7 @@ heroes:
   # grows by one of its ignition lengths per tick and is whole ignite-ticks after it is drawn. A saber hero whose guard
   # is up (hand raised by holding right click) takes blocked-share of a blade's hit, and walks at guard-walk of the pace
   # without sprinting, as does the champion with the relic blade. A swing on the ground carries a hero who is not
-  # sprinting up to lunge blocks forward, short of walls, bodies and drops; raising the guard stops it. Colours are RGB
+  # sprinting up to lunge blocks forward, short of walls, bodies and drops. Colours are RGB
   # hex; white is for whoever found every kyber crystal, relic is the marks of the relic blade.
   saber:
     damage: 8
