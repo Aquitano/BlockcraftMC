@@ -1204,6 +1204,22 @@ public final class SternenfrontGame implements RoundHost.Game {
         }
     }
 
+    /** Everyone hears the hero's own cue, and everyone but the hero reads who landed for which side. */
+    void heroEntered(Player hero, Faction faction, Hero chosen) {
+        var cue = switch (chosen) {
+            case JEDI, SITH, CHAMPION -> SoundCue.SABER_IGNITE;
+            case BOUNTY_HUNTER -> SoundCue.JETPACK;
+            case COMMANDER -> SoundCue.RALLY;
+        };
+        for (var player : Bukkit.getOnlinePlayers()) {
+            cue.playTo(player, callouts.heroVolume());
+            if (!player.equals(hero)) {
+                var localized = messages(player);
+                notice(player, "hero.entered-banner", factionName(faction, localized), Placeholder.component("hero", heroes.name(chosen, localized)));
+            }
+        }
+    }
+
     private void warnTickets() {
         for (var faction : Faction.values()) {
             int left = reinforcements.left(faction);

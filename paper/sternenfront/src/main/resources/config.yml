@@ -360,12 +360,14 @@ acts:
 # who did not see it happen. It never cuts off a banner or the landing's lines; a player whose line is taken goes without.
 # Both sides read it when a side's reinforcements fall to one of ticket-warnings, and each player reads the score at
 # each of time-warnings, in seconds left. From final-seconds the clock turns red, and a bell rings once at final-volume.
+# A hero's landing plays that hero's own cue to everyone at hero-volume.
 callouts:
   banner-ticks: 60
   ticket-warnings: [50, 25, 10]
   time-warnings: [300, 60]
   final-seconds: 10
   final-volume: 0.8
+  hero-volume: 0.6
 
 # One player alone takes a neutral post in capture-seconds; a lead of two or three is two or three times as fast.
 posts:

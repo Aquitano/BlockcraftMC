@@ -755,6 +755,7 @@ hero:
   missed: "<prefix><error>Der Platz für <hero> <error>ist inzwischen vergeben, du kämpfst mit deiner Klasse."
   no-target: "<error>Kein Ziel in Sicht."
   entered: "<prefix><faction> <muted>schickt <hero><muted>: <white><player><muted>!"
+  entered-banner: "<hero> <muted>betritt das Schlachtfeld <dark>· <faction>"
   slain: "<prefix><white><killer> <muted>hat <hero> <white><player> <muted>besiegt!"
   fallen: "<prefix><hero> <white><player> <muted>hat das Feld verlassen."
 
@@ -770,8 +771,8 @@ feedback:
   healing: "<success>Geheilt +<points> KP"
   capture: "<aqua>Erobert <success>+<points> KP"
   neutralise: "<aqua>Befreit <success>+<points> KP"
-  hero-ready: "<success>Held bereit"
-  elite-ready: "<success>Elite bereit"
+  hero-ready: "<success>Held bereit <dark>· <muted>beim Einsatz"
+  elite-ready: "<success>Elite bereit <dark>· <muted>beim Einsatz"
   progress: "<muted><kills> K <dark>· <muted><points>/<cost> KP"
 
 awards:

@@ -706,7 +706,7 @@ public final class Deployment {
                 other.sendMessage(localized.get("hero.entered", SternenfrontGame.factionName(faction, localized),
                         Placeholder.component("hero", heroes.name(chosen, localized)), Placeholder.unparsed("player", player.getName())));
             });
-            Bukkit.getOnlinePlayers().forEach(Sounds.NOTIFY::play);
+            game.heroEntered(player, faction, chosen);
         }, () -> unit.ifPresentOrElse(chosen -> game.reinforcementUnits().equip(player, chosen),
                 () -> {
                     game.loadouts().equip(player, faction, fighter.combatClass(), fighter.classBlaster(faction, fighter.combatClass()));

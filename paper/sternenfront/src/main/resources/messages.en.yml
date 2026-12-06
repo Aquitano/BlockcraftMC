@@ -81,8 +81,8 @@ feedback:
   healing: "<success>Healed +<points> BP"
   capture: "<aqua>Captured <success>+<points> BP"
   neutralise: "<aqua>Neutralized <success>+<points> BP"
-  hero-ready: "<success>Hero ready"
-  elite-ready: "<success>Elite ready"
+  hero-ready: "<success>Hero ready <dark>· <muted>on deploy"
+  elite-ready: "<success>Elite ready <dark>· <muted>on deploy"
   progress: "<muted><kills> K <dark>· <muted><points>/<cost> BP"
 
 awards:
@@ -853,6 +853,7 @@ hero:
   missed: "<prefix><error><hero> <error>has already been taken. You'll deploy as your class."
   no-target: "<error>No target in sight."
   entered: "<prefix><faction> <muted>deploys <hero><muted>: <white><player><muted>!"
+  entered-banner: "<hero> <muted>enters the battlefield <dark>· <faction>"
   slain: "<prefix><white><killer> <muted>defeated <hero> <white><player><muted>!"
   fallen: "<prefix><hero> <white><player> <muted>left the battlefield."
 secret:
