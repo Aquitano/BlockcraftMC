@@ -477,6 +477,10 @@ public final class Speeders implements Listener {
         each.speed = 0;
     }
 
+    public void forget(UUID player) {
+        refused.remove(player);
+    }
+
     public void clear() {
         craft.forEach(each -> destroy(each, game.tick()));
         craft.clear();
