@@ -617,6 +617,7 @@ shooting-star:
 friends:
   since: "<bullet><muted>Friends for <accent><days> <muted>days"
   since-one: "<bullet><muted>Friends for <accent>one day"
+  since-today: "<bullet><muted>Friends since <accent>today"
   title: "<arrow><primary>Friends"
   online: "<arrow><success><player>"
   online-lore:

@@ -66,6 +66,7 @@ hider:
 friends:
   since: "<bullet><muted>Befreundet seit <accent><days> <muted>Tagen"
   since-one: "<bullet><muted>Befreundet seit <accent>einem Tag"
+  since-today: "<bullet><muted>Seit <accent>heute <muted>befreundet"
   title: "<arrow><primary>Freunde"
   online: "<arrow><success><player>"
   online-lore:
