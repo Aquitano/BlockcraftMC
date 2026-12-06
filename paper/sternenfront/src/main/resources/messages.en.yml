@@ -164,6 +164,8 @@ combat:
 speeder:
   name: "<faction> <dark>· <white>Speeder <dark>· <right>Mount"
   controls: "<prefix><muted>Speeder: <accent>W <muted>accelerate, <accent>S <muted>brake and reverse, <accent>A/D <muted>steer, <accent>Sprint <muted>Boost, <accent>Click <muted>fire, <accent>Shift <muted>dismount. Ram enemies at high speed."
+  enemy: "<error>Enemy speeder"
+  occupied: "<error>Speeder taken"
   driving: "<accent>Speeder <dark>│ <white><health> HP <dark>│ <white><speed> m/s <dark>│ <muted>Boost <white><boost>%"
 
 support:

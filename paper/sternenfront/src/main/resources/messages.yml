@@ -909,6 +909,8 @@ combat:
 speeder:
   name: "<faction> <dark>· <white>Speeder <dark>· <right>Einsteigen"
   controls: "<prefix><muted>Speeder: <accent>W <muted>Gas, <accent>S <muted>Bremse und rückwärts, <accent>A/D <muted>lenken, <accent>Sprint <muted>Boost, <accent>Klick <muted>Bordkanone, <accent>Shift <muted>absteigen. Hohes Tempo rammt Gegner."
+  enemy: "<error>Feindlicher Speeder"
+  occupied: "<error>Speeder besetzt"
   driving: "<accent>Speeder <dark>│ <white><health> LP <dark>│ <white><speed> m/s <dark>│ <muted>Boost <white><boost>%"
 
 support:
