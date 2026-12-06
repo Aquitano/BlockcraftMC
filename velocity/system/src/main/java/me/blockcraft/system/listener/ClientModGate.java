@@ -10,9 +10,13 @@ import me.blockcraft.client.protocol.Channels;
 import me.blockcraft.common.message.Messages;
 import me.blockcraft.system.LobbyConnector;
 import me.blockcraft.system.PlayerChoices;
+import me.blockcraft.system.SystemConfig;
 import me.blockcraft.system.network.ServerDirectory;
+import net.kyori.adventure.text.event.ClickEvent;
+import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import org.slf4j.Logger;
 
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
@@ -28,14 +32,16 @@ public final class ClientModGate {
     private static final MinecraftChannelIdentifier MOD = MinecraftChannelIdentifier.from(Channels.STATE);
 
     private final Set<String> groups;
+    private final Optional<String> downloadUrl;
     private final ServerDirectory directory;
     private final Messages messages;
     private final PlayerChoices choices;
     private final Set<UUID> modded = ConcurrentHashMap.newKeySet();
     private final Logger logger;
 
-    public ClientModGate(Set<String> groups, ServerDirectory directory, Messages messages, PlayerChoices choices, Logger logger) {
-        this.groups = Set.copyOf(groups);
+    public ClientModGate(SystemConfig.ClientMod mod, ServerDirectory directory, Messages messages, PlayerChoices choices, Logger logger) {
+        this.groups = mod.groups();
+        this.downloadUrl = mod.downloadUrl();
         this.directory = directory;
         this.messages = messages;
         this.choices = choices;
@@ -72,6 +78,10 @@ public final class ClientModGate {
 
     public void refuse(Player player, String group) {
         var localized = choices.messages(messages, player);
-        player.sendMessage(localized.get("client-mod.required", LobbyConnector.gameName(group, localized)));
+        var download = downloadUrl
+                .map(url -> localized.get("client-mod.download").clickEvent(ClickEvent.openUrl(url)))
+                .orElseGet(() -> localized.get("client-mod.no-download"));
+        player.sendMessage(localized.getJoined("client-mod.required", LobbyConnector.gameName(group, localized),
+                Placeholder.component("download", download)));
     }
 }

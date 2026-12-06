@@ -15,7 +15,13 @@ hub:
   already: "<prefix><error>You're already in the lobby."
   connecting: "<prefix><success>Connecting you to the <accent>lobby<success>."
 client-mod:
-  required: <prefix><error><game> <error>needs the current Blockcraft mod. Install Fabric Loader, Fabric API and the latest Blockcraft mod for Minecraft 26.3, then reconnect.
+  required:
+    - "<prefix><error><game> <error>needs the current Blockcraft mod."
+    - "<bullet><muted>Minecraft 26.3 with Fabric Loader and Fabric API"
+    - "<bullet><muted>Blockcraft mod: <download>"
+    - "<muted>Install everything and reconnect."
+  download: "<hover:show_text:'<muted>Opens the download page in your browser'><accent><u>Download</u></hover>"
+  no-download: "<muted>ask on Discord <accent><discord>"
 play:
   games:
     quicksg: <quicksg>QuickSG

@@ -212,7 +212,7 @@ public class LobbyConnectorTest {
                 """));
         var parties = new PartyManager(proxy, null, null, null, directory, messages);
         var choices = new PlayerChoices(null);
-        var gate = new ClientModGate(config.clientModGroups(), directory, messages, choices, NOPLogger.NOP_LOGGER);
+        var gate = new ClientModGate(config.clientMod(), directory, messages, choices, NOPLogger.NOP_LOGGER);
         return new Fixture(new LobbyConnector(directory, parties, config, messages, Optional.empty(), choices, gate), directory, messages, gate);
     }
 

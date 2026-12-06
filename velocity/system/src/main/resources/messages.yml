@@ -639,7 +639,13 @@ rejoin:
   none: "<prefix><muted>Keine laufende Runde hält gerade einen Platz für dich frei."
 
 client-mod:
-  required: "<prefix><error>Für <game> <error>brauchst du die aktuelle Blockcraft-Mod. Installiere für Minecraft 26.3 den Fabric Loader, die Fabric API und die neueste Blockcraft-Mod und verbinde dich neu."
+  required:
+    - "<prefix><error>Für <game> <error>brauchst du die aktuelle Blockcraft-Mod."
+    - "<bullet><muted>Minecraft 26.3 mit Fabric Loader und Fabric API"
+    - "<bullet><muted>Blockcraft-Mod: <download>"
+    - "<muted>Installiere alles und verbinde dich neu."
+  download: "<hover:show_text:'<muted>Öffnet die Download-Seite im Browser'><accent><u>Herunterladen</u></hover>"
+  no-download: "<muted>frag im Discord nach <accent><discord>"
 play:
   usage: "<prefix><error>Benutze /play \\<Spiel>"
   unavailable: "<prefix><muted>Für <game> <muted>ist gerade keine Runde frei. Versuch es gleich noch einmal."
