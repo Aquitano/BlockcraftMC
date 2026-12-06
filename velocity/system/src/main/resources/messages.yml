@@ -663,6 +663,7 @@ play:
   starting: "<prefix><muted>Der Server für <game> <muted>startet für dich. Du wirst verbunden, sobald er bereit ist, das dauert etwa eine Minute."
   waiting: "<prefix><muted>Der Server für <game> <muted>startet gerade. Du wirst verbunden, sobald er bereit ist."
   start-failed: "<prefix><error>Der Server für <game> <error>konnte gerade nicht gestartet werden. Versuch es gleich noch einmal."
+  busy: "<prefix><muted>Gerade laufen zu viele Spiele gleichzeitig, deshalb kann <game> <muted>noch nicht starten. Versuch es in ein paar Minuten noch einmal."
   games:
     quicksg: "<quicksg>QuickSG"
     emeraldrush: "<emeraldrush>EmeraldRush"
