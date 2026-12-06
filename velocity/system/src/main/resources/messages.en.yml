@@ -261,8 +261,8 @@ ping:
   - "<prefix><muted>Your ping is <success><ping> ms<muted>. The ender pearl came by mail."
   - "<prefix><muted>Your ping is <success><ping> ms<muted>. Measured without a redstone repeater."
   - "<prefix><muted>Your ping is <success><ping> ms<muted>. The villager calls that delivery time."
-online: "<prefix><muted>There are <accent><count> <muted>players online."
-mod: "<prefix><muted>There are <accent><count> <muted>staff members online."
+online: "<prefix><muted>There <unit:'0#are|1#is|1<are'> <accent><count> <muted><unit:'0#players|1#player|1<players'> online."
+mod: "<prefix><muted>There <unit:'0#are|1#is|1<are'> <accent><count> <muted><unit:'0#staff members|1#staff member|1<staff members'> online."
 seen:
   usage: '<prefix><muted>Usage: <error>/seen \<player>'
   online: "<prefix><accent><player> <muted>is online <dark>● <accent><server>"
@@ -348,7 +348,7 @@ duel:
     in-queue: "<prefix><error>You're waiting for a ranked duel. <muted>Use /ranked leave to stop."
     vanished: "<prefix><error>You cannot challenge anyone while vanished."
   pending: "<prefix><error>You already have a pending challenge. <muted>Use /duel cancel to withdraw it."
-  cooldown: "<prefix><error>Wait <accent><seconds> seconds<error> before challenging again."
+  cooldown: "<prefix><error>Wait <accent><seconds> <unit:'0#seconds|1#second|1<seconds'><error> before challenging again."
   target-busy: "<prefix><accent><player> <error>cannot be challenged right now. <muted>Both players must be in a lobby with no party or queue."
   expired: "<prefix><error>This duel invitation has expired."
   invitation: "<prefix><accent><player> <muted>challenges you: <mode> <dark>· <combat> <dark>· <muted>Best of <games>. Click to accept or hit back in the Duel Zone. This invitation expires in <seconds> seconds."
@@ -389,7 +389,7 @@ report:
   invalid-player: "<error>Reports <arrow><reset>That isn't a valid player name."
   reason-too-long: "<error>Reports <arrow><reset>Your reason must be at most <error><bold><max> <reset><muted>characters."
   error: "<error>Reports <arrow><reset>Could not save your report. Try again later."
-  cooldown: "<error>Reports <arrow><reset>You can use this command again in <error><bold><seconds> <reset><muted>seconds."
+  cooldown: "<error>Reports <arrow><reset>You can use this command again in <error><bold><seconds> <reset><muted><unit:'0#seconds|1#second|1<seconds'>."
   success: "<error>Reports <arrow><reset><muted>You reported <error><bold><player><reset><muted> successfully."
   claimed: "<error>Reports <arrow><reset><muted>A staff member is reviewing your report <accent>#<id><muted>. Thank you for your help!"
   offline-server: Offline
@@ -749,7 +749,7 @@ chatslow:
   disabled: <prefix><muted>Chat is no longer <accent>slowed<muted>.
 bc:
   usage: <prefix><muted>Use <error>/bc \<message>
-  cooldown: <prefix><muted>You can use this command again in <error><bold><seconds> <reset><muted>seconds.
+  cooldown: "<prefix><muted>You can use this command again in <error><bold><seconds> <reset><muted><unit:'0#seconds|1#second|1<seconds'>."
   format:
   - ''
   - <error>BlockCast <dark><bold>•» <reset><muted><message>
@@ -1005,7 +1005,7 @@ support:
   supporter-offline: "<primary>Support <arrow><reset><error>The staff member who accepted your request is offline."
   empty-message: "<primary>Support <arrow><reset><error>Enter a valid message."
   chat: "<error><player>: <muted><message>"
-  waiting-on-join: "<primary>Support <arrow><reset><accent><count> <muted>requests are waiting. <accent>Click <muted>to see the list."
+  waiting-on-join: "<primary>Support <arrow><reset><accent><count> <muted><unit:'0#requests are|1#request is|1<requests are'> waiting. <accent>Click <muted>to see the list."
   list-empty: "<primary>Support <arrow><reset><muted>There are no open support requests right now."
   list-header: "<primary>Support <arrow><reset><muted>Open support requests: <accent><count>"
   list-waiting: "<primary>Support <arrow><reset><error>Waiting <muted>for <accent><waited><muted>: <accent><player> <dark>(<accent>Click to take<dark>)"

@@ -22,7 +22,7 @@ public final class ModCommand {
                 .requires(CommandSupport.permission(SystemPermissions.TEAM))
                 .executes(support.asPlayer((player, context) -> {
                     long online = proxy.getAllPlayers().stream().filter(other -> other.hasPermission(SystemPermissions.TEAM)).count();
-                    player.sendMessage(support.messages(player).get("mod", Formatter.number("count", online)));
+                    player.sendMessage(support.messages(player).get("mod", Formatter.number("count", online), Formatter.choice("unit", online)));
                 })));
     }
 }

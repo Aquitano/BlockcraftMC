@@ -74,6 +74,8 @@ public final class EloCommand {
         return TagResolver.resolver(elo.placeholders(rating, PaperLanguage.of(player)),
                 Formatter.number("wins", rating.wins()),
                 Formatter.number("losses", rating.losses()),
+                Formatter.choice("wins-unit", rating.wins()),
+                Formatter.choice("losses-unit", rating.losses()),
                 Placeholder.unparsed("season", elo.season().key()));
     }
 

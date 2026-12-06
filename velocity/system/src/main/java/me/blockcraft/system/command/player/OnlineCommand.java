@@ -17,7 +17,9 @@ public final class OnlineCommand {
 
     public BrigadierCommand create() {
         return new BrigadierCommand(BrigadierCommand.literalArgumentBuilder("online")
-                .executes(support.asPlayer((player, context) ->
-                        player.sendMessage(support.messages(player).get("online", Formatter.number("count", visibility.countFor(player)))))));
+                .executes(support.asPlayer((player, context) -> {
+                    int count = visibility.countFor(player);
+                    player.sendMessage(support.messages(player).get("online", Formatter.number("count", count), Formatter.choice("unit", count)));
+                })));
     }
 }

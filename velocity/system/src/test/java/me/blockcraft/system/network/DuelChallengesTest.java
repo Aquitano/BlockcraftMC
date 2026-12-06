@@ -200,7 +200,7 @@ public class DuelChallengesTest {
         proxy.connect(sender, "lobby-1");
         clock.now = clock.now.plusSeconds(4);
         challenges.request(sender, "Target");
-        assertEquals(messages.get("duel.cooldown", Formatter.number("seconds", 6)), proxy.received(sender).getLast());
+        assertEquals(messages.get("duel.cooldown", Formatter.number("seconds", 6), Formatter.choice("unit", 6)), proxy.received(sender).getLast());
     }
 
     @Test

@@ -71,7 +71,7 @@ public final class EnchantCommand {
         }
         if (enchanted > 0) {
             sender.sendMessage(PaperLanguage.messages(messages, sender).get("enchant.done", Placeholder.component("enchantment", enchantment.displayName(level)),
-                    Formatter.number("count", enchanted)));
+                    Formatter.number("count", enchanted), Formatter.choice("unit", enchanted)));
         }
         return Command.SINGLE_SUCCESS;
     }

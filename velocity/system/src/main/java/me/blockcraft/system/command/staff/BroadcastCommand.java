@@ -59,7 +59,7 @@ public final class BroadcastCommand {
             var last = lastBroadcast.get(player.getUniqueId());
             if (last != null && now.isBefore(last.plus(cooldown))) {
                 long seconds = Math.ceilDiv(Duration.between(now, last.plus(cooldown)).toMillis(), 1000);
-                player.sendMessage(support.messages(player).get("bc.cooldown", Formatter.number("seconds", seconds)));
+                player.sendMessage(support.messages(player).get("bc.cooldown", Formatter.number("seconds", seconds), Formatter.choice("unit", seconds)));
                 return;
             }
             lastBroadcast.put(player.getUniqueId(), now);

@@ -90,7 +90,8 @@ public final class ReportService {
         var now = Instant.now();
         var secondsLeft = reserveCooldown(reporter.getUniqueId(), now);
         if (secondsLeft.isPresent()) {
-            reporter.sendMessage(choices.messages(messages, reporter).get("report.cooldown", Formatter.number("seconds", secondsLeft.getAsLong())));
+            reporter.sendMessage(choices.messages(messages, reporter).get("report.cooldown", Formatter.number("seconds", secondsLeft.getAsLong()),
+                    Formatter.choice("unit", secondsLeft.getAsLong())));
             return OperationResult.REJECTED;
         }
         var server = target.flatMap(Player::getCurrentServer).map(ServerConnection::getServerInfo).map(ServerInfo::getName);
