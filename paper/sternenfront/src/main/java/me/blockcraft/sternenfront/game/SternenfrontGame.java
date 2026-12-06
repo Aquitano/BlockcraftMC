@@ -1094,7 +1094,10 @@ public final class SternenfrontGame implements RoundHost.Game {
             secondsLeft = remaining;
             clockTicked(remaining);
             dirty |= round.clockOnSidebar();
-        }, () -> endRound(reinforcements.leader(), RoundEnd.Cause.TIME));
+        }, () -> {
+            var end = RoundEnd.atClockExpiry(reinforcements);
+            endRound(end.winner(), end.cause());
+        });
         loop = Bukkit.getScheduler().runTaskTimer(plugin, this::tickRound, 1L, 1L);
         refreshAll();
     }
