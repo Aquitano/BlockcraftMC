@@ -138,6 +138,7 @@ public final class Bolts {
      */
     private void launch(LivingEntity shooter, Shot shot, Location from, Vector direction, double range, boolean instant) {
         double seen = game.tick() + 1 - shot.rewind();
+        game.distantBattle().shot(from, shot.blaster().shotSound());
         if (shooter instanceof Player player) {
             game.analytics().playerShot(player);
         }

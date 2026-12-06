@@ -208,6 +208,13 @@ presentation:
   scope-glint: {enabled: true, range: 96, interval-ticks: 24, ticks: 6, view-degrees: 50, size: 0.06, bots: true}
   # On a map with rain, a harmless strike this many blocks from a random fighter every so often; a last stand halves the wait.
   lightning: {min-seconds: 20, max-seconds: 55, distance: 50}
+  # Every player on the field hears the busiest fight they are not in. Each cadence-ticks the shots and blasts since the
+  # last gather in cells cell-size blocks across, and touching cells make one fight. A fight with min-activity, a blast
+  # counting blast-weight shots, between range.min and range.max blocks away and not in or next to the player's cell
+  # sounds once, its last blast or else its last shot, offset blocks from the player towards it, at volume.near and
+  # pitch.near at range.min down to volume.far and pitch.far at range.max. A round with fewer than four fighters skips it.
+  distant-battle: {enabled: true, cadence-ticks: 40, cell-size: 16, min-activity: 6, blast-weight: 4, offset: 6,
+                   range: {min: 28, max: 160}, volume: {near: 0.35, far: 0.15}, pitch: {near: 0.85, far: 0.7}}
 combat:
   precision-hitscan: true
   damage-indicator-ticks: 30

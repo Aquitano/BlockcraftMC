@@ -178,6 +178,7 @@ public final class SternenfrontGame implements RoundHost.Game {
     private final ClientLink link;
     private final PresentationConfig presentationConfig;
     private final BattleEffects effects;
+    private final DistantBattle distantBattle;
     private final Spectacle spectacle;
     private final BattleMusic music;
     private final BattleRadio radio;
@@ -278,6 +279,7 @@ public final class SternenfrontGame implements RoundHost.Game {
         this.bolts = new Bolts(this);
         this.link = new ClientLink(this, ClientLink.shotRules(plugin.getConfig()));
         this.effects = new BattleEffects(this);
+        this.distantBattle = new DistantBattle(this, DistantBattle.Settings.from(plugin.getConfig()));
         this.spectacle = new Spectacle(this);
         this.music = new BattleMusic(this, BattleMusic.Settings.from(plugin.getConfig()));
         this.radio = new BattleRadio(plugin, plugin.getConfig(), (player, call) -> {
@@ -447,6 +449,10 @@ public final class SternenfrontGame implements RoundHost.Game {
 
     public CombatAnalytics analytics() {
         return analytics;
+    }
+
+    public DistantBattle distantBattle() {
+        return distantBattle;
     }
 
     public CombatFeedback feedback() {
@@ -1122,6 +1128,7 @@ public final class SternenfrontGame implements RoundHost.Game {
     private void tickRound() {
         tick++;
         effects.tick(tick);
+        distantBattle.tick(tick);
         spectacle.tick(tick);
         posts.tick(tick);
         playMusic();
@@ -2119,6 +2126,7 @@ public final class SternenfrontGame implements RoundHost.Game {
         bolts.clear();
         glint.clear();
         effects.clear();
+        distantBattle.clear();
         spectacle.clear();
         music.clear();
         radio.close();
