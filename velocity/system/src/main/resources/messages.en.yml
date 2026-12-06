@@ -680,11 +680,11 @@ warns:
   entry: <prefix><muted>#<number> <dark>| <white><reason> <dark>| <muted>by <accent><issuer>
   no-reason: <muted>no reason
   unknown-issuer: <muted>unknown
-  too-many: <prefix><error>There are too many players to display.<accent>
+  most: <prefix><muted>Showing only the <accent><shown> <muted>players with the most warnings.
   list-header: <dark>----------<primary>Warnings (<count>)<dark>----------
   list-entry: '<prefix><accent>  <player>: <error><count>'
 werbung:
-  too-many: <prefix><error>There are too many messages to display.<accent>
+  newest: <prefix><muted>Showing the latest <accent><shown> <muted>entries.
   header: <prefix><dark>---------<primary><count> filtered messages saved.<dark>----------
   entry: '<prefix><error><player> <muted>(<server>): <error><message>'
   cleared: <prefix><muted><count>Deleted <count> entries.

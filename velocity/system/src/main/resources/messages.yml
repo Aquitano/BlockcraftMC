@@ -446,11 +446,11 @@ warns:
   entry: "<prefix><muted>#<number> <dark>| <white><reason> <dark>| <muted>von <accent><issuer>"
   no-reason: "<muted>ohne Grund"
   unknown-issuer: "<muted>unbekannt"
-  too-many: "<prefix><error>Die Spieler können nicht angezeigt werden. Grund:<accent> Zu viele Spieler."
+  most: "<prefix><muted>Es werden nur die <accent><shown> <muted>Spieler mit den meisten Verwarnungen gezeigt."
   list-header: "<dark>----------<primary>Verwarnungen (<count>)<dark>----------"
   list-entry: "<prefix><accent>  <player>: <error><count>"
 werbung:
-  too-many: "<prefix><error>Die Nachrichten können nicht angezeigt werden. Grund:<accent> Zu viele Einträge."
+  newest: "<prefix><muted>Es werden nur die neuesten <accent><shown> <muted>gezeigt."
   header: "<prefix><dark>---------<primary>Es sind <count> gefilterte Nachrichten gespeichert.<dark>----------"
   entry: "<prefix><error><player> <muted>(<server>): <error><message>"
   cleared: "<prefix><muted><count> Einträge wurden gelöscht."
