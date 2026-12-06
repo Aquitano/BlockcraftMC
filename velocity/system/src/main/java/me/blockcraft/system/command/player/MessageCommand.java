@@ -108,7 +108,8 @@ public final class MessageCommand {
         }
         var message = Placeholder.component("message", CommandSupport.typedText(sender, text));
         target.sendMessage(choices.messages(messages, target).get("msg.to-target", message,
-                Placeholder.component("sender", answerable(target, sender)), name("target", target)));
+                visibility.canSee(target, sender) ? Placeholder.component("sender", answerable(target, sender)) : name("sender", sender),
+                name("target", target)));
         if (choices.enabled(target, PlayerSetting.SOUNDS)) {
             target.playSound(FeedbackSound.NOTIFY.sound(NetworkPack.applied(target)));
         }
