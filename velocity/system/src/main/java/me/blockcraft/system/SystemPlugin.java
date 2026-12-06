@@ -342,7 +342,7 @@ public final class SystemPlugin {
         register(new PartyCommand(support, lookup, parties).create());
         register(challenges.command(support));
         register(new PartyChatCommand(support, parties, privateChat).create());
-        var joinMe = new JoinMeCommand(support, proxy, visibility, config, directory, messages);
+        var joinMe = new JoinMeCommand(support, proxy, visibility, ignores, config, directory, messages);
         register(joinMe.create());
         register(new ServerJoinCommand(support, proxy, directory, joinMe).create());
         register(new SupportCommand(support, proxy, supportSessions, muteGate, messages).create());
