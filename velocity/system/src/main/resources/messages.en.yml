@@ -420,7 +420,7 @@ moderation:
   issuer-outranks: <prefix><error>This was issued by someone who outranks you.
   error: <prefix><error>Could not save this punishment. Try again.
 ban:
-  use-strafe: <prefix><error>Use <accent>/strafe
+  use-strafe: <prefix><muted>Use <accent>/strafe \<player> \<number>
   notify:
   - <error><bold>Punishment <arrow><reset><error><player><muted> was banned from the <error>network <muted>.
   - '<error><bold>Punishment <arrow><reset><muted>Reason: <error><reason>'
@@ -449,7 +449,7 @@ ban:
   - ' <muted>or on TeamSpeak:'
   - ' <accent><teamspeak>'
 mute:
-  use-strafe: <prefix><muted>Use <error>/strafe \<name> \<reason>
+  use-strafe: <prefix><muted>Use <accent>/strafe \<player> \<number>
   notify:
   - <prefix><muted>Player <error><player> <muted>was muted.
   - '<prefix><muted>Reason: <error><reason>'
@@ -624,6 +624,7 @@ strafe:
   done: <error><bold>Punishment <arrow><reset><success>Punishment issued.
   list-header: <error><bold>Punishments <dark>| <muted>/strafe \<player> \<number>
   list-entry: ' <accent><number> <dark>| <type> <dark>| <white><reason> <dark>| <muted><duration>'
+  list-entry-hover: <muted>Picks punishment <accent><number> <muted>for <accent><player>
 strike:
   usage: <prefix><error>Incorrect usage. <muted>Use <accent>/strike \<player> \<reason>
   offline: <prefix><error>This player isn't online!

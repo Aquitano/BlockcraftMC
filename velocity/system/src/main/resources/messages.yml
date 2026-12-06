@@ -175,7 +175,7 @@ moderation:
   error: "<prefix><error>Die Strafe konnte nicht gespeichert werden. Bitte versuche es erneut."
 
 ban:
-  use-strafe: "<prefix><error>Nutze Folgendes: <accent>/strafe"
+  use-strafe: "<prefix><muted>Nutze <accent>/strafe \\<Spieler> \\<Nummer>"
   notify:
     - "<error><bold>Strafe <arrow><reset><error><player><muted> wurde vom <error>Netzwerk <muted>gesperrt."
     - "<error><bold>Strafe <arrow><reset><muted>Grund: <error><reason>"
@@ -220,7 +220,7 @@ tempban:
   done: "<prefix><muted>Der Spieler <error><player><muted> wurde erfolgreich gebannt."
 
 mute:
-  use-strafe: "<prefix><muted>Nutze <error>/strafe \\<Name> \\<Grund>"
+  use-strafe: "<prefix><muted>Nutze <accent>/strafe \\<Spieler> \\<Nummer>"
   notify:
     - "<prefix><muted>Der Spieler <error><player> <muted>wurde <muted>gemutet."
     - "<prefix><muted>Grund: <error><reason>"
@@ -391,6 +391,7 @@ strafe:
   done: "<error><bold>Strafe <arrow><reset><success>Du hast den Spieler erfolgreich bestraft."
   list-header: "<error><bold>Strafen <dark>| <muted>/strafe \\<Spieler> \\<Nummer>"
   list-entry: " <accent><number> <dark>| <type> <dark>| <white><reason> <dark>| <muted><duration>"
+  list-entry-hover: "<muted>Wählt Strafe <accent><number> <muted>für <accent><player>"
 
 strike:
   usage: "<prefix><error>Falsche Benutzung! <muted>Nutze: <accent>/strike \\<Spieler> \\<Grund>"
