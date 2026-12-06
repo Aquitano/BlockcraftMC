@@ -351,7 +351,7 @@ shop:
   price-lore: <left>Unlock for <accent><coins> coins <muted>
 heads:
   title: <arrow><primary>Heads
-  equipped: <prefix><muted>You put on a head!
+  equipped: <muted>You put on a head!
   name:
     capam: <primary>Captain America Head
     crump: <primary>Grumpy Cat Head
@@ -373,7 +373,7 @@ heads:
     iron: <primary>Iron Man Head
 hats:
   title: <arrow><primary>Hats
-  equipped: <prefix><muted>You put on a hat!
+  equipped: <muted>You put on a hat!
   lore: <muted>Displayed in 3D with the resource pack
   name:
     crown: <primary>Crown
@@ -381,7 +381,7 @@ hats:
     witch-hat: <primary>Witch Hat
 shirts:
   title: <arrow><primary>Shirts
-  equipped: <prefix><muted>You put on a shirt!
+  equipped: <muted>You put on a shirt!
   name:
     red: <primary>Red Shirt
     green: <primary>Green Shirt
@@ -411,10 +411,10 @@ pets:
     pig: <bullet><muted>Spawn your pig
     rabbit: <bullet><muted>Spawn your rabbit
   chosen:
-    wolf: <prefix><muted>You chose the <white>wolf <muted>as your pet.
-    chicken: <prefix><muted>You chose the <white>chicken <muted>as your pet.
-    pig: <prefix><muted>You chose the <white>pig <muted>as your pet.
-    rabbit: <prefix><muted>You chose the <white>rabbit <muted>as your pet.
+    wolf: <muted>You chose the <white>wolf <muted>as your pet.
+    chicken: <muted>You chose the <white>chicken <muted>as your pet.
+    pig: <muted>You chose the <white>pig <muted>as your pet.
+    rabbit: <muted>You chose the <white>rabbit <muted>as your pet.
   removed:
     wolf: <prefix><muted>Your pet <white>wolf <muted>was removed.
     chicken: <prefix><muted>Your pet <white>chicken <muted>was removed.
@@ -465,8 +465,8 @@ weapons:
   - <muted>For BedWars, MLG Rush and Knockback FFA.
   - <muted>Damage and knockback stay the same.
   - <muted>The default stick appears without the resource pack.
-  selected: <prefix><success>Your knockback stick skin now applies in all supported games.
-  reset: <prefix><muted>Your knockback stick is back to its default appearance.
+  selected: <success>Your knockback stick skin now applies in all supported games.
+  reset: <muted>Your knockback stick is back to its default appearance.
   name:
     stick: <primary>Knockback Stick
     bone: <primary>Bone
@@ -477,8 +477,8 @@ weapons:
     austrian-flag: <primary>Austrian Flag
 effects:
   preview-lore: <right>Particle preview
-  reset-done: <prefix><muted>Your effect was removed.
-  chosen: <prefix><muted>You selected <white><effect><muted>.
+  reset-done: <muted>Your effect was removed.
+  chosen: <muted>You selected <white><effect><muted>.
   kill:
     title: <arrow><primary>Kill Effects
     name:
@@ -502,8 +502,8 @@ effects:
 tags:
   title: <arrow><primary>Chat Tags
   earned-lore: <bullet><accent>Earned through play
-  removed: <prefix><muted>Your chat tag was removed.
-  chosen: <prefix><muted>Your chat tag is now <tag><muted>.
+  removed: <muted>Your chat tag was removed.
+  chosen: <muted>Your chat tag is now <tag><muted>.
 gadgets:
   title: <arrow><primary>Gadgets
   held-lore: <bullet><right>Use
@@ -535,10 +535,10 @@ trails:
     firework: <bullet><muted>Party!
   selected:
     snow: <muted>You now leave a trail of snowflakes.
-    witch: <prefix><muted>You selected the <white>magic <muted>trail.
-    note: <prefix><muted>You selected the <white>music <muted>trail.
-    flame: <prefix><muted>You selected the <white>fire <muted>trail.
-    firework: <prefix><muted>You selected the <white>firework <muted>trail.
+    witch: <muted>You selected the <white>magic <muted>trail.
+    note: <muted>You selected the <white>music <muted>trail.
+    flame: <muted>You selected the <white>fire <muted>trail.
+    firework: <muted>You selected the <white>firework <muted>trail.
 premium:
   required:
   - <prefix><muted>You need <premium>Premium<muted> for that!

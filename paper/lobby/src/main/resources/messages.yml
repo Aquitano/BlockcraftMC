@@ -344,7 +344,7 @@ shop:
   price-lore: "<left>Für <accent><coins> Coins <muted>freischalten"
 heads:
   title: "<arrow><primary>Köpfe"
-  equipped: "<prefix><muted>Du hast einen Kopf aufgesetzt!"
+  equipped: "<muted>Du hast einen Kopf aufgesetzt!"
   name:
     capam: "<primary>Kopf von Captain America"
     crump: "<primary>Grumpy-Cat-Kopf"
@@ -366,7 +366,7 @@ heads:
     iron: "<primary>Kopf von Iron Man"
 hats:
   title: "<arrow><primary>Hüte"
-  equipped: "<prefix><muted>Du hast einen Hut aufgesetzt!"
+  equipped: "<muted>Du hast einen Hut aufgesetzt!"
   lore: "<muted>In 3D mit dem Ressourcenpaket"
   name:
     crown: "<primary>Krone"
@@ -374,7 +374,7 @@ hats:
     witch-hat: "<primary>Hexenhut"
 shirts:
   title: "<arrow><primary>Hemden"
-  equipped: "<prefix><muted>Du hast ein Hemd angezogen!"
+  equipped: "<muted>Du hast ein Hemd angezogen!"
   name:
     red: "<primary>Rotes Hemd"
     green: "<primary>Grünes Hemd"
@@ -404,10 +404,10 @@ pets:
     pig: "<bullet><muted>Spawne dein Schwein"
     rabbit: "<bullet><muted>Spawne deinen Hasen"
   chosen:
-    wolf: "<prefix><muted>Du hast den <white>Wolf <muted>als Haustier gewählt."
-    chicken: "<prefix><muted>Du hast das <white>Huhn <muted>als Haustier gewählt."
-    pig: "<prefix><muted>Du hast das <white>Schwein <muted>als Haustier gewählt."
-    rabbit: "<prefix><muted>Du hast den <white>Hasen <muted>als Haustier gewählt."
+    wolf: "<muted>Du hast den <white>Wolf <muted>als Haustier gewählt."
+    chicken: "<muted>Du hast das <white>Huhn <muted>als Haustier gewählt."
+    pig: "<muted>Du hast das <white>Schwein <muted>als Haustier gewählt."
+    rabbit: "<muted>Du hast den <white>Hasen <muted>als Haustier gewählt."
   removed:
     wolf: "<prefix><muted>Dein Haustier <white>Wolf<muted> wurde entfernt."
     chicken: "<prefix><muted>Dein Haustier <white>Huhn<muted> wurde entfernt."
@@ -458,8 +458,8 @@ weapons:
     - "<muted>In BedWars, MLG Rush und Knockback FFA."
     - "<muted>Schaden und Rückstoß bleiben unverändert."
     - "<muted>Ohne Ressourcenpaket siehst du den normalen Rückstoß-Stick."
-  selected: "<prefix><success>Dein Stick-Aussehen gilt jetzt in allen unterstützten Spielen."
-  reset: "<prefix><muted>Dein Rückstoß-Stick sieht wieder normal aus."
+  selected: "<success>Dein Stick-Aussehen gilt jetzt in allen unterstützten Spielen."
+  reset: "<muted>Dein Rückstoß-Stick sieht wieder normal aus."
   name:
     stick: "<primary>Rückstoß-Stick"
     bone: "<primary>Knochen"
@@ -490,8 +490,8 @@ cookies:
   conflict: "<prefix><muted>Deine Kekse wurden in einer anderen Lobby geändert. Dieser Stand wurde geladen; die letzten Änderungen hier wurden verworfen."
 effects:
   preview-lore: "<right>Partikelvorschau"
-  reset-done: "<prefix><muted>Dein Effekt wurde entfernt."
-  chosen: "<prefix><muted>Du hast <white><effect> <muted>ausgewählt."
+  reset-done: "<muted>Dein Effekt wurde entfernt."
+  chosen: "<muted>Du hast <white><effect> <muted>ausgewählt."
   kill:
     title: "<arrow><primary>Kill-Effekte"
     name:
@@ -515,8 +515,8 @@ effects:
 tags:
   title: "<arrow><primary>Chat-Tags"
   earned-lore: "<bullet><accent>Verdient, nicht gekauft"
-  removed: "<prefix><muted>Dein Chat-Tag wurde entfernt."
-  chosen: "<prefix><muted>Dein Chat-Tag ist jetzt <tag><muted>."
+  removed: "<muted>Dein Chat-Tag wurde entfernt."
+  chosen: "<muted>Dein Chat-Tag ist jetzt <tag><muted>."
 gadgets:
   title: "<arrow><primary>Gadgets"
   held-lore: "<bullet><right>Benutzen"
@@ -560,10 +560,10 @@ trails:
     firework: "<bullet><muted>Party!"
   selected:
     snow: "<muted>Du hinterlässt jetzt Schneeflocken."
-    witch: "<prefix><muted>Du hast den <white>Zaubereffekt <muted>ausgewählt."
-    note: "<prefix><muted>Du hast den <white>Musikeffekt <muted>ausgewählt."
-    flame: "<prefix><muted>Du hast den <white>Feuereffekt <muted>ausgewählt."
-    firework: "<prefix><muted>Du hast den <white>Feuerwerkseffekt <muted>ausgewählt."
+    witch: "<muted>Du hast den <white>Zaubereffekt <muted>ausgewählt."
+    note: "<muted>Du hast den <white>Musikeffekt <muted>ausgewählt."
+    flame: "<muted>Du hast den <white>Feuereffekt <muted>ausgewählt."
+    firework: "<muted>Du hast den <white>Feuerwerkseffekt <muted>ausgewählt."
 chat:
   cleared: "<prefix><muted>Der Chat wurde von <error><player><muted> geleert."
 setspawn:
