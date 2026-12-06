@@ -119,14 +119,14 @@ public final class PunishmentService {
 
     private void announceBan(Target target) {
         punishments.activeBan(target.uuid()).ifPresent(ban -> {
-            target.online().ifPresent(player -> player.disconnect(banScreen(player, ban)));
+            proxy.getPlayer(target.uuid()).ifPresent(player -> player.disconnect(banScreen(player, ban)));
             notify(SystemPermissions.KICK, "ban.notify", localized -> placeholders(localized, target.name(), ban));
         });
     }
 
     private void announceMute(Target target) {
         punishments.activeMute(target.uuid()).ifPresent(mute -> {
-            target.online().ifPresent(player -> player.sendMessage(muteScreen(player, mute)));
+            proxy.getPlayer(target.uuid()).ifPresent(player -> player.sendMessage(muteScreen(player, mute)));
             notify(SystemPermissions.TEAM, "mute.notify", localized -> placeholders(localized, target.name(), mute));
         });
     }
