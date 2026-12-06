@@ -41,6 +41,14 @@ public class ReinforcementsTest {
     }
 
     @Test
+    public void theDrainNamesTheSideHoldingLessWeightAndNothingAtParity() {
+        var owners = List.of(Optional.of(Faction.KOLONIEN), Optional.of(Faction.HEGEMONIE), Optional.<Faction>empty());
+
+        assertEquals(Optional.empty(), Reinforcements.drain(owners, post -> 1));
+        assertEquals(Optional.of(new Reinforcements.Drain(Faction.KOLONIEN, 1)), Reinforcements.drain(owners, post -> post == 1 ? 2 : 1));
+    }
+
+    @Test
     public void aFactionAtZeroIsDefeatedAndNeverGoesBelow() {
         var tickets = new Reinforcements(2);
 

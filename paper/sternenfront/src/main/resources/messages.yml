@@ -802,7 +802,9 @@ career:
     "9": "General"
 
 hud:
-  objective: "<muted>Wir <own> <dark>‹ <posts><dark>› <enemy> <dark>│ <white><time>"
+  objective: "<muted>Wir <own><own-drain> <dark>‹ <posts><dark>› <enemy><enemy-drain> <dark>│ <white><time>"
+  # Beside the side the posts drain, what the next bleed takes and how often it comes.
+  drain: " <error>-<amount><dark>/<muted><seconds>s"
 
 # The squad list under the minimap and a bot in it, drawn in the menu tiles' capitals.
 minimap:

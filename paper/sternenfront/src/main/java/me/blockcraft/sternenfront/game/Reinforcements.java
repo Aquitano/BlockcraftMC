@@ -14,6 +14,9 @@ import java.util.stream.IntStream;
  */
 public final class Reinforcements {
 
+    /** What the next bleed takes: {@code amount} from {@code faction}. */
+    public record Drain(Faction faction, int amount) { }
+
     private final Map<Faction, Integer> tickets = new EnumMap<>(Faction.class);
 
     public Reinforcements(int start) {
@@ -32,11 +35,15 @@ public final class Reinforcements {
 
     /** {@code owners} holds each post's owner; {@code weight} says what the post at an index counts for. */
     public void bleed(List<Optional<Faction>> owners, IntUnaryOperator weight) {
+        drain(owners, weight).ifPresent(drain -> lose(drain.faction(), drain.amount()));
+    }
+
+    /** The faction holding less weight loses the difference, none at parity. */
+    public static Optional<Drain> drain(List<Optional<Faction>> owners, IntUnaryOperator weight) {
         int kolonien = weighed(owners, weight, Faction.KOLONIEN);
         int hegemonie = weighed(owners, weight, Faction.HEGEMONIE);
-        if (kolonien != hegemonie) {
-            lose(kolonien > hegemonie ? Faction.HEGEMONIE : Faction.KOLONIEN, Math.abs(kolonien - hegemonie));
-        }
+        return kolonien == hegemonie ? Optional.empty()
+                : Optional.of(new Drain(kolonien > hegemonie ? Faction.HEGEMONIE : Faction.KOLONIEN, Math.abs(kolonien - hegemonie)));
     }
 
     private static int weighed(List<Optional<Faction>> owners, IntUnaryOperator weight, Faction faction) {

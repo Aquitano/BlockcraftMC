@@ -111,7 +111,8 @@ career:
     "9": "General"
 
 hud:
-  objective: "<muted>Us <own> <dark>‹ <posts><dark>› <enemy> <dark>│ <white><time>"
+  objective: "<muted>Us <own><own-drain> <dark>‹ <posts><dark>› <enemy><enemy-drain> <dark>│ <white><time>"
+  drain: " <error>-<amount><dark>/<muted><seconds>s"
 
 # The squad list under the minimap and a bot in it, drawn in the menu tiles' capitals.
 minimap:

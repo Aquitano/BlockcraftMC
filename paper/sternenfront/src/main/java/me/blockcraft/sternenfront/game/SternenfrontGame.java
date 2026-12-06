@@ -1170,7 +1170,7 @@ public final class SternenfrontGame implements RoundHost.Game {
                     SoundCategory.PLAYERS, callouts.notchVolume(), (float) (0.8 + notch.share()))));
         }
         if ((tick / TICKS_PER_SECOND) % config.bleedSeconds() == 0) {
-            reinforcements.bleed(posts.owners(), post -> acts.bleedWeight(posts.priority(post)));
+            reinforcements.bleed(posts.owners(), this::bleedWeight);
             dirty = true;
         }
         field.forEach(this::guardHeadquarters);
@@ -1182,11 +1182,16 @@ public final class SternenfrontGame implements RoundHost.Game {
         }
         warnTickets();
         acts.second(lowestTickets(), tick / TICKS_PER_SECOND).ifPresent(this::actBegins);
-        objective.update(reinforcements, secondsLeft, secondsLeft <= callouts.finalSeconds(), tick);
+        objective.update(reinforcements, Reinforcements.drain(posts.owners(), this::bleedWeight), config.bleedSeconds(), secondsLeft,
+                secondsLeft <= callouts.finalSeconds(), tick);
         if (dirty) {
             dirty = false;
             refreshAll();
         }
+    }
+
+    private int bleedWeight(int post) {
+        return acts.bleedWeight(posts.priority(post));
     }
 
     private void clockTicked(int remaining) {
