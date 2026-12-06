@@ -56,11 +56,12 @@ login:
   maintenance:
     - "<prefix><muted>You can't join <error><ip> <muted>right now."
     - " <muted>The network is undergoing <error>maintenance<muted>."
+    - " <muted>News on Discord: <accent><discord>"
   full:
     - "<prefix><muted>The server has reached its <error>player limit <muted>of <error><max><muted>."
-    - "<error>"
-    - "<muted>Only <error>players <muted>with the <error>Premium rank <muted>can still <error>join."
-    - "<muted>Discord: <error><discord>"
+    - ""
+    - "<muted>With the <premium>Premium rank <muted>you can still join:"
+    - "<accent><shop>"
   error:
     - "<prefix><muted>The database for <error><ip> <muted>is currently unavailable."
     - " <muted>Try again in a few minutes."
@@ -808,12 +809,13 @@ wartungen:
   kick-screen:
   - <prefix><muted>The <error><ip> network <muted>is now in maintenance<error>.
   - ' <muted>You cannot <error>join <muted>the <error>network <muted>right now.'
+  - ' <muted>News on Discord: <accent><discord>'
 restart:
   countdown-60: <prefix><muted>The <error><ip> network <muted>restarts in <error>one minute<muted>.
   countdown-30: <prefix><muted>The <error><ip> network <muted>restarts in <error>30 seconds<muted>.
   countdown-10: <prefix><muted>The <error><ip> network <muted>restarts in <error>10 seconds<muted>.
   countdown-5: <prefix><muted>The <error><ip> network <muted>restarts in <error>5 seconds<muted>.
-  kick-screen: <prefix><muted>The server is restarting.
+  kick-screen: <prefix><muted>The network is restarting and will be back shortly.
   already-pending: <prefix><error>A restart is already underway.
 rank:
   usage: '<prefix><muted>Usage: <error>/rank \<player> [rank] [duration]'

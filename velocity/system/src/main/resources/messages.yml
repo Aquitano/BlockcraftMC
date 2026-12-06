@@ -81,13 +81,14 @@ duration:
 login:
   version: "<prefix><error>Diese Minecraft-Version ist zu alt. <muted>Bitte verwende Minecraft Java <accent><version><muted> oder eine unterstützte neuere Version."
   maintenance:
-    - "<prefix><muted>Du kannst <error><ip> <muted>derzeit nicht betreten."
-    - " <muted>Derzeit sind <error>Wartungsarbeiten<muted>."
+    - "<prefix><muted>Du kannst <error><ip> <muted>gerade nicht betreten."
+    - " <muted>Gerade laufen <error>Wartungsarbeiten<muted>."
+    - " <muted>Neuigkeiten im Discord: <accent><discord>"
   full:
-    - "<prefix><muted>Das maximale <error>Spielerlimit <muted>von <error><max> <muted>ist erreicht."
-    - "<error>"
-    - "<muted>Nur noch <error>Spieler <muted>mit dem <error>Premium-Rang <muted>können noch <error>beitreten."
-    - "<muted>Discord: <error><discord>"
+    - "<prefix><muted>Das <error>Spielerlimit <muted>von <error><max> <muted>ist erreicht."
+    - ""
+    - "<muted>Mit dem <premium>Premium-Rang <muted>kommst du trotzdem rein:"
+    - "<accent><shop>"
   error:
     - "<prefix><muted>Die Datenbank von <error><ip> <muted>ist derzeit nicht erreichbar."
     - " <muted>Bitte versuche es in ein paar Minuten erneut."
@@ -536,12 +537,13 @@ wartungen:
   kick-screen:
     - "<prefix><muted>Das <error><ip> Netzwerk <muted>befindet sich nun im <error>Wartungsmodus. "
     - " <muted>Das <error>Betreten <muted>des <error>Netzwerkes<muted> ist derzeit nicht möglich."
+    - " <muted>Neuigkeiten im Discord: <accent><discord>"
 restart:
   countdown-60: "<prefix><muted>Das <error><ip> Netzwerk <muted>startet in <error>einer Minute <muted>neu."
   countdown-30: "<prefix><muted>Das <error><ip> Netzwerk <muted>startet in <error>30 Sekunden <muted>neu."
   countdown-10: "<prefix><muted>Das <error><ip> Netzwerk <muted>startet in <error>10 Sekunden <muted>neu."
   countdown-5: "<prefix><muted>Das <error><ip> Netzwerk <muted>startet in <error>5 Sekunden <muted>neu."
-  kick-screen: "<prefix><muted>Der Server startet neu."
+  kick-screen: "<prefix><muted>Das Netzwerk startet neu und ist gleich wieder da."
   already-pending: "<prefix><error>Ein Neustart läuft bereits."
 rank:
   usage: "<prefix><muted>Ausführung: <error>/rank \\<Spieler> [Rang] [Dauer]"
