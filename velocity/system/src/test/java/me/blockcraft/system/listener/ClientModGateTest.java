@@ -63,4 +63,24 @@ public final class ClientModGateTest {
         gate.onDisconnect(new DisconnectEvent(replacement, LoginStatus.SUCCESSFUL_LOGIN));
         assertTrue(gate.admits(modded, "sternenfront"));
     }
+
+    @Test
+    public void aRegistrationDeliveredAfterItsConnectionClosedSetsNoFlag() {
+        var proxy = new FakeProxy();
+        var gate = new ClientModGate(new SystemConfig.ClientMod(Set.of("sternenfront"), Optional.empty()), null, null, null,
+                NOPLogger.NOP_LOGGER);
+        var current = proxy.join("Modded");
+        gate.onRegister(new PlayerChannelRegisterEvent(current, List.of(MinecraftChannelIdentifier.from(Channels.STATE))));
+        var closed = (Player) Proxy.newProxyInstance(Player.class.getClassLoader(), new Class<?>[]{Player.class},
+                (self, method, args) -> switch (method.getName()) {
+                    case "getUniqueId" -> current.getUniqueId();
+                    case "isActive" -> false;
+                    case "equals" -> self == args[0];
+                    case "hashCode" -> System.identityHashCode(self);
+                    default -> throw new AssertionError(method.getName());
+                });
+
+        gate.onRegister(new PlayerChannelRegisterEvent(closed, List.of(MinecraftChannelIdentifier.from(Channels.STATE))));
+        assertTrue(gate.admits(current, "sternenfront"));
+    }
 }
