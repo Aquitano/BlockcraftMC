@@ -17,8 +17,9 @@ import java.util.stream.Stream;
  * chat on the backends and private chat on the proxy check the same lists, each from its plugin's
  * {@code chat-filter.yml}; the network's own addresses never count. The advertisement terms are loose on purpose to catch obfuscated addresses, so a term that
  * starts or ends with a letter only counts where no further letter is glued to that end: {@code .de} flags
- * "blockcraft.de" but not "ok.denke". A line is checked as typed and as {@link ChatColourCodes} renders it, since
- * players allowed to colour chat would otherwise hide a word from the filter but not from its readers.
+ * "blockcraft.de" but not "ok.denke". A line is checked as typed and, when its chat renders the sender's colour codes,
+ * also as {@link ChatColourCodes} renders it, since players allowed to colour chat would otherwise hide a word from the
+ * filter but not from its readers. A line whose codes stay literal is read only as typed, so "L&F2P" is no "l2p".
  */
 public final class ChatFilter {
 
@@ -55,17 +56,18 @@ public final class ChatFilter {
         return new ChatFilter(ownAddresses, strings(root, "blocked-words"), strings(root, "advertisement-terms"));
     }
 
-    public boolean hasBlockedWord(String text) {
-        return readings(text).anyMatch(lowercase -> blockedWords.stream().anyMatch(lowercase::contains));
+    public boolean hasBlockedWord(String text, boolean colourCodesRendered) {
+        return readings(text, colourCodesRendered).anyMatch(lowercase -> blockedWords.stream().anyMatch(lowercase::contains));
     }
 
-    public boolean isAdvertisement(String text) {
-        return readings(text).map(this::withoutOwnAddresses).anyMatch(checked -> URL.matcher(checked).find()
+    public boolean isAdvertisement(String text, boolean colourCodesRendered) {
+        return readings(text, colourCodesRendered).map(this::withoutOwnAddresses).anyMatch(checked -> URL.matcher(checked).find()
                 || IP.matcher(checked).find() || advertisementTerms.stream().anyMatch(term -> term.matcher(checked).find()));
     }
 
-    private static Stream<String> readings(String text) {
-        return Stream.of(text, PlainTextComponentSerializer.plainText().serialize(ChatColourCodes.render(text))).distinct().map(reading -> reading.toLowerCase(Locale.ROOT));
+    private static Stream<String> readings(String text, boolean colourCodesRendered) {
+        String shown = colourCodesRendered ? PlainTextComponentSerializer.plainText().serialize(ChatColourCodes.render(text)) : text;
+        return Stream.of(text, shown).distinct().map(reading -> reading.toLowerCase(Locale.ROOT));
     }
 
     private String withoutOwnAddresses(String text) {

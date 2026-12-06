@@ -57,7 +57,7 @@ public final class ChatFormatListener implements Listener {
         var tag = api.settings().get(source, PlayerSetting.CHAT_TAG).filter(ignored -> !nicked).flatMap(ChatTagChoice::parse)
                 .map(chosen -> chosen.text(api.messages()).append(Component.space()))
                 .orElse(Component.empty());
-        boolean coloured = !nicked && source.hasPermission(ChatPermissions.CHAT_COLOR);
+        boolean coloured = rendersColourCodes(source, nicks);
         var rank = Ranks.prefix(source);
         int level = api.nickStats().level(source, api.xp().level(source));
         var levelBadge = messages.get("chat.level", Formatter.number("level", level));
@@ -137,6 +137,10 @@ public final class ChatFormatListener implements Listener {
         return seesReal
                 ? shown.append(messages.get("chat.nick-real", Placeholder.unparsed("real", active.get().realName())))
                 : shown;
+    }
+
+    static boolean rendersColourCodes(Player source, Nicks nicks) {
+        return nicks.of(source).isEmpty() && source.hasPermission(ChatPermissions.CHAT_COLOR);
     }
 
     private static Component colour(Component message) {

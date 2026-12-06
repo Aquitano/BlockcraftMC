@@ -158,9 +158,13 @@ public final class CommandSupport {
 
     /** What a player typed, with legacy {@code &} codes only for those who may colour public chat. */
     public static Component typedText(Player sender, String text) {
-        return sender.hasPermission(SystemPermissions.CHAT_COLOR)
+        return rendersColourCodes(sender)
                 ? ChatColourCodes.render(text)
                 : Component.text(text);
+    }
+
+    public static boolean rendersColourCodes(Player sender) {
+        return sender.hasPermission(SystemPermissions.CHAT_COLOR);
     }
 
     public static String currentServer(Player player) {
