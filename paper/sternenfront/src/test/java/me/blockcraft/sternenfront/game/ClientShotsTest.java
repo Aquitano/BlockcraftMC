@@ -121,4 +121,11 @@ public class ClientShotsTest {
         assertEquals(ClientShots.Verdict.FOLLOWED, fire(standing(108), REPEATER, 0, true));
         assertEquals(ClientShots.Verdict.FOLLOWED, fire(standing(116), REPEATER, 0, true));
     }
+
+    @Test
+    public void aLateFollowUpCostsOnlyItsOwnBolt() {
+        assertEquals(ClientShots.Verdict.FIRED, fire(standing(100), REPEATER, 0, false));
+        assertEquals(ClientShots.Verdict.NO_BURST, fire(standing(133), REPEATER, 0, true));
+        assertEquals(ClientShots.Verdict.FOLLOWED, fire(standing(134), REPEATER, 0, true));
+    }
 }

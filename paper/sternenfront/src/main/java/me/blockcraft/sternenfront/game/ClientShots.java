@@ -117,7 +117,7 @@ public final class ClientShots {
         }
         if (shot.followUp()) {
             long due = burstFrom + (long) (followUps + 1) * stats.burstTicks();
-            if (followUpsLeft <= 0 || tick > due + rules.lateTicks()) {
+            if (followUpsLeft <= 0) {
                 return Verdict.NO_BURST;
             }
             if (tick + rules.graceTicks() < due) {
@@ -125,7 +125,7 @@ public final class ClientShots {
             }
             followUps++;
             followUpsLeft--;
-            return Verdict.FOLLOWED;
+            return tick > due + rules.lateTicks() ? Verdict.NO_BURST : Verdict.FOLLOWED;
         }
         var verdict = switch (held.get().heat().fire(tick, stats.cooldownTicks(), stats.heat(), rules.graceTicks())) {
             case TOO_SOON -> Verdict.TOO_SOON;
