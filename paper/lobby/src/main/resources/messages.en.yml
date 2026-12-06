@@ -502,6 +502,7 @@ effects:
 tags:
   title: <arrow><primary>Chat Tags
   earned-lore: <bullet><accent>Earned through play
+  none: <muted>No tags yet. Earn them with achievements or get <premium>Premium<muted>.
   removed: <muted>Your chat tag was removed.
   chosen: <muted>Your chat tag is now <tag><muted>.
 gadgets:

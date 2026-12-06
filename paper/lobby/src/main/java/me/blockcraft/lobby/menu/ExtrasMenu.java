@@ -60,8 +60,7 @@ final class ExtrasMenu extends Menu {
                 if (player.hasPermission(LobbyPermissions.PREMIUM)) {
                     menus.openPremium(player);
                 } else {
-                    close(player);
-                    menus.messages(player).getLines("premium.required").forEach(player::sendMessage);
+                    menus.openShop(player);
                 }
             }
             case TAGS_SLOT -> menus.openChatTags(player);

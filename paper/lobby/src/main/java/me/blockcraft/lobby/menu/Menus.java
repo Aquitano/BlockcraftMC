@@ -181,8 +181,8 @@ public record Menus(
         BlockcraftApi.get().playerTasks().latest(player, () -> unlocks.owned(player.getUniqueId(), ChatTagChoice.ITEM_PREFIX), owned -> {
             var choices = ChatTagChoice.available(premium, owned);
             if (choices.isEmpty()) {
-                Menu.close(player);
-                messages(player).getLines("premium.required").forEach(player::sendMessage);
+                Sounds.MENU_DENY.play(player);
+                BlockcraftApi.get().notifications().feedback(player, messages(player).get("tags.none"));
                 return;
             }
             openCosmetics(player, CosmeticKinds.chatTags(this, player, choices));

@@ -515,6 +515,7 @@ effects:
 tags:
   title: "<arrow><primary>Chat-Tags"
   earned-lore: "<bullet><accent>Verdient, nicht gekauft"
+  none: "<muted>Noch keine Tags. Verdiene sie mit Erfolgen oder hol dir <premium>Premium<muted>."
   removed: "<muted>Dein Chat-Tag wurde entfernt."
   chosen: "<muted>Dein Chat-Tag ist jetzt <tag><muted>."
 gadgets:
