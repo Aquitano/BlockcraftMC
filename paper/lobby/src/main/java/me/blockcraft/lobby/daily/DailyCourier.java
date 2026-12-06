@@ -90,7 +90,7 @@ public final class DailyCourier implements Listener, AutoCloseable {
         BlockcraftApi.get().playerTasks().latest(player, () -> table.today(id, calendar.today()), today -> {
             var untilNext = Duration.between(calendar.now(), calendar.today().plusDays(1).atStartOfDay(calendar.zone()));
             lines(PaperLanguage.messages(messages, player), today, untilNext, buttons(player, today)).forEach(player::sendMessage);
-        });
+        }, waiting -> { }, failed -> { });
     }
 
     private List<Component> buttons(Player player, DailyRewards.Today today) {
