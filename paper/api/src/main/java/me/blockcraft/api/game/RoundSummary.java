@@ -267,7 +267,9 @@ public final class RoundSummary {
             case RESPAWN -> "defeat.respawn";
         }), localized.get("defeat.subtitle", Placeholder.component("killer", killer),
                 Placeholder.unparsed("hearts", hearts(health))));
-        outTitles.killerNamed(victim.getUniqueId());
+        if (defeat != Defeat.POINT) {
+            outTitles.killerNamed(victim.getUniqueId());
+        }
     }
 
     /** A line of the player's own recap, shown after their numbers. */
