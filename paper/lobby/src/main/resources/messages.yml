@@ -368,7 +368,7 @@ heads:
 hats:
   title: "<arrow><primary>Hüte"
   equipped: "<muted>Du hast einen Hut aufgesetzt!"
-  lore: "<muted>In 3D mit dem Ressourcenpaket"
+  lore: "<bullet><muted>In 3D mit dem Ressourcenpaket"
   name:
     crown: "<primary>Krone"
     top-hat: "<primary>Zylinder"
@@ -527,10 +527,10 @@ gadgets:
   name:
     grappling-hook: "<arrow><primary>Enterhaken"
     tnt-jump: "<arrow><primary>TNT-Sprung"
-    birthday-cake: "<accent>Geburtstagskuchen"
+    birthday-cake: "<arrow><accent>Geburtstagskuchen"
     paint-gun: "<arrow><primary>Farbpistole"
   lore:
-    birthday-cake: "<muted>Ein Geschenk zu deinem ersten Jahrestag. Rechtsklick zum Feiern."
+    birthday-cake: "<bullet><muted>Ein Geschenk zu deinem ersten Jahrestag. Rechtsklick zum Feiern."
     grappling-hook: "<bullet><muted>Wirf den Haken und zieh dich hin!"
     tnt-jump: "<bullet><right>Sprung in die Luft"
     paint-gun: "<bullet><muted>Färbe die Lobby kurzzeitig bunt!"
@@ -550,12 +550,12 @@ trails:
   title: "<arrow><primary>Spuren"
   name:
     snow: "<primary>Schneespur"
-    witch: "<arrow><primary>Zauber"
-    note: "<arrow><primary>Musik"
-    flame: "<arrow><primary>Feuer"
-    firework: "<arrow><primary>Feuerwerk"
+    witch: "<primary>Zauber"
+    note: "<primary>Musik"
+    flame: "<primary>Feuer"
+    firework: "<primary>Feuerwerk"
   lore:
-    snow: "<muted>Das Geschenk hinter Türchen 24."
+    snow: "<bullet><muted>Das Geschenk hinter Türchen 24."
     witch: "<bullet><muted>Zauberspuren!"
     note: "<bullet><muted>Hinterlasse Musik!"
     flame: "<bullet><muted>Laufe auf Feuer!"

@@ -374,7 +374,7 @@ heads:
 hats:
   title: <arrow><primary>Hats
   equipped: <muted>You put on a hat!
-  lore: <muted>Displayed in 3D with the resource pack
+  lore: <bullet><muted>Displayed in 3D with the resource pack
   name:
     crown: <primary>Crown
     top-hat: <primary>Top Hat
@@ -513,10 +513,10 @@ gadgets:
   name:
     grappling-hook: <arrow><primary>Grappling Hook
     tnt-jump: <arrow><primary>TNT Jump
-    birthday-cake: <accent>Birthday Cake
+    birthday-cake: <arrow><accent>Birthday Cake
     paint-gun: <arrow><primary>Paint Gun
   lore:
-    birthday-cake: <muted>A gift for your first anniversary. Right-click to celebrate.
+    birthday-cake: <bullet><muted>A gift for your first anniversary. Right-click to celebrate.
     grappling-hook: <bullet><muted>Cast the hook and pull yourself toward it!
     tnt-jump: <bullet><right>Jump into the air
     paint-gun: <bullet><muted>Give the lobby a splash of color!
@@ -524,12 +524,12 @@ trails:
   title: <arrow><primary>Trails
   name:
     snow: <primary>Snow Trail
-    witch: <arrow><primary>Magic
-    note: <arrow><primary>Music
-    flame: <arrow><primary>Fire
-    firework: <arrow><primary>Fireworks
+    witch: <primary>Magic
+    note: <primary>Music
+    flame: <primary>Fire
+    firework: <primary>Fireworks
   lore:
-    snow: <muted>The gift behind door 24.
+    snow: <bullet><muted>The gift behind door 24.
     witch: <bullet><muted>Leave a trail of magic!
     note: <bullet><muted>Leave music in your wake!
     flame: <bullet><muted>Walk on fire!
