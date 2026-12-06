@@ -14,7 +14,6 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
-import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
@@ -26,7 +25,7 @@ import java.util.stream.Collectors;
 public final class DistantBattle {
 
     private static final int MIN_FIGHTERS = 4;
-    private static final int MIN_SHOOTERS = 2;
+    private static final int BOTH_SIDES = 2;
 
     /**
      * {@code presentation.distant-battle}: a fight needs {@code minActivity}, a blast counting {@code blastWeight} shots,
@@ -82,19 +81,19 @@ public final class DistantBattle {
         }
     }
 
-    /** A shot or a blast where it was heard, with the sound it makes from afar. A blast names no shooter. */
-    record Heard(double x, double z, SoundCue cue, Optional<UUID> shooter) {
+    /** A shot or a blast where it was heard, with the sound it makes from afar. A blast names no side. */
+    record Heard(double x, double z, SoundCue cue, Optional<Faction> side) {
         boolean blast() {
-            return shooter.isEmpty();
+            return side.isEmpty();
         }
     }
 
     /**
-     * Touching cells that heard anything, with how much they heard and from how many shooters, at the middle of its
+     * Touching cells that heard anything, with how much they heard and from how many sides, at the middle of its
      * cells, and the sound it gives: its last blast's, or without one its last shot's. The middle is of the cells, not of
      * the shots, so that a fight never gives away where one fighter stands.
      */
-    record Fight(Set<Cell> cells, double x, double z, int shots, int blasts, int shooters, SoundCue cue) {
+    record Fight(Set<Cell> cells, double x, double z, int shots, int blasts, int sides, SoundCue cue) {
         int activity(int blastWeight) {
             return shots + blasts * blastWeight;
         }
@@ -128,23 +127,24 @@ public final class DistantBattle {
             boolean sounded = blasts > 0;
             var cue = inFight.stream().filter(each -> each.blast() == sounded)
                     .reduce((earlier, later) -> later).orElseThrow().cue();
-            int shooters = (int) inFight.stream().flatMap(each -> each.shooter().stream()).distinct().count();
+            int sides = (int) inFight.stream().flatMap(each -> each.side().stream()).distinct().count();
             double x = cells.stream().mapToDouble(cell -> cell.middleX(cellSize)).average().orElseThrow();
             double z = cells.stream().mapToDouble(cell -> cell.middleZ(cellSize)).average().orElseThrow();
-            fights.add(new Fight(Set.copyOf(cells), x, z, inFight.size() - blasts, blasts, shooters, cue));
+            fights.add(new Fight(Set.copyOf(cells), x, z, inFight.size() - blasts, blasts, sides, cue));
         }
         return fights;
     }
 
     /**
      * The busiest fight that the listener at {@code x}, {@code z} is out of and can hear, the nearer of two as busy. One
-     * shooter alone is no fight. A listener in a cell of the fight or next to one is in it, however far its middle.
+     * side firing alone is no fight, so shots at nothing tell the enemy nothing. A listener in a cell of the fight or
+     * next to one is in it, however far its middle.
      */
     static Optional<Fight> pick(List<Fight> fights, double x, double z, Settings settings) {
         var here = Cell.of(x, z, settings.cellSize());
         return fights.stream()
                 .filter(fight -> fight.activity(settings.blastWeight()) >= settings.minActivity())
-                .filter(fight -> fight.shooters() >= MIN_SHOOTERS)
+                .filter(fight -> fight.sides() >= BOTH_SIDES)
                 .filter(fight -> fight.cells().stream().noneMatch(here::touches))
                 .filter(fight -> fight.distance(x, z) >= settings.near() && fight.distance(x, z) <= settings.far())
                 .max(Comparator.<Fight>comparingInt(fight -> fight.activity(settings.blastWeight()))
@@ -161,8 +161,8 @@ public final class DistantBattle {
         this.settings = settings;
     }
 
-    void shot(UUID shooter, Location from, SoundCue cue) {
-        if (listening) heard.add(new Heard(from.getX(), from.getZ(), cue, Optional.of(shooter)));
+    void shot(Faction side, Location from, SoundCue cue) {
+        if (listening) heard.add(new Heard(from.getX(), from.getZ(), cue, Optional.of(side)));
     }
 
     public void blast(Location at) {
