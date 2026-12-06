@@ -55,6 +55,8 @@ help:
   - ""
   - " <accent>Server"
   - "  <click:suggest_command:'/report '><hover:show_text:'<muted>Das Team sieht sich deine Meldung an.'><primary>/report <Spieler> <muted>- <white>Melde einen verdächtigen Spieler.</hover></click>"
+  - "  <click:suggest_command:'/support'><hover:show_text:'<muted>Ein Teammitglied hilft dir im Chat weiter.'><primary>/support <muted>- <white>Bitte das Team um Hilfe.</hover></click>"
+  - "  <click:suggest_command:'/regeln'><hover:show_text:'<muted>Was auf dem Netzwerk erlaubt ist und was nicht.'><primary>/regeln <muted>- <white>Lies die Regeln.</hover></click>"
   - "  <click:suggest_command:'/discord'><hover:show_text:'<muted>Auf dem Discord findest du Hilfe und Neuigkeiten.'><primary>/discord <muted>- <white>Öffne den Discord-Link oder verknüpfe deinen Account.</hover></click>"
   - "  <click:suggest_command:'/premium'><hover:show_text:'<muted>/premium zeigt die Ränge im Shop, /yt den YouTuber-Rang.'><primary>/premium /yt <muted>- <white>Erhalte Infos zu den Rängen.</hover></click>"
   - "  <click:suggest_command:'/ping'><hover:show_text:'<muted>Deine Verbindungszeit zum Server in Millisekunden.'><primary>/ping <muted>- <white>Zeige deinen Ping.</hover></click>"

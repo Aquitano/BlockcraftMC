@@ -236,6 +236,8 @@ help:
 - ''
 - ' <accent>Server'
 - '  <click:suggest_command:''/report ''><hover:show_text:''<muted>Staff will review your report.''><primary>/report <Player> <muted>- <white>Report a player.</hover></click>'
+- '  <click:suggest_command:''/support''><hover:show_text:''<muted>A staff member helps you in chat.''><primary>/support <muted>- <white>Ask staff for help.</hover></click>'
+- '  <click:suggest_command:''/regeln''><hover:show_text:''<muted>What is allowed on the network and what is not.''><primary>/regeln <muted>- <white>Read the rules.</hover></click>'
 - '  <click:suggest_command:''/discord''><hover:show_text:''<muted>Find help and news on Discord.''><primary>/discord <muted>- <white>Open Discord or link your account.</hover></click>'
 - '  <click:suggest_command:''/premium''><hover:show_text:''<muted>Use /premium for shop ranks and /yt for the YouTuber rank.''><primary>/premium /yt <muted>- <white>Learn about ranks.</hover></click>'
 - '  <click:suggest_command:''/ping''><hover:show_text:''<muted>Your connection latency in milliseconds.''><primary>/ping <muted>- <white>View your ping.</hover></click>'
