@@ -491,7 +491,7 @@ public final class Round implements Listener {
         if (!endInPlace(player -> ProxyMessaging.play(plugin, player, api.server().group()))) {
             return false;
         }
-        timer(ServerRestart.start(plugin, arena, restartSeconds, summary::closeRespects, summary::offerReturn, summary::returningIn));
+        timer(ServerRestart.start(plugin, arena, restartSeconds, bars::add, summary::closeRespects, summary::offerReturn, summary::returningIn));
         return true;
     }
 

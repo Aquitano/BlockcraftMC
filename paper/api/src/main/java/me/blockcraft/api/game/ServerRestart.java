@@ -7,6 +7,7 @@ import me.blockcraft.api.task.Tasks;
 import org.bukkit.Bukkit;
 import org.bukkit.plugin.Plugin;
 
+import java.util.function.Consumer;
 import java.util.function.IntConsumer;
 
 /**
@@ -24,18 +25,20 @@ public final class ServerRestart {
 
     /** {@code beforeLeaving} runs right before everyone is sent away, for what the round still has to say. */
     public static Countdown start(Plugin plugin, Arena arena, int seconds, Runnable beforeLeaving) {
-        return start(plugin, arena, seconds, beforeLeaving, () -> { }, remaining -> { });
+        return start(plugin, arena, seconds, bar -> { }, beforeLeaving, () -> { }, remaining -> { });
     }
 
     /**
+     * {@code owner} takes the boss bar, to hide it from whoever leaves early and from everyone if the countdown stops;
      * {@code untilLobby} runs every second while everyone is still here, and {@code returningIn} counts down the last
      * seconds to the lobby transfer, before the shutdown's final grace second.
      */
-    public static Countdown start(Plugin plugin, Arena arena, int seconds, Runnable beforeLeaving, Runnable untilLobby,
-                                  IntConsumer returningIn) {
+    public static Countdown start(Plugin plugin, Arena arena, int seconds, Consumer<TimerBar> owner, Runnable beforeLeaving,
+                                  Runnable untilLobby, IntConsumer returningIn) {
         int lobbyIn = Math.max(MINIMUM_SECONDS, seconds);
         arena.announceRestart(lobbyIn);
         var bar = new TimerBar(BlockcraftApi.get().messages(), "arena.restart-bar", lobbyIn);
+        owner.accept(bar);
         bar.update(lobbyIn);
         return Countdown.start(plugin, lobbyIn + SHUTDOWN_GRACE_SECONDS, remaining -> {
             int secondsLeft = remaining - SHUTDOWN_GRACE_SECONDS;
