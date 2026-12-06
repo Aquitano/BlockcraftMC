@@ -140,7 +140,7 @@ public final class Weapons {
     }
 
     public void shoot(Player player, int tick) {
-        if (!game.fighting(player) || !game.inWave()) {
+        if (!game.fighting(player) || !game.combat()) {
             return;
         }
         var hold = game.enemies().abilities().hold(player);

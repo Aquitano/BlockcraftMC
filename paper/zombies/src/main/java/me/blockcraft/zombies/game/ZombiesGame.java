@@ -422,6 +422,11 @@ public final class ZombiesGame implements RoundHost.Game {
         return questWonAt > 0 || quest.filter(ChamberQuest::holdsRun).isPresent();
     }
 
+    /** Enemies act and weapons fire: in a wave, and in the quest's fight, which can start in an intermission. */
+    boolean combat() {
+        return inWave() || held();
+    }
+
     /**
      * The quest's boss broke out: the wave's enemies leave the arena to come again once it spawns on, and nothing that
      * waited in it strikes into the boss's entrance.
@@ -490,7 +495,7 @@ public final class ZombiesGame implements RoundHost.Game {
         grenades.tick();
         racks.tick(tick);
         quest.ifPresent(each -> each.tick(tick));
-        if (inWave() || held()) {
+        if (combat()) {
             weapons.burn(tick);
             enemies.tick(tick);
         }
