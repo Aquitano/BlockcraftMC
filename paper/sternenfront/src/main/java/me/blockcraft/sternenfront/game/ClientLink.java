@@ -7,6 +7,7 @@ import me.blockcraft.client.protocol.Codec;
 import me.blockcraft.client.protocol.ToClient;
 import me.blockcraft.client.protocol.ToServer;
 import me.blockcraft.sternenfront.combat.BattleEffects;
+import org.bukkit.Bukkit;
 import org.bukkit.Color;
 import org.bukkit.Location;
 import org.bukkit.block.BlockFace;
@@ -34,7 +35,8 @@ public final class ClientLink {
         var read = BundledDefaults.strict(config);
         return new ClientShots.Rules(Math.clamp(read.integer("combat.client-shots.grace-ticks"), 0, 10),
                 Math.clamp(read.decimal("combat.client-shots.off-view-degrees"), 1, 180),
-                Math.clamp(read.integer("combat.client-shots.vent-rewind-ticks"), 0, 20));
+                Math.clamp(read.integer("combat.client-shots.vent-rewind-ticks"), 0, 20),
+                Math.clamp(read.integer("combat.client-shots.late-ticks"), 0, 40));
     }
 
     /** A tick's arcs show this long, so a message that comes late leaves no gap. */
@@ -43,6 +45,7 @@ public final class ClientLink {
     private final SternenfrontGame game;
     private final ClientShots.Rules shotRules;
     private final Set<UUID> sieging = new HashSet<>();
+    private final ArsenalSends arsenalSends = new ArsenalSends();
 
     ClientLink(SternenfrontGame game, ClientShots.Rules shotRules) {
         this.game = game;
@@ -57,7 +60,11 @@ public final class ClientLink {
     public void receive(Player player, byte[] bytes) {
         Codec.decodeToServer(bytes).ifPresent(message -> {
             switch (message) {
-                case ToServer.Hello() -> game.clientHello(player);
+                case ToServer.Hello() -> {
+                    if (arsenalSends.due(player.getUniqueId(), Bukkit.getCurrentTick())) {
+                        game.clientHello(player);
+                    }
+                }
                 case ToServer.Aim(boolean raised) -> game.clientAim(player, raised);
                 case ToServer.Trigger(boolean down) -> game.clientTrigger(player, down);
                 case ToServer.Shot shot -> game.clientShot(player, shot);
@@ -72,6 +79,7 @@ public final class ClientLink {
         var look = new ToClient.Look(bolt.width(), bolt.length(), Bolts.MODEL_LENGTH, bolt.ownTrailSize(), (float) bolt.trailStep(),
                 game.effects().config().muzzleFlash().ticks(), BattleEffects.TRACER_TICKS);
         send(player, new ToClient.Arsenal(weapons, game.config().heat(), look));
+        arsenalSends.sent(player.getUniqueId(), Bukkit.getCurrentTick());
     }
 
     private ToClient.Weapon weapon(Player player, Blaster blaster) {
@@ -158,6 +166,7 @@ public final class ClientLink {
 
     void forget(Player player, Fighter fighter) {
         sieging.remove(player.getUniqueId());
+        arsenalSends.forget(player.getUniqueId());
         logTally(player, fighter);
     }
 
