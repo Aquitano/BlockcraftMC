@@ -688,6 +688,7 @@ msg:
   nobody-to-answer: "<prefix><error>Du hast noch niemandem geschrieben."
   to-target: "<white><sender> <success>» <target><muted>: <white><message>"
   to-sender: "<white><sender> <error>« <target><muted>: <white><message>"
+  answer-hover: "<muted>Klicke, um <accent><player> <muted>zu antworten."
   afk: "<prefix><accent><player> <muted>ist gerade AFK und liest deine Nachricht später."
 ignore:
   usage:

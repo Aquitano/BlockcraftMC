@@ -77,6 +77,7 @@ msg:
   nobody-to-answer: "<prefix><error>You haven't messaged anyone yet."
   to-target: "<white><sender> <success>» <target><muted>: <white><message>"
   to-sender: "<white><sender> <error>« <target><muted>: <white><message>"
+  answer-hover: "<muted>Click to answer <accent><player><muted>."
   afk: "<prefix><accent><player> <muted>is AFK and can read your message later."
 ignore:
   usage:
