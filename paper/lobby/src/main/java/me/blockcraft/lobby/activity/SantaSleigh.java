@@ -234,8 +234,8 @@ public final class SantaSleigh implements Listener, AutoCloseable {
             return;
         }
         unwrap(present.target().getUniqueId());
-        Coins.award(plugin, player, config.presentCoins());
-        player.sendMessage(PaperLanguage.messages(messages, player).get("seasonal.sleigh-present", Formatter.number("coins", config.presentCoins())));
+        Coins.award(plugin, player, config.presentCoins(), () -> player.sendMessage(
+                PaperLanguage.messages(messages, player).get("seasonal.sleigh-present", Formatter.number("coins", config.presentCoins()))));
     }
 
     private void unwrap(UUID target) {

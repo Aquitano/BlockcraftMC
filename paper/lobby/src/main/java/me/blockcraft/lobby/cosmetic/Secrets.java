@@ -32,6 +32,7 @@ import java.util.UUID;
  */
 public final class Secrets {
 
+    private static final long RETRY_TICKS = 200L;
     private static final Title.Times TITLE_TIMES = Title.Times.times(Duration.ofMillis(500), Duration.ofSeconds(1), Duration.ofMillis(500));
 
     private record Found(int balance, int found, boolean first, boolean explorer) {
@@ -66,7 +67,6 @@ public final class Secrets {
     }
 
     private void find(Player player, Secret secret, boolean quiet) {
-        var api = BlockcraftApi.get();
         var uuid = player.getUniqueId();
         if (alreadyFound.getOrDefault(uuid, Set.of()).contains(secret)) {
             if (!quiet) {
@@ -77,6 +77,13 @@ public final class Secrets {
         if (!searching.computeIfAbsent(uuid, ignored -> EnumSet.noneOf(Secret.class)).add(secret)) {
             return;
         }
+        record(player, secret, quiet, true);
+    }
+
+    /** A find cannot be repeated on purpose, so a failed write is tried again for as long as the player stays. */
+    private void record(Player player, Secret secret, boolean quiet, boolean firstAttempt) {
+        var api = BlockcraftApi.get();
+        var uuid = player.getUniqueId();
         var name = api.realName(player);
         Tasks.async(plugin, () -> {
             if (!rewards.grant(uuid, name, secret.item(), reward)) {
@@ -99,7 +106,19 @@ public final class Secrets {
                     player.sendMessage(PaperLanguage.messages(messages, player).get("secrets.already-found"));
                 }
             });
-        }, () -> searching.getOrDefault(uuid, EnumSet.noneOf(Secret.class)).remove(secret));
+        }, () -> {
+            if (!player.isOnline()) {
+                return;
+            }
+            if (firstAttempt) {
+                player.sendMessage(PaperLanguage.messages(messages, player).get("secrets.save-retry"));
+            }
+            Tasks.later(plugin, RETRY_TICKS, () -> {
+                if (player.isOnline() && searching.getOrDefault(uuid, Set.of()).contains(secret)) {
+                    record(player, secret, quiet, false);
+                }
+            });
+        });
     }
 
     public void forget(Player player) {

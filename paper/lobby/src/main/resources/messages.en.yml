@@ -863,6 +863,7 @@ secrets:
     tag: <muted>[SECRET]
     name: <primary><name>
   already-found: <prefix><error>You've already found this secret!
+  save-retry: <prefix><muted>Your find couldn't be saved just now. <accent>It will be recorded again shortly.
   cake:
   - <prefix><muted>The cake is a lie.
   - <prefix><muted>You reach for the cake. It is made of cardboard.

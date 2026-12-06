@@ -15,6 +15,11 @@ public final class Coins {
     }
 
     public static void award(Plugin plugin, Player player, int amount) {
+        award(plugin, player, amount, () -> { });
+    }
+
+    /** {@code onCredited} runs on the main thread once the coins are written and while the player is online. */
+    public static void award(Plugin plugin, Player player, int amount, Runnable onCredited) {
         var uuid = player.getUniqueId();
         var name = BlockcraftApi.get().realName(player);
         var api = BlockcraftApi.get();
@@ -24,6 +29,7 @@ public final class Coins {
         }, credited -> {
             if (player.isOnline()) {
                 api.notifications().rewardSound(player, Sounds.COINS);
+                onCredited.run();
             }
         });
     }
