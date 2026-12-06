@@ -727,6 +727,7 @@ relic:
     - "<right>Hold to block <dark>· <muted>Double-jump to Force leap"
     - "<muted>F grabs an enemy with the Force. Q pulls you along a grappling line."
   appeared: "<accent>Darksaber <muted>on the battlefield"
+  appeared-near: "<accent>Darksaber <muted>appeared <dark>· <muted>near <accent><letter> <white><post>"
   taken: "<prefix><white><player> <muted>now wields the <accent>Darksaber <muted>for <faction><muted>!"
   slain: "<prefix><white><killer> <muted>defeated <white><player> <muted>and sent the <accent>Darksaber <muted>back to the ruins!"
   lost: "<prefix><muted>The <accent>Darksaber <muted>returns to its resting place."

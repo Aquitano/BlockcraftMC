@@ -1786,8 +1786,10 @@ public final class SternenfrontGame implements RoundHost.Game {
         champion.getWorld().spawnParticle(Particle.ELECTRIC_SPARK, at, 10, 0.2, 0.2, 0.2, 0.2);
     }
 
-    public void relicAppeared() {
-        banner(player -> messages(player).get("relic.appeared"));
+    public void relicAppeared(Location at) {
+        var near = posts.indices().stream().min(Comparator.comparingDouble((Integer index) -> map.posts().get(index).center().distanceSquared(at)));
+        banner(player -> near.map(index -> messages(player).get("relic.appeared-near", posts.name(index, messages(player))))
+                .orElseGet(() -> messages(player).get("relic.appeared")));
     }
 
     private void banner(Function<Player, Component> line) {
