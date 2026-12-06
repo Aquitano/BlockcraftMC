@@ -86,8 +86,8 @@ feedback:
   healing: "<success>Healed +<points> BP"
   capture: "<aqua>Captured <success>+<points> BP"
   neutralise: "<aqua>Neutralized <success>+<points> BP"
-  hero-ready: "<success>Hero ready <dark>· <muted>on deploy"
-  elite-ready: "<success>Elite ready <dark>· <muted>on deploy"
+  hero-ready: "<success>Hero ready"
+  elite-ready: "<success>Elite ready"
   progress: "<muted><kills> K <dark>· <muted><points>/<cost> BP"
 
 awards:

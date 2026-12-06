@@ -778,8 +778,8 @@ feedback:
   healing: "<success>Geheilt +<points> KP"
   capture: "<aqua>Erobert <success>+<points> KP"
   neutralise: "<aqua>Befreit <success>+<points> KP"
-  hero-ready: "<success>Held bereit <dark>· <muted>beim Einsatz"
-  elite-ready: "<success>Elite bereit <dark>· <muted>beim Einsatz"
+  hero-ready: "<success>Held bereit"
+  elite-ready: "<success>Elite bereit"
   progress: "<muted><kills> K <dark>· <muted><points>/<cost> KP"
 
 awards:
