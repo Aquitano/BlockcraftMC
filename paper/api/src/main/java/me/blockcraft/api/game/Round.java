@@ -328,6 +328,7 @@ public final class Round implements Listener {
     @EventHandler(priority = EventPriority.MONITOR)
     public void onRespawn(PlayerRespawnEvent event) {
         var player = event.getPlayer();
+        summary.respawned(player);
         var respawnedIn = phase;
         if (respawnedIn != GamePhase.INGAME && respawnedIn != GamePhase.ENDING) {
             return;
@@ -491,7 +492,7 @@ public final class Round implements Listener {
         if (!endInPlace(player -> ProxyMessaging.play(plugin, player, api.server().group()))) {
             return false;
         }
-        timer(ServerRestart.start(plugin, arena, restartSeconds, summary::closeRespects, summary::offerReturn, summary::returningIn));
+        timer(ServerRestart.start(plugin, arena, restartSeconds, bars::add, summary::closeRespects, summary::offerReturn, summary::returningIn));
         return true;
     }
 

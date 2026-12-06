@@ -31,7 +31,6 @@ import org.bukkit.plugin.Plugin;
 
 import java.time.Duration;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -87,8 +86,7 @@ public final class RoundSummary {
     private final Map<UUID, String> winners = new LinkedHashMap<>();
     private String opponentWinner;
     private final Set<UUID> resultViewers = new HashSet<>();
-    private final Map<UUID, Integer> defeatTitleTicks = new HashMap<>();
-    private final Set<UUID> outUntitled = new HashSet<>();
+    private final OutTitles outTitles = new OutTitles();
     private final Rivalries rivalries;
     private final Respects respects;
     private final Accusations accusations;
@@ -185,16 +183,17 @@ public final class RoundSummary {
     /** Out of the round for good, which books a loss whoever wins. */
     public void eliminate(Player player) {
         score(player).eliminated = true;
-        var titledTick = defeatTitleTicks.remove(player.getUniqueId());
-        if (titledTick == null || titledTick != Bukkit.getCurrentTick()) {
-            outUntitled.add(player.getUniqueId());
-        }
+        outTitles.eliminated(player.getUniqueId());
+    }
+
+    void respawned(Player player) {
+        outTitles.respawned(player.getUniqueId());
     }
 
     /** Back in the round after an elimination, so the loss it booked no longer stands. */
     void revive(Player player) {
         score(player).eliminated = false;
-        outUntitled.remove(player.getUniqueId());
+        outTitles.revived(player.getUniqueId());
     }
 
     /**
@@ -205,7 +204,7 @@ public final class RoundSummary {
         if (secretKills) {
             return false;
         }
-        if (outUntitled.remove(player.getUniqueId()) && defeatTitles) {
+        if (outTitles.takeUntitled(player.getUniqueId()) && defeatTitles) {
             var localized = PaperLanguage.messages(messages, player);
             moment(player, localized.get("defeat.out"), localized.get("defeat.spectating"));
         }
@@ -268,7 +267,7 @@ public final class RoundSummary {
             case RESPAWN -> "defeat.respawn";
         }), localized.get("defeat.subtitle", Placeholder.component("killer", killer),
                 Placeholder.unparsed("hearts", hearts(health))));
-        defeatTitleTicks.put(victim.getUniqueId(), Bukkit.getCurrentTick());
+        outTitles.killerNamed(victim.getUniqueId());
     }
 
     /** A line of the player's own recap, shown after their numbers. */
