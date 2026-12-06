@@ -313,6 +313,7 @@ cosmetics:
   equipped: <success>Equipped
   owned: <left>Equip for free
   locked: <left>Unlock for <accent><coins> coins <muted>
+  premium-locked: <left>Unlock with <premium>Premium
   remove: <error>Unequip
   removed: <muted>Cosmetic unequipped.
   selected: <success>Cosmetic equipped.

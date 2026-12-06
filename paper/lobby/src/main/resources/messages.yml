@@ -306,6 +306,7 @@ cosmetics:
   equipped: "<success>Ausgerüstet"
   owned: "<left>Kostenlos ausrüsten"
   locked: "<left>Für <accent><coins> Coins <muted>freischalten"
+  premium-locked: "<left>Mit <premium>Premium <muted>freischalten"
   remove: "<error>Ablegen"
   removed: "<muted>Kosmetik abgelegt."
   selected: "<success>Kosmetik ausgerüstet."

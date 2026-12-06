@@ -26,6 +26,7 @@ final class CosmeticMenu<C> extends Menu {
     private final Menus menus;
     private final CosmeticKind<C> kind;
     private final Set<String> owned;
+    private final boolean premium;
     private final int removeSlot;
 
     CosmeticMenu(Menus menus, CosmeticKind<C> kind, Player viewer, Set<String> owned) {
@@ -33,6 +34,7 @@ final class CosmeticMenu<C> extends Menu {
         this.menus = menus;
         this.kind = kind;
         this.owned = new HashSet<>(owned);
+        premium = viewer.hasPermission(LobbyPermissions.PREMIUM);
         removeSlot = kind.rows() * COLUMNS - 2;
         refresh(viewer);
         backButton(kind.back());
@@ -55,6 +57,8 @@ final class CosmeticMenu<C> extends Menu {
             } else if (earned.isPresent()) {
                 lore.add(milestone.map(reward -> messages.get("cosmetics.level-locked", Formatter.number("level", reward.threshold())))
                         .orElseGet(() -> messages.get("cosmetics.earned-locked")));
+            } else if (premiumLocked(choice)) {
+                lore.add(messages.get("cosmetics.premium-locked"));
             } else {
                 lore.add(kind.price().map(price -> messages.get("cosmetics.locked", Formatter.number("coins", price.coins())))
                         .orElseGet(() -> messages.get("cosmetics.earned-locked")));
@@ -86,7 +90,11 @@ final class CosmeticMenu<C> extends Menu {
 
     private boolean owns(C choice) {
         return earnedItem(choice).map(owned::contains)
-                .orElseGet(() -> kind.price().map(price -> owned.contains(price.item().apply(choice))).orElse(true));
+                .orElseGet(() -> kind.price().map(price -> owned.contains(price.item().apply(choice))).orElse(!kind.premium() || premium));
+    }
+
+    private boolean premiumLocked(C choice) {
+        return kind.premium() && !premium && earnedItem(choice).isEmpty() && kind.price().isEmpty();
     }
 
     private Optional<String> earnedItem(C choice) {
@@ -117,10 +125,9 @@ final class CosmeticMenu<C> extends Menu {
             boolean earned = earnedItem(choice).isPresent();
             if (previews(event)) {
                 return menus.settings().enabled(player, PlayerSetting.EFFECTS)
-                        && (earned ? owns(choice) || kind.price().isPresent()
-                                : !kind.premium() || player.hasPermission(LobbyPermissions.PREMIUM));
+                        && (earned ? owns(choice) || kind.price().isPresent() : !premiumLocked(choice));
             }
-            if (earned && !owns(choice) || !earned && kind.premium() && !player.hasPermission(LobbyPermissions.PREMIUM)) {
+            if (earned && !owns(choice)) {
                 return false;
             }
             return !equipped(player, choice);
@@ -129,6 +136,9 @@ final class CosmeticMenu<C> extends Menu {
 
     @Override
     protected Sounds clickSound(int slot, InventoryClickEvent event) {
+        if (!previews(event) && choiceAt(slot).filter(this::premiumLocked).isPresent()) {
+            return Sounds.MENU_DENY;
+        }
         return slot == removeSlot || !previews(event) && choiceAt(slot).filter(this::owns).isPresent()
                 ? Sounds.EQUIP : Sounds.MENU_CLICK;
     }
@@ -162,6 +172,10 @@ final class CosmeticMenu<C> extends Menu {
             return;
         }
         if (earnedItem(choice).isPresent()) {
+            return;
+        }
+        if (premiumLocked(choice)) {
+            menus.openShop(player);
             return;
         }
         var price = kind.price().orElseThrow();
