@@ -22,6 +22,8 @@ debug:
 
 join:
   introduction: "<prefix><muted>Republik gegen Separatisten: Halte mehr Posten als der Gegner und bring seine Verstärkung auf null. Deine Einheit wählst du beim Einsatz auf dem Schlachtfeld."
+  # To a player who takes a seat in the lobby, not to one who joins a running round or is seated again in place.
+  lobby: "<prefix><muted>Fraktion und Abstimmung sind freiwillig, ohne Wahl wirst du eingeteilt. <accent>Einheiten ansehen <muted>zeigt schon jetzt jede Klasse."
 
 # The lobby hotbar: one choice of the player's own, the round's votes, and the units to read up on. The shared hotbar
 # puts the click before each.
@@ -52,6 +54,10 @@ vote:
       sternenfront: "Tessar"
   map: "<arrow><primary><map>"
   builders: "<bullet><muted>Erbaut von <accent><builders>"
+  # A line on each known map's card, by its template's folder name, about the battlefield it chooses.
+  about:
+    sternenfront: "<bullet><muted>Ein Schiffswrack im Wüstensand, dazu Raffinerie und Basar"
+    sturmwerft: "<bullet><muted>Eine Werft am Meer: Trockendock, Kranbrücke und Turbinenhalle"
   chance: "den Zufall"
   choose: "<click>Wählen"
   preparing: "<prefix><muted>Die Map wird noch vorbereitet. Die Runde startet gleich."

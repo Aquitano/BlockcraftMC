@@ -268,7 +268,9 @@ public final class SternenfrontGame implements RoundHost.Game {
         this.sidebar = new GameSidebar(messages.get("scoreboard.title"), round);
         this.entrance = new LobbyEntrance(round, countdown, hotbar, () -> Optional.of(lobby),
                 () -> Optional.of(phase() == GamePhase.INGAME ? map.spectatorSpawn() : lobby),
-                OptionalInt.of(config.fullSeconds()), player -> { });
+                OptionalInt.of(config.fullSeconds()), player -> {
+                    if (!scope.reseating()) player.sendMessage(messages(player).get("join.lobby"));
+                });
         this.posts = new Posts(messages, map.posts(), config.captureSeconds());
         this.handling = WeaponHandling.from(plugin.getConfig().getConfigurationSection("combat.handling"));
         this.presentationConfig = PresentationConfig.from(plugin.getConfig());
@@ -861,10 +863,15 @@ public final class SternenfrontGame implements RoundHost.Game {
         for (var choice : vote.choices()) {
             var art = mapArt.getOrDefault(choice.key(), VoteScreen.MapArt.UNKNOWN);
             String label = "vote.screen.label." + choice.key();
+            String about = "vote.about." + choice.key();
+            var lore = new ArrayList<Component>();
+            if (localized.has(about)) lore.add(localized.get(about));
+            if (!choice.builders().isEmpty()) {
+                lore.add(localized.get("vote.builders", Placeholder.unparsed("builders", String.join(", ", choice.builders()))));
+            }
             cards.add(new VoteScreen.Card(Optional.of(choice.key()), art.card(), art.icon(),
                     localized.get("vote.map", Placeholder.unparsed("map", choice.name())), localized.has(label) ? plain(localized, label) : choice.name(),
-                    choice.builders().isEmpty() ? List.of() : List.of(localized.get("vote.builders",
-                            Placeholder.unparsed("builders", String.join(", ", choice.builders())))), vote.votes(Optional.of(choice.key()))));
+                    lore, vote.votes(Optional.of(choice.key()))));
         }
         var settled = vote.open() ? Optional.<Optional<String>>empty()
                 : Optional.of(vote.decided().or(() -> vote.choices().stream().findFirst()).map(MapVote.Choice::key));

@@ -223,6 +223,7 @@ commands:
     description: "Show the top 10 in a category"
 join:
   introduction: "<prefix><muted>Republic versus Separatists. Hold more posts than the enemy and drain their reinforcements to zero. Choose your unit when you deploy."
+  lobby: "<prefix><muted>Faction and vote are optional; without a choice you are assigned. <accent>Browse units <muted>already shows every class."
 item:
   faction: Choose faction
   units: Browse units
@@ -367,6 +368,9 @@ vote:
       sternenfront: Tessar
   map: "<arrow><primary><map>"
   builders: "<bullet><muted>Built by <accent><builders>"
+  about:
+    sternenfront: "<bullet><muted>A ship's wreck in the desert sand, with a refinery and a bazaar"
+    sturmwerft: "<bullet><muted>A shipyard by the sea: dry dock, crane bridge and turbine hall"
   chance: a random map
   choose: "<click>Vote"
   preparing: "<prefix><muted>Preparing the map. The round will start shortly."
