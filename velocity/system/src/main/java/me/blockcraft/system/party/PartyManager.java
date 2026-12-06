@@ -16,6 +16,7 @@ import me.blockcraft.system.ignore.IgnoreList;
 import me.blockcraft.system.network.ServerDirectory;
 import net.kyori.adventure.text.event.ClickEvent;
 import net.kyori.adventure.text.event.HoverEvent;
+import net.kyori.adventure.text.minimessage.tag.resolver.Formatter;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
 
@@ -159,7 +160,8 @@ public final class PartyManager {
         }
         invites.put(invitee.getUniqueId(), new Invite(inviter.getUniqueId(), Instant.now()));
         inviter.sendMessage(localized(inviter).get("party.invited", name(invitee)));
-        invitee.sendMessage(localized(invitee).get("party.invite-received", name(inviter)));
+        invitee.sendMessage(localized(invitee).get("party.invite-received", name(inviter),
+                Formatter.number("seconds", INVITE_TTL.toSeconds())));
         if (choices.enabled(invitee, PlayerSetting.SOUNDS)) {
             invitee.playSound(FeedbackSound.NOTIFY.sound(NetworkPack.applied(invitee)));
         }

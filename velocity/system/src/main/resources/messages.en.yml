@@ -144,7 +144,7 @@ party:
   member-left: "<primary>Party <arrow><reset><accent><player> <error>left the party."
   full: "<primary>Party <arrow><reset><error>The party is full."
   invited: "<primary>Party <arrow><reset><success>You invited <accent><player><success> to the party."
-  invite-received: "<primary>Party <arrow><reset><accent><player><success> invited you to their party."
+  invite-received: "<primary>Party <arrow><reset><accent><player><success> invited you to their party. <muted>The invite lasts <seconds> seconds."
   invite-buttons: "<primary>Party <arrow><reset><buttons>"
   invite-accept-hover: "<accent>Click to accept the invitation."
   invite-deny-hover: "<muted>Click to decline the invitation."

@@ -930,7 +930,7 @@ party:
   member-left: "<primary>Party <arrow><reset><accent><player> <error>hat die Party verlassen."
   full: "<primary>Party <arrow><reset><error>Die Party ist voll."
   invited: "<primary>Party <arrow><reset><success>Du hast <accent><player><success> zur Party eingeladen."
-  invite-received: "<primary>Party <arrow><reset><accent><player><success> hat dich zur Party eingeladen."
+  invite-received: "<primary>Party <arrow><reset><accent><player><success> hat dich zur Party eingeladen. <muted>Die Einladung gilt <seconds> Sekunden."
   invite-buttons: "<primary>Party <arrow><reset><buttons>"
   invite-accept-hover: "<accent>Klicke, um die Einladung anzunehmen."
   invite-deny-hover: "<muted>Klicke, um die Einladung abzulehnen."
