@@ -535,7 +535,7 @@ public final class MatchRecorder implements Listener, AutoCloseable, ReplayRecor
 
     private boolean offer(Session current, Supplier<ReplayEvent> event) {
         if (current.events >= limits.maxEvents()) { finish("EVENT_LIMIT"); return false; }
-        if (!current.writer.offer(event)) { abort("Replay discarded: writer queue full or failed", null); return false; }
+        if (!current.writer.offer(event)) { abort("Replay discarded: writer queue full or failed", current.writer.failure().orElse(null)); return false; }
         current.events++;
         return true;
     }

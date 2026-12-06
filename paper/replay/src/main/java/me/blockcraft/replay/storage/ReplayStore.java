@@ -22,6 +22,7 @@ import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.nio.file.StandardOpenOption;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -256,6 +257,10 @@ public final class ReplayStore implements AutoCloseable {
         /** Whether the recording reached its object or decoded-size budget; it ends where it filled up, as partial. */
         public boolean full() {
             return full;
+        }
+
+        public Optional<Throwable> failure() {
+            return result.isCompletedExceptionally() ? Optional.of(result.exceptionNow()) : Optional.empty();
         }
 
         public void abort() {
