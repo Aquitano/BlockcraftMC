@@ -93,7 +93,7 @@ final class PowerOutage implements WaveEvent {
             return;
         }
         effects.powerOn(generator);
-        if (!fixed) {
+        if (!fixed && !game.held()) {
             game.broadcast("event.power_outage.restored");
         }
     }

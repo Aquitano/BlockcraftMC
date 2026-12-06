@@ -74,10 +74,6 @@ final class WaveEvents {
         return running instanceof BloodMoon;
     }
 
-    void cancelPending() {
-        pending = null;
-    }
-
     /** Starts an outage unless another event is running; whether it did. */
     boolean cutPower() {
         return force(WaveEvent.Kind.POWER_OUTAGE);
