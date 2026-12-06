@@ -16,8 +16,17 @@ round:
   faction: "<arrow><faction><dark>: <accent><players>"
   start:
     - "<prefix><muted>Capture the command posts and hold them!"
-  winner: "<prefix><primary><faction> <primary>wins with <accent><tickets> <primary>reinforcements left!"
-  draw: "<prefix><muted>Time's up. Both factions have the same number of reinforcements."
+  end:
+    tickets: "<prefix><primary><faction> <primary>wins! <loser> <muted>is out of reinforcements."
+    time: "<prefix><primary><faction> <primary>wins! <muted>Time's up, and <faction> <muted>has more reinforcements."
+    deserted: "<prefix><primary><faction> <primary>wins! <loser> <muted>has no fighters left."
+    draw-tickets: "<prefix><muted>Draw. Both factions ran out of reinforcements at once."
+    draw-time: "<prefix><muted>Draw. Time's up, and both factions have the same number of reinforcements."
+  totals: "<prefix><muted>Reinforcements left <dark>· <kolonien> <accent><kolonien-left> <dark>· <hegemonie> <accent><hegemonie-left>"
+  ends-banner: "<accent><minutes> min left <dark>· <standing>"
+  ahead: "<success>We lead <accent><own>:<enemy>"
+  behind: "<error>We trail <accent><own>:<enemy>"
+  level: "<muted>Level <accent><own>:<enemy>"
 
 timer:
   round: "<sternenfront>Time remaining <dark>● <white><time>"
@@ -107,7 +116,8 @@ career:
     "9": "General"
 
 hud:
-  objective: "<muted>Us <own> <dark>‹ <posts><dark>› <enemy> <dark>│ <white><time>"
+  objective: "<muted>Us <own><own-drain> <dark>‹ <posts><dark>› <enemy><enemy-drain> <dark>│ <white><time>"
+  drain: " <error>-<amount><dark>/<muted><seconds>s"
 
 # The squad list under the minimap and a bot in it, drawn in the menu tiles' capitals.
 minimap:
@@ -723,11 +733,14 @@ relic:
     - "<right>Hold to block <dark>· <muted>Double-jump to Force leap"
     - "<muted>F grabs an enemy with the Force. Q pulls you along a grappling line."
   appeared: "<accent>Darksaber <muted>on the battlefield"
+  appeared-near: "<accent>Darksaber <muted>appeared <dark>· <muted>near <accent><letter> <white><post>"
   taken: "<prefix><white><player> <muted>now wields the <accent>Darksaber <muted>for <faction><muted>!"
   slain: "<prefix><white><killer> <muted>defeated <white><player> <muted>and sent the <accent>Darksaber <muted>back to the ruins!"
   lost: "<prefix><muted>The <accent>Darksaber <muted>returns to its resting place."
 post:
   capture-banner: "<accent>Post <letter> <muted>secured"
+  lost-banner: "<error>Post <letter> <muted>lost"
+  alert-banner: "<error>Post <letter> <white><post> <muted>under attack"
   raffinerie: Refinery
   wrack: Wreck
   basar: Bazaar
@@ -740,6 +753,10 @@ post:
   label: "<tint><bold><letter></bold> <white><post>\n<state>\n<progress>"
   bar: "<tint><letter> <dark>· <white><post> <dark>· <state>"
   bar-priority: "<tint><letter> <dark>· <white><post> <dark>· <state> <dark>· <accent>Priority"
+tickets:
+  low-own: "<error>Only <accent><tickets> <error>reinforcements left!"
+  low-enemy: "<success>The enemy has only <accent><tickets> <success>reinforcements left"
+  low-both: "<error>Both sides low on reinforcements <accent><own>:<enemy>"
 act:
   assault:
     banner: "<accent>LANDING <dark>· <muted>Priority post <accent><letter> <muted>counts ×<accent><weight>"
@@ -844,6 +861,7 @@ hero:
   missed: "<prefix><error><hero> <error>has already been taken. You'll deploy as your class."
   no-target: "<error>No target in sight."
   entered: "<prefix><faction> <muted>deploys <hero><muted>: <white><player><muted>!"
+  entered-banner: "<hero> <muted>enters the battlefield <dark>· <faction>"
   slain: "<prefix><white><killer> <muted>defeated <hero> <white><player><muted>!"
   fallen: "<prefix><hero> <white><player> <muted>left the battlefield."
 secret:

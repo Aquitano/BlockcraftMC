@@ -2,6 +2,8 @@ package me.blockcraft.sternenfront.game;
 
 import org.junit.Test;
 
+import java.util.Optional;
+
 import static org.junit.Assert.assertEquals;
 
 public class BattleMusicTest {
@@ -13,5 +15,16 @@ public class BattleMusicTest {
         assertEquals(BattleMusic.Cue.PRESSURE, BattleMusic.cue(20, 1200, 35, 35, false));
         assertEquals(BattleMusic.Cue.PRESSURE, BattleMusic.cue(2000, 90, 100, 35, false));
         assertEquals(BattleMusic.Cue.PRESSURE, BattleMusic.cue(2000, 600, 100, 35, true));
+    }
+
+    @Test
+    public void onlyTheTwoSidesOfADecidedRoundHearAFinale() {
+        var republic = Optional.of(Faction.KOLONIEN);
+        var separatists = Optional.of(Faction.HEGEMONIE);
+
+        assertEquals(Optional.of(BattleMusic.Cue.VICTORY), BattleMusic.finale(republic, republic));
+        assertEquals(Optional.of(BattleMusic.Cue.DEFEAT), BattleMusic.finale(republic, separatists));
+        assertEquals(Optional.empty(), BattleMusic.finale(Optional.empty(), republic));
+        assertEquals(Optional.empty(), BattleMusic.finale(republic, Optional.empty()));
     }
 }

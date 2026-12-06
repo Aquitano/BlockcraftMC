@@ -38,6 +38,7 @@ import java.util.OptionalInt;
 import java.util.OptionalLong;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.IntPredicate;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
@@ -57,8 +58,17 @@ public final class Posts {
 
     /** What changed at a post this second, with the players of the faction that did it who stood in the zone. */
     public record Event(int index, CommandPost.Change change, List<Player> present) { }
-    public record Alert(int index, Faction defender) { }
-    public record Update(List<Event> changes, List<Alert> alerts) { }
+    public record Alert(int index, Faction defender) {
+
+        /** The one alert of a second {@code defender} hears: the priority post's if it is among them, else the first. */
+        static Optional<Alert> heard(List<Alert> alerts, Faction defender, IntPredicate priority) {
+            var theirs = alerts.stream().filter(alert -> alert.defender() == defender).toList();
+            return theirs.stream().filter(alert -> priority.test(alert.index())).findFirst().or(() -> theirs.stream().findFirst());
+        }
+    }
+    /** A post's bar reached another of its ten notches, at {@code share}, with the players in the zone who moved it. */
+    public record Notch(double share, List<Player> movers) { }
+    public record Update(List<Event> changes, List<Alert> alerts, List<Notch> notches) { }
 
     private static final int BAR_SEGMENTS = 10;
     private static final Color CARD = Color.fromARGB(96, 0, 0, 0);
@@ -176,6 +186,7 @@ public final class Posts {
     public Update second(Map<LivingEntity, Faction> fighters, long tick, int alertCooldownTicks) {
         var events = new ArrayList<Event>();
         var alerts = new ArrayList<Alert>();
+        var notches = new ArrayList<Notch>();
         for (int index = 0; index < posts.size(); index++) {
             var post = posts.get(index);
             var inside = fighters.entrySet().stream().filter(entry -> post.site.contains(entry.getKey().getLocation()))
@@ -187,14 +198,20 @@ public final class Posts {
             int current = index;
             var threatened = post.logic.owner().filter(owner -> post.presence.of(owner.enemy()) > 0);
             post.threat.update(threatened, tick, alertCooldownTicks).ifPresent(owner -> alerts.add(new Alert(current, owner)));
-            post.logic.update(kolonien.size(), hegemonie.size(), 1).ifPresent(change -> {
-                var by = switch (change) {
+            int notchBefore = notch(post);
+            var change = post.logic.update(kolonien.size(), hegemonie.size(), 1);
+            if (change.isEmpty() && notch(post) != notchBefore && kolonien.size() != hegemonie.size()) {
+                notches.add(new Notch(share(post), (kolonien.size() > hegemonie.size() ? kolonien : hegemonie).stream()
+                        .filter(Player.class::isInstance).map(Player.class::cast).toList()));
+            }
+            change.ifPresent(flip -> {
+                var by = switch (flip) {
                     case CommandPost.Change.Captured captured -> captured.by();
                     case CommandPost.Change.Neutralised neutralised -> neutralised.from().enemy();
                 };
-                recolour(post, change instanceof CommandPost.Change.Captured captured ? captured.by().blocks() : Faction.NEUTRAL);
-                post.capturedAt = change instanceof CommandPost.Change.Captured ? OptionalLong.of(tick) : OptionalLong.empty();
-                events.add(new Event(current, change, (by == Faction.KOLONIEN ? kolonien : hegemonie).stream()
+                recolour(post, flip instanceof CommandPost.Change.Captured captured ? captured.by().blocks() : Faction.NEUTRAL);
+                post.capturedAt = flip instanceof CommandPost.Change.Captured ? OptionalLong.of(tick) : OptionalLong.empty();
+                events.add(new Event(current, flip, (by == Faction.KOLONIEN ? kolonien : hegemonie).stream()
                         .filter(Player.class::isInstance).map(Player.class::cast).toList()));
             });
             draw(post, index);
@@ -208,7 +225,15 @@ public final class Posts {
             post.viewers.clear();
             post.viewers.addAll(viewing);
         }
-        return new Update(List.copyOf(events), List.copyOf(alerts));
+        return new Update(List.copyOf(events), List.copyOf(alerts), List.copyOf(notches));
+    }
+
+    private static double share(Post post) {
+        return post.logic.leaning().map(post.logic::share).orElse(0.0);
+    }
+
+    private static int notch(Post post) {
+        return (int) (share(post) * BAR_SEGMENTS);
     }
 
     private void draw(Post post, int index) {

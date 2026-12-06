@@ -63,6 +63,11 @@ public final class BattleMusic {
         return lastStand || lowestTickets <= pressureTickets || secondsLeft <= 90 ? Cue.PRESSURE : tick < 24 * 20 ? Cue.OPENING : Cue.BATTLE;
     }
 
+    /** A side hears its victory or its defeat; a draw and a player without a side leave the end to the summary's sound. */
+    static Optional<Cue> finale(Optional<Faction> winner, Optional<Faction> side) {
+        return winner.isEmpty() || side.isEmpty() ? Optional.empty() : Optional.of(winner.equals(side) ? Cue.VICTORY : Cue.DEFEAT);
+    }
+
     void tick(long tick, int secondsLeft, int lowestTickets, boolean lastStand) {
         if (tick % 20 != 0 || !enabled || volume == 0) {
             return;
@@ -88,8 +93,7 @@ public final class BattleMusic {
         if (enabled && volume > 0) {
             for (var player : Bukkit.getOnlinePlayers()) {
                 if (player.getWorld().equals(game.map().world())) {
-                    finale.put(player.getUniqueId(), winner.filter(faction -> game.factionOf(player).filter(faction::equals).isPresent())
-                            .map(ignored -> Cue.VICTORY).orElse(Cue.DEFEAT));
+                    finale(winner, game.factionOf(player)).ifPresent(cue -> finale.put(player.getUniqueId(), cue));
                 }
             }
             playFinale();
