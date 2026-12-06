@@ -588,7 +588,7 @@ deploy:
     retargeted: "Neues Ziel · Kosten erneut bestätigen"
     # Over the map after a fall, one per fall in turn, from the field manual.
     tips:
-      - "Rechtsklick halten: Zielen senkt Streuung"
+      - "Zielen (Rechtsklick halten) senkt Streuung"
       - "Überhitzt? Abzug im markierten Feld kühlt"
       - "Nach dem Sprint hebt sich die Waffe erst"
       - "Mehr Posten halten senkt Feindverstärkung"
