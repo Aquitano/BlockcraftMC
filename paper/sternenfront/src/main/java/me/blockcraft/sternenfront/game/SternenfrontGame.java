@@ -725,6 +725,7 @@ public final class SternenfrontGame implements RoundHost.Game {
         deployment.forget(player);
         minimap.forget(player);
         killFeed.forget(player.getUniqueId());
+        speeders.forget(player.getUniqueId());
         if (round.stepOut(player, this::forfeited)) {
             refreshAll();
             return;
