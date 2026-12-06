@@ -30,6 +30,7 @@ punish:
   hours: "<primary>Hours"
   reason: "<primary>Reason"
   custom: "<accent>Custom punishment"
+  confirm: "<muted>Issue punishment <accent><number> <arrow><error><reason> <muted>against <error><player><muted>?"
   reason-missing: "<prefix><error>Enter a reason for the custom punishment."
   duration-missing: "<prefix><error>A custom punishment must last at least one hour."
 status:
@@ -73,6 +74,7 @@ menu:
   claimed-lore: "<muted>Assigned to: <claimer>"
   resolve: "<success>Resolve"
   resolve-lore: "<muted>Close this report. It stays on file and stops counting as open."
+  resolve-confirm: "<muted>Close report <accent><id> <muted>against <error><player><muted>?"
   punish: "<error>Punish"
   punish-lore: "<muted>Open the punishment catalog for <accent><player><muted>."
   punish-entry: "<accent><number> <arrow><error><reason>"

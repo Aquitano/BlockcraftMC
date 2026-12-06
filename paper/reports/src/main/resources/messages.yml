@@ -31,6 +31,7 @@ punish:
   hours: "<primary>Stunden"
   reason: "<primary>Grund"
   custom: "<accent>Eigene Strafe"
+  confirm: "<muted>Strafe <accent><number> <arrow><error><reason> <muted>gegen <error><player> <muted>verhängen?"
   reason-missing: "<prefix><error>Gib einen Grund für die eigene Strafe an."
   duration-missing: "<prefix><error>Die eigene Strafe braucht eine Dauer von mindestens einer Stunde."
 status:
@@ -74,6 +75,7 @@ menu:
   claimed-lore: "<muted>Bearbeiter: <claimer>"
   resolve: "<success>Erledigt"
   resolve-lore: "<muted>Schließt den Report. Er bleibt gespeichert, zählt aber nicht mehr als offen."
+  resolve-confirm: "<muted>Report <accent><id> <muted>gegen <error><player> <muted>schließen?"
   punish: "<error>Bestrafen"
   punish-lore: "<muted>Öffnet den Strafenkatalog für <accent><player><muted>."
   punish-entry: "<accent><number> <arrow><error><reason>"

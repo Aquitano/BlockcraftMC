@@ -63,7 +63,9 @@ final class PunishDialog {
                     placeholders);
             buttons.add(ActionButton.builder(messages.get("menu.punish-entry", entryPlaceholders))
                     .tooltip(Component.join(JoinConfiguration.newlines(), messages.getLines("menu.punish-entry-lore", entryPlaceholders)))
-                    .action(Dialogs.action(viewer -> menus.punish(viewer, report, entry)))
+                    .action(Dialogs.action(viewer -> menus.confirm(viewer, messages.get("menu.title-punish", placeholders),
+                            messages.get("punish.confirm", entryPlaceholders), messages.get("menu.punish"),
+                            confirmed -> menus.punish(confirmed, report, entry), back -> menus.openPunish(back, report, reported))))
                     .build());
         }
         buttons.add(Dialogs.button(messages.get("punish.custom"), (viewer, view) -> menus.punish(viewer, report, reported, custom(view))));
