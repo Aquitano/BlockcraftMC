@@ -676,7 +676,7 @@ warn:
   ban-hover: <success>Open /strafe <player>…
   uncertain: <prefix><error>The database did not confirm whether the warning for "<accent><player><error>" was stored. <muted>Check with <accent>/warns get<muted> before you warn again.
 warns:
-  usage: "<prefix><error>Usage: /warns \\<clear|get|list> [player]"
+  usage: "<prefix><error>Usage: /warns get \\<player>, /warns list or /warns clear [player]"
   clear-all-confirm: <success>Click here<error> to confirm clearing all warnings.
   clear-confirm: <success>Click here<error> to confirm clearing the warnings for "<accent><player><error>".
   clear-hover: <success>Clear all warnings…

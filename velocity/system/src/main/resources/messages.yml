@@ -441,7 +441,7 @@ warn:
   ban-hover: "<success>/strafe <player> öffnen…"
   uncertain: "<prefix><error>Die Datenbank hat nicht bestätigt, ob der Warn für \"<accent><player><error>\" gespeichert wurde. <muted>Prüfe es mit <accent>/warns get<muted>, bevor du erneut warnst."
 warns:
-  usage: "<prefix><error>Benutze /warns \\<clear|get|list> [Spieler]"
+  usage: "<prefix><error>Benutze /warns get \\<Spieler>, /warns list oder /warns clear [Spieler]"
   clear-all-confirm: "<success>Hier klicken<error>, um das Zurücksetzen aller Warns zu bestätigen."
   clear-confirm: "<success>Hier klicken<error>, um das Zurücksetzen der Warns von \"<accent><player><error>\" zu bestätigen."
   clear-hover: "<success>Alle Warns zurücksetzen…"
