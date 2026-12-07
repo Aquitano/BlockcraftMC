@@ -62,12 +62,12 @@ public final class WarnCommands {
     private final WarnRepository warns;
     private final SystemConfig config;
     private final Messages messages;
-    private final StrafeShortcuts strafeShortcuts;
+    private final StrafeOffers strafeOffers;
     private final Map<PlayerReference, ForcedWarn> lastForcedWarn = new ConcurrentHashMap<>();
     private final Map<PlayerReference, PendingClear> pendingClears = new ConcurrentHashMap<>();
 
     public WarnCommands(CommandSupport support, ProxyServer proxy, PlayerLookup lookup, PlayerVisibility visibility,
-                        WarnRepository warns, SystemConfig config, Messages messages, StrafeShortcuts strafeShortcuts) {
+                        WarnRepository warns, SystemConfig config, Messages messages, StrafeOffers strafeOffers) {
         this.support = support;
         this.proxy = proxy;
         this.lookup = lookup;
@@ -75,7 +75,7 @@ public final class WarnCommands {
         this.warns = warns;
         this.config = config;
         this.messages = messages;
-        this.strafeShortcuts = strafeShortcuts;
+        this.strafeOffers = strafeOffers;
     }
 
     public List<BrigadierCommand> create() {
@@ -183,11 +183,10 @@ public final class WarnCommands {
         });
         if (limitReached) {
             var issuerPlaceholders = placeholders.apply(source);
-            String label = nameFor(source, target, publicName);
-            strafeShortcuts.offer(CommandSupport.sender(source), label, target.uuid());
+            String offer = strafeOffers.offer(CommandSupport.sender(source), nameFor(source, target, publicName), target.uuid());
             support.messages(source).getLines("warn.ban-hint", issuerPlaceholders).forEach(source::sendMessage);
             source.sendMessage(support.messages(source).get("warn.ban-click", issuerPlaceholders)
-                    .clickEvent(ClickEvent.runCommand("/strafe " + label))
+                    .clickEvent(ClickEvent.runCommand("/strafe " + offer))
                     .hoverEvent(HoverEvent.showText(messages.get("warn.ban-hover", issuerPlaceholders))));
         }
     }

@@ -633,6 +633,7 @@ strafe:
   list-header: <error><bold>Punishments <dark>| <muted>/strafe \<player> \<number>
   list-entry: ' <accent><number> <dark>| <type> <dark>| <white><reason> <dark>| <muted><duration>'
   list-entry-hover: <muted>Picks punishment <accent><number> <muted>for <accent><player>
+  offer-gone: <error><bold>Punishment <arrow><reset><error>This punishment offer has expired or is not yours. <muted>Use <accent>/strafe \<player><muted>.
 strike:
   usage: <prefix><error>Incorrect usage. <muted>Use <accent>/strike \<player> \<reason>
   offline: <prefix><error>This player isn't online!

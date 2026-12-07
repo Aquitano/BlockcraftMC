@@ -27,13 +27,13 @@ public final class StrafeCommand {
     private final CommandSupport support;
     private final ModerationActions actions;
     private final SystemConfig config;
-    private final StrafeShortcuts shortcuts;
+    private final StrafeOffers offers;
 
-    public StrafeCommand(CommandSupport support, ModerationActions actions, SystemConfig config, StrafeShortcuts shortcuts) {
+    public StrafeCommand(CommandSupport support, ModerationActions actions, SystemConfig config, StrafeOffers offers) {
         this.support = support;
         this.actions = actions;
         this.config = config;
-        this.shortcuts = shortcuts;
+        this.offers = offers;
     }
 
     public BrigadierCommand create() {
@@ -48,21 +48,39 @@ public final class StrafeCommand {
                                         IntegerArgumentType.getInteger(context, "number")))))));
     }
 
-    private void punish(CommandSource source, String name, int number) {
-        shortcuts.resolve(CommandSupport.sender(source), name).ifPresentOrElse(
-                target -> actions.preset(source, target, number),
-                () -> support.withReference(source, name, target -> actions.preset(source, target, number)));
+    /** {@code argument} is what the preset clicks carry, a name or an offer; {@code label} is the name shown. */
+    private record Choice(String argument, String label) {
     }
 
-    private void list(CommandSource source, Optional<String> player) {
+    private void punish(CommandSource source, String argument, int number) {
+        if (!StrafeOffers.isOffer(argument)) {
+            support.withReference(source, argument, target -> actions.preset(source, target, number));
+            return;
+        }
+        offers.resolve(CommandSupport.sender(source), argument).ifPresentOrElse(
+                target -> actions.preset(source, target, number),
+                () -> source.sendMessage(support.messages(source).get("strafe.offer-gone")));
+    }
+
+    private void list(CommandSource source, Optional<String> argument) {
+        if (argument.isPresent() && StrafeOffers.isOffer(argument.get())) {
+            offers.resolve(CommandSupport.sender(source), argument.get()).ifPresentOrElse(
+                    target -> show(source, Optional.of(new Choice(argument.get(), target.name()))),
+                    () -> source.sendMessage(support.messages(source).get("strafe.offer-gone")));
+            return;
+        }
+        show(source, argument.map(name -> new Choice(name, name)));
+    }
+
+    private void show(CommandSource source, Optional<Choice> choice) {
         var messages = support.messages(source);
         source.sendMessage(messages.get("strafe.list-header"));
         config.punishments().entrySet().stream()
                 .sorted(Map.Entry.comparingByKey())
-                .forEach(entry -> source.sendMessage(entry(messages, entry.getKey(), entry.getValue(), player)));
+                .forEach(entry -> source.sendMessage(entry(messages, entry.getKey(), entry.getValue(), choice)));
     }
 
-    private Component entry(Messages messages, int number, PunishmentPreset preset, Optional<String> player) {
+    private Component entry(Messages messages, int number, PunishmentPreset preset, Optional<Choice> choice) {
         var durations = new DurationText(messages);
         var line = messages.get("strafe.list-entry",
                 Formatter.number("number", number),
@@ -71,10 +89,10 @@ public final class StrafeCommand {
                 Placeholder.component("duration", preset.duration()
                         .<Component>map(duration -> Component.text(durations.format(duration)))
                         .orElseGet(() -> messages.get("duration.permanent"))));
-        return player.map(name -> line
-                        .clickEvent(ClickEvent.suggestCommand("/strafe " + name + " " + number))
+        return choice.map(chosen -> line
+                        .clickEvent(ClickEvent.suggestCommand("/strafe " + chosen.argument() + " " + number))
                         .hoverEvent(HoverEvent.showText(messages.get("strafe.list-entry-hover",
-                                Formatter.number("number", number), Placeholder.unparsed("player", name)))))
+                                Formatter.number("number", number), Placeholder.unparsed("player", chosen.label())))))
                 .orElse(line);
     }
 }

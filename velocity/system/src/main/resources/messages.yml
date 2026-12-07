@@ -396,6 +396,7 @@ strafe:
   list-header: "<error><bold>Strafen <dark>| <muted>/strafe \\<Spieler> \\<Nummer>"
   list-entry: " <accent><number> <dark>| <type> <dark>| <white><reason> <dark>| <muted><duration>"
   list-entry-hover: "<muted>Wählt Strafe <accent><number> <muted>für <accent><player>"
+  offer-gone: "<error><bold>Strafe <arrow><reset><error>Diese Strafauswahl ist abgelaufen oder gilt nicht für dich. <muted>Nutze <accent>/strafe \\<Spieler><muted>."
 
 strike:
   usage: "<prefix><error>Falsche Benutzung! <muted>Nutze: <accent>/strike \\<Spieler> \\<Grund>"
