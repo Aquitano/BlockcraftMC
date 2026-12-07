@@ -554,11 +554,14 @@ public class DatabaseIntegrationTest {
     }
 
     @Test
-    public void aBoundedReadFailsPastItsLimitAndThePoolStillAnswers() {
-        assertThrows(DatabaseException.class, () -> db.bounded(Duration.ofMillis(300),
-                sql -> sql.queryOne("SELECT pg_sleep(2)", row -> true)));
+    public void aBoundedReadFailsPastItsLimitAndLeavesNoLimitOnItsConnection() {
+        try (var single = database.connect("single", 1)) {
+            var limit = Duration.ofMillis(300);
+            assertThrows(DatabaseException.class, () -> single.bounded(limit, sql -> sql.queryOne("SELECT pg_sleep(2)", row -> true)));
 
-        assertEquals(Optional.of(1), db.bounded(Duration.ofSeconds(5), sql -> sql.queryOne("SELECT 1", row -> row.getInt(1))));
+            assertEquals(Optional.of(1), single.bounded(limit, sql -> sql.queryOne("SELECT 1", row -> row.getInt(1))));
+            assertEquals(Optional.of(true), single.queryOne("SELECT pg_sleep(1)", row -> true));
+        }
     }
 
     @Test
