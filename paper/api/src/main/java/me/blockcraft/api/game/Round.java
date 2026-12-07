@@ -235,6 +235,7 @@ public final class Round implements Listener {
         spectators.forget(id);
         var kept = new Away(player.getName(), player.isDead(), onForfeit);
         away.put(id, kept);
+        summary.steppedOut(player);
         var server = api.server().name();
         rejoinWrites.run(REJOINS, () -> rejoins.hold(id, server, seconds));
         Tasks.later(plugin, seconds * TICKS_PER_SECOND, () -> {

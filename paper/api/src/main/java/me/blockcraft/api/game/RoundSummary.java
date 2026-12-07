@@ -344,9 +344,18 @@ public final class RoundSummary {
         }
     }
 
-    /** A winner who is not online at the end, such as a teammate away in the rejoin window: the win and its pay, no effect. */
+    /**
+     * A winner who is not online at the end, such as a teammate away in the rejoin window: the win and its pay, no
+     * effect. They are listed under the name others saw when they stepped out, and not listed without one.
+     */
     public void awardWin(UUID winner) {
-        Optional.ofNullable(scores.get(winner)).ifPresent(score -> awardWin(winner, Optional.of(score.name)));
+        Optional.ofNullable(scores.get(winner)).ifPresent(score -> awardWin(winner, score.shownOnLeaving));
+    }
+
+    /** Keeps the name others see the player under as they step out of the round; a vanished player has none. */
+    void steppedOut(Player player) {
+        Optional.ofNullable(scores.get(player.getUniqueId())).ifPresent(score ->
+                score.shownOnLeaving = api.isVanished(player) ? Optional.empty() : Optional.of(player.getName()));
     }
 
     /**
@@ -592,6 +601,7 @@ public final class RoundSummary {
         int coins;
         int xp;
         boolean eliminated;
+        Optional<String> shownOnLeaving = Optional.empty();
         final List<Component> notes = new ArrayList<>();
 
         Score(String name) {
