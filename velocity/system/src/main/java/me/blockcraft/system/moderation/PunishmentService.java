@@ -136,15 +136,19 @@ public final class PunishmentService {
 
     private void announceBan(Target target, String publicName) {
         punishments.activeBan(target.uuid()).ifPresent(ban -> {
-            proxy.getPlayer(target.uuid()).ifPresent(player -> player.disconnect(banScreen(player, ban)));
-            notify(SystemPermissions.KICK, "ban.notify", (staff, localized) -> placeholders(localized, nameFor(staff, target, publicName), ban));
+            var online = proxy.getPlayer(target.uuid());
+            String shown = online.map(visibility::shownName).orElse(publicName);
+            online.ifPresent(player -> player.disconnect(banScreen(player, ban)));
+            notify(SystemPermissions.KICK, "ban.notify", (staff, localized) -> placeholders(localized, nameFor(staff, target, shown), ban));
         });
     }
 
     private void announceMute(Target target, String publicName) {
         punishments.activeMute(target.uuid()).ifPresent(mute -> {
-            proxy.getPlayer(target.uuid()).ifPresent(player -> player.sendMessage(muteScreen(player, mute)));
-            notify(SystemPermissions.TEAM, "mute.notify", (staff, localized) -> placeholders(localized, nameFor(staff, target, publicName), mute));
+            var online = proxy.getPlayer(target.uuid());
+            String shown = online.map(visibility::shownName).orElse(publicName);
+            online.ifPresent(player -> player.sendMessage(muteScreen(player, mute)));
+            notify(SystemPermissions.TEAM, "mute.notify", (staff, localized) -> placeholders(localized, nameFor(staff, target, shown), mute));
         });
     }
 
