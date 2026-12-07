@@ -739,11 +739,25 @@ public final class SternenfrontGame implements RoundHost.Game {
         minimap.forget(player);
         killFeed.forget(player.getUniqueId());
         speeders.forget(player.getUniqueId());
+        if (holding()) {
+            leaveDecided(player);
+            return;
+        }
         if (round.stepOut(player, this::forfeited)) {
             refreshAll();
             return;
         }
         leave(player);
+    }
+
+    /** Whoever leaves a decided round keeps their seat, score and share of the result until it closes. */
+    private void leaveDecided(Player player) {
+        if (round.isPlaying(player)) {
+            round.arena().farewell(player, round.playerCount() - 1, config.capacity());
+        }
+        Optional.ofNullable(fighters.get(player.getUniqueId())).ifPresent(fighter -> link.forget(player, fighter));
+        heroes.forget(player);
+        refreshAll();
     }
 
     private void standDown(Player player) {
@@ -2078,15 +2092,20 @@ public final class SternenfrontGame implements RoundHost.Game {
     private void endRound(Optional<Faction> won, RoundEnd.Cause cause) {
         var end = new RoundEnd(won, cause);
         int holdTicks = loop == null ? 0 : config.holdSeconds() * TICKS_PER_SECOND;
-        if (phase() != GamePhase.INGAME || !hold.decide(end, tick, holdTicks)) {
+        if (phase() != GamePhase.INGAME || !hold.decide(end, roster, tick, holdTicks)) {
             return;
         }
         winner = won;
         hold.close(tick).ifPresentOrElse(this::closeRound, () -> holdField(end, holdTicks));
     }
 
-    /** Bolts in flight vanish, bots stop where they stand, guns and menus go, and everyone reads who won and why. */
+    /**
+     * Bolts in flight vanish, bots stop where they stand, guns and menus go, and everyone reads who won and why. The
+     * round's clock and the places it keeps for those away stop as they would at the close, so no rejoin window runs
+     * out on the decided result.
+     */
     private void holdField(RoundEnd end, int holdTicks) {
+        round.stop();
         bolts.clear();
         bots.halt();
         for (var player : round.players()) {
@@ -2108,7 +2127,8 @@ public final class SternenfrontGame implements RoundHost.Game {
                 Placeholder.component("loser", factionDisplay(faction.enemy(), localized)))).orElse(TagResolver.empty());
     }
 
-    private void closeRound(RoundEnd end) {
+    private void closeRound(FieldHold.Decision decision) {
+        var end = decision.end();
         var won = end.winner();
         var sides = new LinkedHashMap<String, CombatAnalytics.Side>();
         for (var faction : Faction.values()) {
@@ -2119,8 +2139,7 @@ public final class SternenfrontGame implements RoundHost.Game {
         cleanUp();
         music.finish(won);
         won.ifPresent(faction -> {
-            roster.entrySet().stream().filter(entry -> entry.getValue() == faction).map(Map.Entry::getKey)
-                    .forEach(id -> Optional.ofNullable(Bukkit.getPlayer(id)).ifPresentOrElse(summary::awardWin, () -> summary.awardWin(id)));
+            decision.winners().forEach(id -> Optional.ofNullable(Bukkit.getPlayer(id)).ifPresentOrElse(summary::awardWin, () -> summary.awardWin(id)));
             if (summary.winnerNames().isEmpty()) {
                 summary.defeatedBy(PlainTextComponentSerializer.plainText().serialize(factionDisplay(faction)));
             }

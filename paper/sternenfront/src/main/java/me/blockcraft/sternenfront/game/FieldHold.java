@@ -1,6 +1,9 @@
 package me.blockcraft.sternenfront.game;
 
+import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.UUID;
 
 /**
  * How a round ends: the fight stops in the tick it is decided, the field holds that result for a beat, then the round
@@ -13,9 +16,18 @@ final class FieldHold {
 
     record Fighting() implements Stage { }
 
-    record Holding(RoundEnd end, long closesAt) implements Stage { }
+    record Holding(Decision decision, long closesAt) implements Stage { }
 
-    record Closed(RoundEnd end) implements Stage { }
+    record Closed(Decision decision) implements Stage { }
+
+    /** The end and who wins it, as the roster stood in the tick it was decided; leaving during the hold changes neither. */
+    record Decision(RoundEnd end, List<UUID> winners) {
+
+        static Decision of(RoundEnd end, Map<UUID, Faction> roster) {
+            return new Decision(end, end.winner().map(faction -> roster.entrySet().stream()
+                    .filter(entry -> entry.getValue() == faction).map(Map.Entry::getKey).toList()).orElse(List.of()));
+        }
+    }
 
     private Stage stage = new Fighting();
 
@@ -28,19 +40,19 @@ final class FieldHold {
     }
 
     /** Decides the round at {@code tick}, to close {@code holdTicks} later; false if an end was decided already. */
-    boolean decide(RoundEnd end, long tick, int holdTicks) {
+    boolean decide(RoundEnd end, Map<UUID, Faction> roster, long tick, int holdTicks) {
         if (!fighting()) {
             return false;
         }
-        stage = new Holding(end, tick + Math.max(0, holdTicks));
+        stage = new Holding(Decision.of(end, roster), tick + Math.max(0, holdTicks));
         return true;
     }
 
-    /** The decided end once its hold is over at {@code tick}, and only once. */
-    Optional<RoundEnd> close(long tick) {
-        if (stage instanceof Holding(var end, var closesAt) && tick >= closesAt) {
-            stage = new Closed(end);
-            return Optional.of(end);
+    /** The decision once its hold is over at {@code tick}, and only once. */
+    Optional<Decision> close(long tick) {
+        if (stage instanceof Holding(var decision, var closesAt) && tick >= closesAt) {
+            stage = new Closed(decision);
+            return Optional.of(decision);
         }
         return Optional.empty();
     }
