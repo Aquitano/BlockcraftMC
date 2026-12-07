@@ -2155,7 +2155,8 @@ public final class SternenfrontGame implements RoundHost.Game {
         cleanUp();
         music.finish(won);
         won.ifPresent(faction -> {
-            decision.winners().forEach(id -> Optional.ofNullable(Bukkit.getPlayer(id)).ifPresentOrElse(summary::awardWin, () -> summary.awardWin(id)));
+            decision.winners().forEach(id -> Optional.ofNullable(Bukkit.getPlayer(id)).ifPresentOrElse(summary::awardWin,
+                    () -> summary.awardWin(id, Optional.ofNullable(shownOnLeaving.get(id)))));
             if (summary.winnerNames().isEmpty()) {
                 summary.defeatedBy(PlainTextComponentSerializer.plainText().serialize(factionDisplay(faction)));
             }

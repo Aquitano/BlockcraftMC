@@ -85,7 +85,7 @@ public final class RoundSummary {
     private final Rewards rewards;
     private final StatsRepository stats;
     private final Map<UUID, Score> scores = new LinkedHashMap<>();
-    private final Map<UUID, String> winners = new LinkedHashMap<>();
+    private final Map<UUID, Optional<String>> winners = new LinkedHashMap<>();
     private String opponentWinner;
     private final Set<UUID> resultViewers = new HashSet<>();
     private final OutTitles outTitles = new OutTitles();
@@ -315,7 +315,7 @@ public final class RoundSummary {
     }
 
     public List<String> winnerNames() {
-        return opponentWinner == null ? List.copyOf(winners.values()) : List.of(opponentWinner);
+        return opponentWinner == null ? winners.values().stream().flatMap(Optional::stream).toList() : List.of(opponentWinner);
     }
 
     public void defeatedBy(String opponent) {
@@ -335,7 +335,7 @@ public final class RoundSummary {
     /** Pays the winner and plays their win effect; a win on half a heart or less is a close call. */
     public void awardWin(Player winner) {
         api.settings().get(winner, PlayerSetting.WIN_EFFECT).flatMap(WinEffect::byKey).ifPresent(effect -> effect.play(winner));
-        winners.put(winner.getUniqueId(), winner.getName());
+        winners.put(winner.getUniqueId(), Optional.of(winner.getName()));
         var score = score(winner);
         score.xp += api.xp().award(winner, XpReward.WIN);
         pay(winner, rewards.win());
@@ -346,11 +346,19 @@ public final class RoundSummary {
 
     /** A winner who is not online at the end, such as a teammate away in the rejoin window: the win and its pay, no effect. */
     public void awardWin(UUID winner) {
+        Optional.ofNullable(scores.get(winner)).ifPresent(score -> awardWin(winner, Optional.of(score.name)));
+    }
+
+    /**
+     * As {@link #awardWin(UUID)}, listed among the winners as {@code shownAs}, the name others last saw them under, and
+     * not listed without one. The real name, which the win is booked under, may be one a nick was hiding.
+     */
+    public void awardWin(UUID winner, Optional<String> shownAs) {
         var score = scores.get(winner);
         if (score == null) {
             return;
         }
-        winners.put(winner, score.name);
+        winners.put(winner, shownAs);
         score.xp += api.xp().award(winner, XpReward.WIN);
         awardCoins(winner, rewards.win());
     }
@@ -425,19 +433,19 @@ public final class RoundSummary {
         var score = scores.get(player.getUniqueId());
         var localized = PaperLanguage.messages(messages, player);
         var rewards = score == null ? Optional.<Component>empty() : score.rewards(localized);
-        api.notifications().important(player, resultTitle(localized, winners, winnerNames(), player.getUniqueId(), rewards), sound);
+        api.notifications().important(player, resultTitle(localized, winners.keySet(), winnerNames(), player.getUniqueId(), rewards), sound);
     }
 
     /**
      * Whoever earned something reads what under the result; a winner or a draw without rewards reads nothing more,
      * and anyone else who earned nothing, such as a spectator, reads who won.
      */
-    static Title resultTitle(Messages messages, Map<UUID, String> winners, List<String> names, UUID viewer,
+    static Title resultTitle(Messages messages, Set<UUID> winners, List<String> names, UUID viewer,
                              Optional<Component> rewards) {
         if (names.isEmpty()) {
             return Title.title(messages.get("summary.ending.draw"), rewards.orElse(Component.empty()), RESULT);
         }
-        if (winners.containsKey(viewer)) {
+        if (winners.contains(viewer)) {
             return Title.title(messages.get("summary.ending.win"), rewards.orElse(Component.empty()), RESULT);
         }
         return Title.title(messages.get("summary.ending.finished"),

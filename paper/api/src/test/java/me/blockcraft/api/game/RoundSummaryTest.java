@@ -16,6 +16,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 import static org.junit.Assert.assertEquals;
@@ -120,7 +121,7 @@ public class RoundSummaryTest {
 
     @Test
     public void aCooperativeDefeatNamesTheEnemyInsteadOfShowingADraw() throws Exception {
-        var title = RoundSummary.resultTitle(messages(), Map.of(), List.of("Die Horde"), UUID.randomUUID(), Optional.empty());
+        var title = RoundSummary.resultTitle(messages(), Set.of(), List.of("Die Horde"), UUID.randomUUID(), Optional.empty());
 
         assertEquals("Runde vorbei!", plain(title.title()));
         assertEquals("Die Horde hat gewonnen!", plain(title.subtitle()));
@@ -172,7 +173,7 @@ public class RoundSummaryTest {
     }
 
     private static Title title(Messages messages, Map<UUID, String> winners, UUID viewer, Optional<Component> rewards) {
-        return RoundSummary.resultTitle(messages, winners, List.copyOf(winners.values()), viewer, rewards);
+        return RoundSummary.resultTitle(messages, winners.keySet(), List.copyOf(winners.values()), viewer, rewards);
     }
 
     private Messages messages() throws Exception {
