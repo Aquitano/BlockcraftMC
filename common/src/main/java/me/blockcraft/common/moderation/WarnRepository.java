@@ -17,15 +17,23 @@ public final class WarnRepository {
         this.db = db;
     }
 
-    /** Returns the player's warn count after adding. */
+    private static final String COUNT = "SELECT COUNT(*) FROM bc_warns WHERE player_uuid = ?";
+
+    /**
+     * Returns the player's warn count after adding, from the same transaction, so a failure stores nothing. Warns of
+     * one player take turns until commit, so two at once count each other and only the one reaching the limit sees it.
+     */
     public int add(UUID player, Optional<String> reason, PlayerReference issuer) {
-        db.update("INSERT INTO bc_warns (player_uuid, reason, issuer, issuer_uuid, created_at) VALUES (?, ?, ?, ?, NOW())",
-                player, reason.orElse(null), issuer.name(), PunishmentRepository.uuidOf(issuer));
-        return count(player);
+        return db.transaction(sql -> {
+            sql.queryOne("SELECT pg_advisory_xact_lock(hashtext('bc_warns'), hashtext(?::text))", row -> true, player);
+            sql.update("INSERT INTO bc_warns (player_uuid, reason, issuer, issuer_uuid, created_at) VALUES (?, ?, ?, ?, NOW())",
+                    player, reason.orElse(null), issuer.name(), PunishmentRepository.uuidOf(issuer));
+            return sql.queryOne(COUNT, row -> row.getInt(1), player).orElse(0);
+        });
     }
 
     public int count(UUID player) {
-        return db.queryOne("SELECT COUNT(*) FROM bc_warns WHERE player_uuid = ?", row -> row.getInt(1), player).orElse(0);
+        return db.queryOne(COUNT, row -> row.getInt(1), player).orElse(0);
     }
 
     /** Oldest first, like strikes. */

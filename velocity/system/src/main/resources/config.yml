@@ -9,6 +9,10 @@ database:
   # Connections this server keeps open, and how long a query waits for a free one before it fails.
   pool-size: 10
   connection-timeout-seconds: 5
+  # How long a login waits for each answer of its ban checks, once it has a connection, before it is refused with the
+  # database error screen. A hosted database that was asleep wakes while the connection opens, so this only has to
+  # cover a slow answer on a woken one.
+  login-read-timeout-seconds: 5
 
 # Server group players land in; game groups are joined with /play <group>.
 lobby-group: lobby

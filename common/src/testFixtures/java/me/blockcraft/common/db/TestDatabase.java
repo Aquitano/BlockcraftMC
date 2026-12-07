@@ -56,7 +56,11 @@ public final class TestDatabase extends ExternalResource {
 
     /** Another pool on the same database, as a second server would open; the caller closes it. */
     public Database connect(String poolName) {
-        return Database.connect(new DatabaseConfig(HOST, port, name, USER, password, "prefer", 4, Duration.ofSeconds(30)), poolName);
+        return connect(poolName, 4);
+    }
+
+    public Database connect(String poolName, int poolSize) {
+        return Database.connect(new DatabaseConfig(HOST, port, name, USER, password, "prefer", poolSize, Duration.ofSeconds(30)), poolName);
     }
 
     private Connection open(String database) throws SQLException {

@@ -43,6 +43,7 @@ import me.blockcraft.system.command.moderation.HistoryCommand;
 import me.blockcraft.system.command.moderation.KickCommand;
 import me.blockcraft.system.command.moderation.PunishmentCommands;
 import me.blockcraft.system.command.moderation.StrafeCommand;
+import me.blockcraft.system.command.moderation.StrafeOffers;
 import me.blockcraft.system.command.moderation.StrikeCommands;
 import me.blockcraft.system.command.moderation.WarnCommands;
 import me.blockcraft.system.command.moderation.WerbungCommand;
@@ -213,7 +214,7 @@ public final class SystemPlugin {
         onDemand.ifPresent(sleeping -> sleeping.connect(lobby));
         var ranked = new RankedQueue(proxy, directory, lobby, parties, visibility, onDemand,
                 new EloRepository(database, config.ranked().elo()), config.ranked().queue(), messages, logger, Clock.systemUTC(), choices);
-        var punishments = new PunishmentService(proxy, repositories.punishments(), messages, choices);
+        var punishments = new PunishmentService(proxy, repositories.punishments(), messages, choices, visibility);
         var challenges = new DuelChallenges(proxy, directory, lobby, parties, ranked,
                 visibility, choices, ignores, onDemand, messages, Clock.systemUTC(), config);
         var muteGate = new MuteGate(repositories.punishments(), punishments, player -> choices.messages(messages, player), logger);
@@ -296,9 +297,11 @@ public final class SystemPlugin {
         register(new HistoryCommand(support, lookup, punishments, config).create());
         var staffActions = new StaffActionRepository(database);
         register(new StaffLogCommand(support, lookup, staffActions, config, staffButtons).create());
-        register(new StrafeCommand(support, moderationActions, config).create());
+        var strafeOffers = new StrafeOffers();
+        register(new StrafeCommand(support, moderationActions, config, strafeOffers).create());
         new StrikeCommands(support, lookup, repositories.strikes(), punishments, config, messages).create().forEach(this::register);
-        new WarnCommands(support, proxy, lookup, visibility, repositories.warns(), config, messages).create().forEach(this::register);
+        new WarnCommands(support, proxy, lookup, visibility, repositories.warns(), config, messages, strafeOffers).create()
+                .forEach(this::register);
         register(new WerbungCommand(support, lookup, repositories.adLog(), messages).create());
 
         register(new TeamChatCommand(support, proxy, messages).create());
