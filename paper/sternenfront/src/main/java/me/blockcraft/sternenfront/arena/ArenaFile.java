@@ -120,10 +120,19 @@ public final class ArenaFile {
     }
 
     private static PostSite post(World world, Map<?, ?> post) {
+        var key = String.valueOf(post.get("key"));
         var routes = new EnumMap<Faction, List<Route>>(Faction.class);
-        ((Map<?, ?>) post.get("routes")).forEach((faction, list) -> routes.put(Faction.valueOf(String.valueOf(faction).toUpperCase(Locale.ROOT)),
-                ((List<?>) list).stream().map(route -> route(world, (Map<?, ?>) route)).toList()));
-        return new PostSite(String.valueOf(post.get("key")), spot(world, post.get("center")), ((Number) post.get("radius")).doubleValue(),
+        if (post.get("routes") instanceof Map<?, ?> sides) {
+            sides.forEach((faction, list) -> routes.put(Faction.valueOf(String.valueOf(faction).toUpperCase(Locale.ROOT)),
+                    list instanceof List<?> listed ? listed.stream().map(route -> route(world, (Map<?, ?>) route)).toList() : List.of()));
+        }
+        for (var faction : Faction.values()) {
+            if (routes.getOrDefault(faction, List.of()).isEmpty()) {
+                throw new IllegalArgumentException("Post " + key + " lists no routes for " + faction.key()
+                        + ", whose bots need at least one to reach it");
+            }
+        }
+        return new PostSite(key, spot(world, post.get("center")), ((Number) post.get("radius")).doubleValue(),
                 spots(world, (List<?>) post.get("spawns")), blocks(world, (List<?>) post.get("indicators")), spot(world, post.get("label")),
                 Map.copyOf(routes));
     }

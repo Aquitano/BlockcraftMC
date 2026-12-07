@@ -1,6 +1,7 @@
 package me.blockcraft.sternenfront.arena;
 
 import me.blockcraft.api.pack.PackModel;
+import me.blockcraft.sternenfront.game.Faction;
 import org.bukkit.Location;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.junit.Rule;
@@ -131,6 +132,27 @@ public class ArenaFileTest {
         yaml.save(file);
         var refused = assertThrows(IllegalArgumentException.class, () -> ArenaFile.load(null, file.toPath()));
         assertTrue(refused.getMessage(), refused.getMessage().contains("at most " + ArenaFile.MAX_POSTS));
+    }
+
+    @Test
+    public void aPostWithoutRoutesForOneSideIsRefused() throws Exception {
+        var route = List.of(Map.of("approach", List.of("0 65 10"), "cover", "1 65 8", "peek", "1 65 6", "retreat", "0 65 12",
+                "capture", "0 65 0"));
+        var yaml = secretMap();
+        var file = temporary.newFile();
+        yaml.set("posts", List.of(post(Map.of("kolonien", route))));
+        yaml.save(file);
+        var refused = assertThrows(IllegalArgumentException.class, () -> ArenaFile.load(null, file.toPath()));
+        assertTrue(refused.getMessage(), refused.getMessage().contains("wrack") && refused.getMessage().contains("hegemonie"));
+
+        yaml.set("posts", List.of(post(Map.of("kolonien", route, "hegemonie", route))));
+        yaml.save(file);
+        assertEquals(1, ArenaFile.load(null, file.toPath()).posts().getFirst().routes().get(Faction.HEGEMONIE).size());
+    }
+
+    private static Map<String, Object> post(Map<String, ?> routes) {
+        return Map.of("key", "wrack", "center", "0 65 0", "radius", 6, "spawns", List.of(), "indicators", List.of(),
+                "label", "0 68 0", "routes", routes);
     }
 
     @Test
