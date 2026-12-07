@@ -333,7 +333,7 @@ public class ServerDirectoryTest {
 
     @Test
     public void aFollowerAlreadyOnTheDestinationCountsOnceAndMayLeaveOnTheirOwn() {
-        var directory = directoryOf(game("quicksg-1", 1, 2), game("quicksg-2", 0, 2));
+        var directory = directoryOf(game("quicksg-1", 1, 3), game("quicksg-2", 0, 3));
         var follower = player();
         fake.connect(follower, "quicksg-1");
 
@@ -346,15 +346,15 @@ public class ServerDirectoryTest {
     }
 
     @Test
-    public void aFollowerWhoLeavesWhileThePartyIsBookedIsCountedFromTheSameRosterAsTheServer() {
-        var directory = directoryOf(game("quicksg-1", 1, 2));
+    public void aFollowerWhoLeavesTheDestinationWhileTheLeaderIsOnTheWayKeepsTheirSeat() {
+        var directory = directoryOf(game("quicksg-1", 1, 3));
         var follower = player();
         fake.connect(follower, "quicksg-1");
-        fake.afterNextRosterRead("quicksg-1", () -> fake.connect(follower, "lobby-1"));
+        directory.book("quicksg", List.of(player()), List.of(follower.getUniqueId()));
 
-        var booking = directory.book("quicksg", List.of(player()), List.of(follower.getUniqueId()));
+        fake.connect(follower, "lobby-1");
+        directory.update(List.of(game("quicksg-1", 0, 3)));
 
-        assertTrue(booking instanceof Sent sent && sent.server().equals(server("quicksg-1")));
         assertEquals(Integer.valueOf(2), published.get("quicksg-1"));
     }
 
