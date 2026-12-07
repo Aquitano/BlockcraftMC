@@ -826,7 +826,10 @@ public final class SternenfrontGame implements RoundHost.Game {
             standDown(player);
             deployment.reveal(player);
             leave(player);
-            round.watch(player);
+            // Leaving as the last player can close the round at once, which already sent them back to the lobby.
+            if (phase() == GamePhase.INGAME) {
+                round.watch(player);
+            }
         } else if (phase() == GamePhase.LOBBY) {
             teams.leave(player.getUniqueId());
             BlockcraftApi.get().tabTeams().clearColor(player);
