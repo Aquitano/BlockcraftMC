@@ -121,7 +121,7 @@ public class DuelChallengesTest {
         challenges.answer(target, "accept", setup.ticket().toString());
         assertEquals(List.of("duell-1"), proxy.requested(sender).stream().map(server -> server.getServerInfo().getName()).toList());
         assertEquals(List.of("duell-1"), proxy.requested(target).stream().map(server -> server.getServerInfo().getName()).toList());
-        assertEquals(ServerDirectory.Entry.CLOSED, directory.enter(stranger.getUniqueId(), "duell-1"));
+        assertEquals(ServerDirectory.Refusal.CLOSED, directory.join(stranger, proxy.register("duell-1"), ServerDirectory.Access.SEAT));
         assertEquals(new ProxyMessage.DuelMatch(setup.ticket(), target.getUniqueId(), RULES), arrive(sender));
         assertEquals(new ProxyMessage.DuelMatch(setup.ticket(), sender.getUniqueId(), RULES), arrive(target));
         clock.now = clock.now.plusSeconds(61);
@@ -179,7 +179,7 @@ public class DuelChallengesTest {
         arrive(sender);
         challenges.cancel(sender, setup.ticket());
         assertEquals("lobby-1", proxy.requested(sender).getLast().getServerInfo().getName());
-        assertEquals(ServerDirectory.Entry.CLOSED, directory.enter(stranger.getUniqueId(), "duell-1"));
+        assertEquals(ServerDirectory.Refusal.CLOSED, directory.join(stranger, proxy.register("duell-1"), ServerDirectory.Access.SEAT));
         var old = target.getCurrentServer().orElseThrow();
         proxy.connect(target, "duell-1");
         directory.onServerPostConnect(new ServerPostConnectEvent(target, old.getServer()));

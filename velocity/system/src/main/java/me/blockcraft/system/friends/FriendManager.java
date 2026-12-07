@@ -217,18 +217,15 @@ public final class FriendManager {
             }
             String target = server.get().getServerInfo().getName();
             var where = Placeholder.component("server", LobbyConnector.titleOn(directory, target, choices.messages(messages, player)));
-            switch (directory.enter(player.getUniqueId(), target)) {
-                case SEATED -> player.sendMessage(choices.messages(messages, player).get("friends.jumping", named(friend), where));
-                case WATCHING -> {
-                    spectating.watch(player, friend.uuid(), target);
-                    player.sendMessage(choices.messages(messages, player).get("friends.watching", named(friend), where));
-                }
-                case CLOSED -> {
-                    player.sendMessage(choices.messages(messages, player).get("friends.unavailable", named(friend)));
-                    return;
-                }
+            var outcome = directory.join(player, server.get(), ServerDirectory.Access.SEAT);
+            if (outcome == ServerDirectory.Refusal.CLOSED) {
+                player.sendMessage(choices.messages(messages, player).get("friends.unavailable", named(friend)));
+            } else if (outcome instanceof ServerDirectory.Sent sent && sent.watching()) {
+                spectating.watch(player, friend.uuid(), target);
+                player.sendMessage(choices.messages(messages, player).get("friends.watching", named(friend), where));
+            } else if (outcome instanceof ServerDirectory.Sent) {
+                player.sendMessage(choices.messages(messages, player).get("friends.jumping", named(friend), where));
             }
-            directory.send(player, server.get());
         });
     }
 

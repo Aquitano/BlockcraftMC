@@ -1,23 +1,25 @@
 package me.blockcraft.system.network;
 
-import com.velocitypowered.api.proxy.ProxyServer;
+import com.velocitypowered.api.proxy.Player;
 import com.velocitypowered.api.proxy.server.RegisteredServer;
-import com.velocitypowered.api.proxy.server.ServerInfo;
 import me.blockcraft.common.network.ServerIdentity;
 import me.blockcraft.common.network.ServerRecord;
 import me.blockcraft.common.network.ServerState;
 import me.blockcraft.common.network.ServerStatus;
 import me.blockcraft.system.FakeProxy;
+import me.blockcraft.system.network.ServerDirectory.Access;
+import me.blockcraft.system.network.ServerDirectory.Refusal;
+import me.blockcraft.system.network.ServerDirectory.Sent;
+import org.junit.Before;
 import org.junit.Test;
 
-import java.lang.reflect.Proxy;
-import java.net.InetSocketAddress;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 import static org.junit.Assert.assertEquals;
@@ -27,30 +29,33 @@ import static org.junit.Assert.assertTrue;
 
 public class ServerDirectoryTest {
 
+    private static final Duration SEAT_TIMEOUT = Duration.ofSeconds(15);
+
+    private final FakeProxy fake = new FakeProxy();
+    private final Map<String, Integer> published = new HashMap<>();
+    private Instant now = Instant.parse("2026-01-01T00:00:00Z");
+    private int players;
+
+    /** A request takes time, so every one stays in flight until the test lands or fails it. */
+    @Before
+    public void requestsTakeTime() {
+        fake.holdConnections();
+    }
+
     @Test
     public void privateDuelsKeepStrangersOutUntilTheirOwnerReleasesTheArena() {
         var directory = directoryOf(game("quicksg-1", 0, 2));
-        var players = java.util.Set.of(UUID.randomUUID(), UUID.randomUUID());
-        assertTrue(directory.reserveDuel("quicksg", players).isPresent());
-        assertTrue(fill(directory, UUID.randomUUID()).isEmpty());
-        assertEquals(ServerDirectory.Entry.CLOSED, directory.enter(UUID.randomUUID(), "quicksg-1"));
-        assertEquals(ServerDirectory.Entry.SEATED, directory.enter(players.iterator().next(), "quicksg-1"));
-        directory.releaseDuel("quicksg-1", java.util.Set.of(UUID.randomUUID(), UUID.randomUUID()));
-        assertTrue(fill(directory, UUID.randomUUID()).isEmpty());
-        directory.releaseDuel("quicksg-1", players);
-        assertTrue(fill(directory, UUID.randomUUID()).isPresent());
+        var duelist = player();
+        var duelists = Set.of(duelist.getUniqueId(), UUID.randomUUID());
+        assertTrue(directory.reserveDuel("quicksg", duelists).isPresent());
+        assertEquals(Refusal.CLOSED, book(directory, player()));
+        assertEquals(Refusal.CLOSED, directory.join(player(), server("quicksg-1"), Access.SEAT));
+        assertTrue(directory.join(duelist, server("quicksg-1"), Access.SEAT) instanceof Sent);
+        directory.releaseDuel("quicksg-1", Set.of(UUID.randomUUID(), UUID.randomUUID()));
+        assertEquals(Refusal.CLOSED, book(directory, player()));
+        directory.releaseDuel("quicksg-1", duelists);
+        assertEquals(Optional.of("quicksg-1"), booked(directory, player()));
     }
-
-    private static final Duration SEAT_TIMEOUT = Duration.ofSeconds(15);
-
-    private final Map<String, RegisteredServer> registered = new HashMap<>();
-    private final ProxyServer proxy = (ProxyServer) Proxy.newProxyInstance(ProxyServer.class.getClassLoader(),
-            new Class<?>[]{ProxyServer.class}, (fake, method, args) -> switch (method.getName()) {
-                case "getServer" -> Optional.of(registered.computeIfAbsent((String) args[0], ServerDirectoryTest::nobodyOn));
-                default -> throw new AssertionError(method.getName());
-            });
-    private final Map<String, Integer> published = new HashMap<>();
-    private Instant now = Instant.parse("2026-01-01T00:00:00Z");
 
     @Test
     public void ordinaryPollsPublishOnlyChangesAndReconciliationPublishesEveryCount() {
@@ -77,19 +82,18 @@ public class ServerDirectoryTest {
     @Test
     public void staleDiscoveryClosesNewAdmissionsUntilAFreshRead() {
         var directory = directoryOf(game("quicksg-1", 0, 8),
-                server("playing", "quicksg", ServerState.INGAME));
-        var reserved = UUID.randomUUID();
+                record("playing", "quicksg", ServerState.INGAME));
         assertTrue(directory.getForRouting("playing").isPresent());
-        assertEquals(Optional.of("quicksg-1"), fill(directory, reserved));
+        assertEquals(Optional.of("quicksg-1"), booked(directory, player()));
         now = now.plusSeconds(29);
-        assertEquals(ServerDirectory.Entry.SEATED, directory.enter(reserved, "quicksg-1"));
+        assertTrue(directory.join(player(), server("quicksg-1"), Access.SEAT) instanceof Sent);
 
         now = now.plusSeconds(1);
-        assertEquals(Optional.empty(), fill(directory, UUID.randomUUID()));
+        assertEquals(Refusal.CLOSED, book(directory, player()));
         assertEquals(Optional.empty(), directory.balance("quicksg"));
-        assertEquals(ServerDirectory.Entry.CLOSED, directory.enter(reserved, "quicksg-1"));
-        assertEquals(ServerDirectory.Entry.CLOSED, directory.enter(UUID.randomUUID(), "playing"));
-        assertFalse(directory.admit(UUID.randomUUID(), "quicksg-1"));
+        assertEquals(Refusal.CLOSED, directory.join(player(), server("quicksg-1"), Access.SEAT));
+        assertEquals(Refusal.CLOSED, directory.join(player(), server("playing"), Access.SEAT));
+        assertEquals(Refusal.CLOSED, directory.join(player(), server("quicksg-1"), Access.FOLLOW));
         assertFalse(directory.idle("quicksg"));
         assertFalse(directory.drainIfIdle("quicksg"));
         assertEquals(Optional.of("quicksg"), directory.groupOf("playing"));
@@ -97,43 +101,39 @@ public class ServerDirectoryTest {
         assertTrue(directory.getForRouting("playing").isEmpty());
 
         directory.update(List.of(game("quicksg-1", 0, 8)));
-        assertEquals(Optional.of("quicksg-1"), fill(directory, UUID.randomUUID()));
+        assertEquals(Optional.of("quicksg-1"), booked(directory, player()));
     }
 
     @Test
     public void staleEmptyGroupsDoNotDrainAndLobbyIdentityRemainsReadable() {
-        var directory = new ServerDirectory(proxy, "lobby", SEAT_TIMEOUT, Duration.ofSeconds(7),
+        var directory = new ServerDirectory(fake.server, "lobby", SEAT_TIMEOUT, Duration.ofSeconds(7),
                 () -> now, published::putAll);
-        directory.update(List.of(game("quicksg-1", 0, 8), server("lobby-1", "lobby", ServerState.LOBBY)));
+        directory.update(List.of(game("quicksg-1", 0, 8), record("lobby-1", "lobby", ServerState.LOBBY)));
         assertTrue(directory.idle("quicksg"));
-        assertTrue(directory.admit(UUID.randomUUID(), "lobby-1"));
+        assertTrue(directory.join(player(), server("lobby-1"), Access.FOLLOW) instanceof Sent);
 
         now = now.plusSeconds(7);
 
         assertFalse(directory.idle("quicksg"));
         assertFalse(directory.drainIfIdle("quicksg"));
-        assertFalse(directory.admit(UUID.randomUUID(), "lobby-1"));
+        assertEquals(Refusal.CLOSED, directory.join(player(), server("lobby-1"), Access.FOLLOW));
         assertEquals(Optional.empty(), directory.balance("lobby"));
         assertTrue(directory.isLobby("lobby-1"));
         assertTrue(directory.running("quicksg"));
     }
 
     @Test
-    public void anExpiredSelectionCannotStartAConnectionUntilDiscoveryRecovers() {
-        var fake = new FakeProxy();
-        var player = fake.join("Player");
-        var target = fake.connect(fake.join("Target"), "quicksg-1").getServer();
-        var directory = new ServerDirectory(fake.server, "lobby", SEAT_TIMEOUT, () -> now, counts -> { });
-        directory.update(List.of(game("quicksg-1", 0, 8)));
-        assertEquals(ServerDirectory.Entry.SEATED, directory.enter(player.getUniqueId(), "quicksg-1"));
+    public void aStaleDirectoryStartsNoConnectionUntilDiscoveryRecovers() {
+        var player = player();
+        var directory = directoryOf(game("quicksg-1", 0, 8));
         now = now.plusSeconds(30);
 
-        assertFalse(directory.send(player, target).join());
+        assertEquals(Refusal.CLOSED, directory.join(player, server("quicksg-1"), Access.FREE));
         assertTrue(fake.requested(player).isEmpty());
 
         directory.update(List.of(game("quicksg-1", 0, 8)));
-        assertTrue(directory.send(player, target).join());
-        assertEquals(List.of(target), fake.requested(player));
+        assertTrue(directory.join(player, server("quicksg-1"), Access.FREE) instanceof Sent);
+        assertEquals(List.of(server("quicksg-1")), fake.requested(player));
     }
 
     @Test
@@ -142,7 +142,7 @@ public class ServerDirectoryTest {
                 new ServerStatus(ServerState.OPEN, 0, 8, 20, 5), 0));
 
         assertTrue(directory.idle("knockbackffa"));
-        assertEquals(ServerDirectory.Entry.SEATED, directory.enter(UUID.randomUUID(), "ffa"));
+        assertTrue(directory.join(player(), server("ffa"), Access.SEAT) instanceof Sent);
         assertFalse(directory.isWatchable("ffa"));
         assertFalse(directory.drainIfIdle("knockbackffa"));
     }
@@ -150,10 +150,10 @@ public class ServerDirectoryTest {
     @Test
     public void onlyAGameServerWithARunningRoundIsWatchable() {
         var directory = directoryOf(
-                server("quicksg-1", "quicksg", ServerState.INGAME),
-                server("quicksg-2", "quicksg", ServerState.LOBBY),
-                server("quicksg-3", "quicksg", ServerState.RESTART),
-                server("lobby-1", "lobby", ServerState.INGAME));
+                record("quicksg-1", "quicksg", ServerState.INGAME),
+                record("quicksg-2", "quicksg", ServerState.LOBBY),
+                record("quicksg-3", "quicksg", ServerState.RESTART),
+                record("lobby-1", "lobby", ServerState.INGAME));
 
         assertTrue(directory.isWatchable("quicksg-1"));
         assertFalse(directory.isWatchable("quicksg-2"));
@@ -164,18 +164,18 @@ public class ServerDirectoryTest {
 
     @Test
     public void aRunningRoundIsWatchedRatherThanJoined() {
-        var directory = directoryOf(server("quicksg-1", "quicksg", ServerState.INGAME));
+        var directory = directoryOf(record("quicksg-1", "quicksg", ServerState.INGAME));
 
-        assertEquals(ServerDirectory.Entry.WATCHING, directory.enter(UUID.randomUUID(), "quicksg-1"));
+        assertTrue(directory.join(player(), server("quicksg-1"), Access.SEAT) instanceof Sent sent && sent.watching());
     }
 
     @Test
     public void aBurstOfJoinsMovesOnOnceAnInstanceIsFull() {
         var directory = directoryOf(game("quicksg-1", 0, 2), game("quicksg-2", 0, 2));
 
-        String first = fill(directory, UUID.randomUUID()).orElseThrow();
-        assertEquals(Optional.of(first), fill(directory, UUID.randomUUID()));
-        String third = fill(directory, UUID.randomUUID()).orElseThrow();
+        String first = booked(directory, player()).orElseThrow();
+        assertEquals(Optional.of(first), booked(directory, player()));
+        String third = booked(directory, player()).orElseThrow();
         assertNotEquals(first, third);
     }
 
@@ -183,86 +183,92 @@ public class ServerDirectoryTest {
     public void aPartyGoesWhereAllOfItFits() {
         var directory = directoryOf(game("quicksg-1", 6, 8), game("quicksg-2", 2, 8));
 
-        assertEquals(Optional.of("quicksg-2"), fill(directory, UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID()));
+        var outcome = directory.book("quicksg", List.of(player()), List.of(UUID.randomUUID(), UUID.randomUUID()));
+
+        assertTrue(outcome instanceof Sent sent && sent.server().equals(server("quicksg-2")));
     }
 
     @Test
-    public void aReleasedSeatIsFreeAgain() {
+    public void aRefusedRequestFreesItsSeat() {
         var directory = directoryOf(game("quicksg-1", 1, 2));
-        var player = UUID.randomUUID();
+        var player = player();
 
-        fill(directory, player);
-        assertEquals(ServerDirectory.Entry.CLOSED, directory.enter(UUID.randomUUID(), "quicksg-1"));
-        directory.release(player, "quicksg-1");
-        assertEquals(ServerDirectory.Entry.SEATED, directory.enter(UUID.randomUUID(), "quicksg-1"));
+        book(directory, player);
+        assertEquals(Refusal.CLOSED, directory.join(player(), server("quicksg-1"), Access.SEAT));
+        fake.flight(player).complete(false);
+        assertTrue(directory.join(player(), server("quicksg-1"), Access.SEAT) instanceof Sent);
     }
 
     @Test
     public void anExpiredSeatIsFreeAgain() {
         var directory = directoryOf(game("quicksg-1", 1, 2));
 
-        fill(directory, UUID.randomUUID());
-        assertEquals(ServerDirectory.Entry.CLOSED, directory.enter(UUID.randomUUID(), "quicksg-1"));
+        book(directory, player());
+        assertEquals(Refusal.CLOSED, directory.join(player(), server("quicksg-1"), Access.SEAT));
         now = now.plus(SEAT_TIMEOUT);
-        assertEquals(ServerDirectory.Entry.SEATED, directory.enter(UUID.randomUUID(), "quicksg-1"));
+        assertTrue(directory.join(player(), server("quicksg-1"), Access.SEAT) instanceof Sent);
     }
 
     @Test
     public void signsHearOfASeatBeforeTheHeartbeatDoes() {
         var directory = directoryOf(game("quicksg-1", 1, 8));
-        var player = UUID.randomUUID();
+        var player = player();
 
-        fill(directory, player);
+        book(directory, player);
         assertEquals(Integer.valueOf(2), published.get("quicksg-1"));
-        directory.release(player, "quicksg-1");
+        fake.flight(player).complete(false);
         assertEquals(Integer.valueOf(1), published.get("quicksg-1"));
     }
 
     @Test
     public void aDrainingGroupSeatsNobodyAndOnlyAnIdleOneDrains() {
         var directory = directoryOf(game("quicksg-1", 0, 8));
-        var player = UUID.randomUUID();
+        var player = player();
 
-        fill(directory, player);
+        book(directory, player);
         assertFalse(directory.idle("quicksg"));
         assertFalse(directory.drainIfIdle("quicksg"));
-        directory.release(player, "quicksg-1");
+        fake.flight(player).complete(false);
         assertTrue(directory.drainIfIdle("quicksg"));
-        assertEquals(Optional.empty(), fill(directory, UUID.randomUUID()));
-        assertEquals(ServerDirectory.Entry.CLOSED, directory.enter(UUID.randomUUID(), "quicksg-1"));
+        assertEquals(Refusal.CLOSED, book(directory, player()));
+        assertEquals(Refusal.CLOSED, directory.join(player(), server("quicksg-1"), Access.SEAT));
         directory.undrain("quicksg");
-        assertEquals(Optional.of("quicksg-1"), fill(directory, UUID.randomUUID()));
+        assertEquals(Optional.of("quicksg-1"), booked(directory, player()));
     }
 
-    /** Nobody is connected through the fake proxy, so the mirrored rows and the seats are all that count. */
+    /** Nobody is connected through the fake proxy unless a test lands them, so the rows and the seats are all that count. */
     private ServerDirectory directoryOf(ServerRecord... servers) {
-        var directory = new ServerDirectory(proxy, "lobby", SEAT_TIMEOUT, () -> now, published::putAll);
+        var directory = new ServerDirectory(fake.server, "lobby", SEAT_TIMEOUT, () -> now, published::putAll);
+        for (var server : servers) {
+            fake.register(server.name());
+        }
         directory.update(List.of(servers));
         return directory;
     }
 
-    private static Optional<String> fill(ServerDirectory directory, UUID... players) {
-        return directory.fill("quicksg", List.of(players)).map(server -> server.getServerInfo().getName());
+    private Player player() {
+        return fake.join("Player" + ++players);
     }
 
-    private static ServerRecord server(String name, String group, ServerState state) {
+    private RegisteredServer server(String name) {
+        return fake.register(name);
+    }
+
+    private static ServerDirectory.Outcome book(ServerDirectory directory, Player... movers) {
+        return directory.book("quicksg", List.of(movers), List.of());
+    }
+
+    private static Optional<String> booked(ServerDirectory directory, Player... movers) {
+        return book(directory, movers) instanceof Sent sent
+                ? Optional.of(sent.server().getServerInfo().getName()) : Optional.empty();
+    }
+
+    private static ServerRecord record(String name, String group, ServerState state) {
         return new ServerRecord(new ServerIdentity(name, group, "127.0.0.1", 25566), new ServerStatus(state, 4, 8, 20, 5), 0);
     }
 
     private static ServerRecord game(String name, int online, int maxPlayers) {
         return new ServerRecord(new ServerIdentity(name, "quicksg", "127.0.0.1", 25566),
                 new ServerStatus(ServerState.LOBBY, online, maxPlayers, 20, 5), 0);
-    }
-
-    private static RegisteredServer nobodyOn(String name) {
-        var info = new ServerInfo(name, InetSocketAddress.createUnresolved("127.0.0.1", 25566));
-        return (RegisteredServer) Proxy.newProxyInstance(RegisteredServer.class.getClassLoader(),
-                new Class<?>[]{RegisteredServer.class}, (fake, method, args) -> switch (method.getName()) {
-                    case "getServerInfo" -> info;
-                    case "getPlayersConnected" -> List.of();
-                    case "hashCode" -> info.hashCode();
-                    case "equals" -> fake == args[0];
-                    default -> throw new AssertionError(method.getName());
-                });
     }
 }

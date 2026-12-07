@@ -43,10 +43,8 @@ public final class ServerJoinCommand {
             player.sendMessage(support.messages(player).get("serverjoin.denied"));
             return;
         }
-        if (directory.enter(player.getUniqueId(), name) == ServerDirectory.Entry.CLOSED) {
+        if (directory.join(player, server.get(), ServerDirectory.Access.SEAT) == ServerDirectory.Refusal.CLOSED) {
             player.sendMessage(support.messages(player).get("serverjoin.closed"));
-            return;
         }
-        directory.send(player, server.get());
     }
 }

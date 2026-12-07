@@ -38,8 +38,39 @@ import java.util.stream.Collectors;
  */
 public final class ServerDirectory {
 
-    /** How a player may go to one particular server: into a seat, as a spectator of its running round, or not at all. */
-    public enum Entry { SEATED, WATCHING, CLOSED }
+    /** What a player who names one particular server needs there. */
+    public enum Access {
+        /** A free seat; a running round is watched instead, and a full or restarting server stays closed. */
+        SEAT,
+        /** As {@link #SEAT}, but lobbies and servers outside {@code bc_servers} take everyone, as they always did. */
+        FOLLOW,
+        /** Staff go even where it is full; the seat they take where one is free keeps a waiting round from overfilling. */
+        STAFF,
+        /** No seat: a lobby that {@link #balance} chose, or a round that keeps the player's place. */
+        FREE
+    }
+
+    /** What became of a request to send players somewhere. */
+    public sealed interface Outcome {
+    }
+
+    /**
+     * The players are on their way to {@code server}; {@code arrivals} tells for each of them, in the order they were
+     * named, whether they arrived. {@code watching} is true where a running round takes the player as a spectator.
+     */
+    public record Sent(RegisteredServer server, boolean watching, List<CompletableFuture<Boolean>> arrivals) implements Outcome {
+    }
+
+    public enum Refusal implements Outcome {
+        /** One of the players is still on their way to a server, and that request goes on untouched. */
+        BUSY,
+        /** No seat: the server is full, restarting, private or closing, or discovery knows nothing fresh about it. */
+        CLOSED,
+        /** One of the players already stands on the server that was chosen. */
+        THERE
+    }
+
+    private enum Entry { SEATED, WATCHING, CLOSED }
 
     private static final Duration RECONCILE_INTERVAL = Duration.ofMinutes(1);
 
@@ -128,8 +159,68 @@ public final class ServerDirectory {
         return servers.values().stream().map(ServerRecord::group).collect(Collectors.toCollection(TreeSet::new));
     }
 
-    /** Games fill up one instance before the next: the fullest server with room for all the players, who get a seat each. */
-    public synchronized Optional<RegisteredServer> fill(String group, Collection<UUID> players) {
+    /**
+     * Sends {@code movers} into a game group together, which fills up one instance before the next: the fullest server
+     * with room for all of them and for {@code followers}, who get a seat each and come after the first mover arrives.
+     */
+    public Outcome book(String group, List<Player> movers, Collection<UUID> followers) {
+        var seated = Stream.concat(movers.stream().map(Player::getUniqueId), followers.stream()).toList();
+        var target = fill(group, seated);
+        if (target.isEmpty()) {
+            return Refusal.CLOSED;
+        }
+        String server = target.get().getServerInfo().getName();
+        if (movers.stream().anyMatch(mover -> isOn(mover, target.get()))) {
+            seated.forEach(id -> release(id, server));
+            return Refusal.THERE;
+        }
+        var arrivals = movers.stream().map(mover -> send(mover, target.get())).toList();
+        arrivals.getFirst().thenAccept(arrived -> {
+            if (!arrived) {
+                followers.forEach(id -> release(id, server));
+            }
+        });
+        return new Sent(target.get(), false, arrivals);
+    }
+
+    /** Sends the player to a server they or their party chose by name, such as a friend's or one a JoinMe named. */
+    public Outcome join(Player player, RegisteredServer server, Access access) {
+        String name = server.getServerInfo().getName();
+        boolean stale = get(name).isPresent() && getForRouting(name).isEmpty();
+        boolean watching = false;
+        switch (access) {
+            case SEAT -> {
+                var entry = enter(player.getUniqueId(), name);
+                if (entry == Entry.CLOSED) {
+                    return Refusal.CLOSED;
+                }
+                watching = entry == Entry.WATCHING;
+            }
+            case FOLLOW -> {
+                if (!admit(player.getUniqueId(), name)) {
+                    return Refusal.CLOSED;
+                }
+            }
+            case STAFF -> {
+                if (stale) {
+                    return Refusal.CLOSED;
+                }
+                enter(player.getUniqueId(), name);
+            }
+            case FREE -> {
+                if (stale) {
+                    return Refusal.CLOSED;
+                }
+            }
+        }
+        return new Sent(server, watching, List.of(send(player, server)));
+    }
+
+    private static boolean isOn(Player player, RegisteredServer server) {
+        return player.getCurrentServer().map(connection -> connection.getServer().equals(server)).orElse(false);
+    }
+
+    private synchronized Optional<RegisteredServer> fill(String group, Collection<UUID> players) {
         expireSeats();
         var target = joinable(group, players.size()).max(Comparator.comparingInt(this::occupancy)).flatMap(this::registered);
         target.ifPresent(server -> {
@@ -139,11 +230,7 @@ public final class ServerDirectory {
         return target;
     }
 
-    /**
-     * Seats the player on a server they chose by name, such as a friend's or one a JoinMe named, keeping the seat
-     * they already hold there; a running round they may only watch, and a full or restarting server stays closed.
-     */
-    public synchronized Entry enter(UUID player, String server) {
+    private synchronized Entry enter(UUID player, String server) {
         if (privateDuels.containsKey(server) && !privateDuels.get(server).contains(player)) {
             return Entry.CLOSED;
         }
@@ -173,17 +260,12 @@ public final class ServerDirectory {
         return Entry.SEATED;
     }
 
-    /**
-     * Whether the player may follow someone onto that server, as {@link #enter} decides. Lobbies and servers outside
-     * {@code bc_servers} take everyone, as they always did.
-     */
-    public synchronized boolean admit(UUID player, String server) {
+    private synchronized boolean admit(UUID player, String server) {
         var record = get(server);
         return record.isEmpty() || fresh() && (record.get().group().equals(lobbyGroup) || enter(player, server) != Entry.CLOSED);
     }
 
-    /** Gives up the seat the player holds on that server, if any; a seat elsewhere belongs to a newer attempt. */
-    public synchronized void release(UUID player, String server) {
+    private synchronized void release(UUID player, String server) {
         if (unseat(player, server)) {
             publishChanges();
         }
@@ -194,8 +276,7 @@ public final class ServerDirectory {
         return held != null && held.server().equals(server) && seats.remove(player, held);
     }
 
-    /** Connects the player with Velocity's own error messages and releases their seat there unless they arrive. */
-    public CompletableFuture<Boolean> send(Player player, RegisteredServer server) {
+    private CompletableFuture<Boolean> send(Player player, RegisteredServer server) {
         String destination = server.getServerInfo().getName();
         if (get(destination).isPresent() && getForRouting(destination).isEmpty()) {
             release(player.getUniqueId(), destination);

@@ -217,7 +217,11 @@ public final class DuelChallenges {
 
     private void transfer(Challenge challenge, Player player, RegisteredServer server) {
         challenge.transfers++;
-        directory.send(player, server).thenAccept(arrived -> transferred(challenge, player, arrived));
+        if (directory.join(player, server, ServerDirectory.Access.SEAT) instanceof ServerDirectory.Sent sent) {
+            sent.arrivals().getFirst().thenAccept(arrived -> transferred(challenge, player, arrived));
+        } else {
+            transferred(challenge, player, false);
+        }
     }
 
     private synchronized void transferred(Challenge challenge, Player player, boolean arrived) {
