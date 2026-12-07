@@ -18,10 +18,6 @@ final class PoseHistory {
                     max.add(later.box.getMax().subtract(max).multiply(share))), eyeY + (later.eyeY - eyeY) * share);
         }
 
-        Vector eyes() {
-            return new Vector(box.getCenterX(), eyeY, box.getCenterZ());
-        }
-
         Optional<Vector> hit(Vector start, Vector direction, double reach, double margin) {
             return Optional.ofNullable(box.clone().expand(margin).rayTrace(start, direction, reach)).map(RayTraceResult::getHitPosition);
         }

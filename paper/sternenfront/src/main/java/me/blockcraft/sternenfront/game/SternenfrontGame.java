@@ -1513,8 +1513,7 @@ public final class SternenfrontGame implements RoundHost.Game {
         var shooter = new ClientShots.Shooter(tick, onField(player), player.isInsideVehicle(), view.getYaw(), view.getPitch(),
                 player.isSprinting(), fighter.sprintedAt());
         var gun = blaster.map(held -> new ClientShots.Gun(firing(player, held), handling.factors(held), fighter.heat()));
-        var judged = fighter.shots().check(shot, shooter, gun, link.shotRules());
-        var verdict = judged.verdict();
+        var verdict = fighter.shots().check(shot, shooter, gun, link.shotRules());
         if (!verdict.fires() || faction.isEmpty() || blaster.isEmpty()) {
             return;
         }
@@ -1529,7 +1528,7 @@ public final class SternenfrontGame implements RoundHost.Game {
         // The check found the gun up within its sprint grace, where aiming(player) may still see it lowered.
         double spread = handling.spread(blaster.get(), stats.spread(), posture(player, fighter.aimRaised()), fighter.heat().level());
         var aimed = Spread.scatter(Spread.Direction.look(shot.yaw(), shot.pitch()), fighter.spreadSeed(), shot.sequence(), spread);
-        shoot(player, shot.sequence(), faction.get(), blaster.get(), new Vector(aimed.x(), aimed.y(), aimed.z()), judged.ticksLate());
+        shoot(player, shot.sequence(), faction.get(), blaster.get(), new Vector(aimed.x(), aimed.y(), aimed.z()));
         player.setExp(fighter.heat().level());
     }
 
@@ -1590,9 +1589,9 @@ public final class SternenfrontGame implements RoundHost.Game {
         };
     }
 
-    private void shoot(Player player, int sequence, Faction faction, Blaster blaster, Vector direction, int ticksLate) {
+    private void shoot(Player player, int sequence, Faction faction, Blaster blaster, Vector direction) {
         effects.fire(player, faction, blaster, direction, fighter(player).heat().level());
-        bolts.fireClientShot(player, sequence, faction, blaster, firing(player, blaster), direction, ticksLate);
+        bolts.fireClientShot(player, sequence, faction, blaster, firing(player, blaster), direction);
         float shift = 1 + (float) ThreadLocalRandom.current().nextDouble(-SHOT_SHIFT, SHOT_SHIFT);
         blaster.shotSound().playAround(player, SHOT_VOLUME, shift);
         if (blaster.repeater()) {

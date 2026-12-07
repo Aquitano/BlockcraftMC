@@ -39,13 +39,10 @@ public final class LagCompensation {
     public record Hit(LivingEntity victim, Vector at, double eyeY) { }
 
     private final Settings settings;
-    private final int ticksKept;
     private final Map<LivingEntity, PoseHistory> tracks = new HashMap<>();
 
-    /** {@code lateTicks} is how much further back than the cap a late burst bolt may be judged. */
-    public LagCompensation(Settings settings, int lateTicks) {
+    public LagCompensation(Settings settings) {
         this.settings = settings;
-        ticksKept = settings.ticksKept() + lateTicks;
     }
 
     public void record(long tick, List<LivingEntity> fighters) {
@@ -57,7 +54,7 @@ public final class LagCompensation {
             var pose = new PoseHistory.Pose(fighter.getBoundingBox(), fighter.getEyeLocation().getY());
             var track = tracks.get(fighter);
             if (track == null) {
-                tracks.put(fighter, new PoseHistory(ticksKept, tick, pose));
+                tracks.put(fighter, new PoseHistory(settings.ticksKept(), tick, pose));
             } else {
                 track.record(tick, pose);
             }
@@ -66,17 +63,7 @@ public final class LagCompensation {
 
     /** Bots aim on the server and see the present. */
     public double rewind(LivingEntity shooter) {
-        return rewind(shooter, 0);
-    }
-
-    /** The rewind of a shot that counts as fired {@code ticksLate} ticks before it arrived. */
-    public double rewind(LivingEntity shooter, int ticksLate) {
-        return shooter instanceof Player player && settings.enabled() ? settings.rewindTicks(player.getPing()) + ticksLate : 0;
-    }
-
-    /** Where {@code fighter}'s eyes were at {@code tick}, as far back as the history reaches. */
-    public Optional<Vector> eyes(LivingEntity fighter, double tick) {
-        return Optional.ofNullable(tracks.get(fighter)).map(track -> track.at(tick).eyes());
+        return shooter instanceof Player player ? settings.rewindTicks(player.getPing()) : 0;
     }
 
     /** The nearest fighter the ray meets as they stood at {@code tick}. */
