@@ -58,14 +58,14 @@ public final class StrafeCommand {
             return;
         }
         offers.resolve(CommandSupport.sender(source), argument).ifPresentOrElse(
-                target -> actions.preset(source, target, number),
+                offered -> actions.preset(source, offered.target(), number),
                 () -> source.sendMessage(support.messages(source).get("strafe.offer-gone")));
     }
 
     private void list(CommandSource source, Optional<String> argument) {
         if (argument.isPresent() && StrafeOffers.isOffer(argument.get())) {
             offers.resolve(CommandSupport.sender(source), argument.get()).ifPresentOrElse(
-                    target -> show(source, Optional.of(new Choice(argument.get(), target.name()))),
+                    offered -> show(source, Optional.of(new Choice(argument.get(), offered.label()))),
                     () -> source.sendMessage(support.messages(source).get("strafe.offer-gone")));
             return;
         }

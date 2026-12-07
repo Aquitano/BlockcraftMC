@@ -23,13 +23,15 @@ public class StrafeOffersTest {
         var first = UUID.randomUUID();
         var second = UUID.randomUUID();
 
-        String firstOffer = offers.offer(issuer, "Shadow", first);
-        String secondOffer = offers.offer(issuer, "Shadow", second);
+        String firstOffer = offers.offer(issuer, first, "RealAccount", "Shadow");
+        String secondOffer = offers.offer(issuer, second, "Shadow", "Shadow");
 
         assertTrue(StrafeOffers.isOffer(firstOffer));
         assertFalse(StrafeOffers.isOffer("Shadow"));
-        assertEquals(Optional.of(PlayerReference.known(first, "Shadow")), offers.resolve(issuer, firstOffer));
-        assertEquals(Optional.of(PlayerReference.known(second, "Shadow")), offers.resolve(issuer, secondOffer));
+        assertEquals(Optional.of(new StrafeOffers.Offered(PlayerReference.known(first, "Shadow"), "RealAccount")),
+                offers.resolve(issuer, firstOffer));
+        assertEquals(Optional.of(new StrafeOffers.Offered(PlayerReference.known(second, "Shadow"), "Shadow")),
+                offers.resolve(issuer, secondOffer));
         assertEquals(Optional.empty(), offers.resolve(PlayerReference.known(UUID.randomUUID(), "Other"), firstOffer));
         assertEquals(Optional.empty(), offers.resolve(issuer, "+00000000"));
         now = now.plus(Duration.ofMinutes(5));

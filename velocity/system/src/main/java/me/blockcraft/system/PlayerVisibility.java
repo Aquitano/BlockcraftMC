@@ -73,6 +73,14 @@ public final class PlayerVisibility {
         return nick(player).map(Nick::name).orElseGet(player::getUsername);
     }
 
+    /**
+     * The name other players know a moderation target by: an online target's nick, else {@code offlineName}. Read it
+     * when the action starts, as kicking the target drops the nick.
+     */
+    public String publicName(PlayerLookup.Target target, String offlineName) {
+        return target.online().map(this::shownName).orElse(offlineName);
+    }
+
     public boolean canSee(CommandSource viewer, Player target) {
         return !isVanished(target) || viewer.equals(target) || viewer.hasPermission(SystemPermissions.SEE_VANISHED);
     }

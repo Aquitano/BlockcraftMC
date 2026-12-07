@@ -14,8 +14,7 @@ import java.util.concurrent.ThreadLocalRandom;
 
 /**
  * The {@code /strafe} click a warn at the limit offers carries an offer instead of the player's name, so it reaches the
- * warned account after they left or another player took their nick, and only for the issuer it was offered to. The
- * label is the name that issuer saw, so an issuer who may not see real names is not shown one.
+ * warned account after they left or another player took their nick, and only for the issuer it was offered to.
  */
 public final class StrafeOffers {
 
@@ -23,7 +22,14 @@ public final class StrafeOffers {
     /** Player names never contain it, so a name typed by hand is never taken for an offer. */
     private static final String PREFIX = "+";
 
-    private record Offer(PlayerReference issuer, PlayerReference target, Instant offeredAt) {
+    /**
+     * {@code target} goes by the name other players knew at the warn, which the punishment's notices show staff who may
+     * not see real names; {@code label} is the name the issuer saw.
+     */
+    public record Offered(PlayerReference target, String label) {
+    }
+
+    private record Offer(PlayerReference issuer, Offered offered, Instant offeredAt) {
     }
 
     private final InstantSource clock;
@@ -42,10 +48,10 @@ public final class StrafeOffers {
     }
 
     /** Returns the offer's id, the argument the issuer's {@code /strafe} clicks carry. */
-    public String offer(PlayerReference issuer, String label, UUID account) {
+    public String offer(PlayerReference issuer, UUID account, String label, String publicName) {
         Instant now = clock.instant();
         offers.values().removeIf(offer -> expired(offer, now));
-        var offer = new Offer(issuer, PlayerReference.known(account, label), now);
+        var offer = new Offer(issuer, new Offered(PlayerReference.known(account, publicName), label), now);
         String id;
         do {
             id = PREFIX + HexFormat.of().toHexDigits(ThreadLocalRandom.current().nextInt());
@@ -53,12 +59,12 @@ public final class StrafeOffers {
         return id;
     }
 
-    /** The offered account, labelled as the issuer saw it, while the offer is recent and was made to this issuer. */
-    public Optional<PlayerReference> resolve(PlayerReference issuer, String id) {
+    /** The offered account while the offer is recent and was made to this issuer. */
+    public Optional<Offered> resolve(PlayerReference issuer, String id) {
         Instant now = clock.instant();
         return Optional.ofNullable(offers.get(id))
                 .filter(offer -> offer.issuer().equals(issuer) && !expired(offer, now))
-                .map(Offer::target);
+                .map(Offer::offered);
     }
 
     private static boolean expired(Offer offer, Instant now) {

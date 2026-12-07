@@ -5,6 +5,7 @@ import me.blockcraft.common.db.TestDatabase;
 import me.blockcraft.common.message.Messages;
 import me.blockcraft.common.moderation.PunishmentRepository;
 import me.blockcraft.common.moderation.PunishmentType;
+import me.blockcraft.common.nick.Nick;
 import me.blockcraft.common.player.PlayerReference;
 import me.blockcraft.system.FakeProxy;
 import me.blockcraft.system.PlayerChoices;
@@ -47,6 +48,26 @@ public class PunishmentNoticeIntegrationTest {
                 "Hacking", PlayerReference.named("Console"), Optional.empty());
 
         assertTrue(read(proxy, lead).contains("RealAccount"));
+        assertTrue(read(proxy, moderator).contains("Shadow"));
+        assertFalse(read(proxy, moderator).contains("RealAccount"));
+    }
+
+    @Test
+    public void staffWhoMayNotSeeRealNamesReadTheNickABannedPlayerWoreBeforeTheKick() {
+        var db = database.db();
+        db.migrate();
+        var proxy = new FakeProxy();
+        var visibility = new PlayerVisibility(proxy.server);
+        proxy.onDisconnect(player -> visibility.setNick(player, Optional.empty()));
+        var moderator = proxy.join("Moderator", SystemPermissions.KICK);
+        var target = proxy.join("RealAccount");
+        visibility.setNick(target, Optional.of(new Nick("Shadow", "Shadow", "default")));
+        var messages = Messages.load(folder.getRoot().toPath(), () -> getClass().getResourceAsStream("/messages.yml"));
+        var service = new PunishmentService(proxy.server, new PunishmentRepository(db), messages, new PlayerChoices(null), visibility);
+
+        service.ban(new Target(target.getUniqueId(), "RealAccount", Optional.of(target)), "Hacking",
+                PlayerReference.named("Console"), Optional.empty());
+
         assertTrue(read(proxy, moderator).contains("Shadow"));
         assertFalse(read(proxy, moderator).contains("RealAccount"));
     }

@@ -156,7 +156,7 @@ public final class WarnCommands {
      * failure in the feedback after the write leaves it stored.
      */
     private void apply(CommandSource source, Target target, Optional<String> reason, Runnable unstored) {
-        String publicName = target.online().map(visibility::shownName).orElse(target.name());
+        String publicName = visibility.publicName(target, target.name());
         int count;
         try {
             count = warns.add(target.uuid(), reason, CommandSupport.sender(source));
@@ -184,7 +184,7 @@ public final class WarnCommands {
         });
         if (limitReached) {
             var issuerPlaceholders = placeholders.apply(source);
-            String offer = strafeOffers.offer(CommandSupport.sender(source), nameFor(source, target, publicName), target.uuid());
+            String offer = strafeOffers.offer(CommandSupport.sender(source), target.uuid(), nameFor(source, target, publicName), publicName);
             support.messages(source).getLines("warn.ban-hint", issuerPlaceholders).forEach(source::sendMessage);
             source.sendMessage(support.messages(source).get("warn.ban-click", issuerPlaceholders)
                     .clickEvent(ClickEvent.runCommand("/strafe " + offer))

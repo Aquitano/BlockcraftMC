@@ -70,26 +70,29 @@ public final class PunishmentService {
     }
 
     public void ban(Target target, String reason, PlayerReference issuer, Optional<Duration> duration) {
+        String publicName = visibility.publicName(target, target.name());
         punishments.ban(target.uuid(), reason, issuer, duration);
-        announceBan(target, target.name());
+        announceBan(target, publicName);
     }
 
     public void mute(Target target, String reason, PlayerReference issuer, Optional<Duration> duration) {
+        String publicName = visibility.publicName(target, target.name());
         punishments.mute(target.uuid(), reason, issuer, duration);
-        announceMute(target, target.name());
+        announceMute(target, publicName);
     }
 
     /**
      * Stores the punishment in place of the active one of its type, for a /strafe over an earlier punishment.
-     * {@code label} is the name the issuer chose the target by, which staff who may not see real names read for an
-     * offline target.
+     * {@code offlineName} is the name other players knew an offline target by, which staff who may not see real names
+     * read.
      */
-    public void replace(Target target, String label, PunishmentType type, String reason, PlayerReference issuer,
+    public void replace(Target target, String offlineName, PunishmentType type, String reason, PlayerReference issuer,
                         Optional<Duration> duration) {
+        String publicName = visibility.publicName(target, offlineName);
         punishments.replace(target.uuid(), type, reason, issuer, duration);
         switch (type) {
-            case BAN -> announceBan(target, label);
-            case MUTE -> announceMute(target, label);
+            case BAN -> announceBan(target, publicName);
+            case MUTE -> announceMute(target, publicName);
         }
     }
 
@@ -131,23 +134,22 @@ public final class PunishmentService {
                 Placeholder.component("remaining", remaining(messages, punishment)));
     }
 
-    private void announceBan(Target target, String label) {
+    private void announceBan(Target target, String publicName) {
         punishments.activeBan(target.uuid()).ifPresent(ban -> {
             proxy.getPlayer(target.uuid()).ifPresent(player -> player.disconnect(banScreen(player, ban)));
-            notify(SystemPermissions.KICK, "ban.notify", (staff, localized) -> placeholders(localized, nameFor(staff, target, label), ban));
+            notify(SystemPermissions.KICK, "ban.notify", (staff, localized) -> placeholders(localized, nameFor(staff, target, publicName), ban));
         });
     }
 
-    private void announceMute(Target target, String label) {
+    private void announceMute(Target target, String publicName) {
         punishments.activeMute(target.uuid()).ifPresent(mute -> {
             proxy.getPlayer(target.uuid()).ifPresent(player -> player.sendMessage(muteScreen(player, mute)));
-            notify(SystemPermissions.TEAM, "mute.notify", (staff, localized) -> placeholders(localized, nameFor(staff, target, label), mute));
+            notify(SystemPermissions.TEAM, "mute.notify", (staff, localized) -> placeholders(localized, nameFor(staff, target, publicName), mute));
         });
     }
 
-    /** Staff who may not see real names read an online target's nick, or the name the issuer chose an offline one by. */
-    private String nameFor(Player staff, Target target, String label) {
-        return visibility.seesRealNames(staff) ? target.name() : target.online().map(visibility::shownName).orElse(label);
+    private String nameFor(Player staff, Target target, String publicName) {
+        return visibility.seesRealNames(staff) ? target.name() : publicName;
     }
 
     private static Component screen(Messages messages, String key, Punishment punishment) {

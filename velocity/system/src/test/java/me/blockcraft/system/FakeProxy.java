@@ -20,6 +20,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
+import java.util.function.Consumer;
 
 /**
  * Just enough of the Velocity API for the unit tests: players with a name, id and permissions on a proxy that lists
@@ -34,6 +35,7 @@ public final class FakeProxy {
     private final Map<UUID, List<RegisteredServer>> requested = new LinkedHashMap<>();
     private final Map<UUID, CompletableFuture<Boolean>> nextConnections = new LinkedHashMap<>();
     private final List<Runnable> scheduled = new ArrayList<>();
+    private final List<Consumer<Player>> disconnectListeners = new ArrayList<>();
 
     private final Scheduler scheduler = (Scheduler) Proxy.newProxyInstance(Scheduler.class.getClassLoader(),
             new Class<?>[]{Scheduler.class}, (proxy, method, args) -> switch (method.getName()) {
@@ -85,6 +87,7 @@ public final class FakeProxy {
                         received.computeIfAbsent(id, key -> new ArrayList<>()).add(args[0]);
                         online.remove(id);
                         connections.remove(id);
+                        disconnectListeners.forEach(listener -> listener.accept((Player) proxy));
                         yield null;
                     }
                     case "hashCode" -> id.hashCode();
@@ -93,6 +96,11 @@ public final class FakeProxy {
                 });
         online.put(id, player);
         return player;
+    }
+
+    /** Runs on every kick, as the proxy's disconnect handlers would. */
+    public void onDisconnect(Consumer<Player> listener) {
+        disconnectListeners.add(listener);
     }
 
     void leave(Player player) {
