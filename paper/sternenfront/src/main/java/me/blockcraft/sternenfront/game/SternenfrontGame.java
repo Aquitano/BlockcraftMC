@@ -744,7 +744,7 @@ public final class SternenfrontGame implements RoundHost.Game {
         minimap.forget(player);
         killFeed.forget(player.getUniqueId());
         speeders.forget(player.getUniqueId());
-        if (holding()) {
+        if (holding() && round.isPlaying(player)) {
             leaveDecided(player);
             return;
         }
@@ -757,10 +757,8 @@ public final class SternenfrontGame implements RoundHost.Game {
 
     /** Whoever leaves a decided round keeps their seat, score and share of the result until it closes. */
     private void leaveDecided(Player player) {
-        if (round.isPlaying(player)) {
-            int staying = (int) round.players().stream().filter(other -> !other.equals(player)).count();
-            round.arena().farewell(player, staying, config.capacity());
-        }
+        int staying = (int) round.players().stream().filter(other -> !other.equals(player)).count();
+        round.arena().farewell(player, staying, config.capacity());
         Optional.ofNullable(fighters.get(player.getUniqueId())).ifPresent(fighter -> link.forget(player, fighter));
         heroes.forget(player);
         refreshAll();
