@@ -199,7 +199,8 @@ public final class MatchRecorder implements Listener, AutoCloseable, ReplayRecor
                 Bukkit.getMinecraftVersion(), plugin.getPluginMeta().getVersion(), map, Instant.now(),
                 players.stream().map(MatchRecorder::participant).toList());
         try {
-            session = new Session(round, store.begin(header), header.id(), map, players.stream().map(Player::getUniqueId).toList(), area);
+            session = new Session(round, store.begin(header), header.id(), map, players.stream().map(Player::getUniqueId).toList(), area,
+                    limits.maxChunks());
             positions.update(header.id(), 0, session.participants);
             publications.computeIfAbsent(round, ignored -> new ArrayList<>()).add(session.publication);
             session.publication.ready().thenAccept(saved).exceptionally(failure -> {
@@ -294,15 +295,17 @@ public final class MatchRecorder implements Listener, AutoCloseable, ReplayRecor
     }
 
     private boolean discover(Session current, World world, ChunkKey key) {
-        if (!world.isChunkLoaded(key.x(), key.z()) || current.known.contains(key)) { return true; }
-        if (current.known.size() >= limits.maxChunks()) {
-            plugin.getSLF4JLogger().warn("Replay of map {} stopped at tick {}: it reached the recording limit of {} chunks",
-                    current.map, current.tick, limits.maxChunks());
-            finish("CHUNK_LIMIT");
-            return false;
+        if (!world.isChunkLoaded(key.x(), key.z()) || current.chunks.knows(key)) { return true; }
+        switch (current.chunks.admit(key)) {
+            case ADDED -> current.pending.add(key);
+            case SKIPPED -> { }
+            case FULL -> {
+                plugin.getSLF4JLogger().warn("Replay of map {} stopped at tick {}: it reached the recording limit of {} chunks",
+                        current.map, current.tick, limits.maxChunks());
+                finish("CHUNK_LIMIT");
+                return false;
+            }
         }
-        current.known.add(key);
-        current.pending.add(key);
         return true;
     }
 
@@ -311,7 +314,7 @@ public final class MatchRecorder implements Listener, AutoCloseable, ReplayRecor
             var key = current.pending.removeFirst();
             var world = Bukkit.getWorld(key.world());
             if (world == null || !world.isChunkLoaded(key.x(), key.z())) {
-                current.known.remove(key);
+                current.chunks.forget(key);
                 continue;
             }
             var snapshot = world.getChunkAt(key.x(), key.z()).getChunkSnapshot(false, false, false);
@@ -710,7 +713,7 @@ public final class MatchRecorder implements Listener, AutoCloseable, ReplayRecor
         final String map;
         final List<UUID> participants;
         final List<ChunkKey> area;
-        final Set<ChunkKey> known = new HashSet<>();
+        final ChunkBudget chunks;
         final Set<ChunkKey> captured = new HashSet<>();
         final ArrayDeque<ChunkKey> pending = new ArrayDeque<>();
         final Set<BlockKey> dirty = new LinkedHashSet<>();
@@ -729,13 +732,15 @@ public final class MatchRecorder implements Listener, AutoCloseable, ReplayRecor
         int tick;
         int events;
 
-        Session(Round round, ReplayStore.Writer writer, UUID id, String map, List<UUID> participants, List<ChunkKey> area) {
+        Session(Round round, ReplayStore.Writer writer, UUID id, String map, List<UUID> participants, List<ChunkKey> area,
+                int maxChunks) {
             this.round = round;
             this.writer = writer;
             this.id = id;
             this.map = map;
             this.participants = List.copyOf(participants);
             this.area = area;
+            this.chunks = new ChunkBudget(maxChunks, area);
         }
     }
 }

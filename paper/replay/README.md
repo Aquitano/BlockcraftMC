@@ -44,8 +44,10 @@ lore are dropped.
 ## When a recording hits a limit
 
 A round whose play area covers more chunks than `max-chunks` is not recorded, and the game server's log names the map,
-its chunk count and the limit. Entities may use half of a recording's object budget; after that the recording keeps only
-players and terrain. An entity snapshot over 16 KiB keeps only the entity type. A recording that reaches a duration,
+its chunk count and the limit. The play area's chunks are reserved, so the chunks around players never crowd it out.
+Once the rest of the limit is spent, chunks outside the play area are left out. A round without a play area ends at the
+limit instead. Entities may use half of a recording's object budget; after that the recording keeps only players and
+terrain. An entity snapshot over 16 KiB keeps only the entity type. A recording that reaches a duration,
 event, terrain, object or size limit ends there and is marked partial. An overloaded writer queue aborts the recording
 instead of blocking the game thread.
 
