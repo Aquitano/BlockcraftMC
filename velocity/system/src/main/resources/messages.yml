@@ -944,7 +944,7 @@ party:
     - "<primary>Party <arrow><reset><muted>Übergib die Leitung: <accent>/party promote \\<Spieler>"
     - "<primary>Party <arrow><reset><muted>Bitte um eine Einladung: <accent>/party join \\<Leader>"
     - "<primary>Party <arrow><reset><muted>Party-Chat: <accent>/pc \\<Nachricht>"
-  join-usage: "<primary>Party <arrow><reset><error>Benutze /party join \\<Spieler>"
+  join-usage: "<primary>Party <arrow><reset><error>Benutze /party join \\<Leader>"
   invite-usage: "<primary>Party <arrow><reset><error>Benutze /party invite \\<Spieler>"
   invite-no-permission: "<primary>Party <arrow><reset><error>Du hast keine Berechtigung, Spieler einzuladen."
   kick-usage: "<primary>Party <arrow><reset><error>Benutze /party kick \\<Spieler>"

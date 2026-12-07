@@ -111,7 +111,7 @@ party:
     - "<primary>Party <arrow><reset><muted>Transfer leadership: <accent>/party promote \\<player>"
     - "<primary>Party <arrow><reset><muted>Ask for an invitation: <accent>/party join \\<Leader>"
     - "<primary>Party <arrow><reset><muted>Party-Chat: <accent>/pc \\<message>"
-  join-usage: "<primary>Party <arrow><reset><error>Usage: /party join \\<player>"
+  join-usage: "<primary>Party <arrow><reset><error>Usage: /party join \\<leader>"
   invite-usage: "<primary>Party <arrow><reset><error>Usage: /party invite \\<player>"
   invite-no-permission: "<primary>Party <arrow><reset><error>You don't have permission to invite players."
   kick-usage: "<primary>Party <arrow><reset><error>Usage: /party kick \\<player>"
