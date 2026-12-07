@@ -526,7 +526,8 @@ public final class Powers {
                     }
                 }
             }
-            if (since % BEAM_RENEW_TICKS == 0) {
+            // The tick that marks the spot returns early, so the first one counted here is 1.
+            if ((since - 1) % BEAM_RENEW_TICKS == 0) {
                 game.link().beacon(at, BEAM_HEIGHT, BEAM_COLOUR, BEAM_RENEW_TICKS + BEAM_OVERLAP_TICKS);
             }
             return false;
