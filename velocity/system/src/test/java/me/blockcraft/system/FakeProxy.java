@@ -37,6 +37,7 @@ public final class FakeProxy {
     private final Map<UUID, CompletableFuture<Boolean>> flights = new LinkedHashMap<>();
     private final Map<UUID, RuntimeException> brokenRequests = new LinkedHashMap<>();
     private final Map<UUID, Runnable> duringRequests = new LinkedHashMap<>();
+    private final Map<UUID, Runnable> onMessages = new LinkedHashMap<>();
     private final Map<String, Runnable> afterRosterReads = new LinkedHashMap<>();
     private boolean holding;
     private final List<Runnable> scheduled = new ArrayList<>();
@@ -87,7 +88,11 @@ public final class FakeProxy {
                     case "getAppliedResourcePacks" -> List.of();
                     case "playSound" -> null;
                     case "sendPlayerListHeaderAndFooter" -> received.computeIfAbsent(id, key -> new ArrayList<>()).add(args[0]);
-                    case "sendMessage" -> received.computeIfAbsent(id, key -> new ArrayList<>()).add(args[0]);
+                    case "sendMessage" -> {
+                        received.computeIfAbsent(id, key -> new ArrayList<>()).add(args[0]);
+                        Optional.ofNullable(onMessages.remove(id)).ifPresent(Runnable::run);
+                        yield null;
+                    }
                     case "disconnect" -> {
                         received.computeIfAbsent(id, key -> new ArrayList<>()).add(args[0]);
                         online.remove(id);
@@ -201,6 +206,11 @@ public final class FakeProxy {
     /** Runs inside the player's next connection request, as Velocity may land them before the caller hears back. */
     public void duringNextRequest(Player player, Runnable action) {
         duringRequests.put(player.getUniqueId(), action);
+    }
+
+    /** Runs when the player is next sent a chat message, as another thread may act while the proxy answers them. */
+    public void onNextMessage(Player player, Runnable action) {
+        onMessages.put(player.getUniqueId(), action);
     }
 
     /** Runs right after the next read of who is connected to the server, as a player may switch in the meantime. */

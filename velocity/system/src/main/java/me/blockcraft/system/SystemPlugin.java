@@ -275,7 +275,6 @@ public final class SystemPlugin {
         onDemand.ifPresent(sleeping -> events.register(this, sleeping));
         events.register(this, new PartyListener(parties));
         events.register(this, new FriendListener(friends, visibility, logger));
-        events.register(this, spectating);
         events.register(this, new SupportListener(supportSessions, support));
         events.register(this, new WatchListener(this, proxy, repositories.watches(), config.watchRecent(), config.alts().retention(),
                 support, staffButtons, logger));
