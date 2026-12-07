@@ -52,6 +52,7 @@ public final class ServerRestart {
             if (remaining == SHUTDOWN_GRACE_SECONDS && writes.pending()
                     && saving.getAndIncrement() < MOST_SAVING_SECONDS) {
                 if (saving.get() == 1) {
+                    bar.hide();
                     arena.announceSaving();
                 }
                 untilLobby.run();
