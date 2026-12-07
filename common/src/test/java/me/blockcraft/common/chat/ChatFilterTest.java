@@ -102,6 +102,7 @@ public class ChatFilterTest {
         assertTrue(FILTER.isAdvertisement("connect ８５.２１４.３.９", false));
         assertTrue(FILTER.isAdvertisement("play.example.n\u200Bet", false));
         assertTrue(FILTER.isAdvertisement("play.example.dé", false));
+        assertTrue(FILTER.isAdvertisement("mc\u2024example\u2024net", false));
     }
 
     @Test
@@ -114,7 +115,7 @@ public class ChatFilterTest {
                 "Mißverständnis, sorry", "Ich hab's gleich", "Wer hat die Uhren verstellt?", "schuhe aus, bitte",
                 "good game, well played", "nice try, see you next round", "brb, getting a drink",
                 "ok.denke ich", "naja...es geht", "kommt auf play.BlockcraftMC.net", "ränge auf shop.blockcraftmc.net",
-                "wir starten um 12:20", "Привет всем", "Γεια σας")) {
+                "wir starten um 12:20", "Привет всем", "Γεια σας", "Wait, what…me?", "Anfänger oder…Pro?", "na gut‥de facto")) {
             assertFalse(line, filter.hasBlockedWord(line, false));
             assertFalse(line, filter.isAdvertisement(line, false));
         }

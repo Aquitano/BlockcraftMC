@@ -35,6 +35,7 @@ public final class ChatFilter {
             "(?<![0-9])((25[0-5]|2[0-4]\\d|[0-1]?\\d{1,2})(?: [.,_] |[.,_])){3}(25[0-5]|2[0-4]\\d|[0-1]?\\d{1,2})(?![0-9])");
 
     private static final Pattern SCHEME = Pattern.compile("^https?://");
+    private static final Pattern ELLIPSES = Pattern.compile("[\\x{2025}\\x{2026}\\x{FE19}\\x{FE30}]");
     private static final Pattern UNSEEN = Pattern.compile("[\\p{M}\\p{Cf}\\x{115F}\\x{1160}\\x{3164}\\x{FFA0}]");
     private static final String LOOK_ALIKES = "аеорсухіјѕԁһӏԛԝАВЕКМНОРСТУХІЈЅαορικνυχεΑΒΕΖΗΙΚΜΝΟΡΤΥΧı";
     private static final String LATIN = "aeopcyxijsdhlqwabekmhopctyxijsaopikvuxeabezhikmnoptyxi";
@@ -80,10 +81,11 @@ public final class ChatFilter {
      * Full-width and other compatibility letters as their plain forms, accents and invisible characters dropped,
      * Cyrillic and Greek letters that look Latin as those, all lower case, and ß as "ss". An umlaut thus counts as its
      * vowel on both sides, so "hürensohn" hits "hurensohn" and a listed "blödmann" also hits "blodmann"; "ss" keeps
-     * "Spaßtag" from reading as "spast".
+     * "Spaßtag" from reading as "spast". An ellipsis reads as a pause rather than as dots, so "oder…Pro?" names no
+     * domain; the one-dot leader and full-width dots still count as dots.
      */
     private static String folded(String text) {
-        var plain = UNSEEN.matcher(Normalizer.normalize(text, Normalizer.Form.NFKD)).replaceAll("");
+        var plain = UNSEEN.matcher(Normalizer.normalize(ELLIPSES.matcher(text).replaceAll(" "), Normalizer.Form.NFKD)).replaceAll("");
         var latin = new StringBuilder(plain.length());
         plain.codePoints().forEach(codePoint -> {
             int lookAlike = LOOK_ALIKES.indexOf(codePoint);
