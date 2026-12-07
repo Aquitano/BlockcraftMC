@@ -17,10 +17,21 @@ import java.util.concurrent.ConcurrentHashMap;
  */
 public final class VanishedPlayers implements Listener {
 
+    public static final String SEE_PERMISSION = "blockcraft.core.vanish.see";
+
     private final Set<UUID> vanished = ConcurrentHashMap.newKeySet();
 
     public boolean isVanished(Player player) {
         return vanished.contains(player.getUniqueId());
+    }
+
+    /**
+     * Whether nothing about the player may reach the viewer, their name included: a vanished player is known only to
+     * themselves, to staff who see through vanish and to whoever is vanished too.
+     */
+    public boolean hidesFrom(UUID player, Player viewer) {
+        return vanished.contains(player) && !viewer.getUniqueId().equals(player)
+                && !viewer.hasPermission(SEE_PERMISSION) && !vanished.contains(viewer.getUniqueId());
     }
 
     public void set(UUID player, boolean isVanished) {

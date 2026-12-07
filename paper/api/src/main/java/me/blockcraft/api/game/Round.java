@@ -200,6 +200,7 @@ public final class Round implements Listener {
     /** As {@link #leave(Player)}, for a game whose dead are not {@link Player#isDead()}: the death counts only if {@code dies}. */
     public boolean leave(Player player, boolean dies) {
         var id = player.getUniqueId();
+        summary.leaving(player);
         spectators.forget(id);
         newlyOut.remove(id);
         bars.forEach(bar -> bar.hide(player));
@@ -235,6 +236,7 @@ public final class Round implements Listener {
         spectators.forget(id);
         var kept = new Away(player.getName(), player.isDead(), onForfeit);
         away.put(id, kept);
+        summary.leaving(player);
         var server = api.server().name();
         rejoinWrites.run(REJOINS, () -> rejoins.hold(id, server, seconds));
         Tasks.later(plugin, seconds * TICKS_PER_SECOND, () -> {
