@@ -1,7 +1,6 @@
 package me.blockcraft.sternenfront.game;
 
 import me.blockcraft.api.BlockcraftApi;
-import me.blockcraft.api.coins.Coins;
 import me.blockcraft.api.config.BundledDefaults;
 import me.blockcraft.api.game.Arena;
 import me.blockcraft.api.game.Ballot;
@@ -2109,9 +2108,8 @@ public final class SternenfrontGame implements RoundHost.Game {
     }
 
     private FieldHold.Decision decision(RoundEnd end) {
-        var present = new HashMap<UUID, FieldHold.Names>();
-        Bukkit.getOnlinePlayers().forEach(player -> present.put(player.getUniqueId(),
-                new FieldHold.Names(player.getName(), BlockcraftApi.get().realName(player))));
+        var present = new HashMap<UUID, String>();
+        Bukkit.getOnlinePlayers().forEach(player -> present.put(player.getUniqueId(), player.getName()));
         return FieldHold.Decision.of(end, roster, tally.awards(), present);
     }
 
@@ -2199,15 +2197,12 @@ public final class SternenfrontGame implements RoundHost.Game {
         refreshAll();
     }
 
-    /** A winner who left during the hold is paid as at a close without one, booked under their real name. */
+    /** A winner who left during the hold is paid as at a close without one, and the coins count toward their round. */
     private void payAward(FieldHold.Honour honour) {
         int coins = config.rewards().award();
         var id = honour.award().winner();
-        Optional.ofNullable(Bukkit.getPlayer(id)).ifPresentOrElse(player -> summary.awardCoins(player, coins), () -> {
-            if (coins > 0) {
-                Coins.award(plugin, id, honour.winner().real(), coins);
-            }
-        });
+        Optional.ofNullable(Bukkit.getPlayer(id)).ifPresentOrElse(player -> summary.awardCoins(player, coins),
+                () -> summary.awardCoins(id, coins));
     }
 
     private void announce(List<FieldHold.Honour> honours) {
@@ -2217,7 +2212,7 @@ public final class SternenfrontGame implements RoundHost.Game {
         for (var honour : honours) {
             var award = honour.award();
             PaperLanguage.broadcast(language -> messages.forLanguage(language).get("awards." + award.key(),
-                    Placeholder.unparsed("player", honour.winner().shown()), Formatter.number("value", award.value())));
+                    Placeholder.unparsed("player", honour.shown()), Formatter.number("value", award.value())));
         }
     }
 

@@ -20,10 +20,8 @@ final class FieldHold {
 
     record Closed(Decision decision) implements Stage { }
 
-    /** A player's name as others see it, and the real one their coins are booked under. */
-    record Names(String shown, String real) { }
-
-    record Honour(RoundTally.Award award, Names winner) { }
+    /** An award and its winner's name as others see it. */
+    record Honour(RoundTally.Award award, String shown) { }
 
     /**
      * The end, who wins it and the battle awards, as the round stood in the tick it was decided; leaving during the hold
@@ -31,7 +29,7 @@ final class FieldHold {
      */
     record Decision(RoundEnd end, List<UUID> winners, List<Honour> honours) {
 
-        static Decision of(RoundEnd end, Map<UUID, Faction> roster, List<RoundTally.Award> awards, Map<UUID, Names> present) {
+        static Decision of(RoundEnd end, Map<UUID, Faction> roster, List<RoundTally.Award> awards, Map<UUID, String> present) {
             var winners = end.winner().map(faction -> roster.entrySet().stream()
                     .filter(entry -> entry.getValue() == faction).map(Map.Entry::getKey).toList()).orElse(List.of());
             var honours = awards.stream().filter(award -> present.containsKey(award.winner()))

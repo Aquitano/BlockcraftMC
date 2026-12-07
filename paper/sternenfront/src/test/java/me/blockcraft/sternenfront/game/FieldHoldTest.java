@@ -71,7 +71,7 @@ public class FieldHoldTest {
     public void aBattleAwardStaysWithAWinnerWhoWasThereAtTheDecisionAndPassesOverOneWhoWasAway() {
         var mvp = new RoundTally.Award("mvp", CLONE, 40);
         var sharpshooter = new RoundTally.Award("sharpshooter", DROID, 3);
-        var clone = new FieldHold.Names("Blitz", "Mara");
+        var clone = "Blitz";
 
         var decision = FieldHold.Decision.of(REPUBLIC_ON_TICKETS, roster, List.of(mvp, sharpshooter), Map.of(CLONE, clone));
 
