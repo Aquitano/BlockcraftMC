@@ -78,12 +78,17 @@ public final class ServerGroups {
         tasks.forEach(BukkitTask::cancel);
     }
 
-    /** The request is cleared before the read, so a change announced while it runs is read again. */
+    /**
+     * The request is cleared once the read holds the lock, so a change announced while a read runs queues one more
+     * read, and those announced after it queue nothing.
+     */
     private void request(AtomicBoolean requested, Runnable refresh) {
         if (plugin.isEnabled() && requested.compareAndSet(false, true)) {
             Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
-                requested.set(false);
-                refresh.run();
+                synchronized (this) {
+                    requested.set(false);
+                    refresh.run();
+                }
             });
         }
     }
