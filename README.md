@@ -97,6 +97,12 @@ rebuilds the image. A server whose image is older than `runtime.env` refuses to 
 `STOP_DURATION`, `RCON_PASSWORD` and the server.properties settings it lists. It refuses to start with an itzg setting
 it does not read, such as `VIEW_DISTANCE`. `rcon-cli` and `mc-send-to-console` are in the image.
 
+Compose mounts the files every Paper server shares into `/config`: `dev/paper/config/paper-global.yml` (in production
+`prod/paper-global.yml`) and `dev/paper/spigot.yml`. At every start, start-paper copies them into the server's `config/`
+folder and fills each `${CFG_*}` placeholder from the environment. The services start Paper with
+`--spigot-settings config/spigot.yml`, so Spigot reads its file there. That file turns off the console line Paper writes
+when a named mob dies. Sternenfront's bots wrote hundreds of them a round.
+
 ## Run locally
 
 ### The whole network in Docker
