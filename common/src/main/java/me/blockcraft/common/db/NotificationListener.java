@@ -150,7 +150,7 @@ final class NotificationListener implements AutoCloseable {
     private void deliver(Subscription subscription, String payload) {
         try {
             subscription.onNotify().accept(payload);
-        } catch (RuntimeException e) {
+        } catch (RuntimeException | Error e) {
             logger.warn("A subscriber of {} failed on {}", subscription.channel(), payload, e);
         }
     }
@@ -158,7 +158,7 @@ final class NotificationListener implements AutoCloseable {
     private void resync(Subscription subscription) {
         try {
             subscription.resync().run();
-        } catch (RuntimeException e) {
+        } catch (RuntimeException | Error e) {
             logger.warn("A subscriber of {} failed to resync", subscription.channel(), e);
         }
     }
