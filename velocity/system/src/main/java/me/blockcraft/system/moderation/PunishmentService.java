@@ -20,6 +20,7 @@ import java.time.Duration;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Stream;
 
@@ -42,7 +43,11 @@ public final class PunishmentService {
     }
 
     public Optional<Punishment> activeBan(Target target) {
-        return punishments.activeBan(target.uuid());
+        return activeBan(target.uuid());
+    }
+
+    public Optional<Punishment> activeBan(UUID player) {
+        return punishments.activeBan(player);
     }
 
     public Optional<Punishment> activeMute(Target target) {

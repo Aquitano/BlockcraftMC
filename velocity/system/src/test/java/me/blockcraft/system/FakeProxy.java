@@ -81,6 +81,12 @@ public final class FakeProxy {
                     case "playSound" -> null;
                     case "sendPlayerListHeaderAndFooter" -> received.computeIfAbsent(id, key -> new ArrayList<>()).add(args[0]);
                     case "sendMessage" -> received.computeIfAbsent(id, key -> new ArrayList<>()).add(args[0]);
+                    case "disconnect" -> {
+                        received.computeIfAbsent(id, key -> new ArrayList<>()).add(args[0]);
+                        online.remove(id);
+                        connections.remove(id);
+                        yield null;
+                    }
                     case "hashCode" -> id.hashCode();
                     case "equals" -> proxy == args[0];
                     default -> throw new AssertionError(method.getName());

@@ -186,6 +186,25 @@ public final class LoginListener {
     }
 
     /**
+     * A ban stored after the gate read the account finds nobody online to kick while the login is still unregistered,
+     * so the ban is read again once Velocity has registered the player; it waits for this event before the first server.
+     */
+    @Subscribe
+    public EventTask onRegistered(PostLoginEvent event) {
+        Player player = event.getPlayer();
+        return EventTask.async(() -> {
+            Optional<Component> refusal;
+            try {
+                refusal = punishmentService.activeBan(player.getUniqueId()).map(punishmentService::banScreen);
+            } catch (DatabaseException e) {
+                logger.error("Could not check {} against the database again, refusing the login", player.getUsername(), e);
+                refusal = Optional.of(loginScreen("login.error"));
+            }
+            refusal.ifPresent(player::disconnect);
+        });
+    }
+
+    /**
      * Discovered servers are not in velocity.toml's {@code try} list, so the first server is chosen here: the one whose
      * running round still keeps the player's place, otherwise a lobby.
      */
