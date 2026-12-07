@@ -22,6 +22,15 @@ round:
     deserted: "<prefix><primary><faction> <primary>wins! <loser> <muted>has no fighters left."
     draw-tickets: "<prefix><muted>Draw. Both factions ran out of reinforcements at once."
     draw-time: "<prefix><muted>Draw. Time's up, and both factions have the same number of reinforcements."
+  hold:
+    win: "<primary><faction> <primary>wins!"
+    draw: "<muted>Draw"
+    reason:
+      tickets: "<loser> <muted>is out of reinforcements"
+      time: "<muted>Time's up"
+      deserted: "<loser> <muted>has no fighters left"
+      draw-tickets: "<muted>Both factions out of reinforcements"
+      draw-time: "<muted>Time's up, level on reinforcements"
   totals: "<prefix><muted>Reinforcements left <dark>· <kolonien> <accent><kolonien-left> <dark>· <hegemonie> <accent><hegemonie-left>"
   ends-banner: "<accent><minutes> min left <dark>· <standing>"
   ahead: "<success>We lead <accent><own>:<enemy>"

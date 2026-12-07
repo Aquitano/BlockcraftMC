@@ -219,6 +219,7 @@ public final class SternenfrontGame implements RoundHost.Game {
     private boolean dealing;
     private boolean dealingHeadshot;
     private UUID selfExplosion;
+    private final FieldHold hold = new FieldHold();
     /** Who started the round for which faction; a win counts for those of them still in it, also while away. */
     private final Map<UUID, Faction> roster = new HashMap<>();
     private final Map<UUID, Blaster> lastBolt = new HashMap<>();
@@ -324,6 +325,16 @@ public final class SternenfrontGame implements RoundHost.Game {
 
     public GamePhase phase() {
         return round.phase();
+    }
+
+    /** The round runs and nothing has decided it yet. */
+    public boolean fighting() {
+        return phase() == GamePhase.INGAME && hold.fighting();
+    }
+
+    /** The round is decided and its players hold the field until it closes. */
+    public boolean holding() {
+        return phase() == GamePhase.INGAME && !hold.fighting();
     }
 
     public FieldObjectives fieldObjectives() { return fieldObjectives; }
@@ -599,18 +610,18 @@ public final class SternenfrontGame implements RoundHost.Game {
     /** In the running round, alive and deployed, as opposed to choosing a spawn or watching. */
     public boolean onField(Player player) {
         var fighter = fighters.get(player.getUniqueId());
-        return !intro.running() && !Scenes.isViewing(player) && phase() == GamePhase.INGAME
+        return !intro.running() && !Scenes.isViewing(player) && fighting()
                 && round.isPlaying(player) && fighter != null && fighter.onField() && !player.isDead();
     }
 
     public boolean onField(LivingEntity entity) {
         return entity instanceof Player player ? onField(player)
-                : phase() == GamePhase.INGAME && entity.isValid() && !entity.isDead() && bots.faction(entity).isPresent();
+                : fighting() && entity.isValid() && !entity.isDead() && bots.faction(entity).isPresent();
     }
 
     public boolean choosing(Player player) {
         var fighter = fighters.get(player.getUniqueId());
-        return !intro.running() && !Scenes.isViewing(player) && phase() == GamePhase.INGAME && fighter != null && !fighter.onField();
+        return !intro.running() && !Scenes.isViewing(player) && fighting() && fighter != null && !fighter.onField();
     }
 
     /** Whether a bolt or blast of {@code faction} can hit the player. */
@@ -661,7 +672,7 @@ public final class SternenfrontGame implements RoundHost.Game {
             player.setWalkSpeed(NORMAL_WALK);
         }
         boolean rejoined = round.rejoin(player);
-        boolean late = !rejoined && bots.enabled() && round.joinRunning(player);
+        boolean late = !rejoined && bots.enabled() && fighting() && round.joinRunning(player);
         if (late) {
             var faction = teams.seatLate(player.getUniqueId());
             roster.put(player.getUniqueId(), faction);
@@ -686,7 +697,9 @@ public final class SternenfrontGame implements RoundHost.Game {
                 round.respawn(player, RESPAWN_TICKS);
             } else {
                 player.teleport(map.overview());
-                deployment.rejoined(player);
+                if (fighting()) {
+                    deployment.rejoined(player);
+                }
             }
         } else if (late) {
             deployment.beginFirst(player);
@@ -953,7 +966,7 @@ public final class SternenfrontGame implements RoundHost.Game {
     public void chooseHero(Player player, Hero hero) {
         var fighter = fighters.get(player.getUniqueId());
         var faction = factionOf(player);
-        if (fighter == null || fighter.choosing().isEmpty() || faction.isEmpty()) {
+        if (!fighting() || fighter == null || fighter.choosing().isEmpty() || faction.isEmpty()) {
             return;
         }
         if (!heroes.affordable(player, faction.get(), hero)) {
@@ -970,7 +983,7 @@ public final class SternenfrontGame implements RoundHost.Game {
     public void chooseReinforcement(Player player, Reinforcement unit) {
         var fighter = fighters.get(player.getUniqueId());
         var faction = factionOf(player);
-        if (phase() != GamePhase.INGAME || fighter == null || fighter.choosing().isEmpty() || faction.isEmpty()) {
+        if (!fighting() || fighter == null || fighter.choosing().isEmpty() || faction.isEmpty()) {
             return;
         }
         var units = reinforcementUnits.roster();
@@ -1130,6 +1143,10 @@ public final class SternenfrontGame implements RoundHost.Game {
 
     private void tickRound() {
         tick++;
+        if (!hold.fighting()) {
+            hold.close(tick).ifPresent(this::closeRound);
+            return;
+        }
         effects.tick(tick);
         distantBattle.tick(tick);
         spectacle.tick(tick);
@@ -1225,6 +1242,9 @@ public final class SternenfrontGame implements RoundHost.Game {
     }
 
     private void clockTicked(int remaining) {
+        if (!fighting()) {
+            return;
+        }
         if (callouts.timeWarnings().contains(remaining)) {
             var minutes = Formatter.number("minutes", remaining / 60);
             for (var player : round.players()) {
@@ -1366,6 +1386,9 @@ public final class SternenfrontGame implements RoundHost.Game {
 
     /** A line under the objective unless a banner or the landing's lines have it, which drops it. */
     private void notice(Player player, String key, TagResolver... details) {
+        if (!fighting()) {
+            return;
+        }
         minimap.notice(player, messages(player).get(key, details), callouts.bannerTicks());
     }
 
@@ -1917,6 +1940,9 @@ public final class SternenfrontGame implements RoundHost.Game {
         fighter.hero(Optional.empty());
         heroes.discharge(victim);
         victim.setGlowing(false);
+        if (!fighting()) {
+            return;
+        }
         var name = Placeholder.unparsed("player", victim.getName());
         if (hero == Hero.CHAMPION) {
             relic.lost(tick, config.relic().respawnSeconds() * TICKS_PER_SECOND);
@@ -1951,7 +1977,7 @@ public final class SternenfrontGame implements RoundHost.Game {
         event.getDrops().clear();
         event.setDroppedExp(0);
         var blaster = Optional.ofNullable(lastBolt.remove(victim.getUniqueId()));
-        if (phase() != GamePhase.INGAME || !round.isPlaying(victim)) {
+        if (!fighting() || !round.isPlaying(victim)) {
             return;
         }
         var resolved = summary.resolveDeath(event);
@@ -2026,7 +2052,9 @@ public final class SternenfrontGame implements RoundHost.Game {
         }
         if (round.isPlaying(player) && factionOf(player).isPresent()) {
             event.setRespawnLocation(map.overview());
-            deployment.respawned(player);
+            if (fighting()) {
+                deployment.respawned(player);
+            }
         } else {
             event.setRespawnLocation(map.spectatorSpawn());
             Tasks.sync(plugin, () -> round.watch(player));
@@ -2044,11 +2072,45 @@ public final class SternenfrontGame implements RoundHost.Game {
         }
     }
 
+    /**
+     * The first end decided stands. The fight stops at once and the field holds it for {@code countdown.hold}, unless
+     * the battle has not begun, before the round closes.
+     */
     private void endRound(Optional<Faction> won, RoundEnd.Cause cause) {
-        if (phase() != GamePhase.INGAME) {
+        var end = new RoundEnd(won, cause);
+        int holdTicks = loop == null ? 0 : config.holdSeconds() * TICKS_PER_SECOND;
+        if (phase() != GamePhase.INGAME || !hold.decide(end, tick, holdTicks)) {
             return;
         }
         winner = won;
+        hold.close(tick).ifPresentOrElse(this::closeRound, () -> holdField(end, holdTicks));
+    }
+
+    /** Bolts in flight vanish, bots stop where they stand, guns and menus go, and everyone reads who won and why. */
+    private void holdField(RoundEnd end, int holdTicks) {
+        bolts.clear();
+        bots.halt();
+        for (var player : round.players()) {
+            player.closeInventory();
+            lowerAim(player);
+            player.getInventory().clear();
+        }
+        var times = Title.Times.times(Duration.ofMillis(150), Duration.ofMillis(holdTicks * 50L), Duration.ofMillis(350));
+        for (var player : Bukkit.getOnlinePlayers()) {
+            var localized = messages(player);
+            var details = endDetails(end, localized);
+            BlockcraftApi.get().notifications().important(player,
+                    Title.title(localized.get(end.holdTitleKey(), details), localized.get(end.holdReasonKey(), details), times));
+        }
+    }
+
+    private TagResolver endDetails(RoundEnd end, Messages localized) {
+        return end.winner().map(faction -> TagResolver.resolver(factionName(faction, localized),
+                Placeholder.component("loser", factionDisplay(faction.enemy(), localized)))).orElse(TagResolver.empty());
+    }
+
+    private void closeRound(RoundEnd end) {
+        var won = end.winner();
         var sides = new LinkedHashMap<String, CombatAnalytics.Side>();
         for (var faction : Faction.values()) {
             sides.put(faction.key(), new CombatAnalytics.Side(humans(faction), bots.fielded(faction), reinforcements.left(faction)));
@@ -2065,11 +2127,9 @@ public final class SternenfrontGame implements RoundHost.Game {
             }
         });
         Bukkit.broadcast(Component.empty());
-        var end = new RoundEnd(won, cause);
         PaperLanguage.broadcast(language -> {
             var localized = messages.forLanguage(language);
-            return localized.get(end.key(), won.map(faction -> TagResolver.resolver(factionName(faction, localized),
-                    Placeholder.component("loser", factionDisplay(faction.enemy(), localized)))).orElse(TagResolver.empty()));
+            return localized.get(end.key(), endDetails(end, localized));
         });
         PaperLanguage.broadcast(language -> {
             var localized = messages.forLanguage(language);

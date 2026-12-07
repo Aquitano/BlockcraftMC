@@ -14,7 +14,21 @@ record RoundEnd(Optional<Faction> winner, Cause cause) {
 
     /** The line that says what decided it: a draw at zero reinforcements is not one on time. */
     String key() {
-        return "round.end." + switch (cause) {
+        return "round.end." + reason();
+    }
+
+    /** The title over the held field: who won, or a draw. */
+    String holdTitleKey() {
+        return winner.isPresent() ? "round.hold.win" : "round.hold.draw";
+    }
+
+    /** The subtitle over the held field: what decided it. */
+    String holdReasonKey() {
+        return "round.hold.reason." + reason();
+    }
+
+    private String reason() {
+        return switch (cause) {
             case TICKETS -> winner.isPresent() ? "tickets" : "draw-tickets";
             case TIME -> winner.isPresent() ? "time" : "draw-time";
             case DESERTED -> "deserted";

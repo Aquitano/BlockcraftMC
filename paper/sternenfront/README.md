@@ -416,6 +416,15 @@ Battle points also feed the round's awards, which need two fighters and pay `rew
 rounds. `bc_sternenfront_career` keeps every player's total and best round, `career.ranks` sets the thresholds, and
 `career.rank.<index>` in `messages.yml` names them.
 
+## End of a round
+
+The round is decided when a side's last reinforcement falls, the clock runs out or a side has no fighters left. The first
+of these to happen stands; a later one in the same tick or after it changes nothing. The fight then stops where it
+stands for `countdown.hold` seconds: bolts in flight vanish, bots halt, guns and menus are taken away, and nobody takes
+damage, captures, deploys, picks a hero or moves the tickets. A title over the field names the winner and what decided
+it. After the hold the round closes as before: the result in chat, the recap, the awards and the way back to the lobby.
+A round decided before its battle began, and `countdown.hold: 0`, close at once.
+
 ## Animated bodies
 
 The BetterModel plugin draws and animates the bot bodies listed in `appearance.animated-bodies`. Players keep `BodyRig`,

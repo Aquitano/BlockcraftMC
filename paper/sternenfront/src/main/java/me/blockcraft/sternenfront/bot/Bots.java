@@ -2141,6 +2141,11 @@ public final class Bots implements Listener {
         sightShare = share;
     }
 
+    /** Every bot stops where it stands, as when the round is decided and the field holds. */
+    public void halt() {
+        bodies.values().forEach(soldier -> soldier.body.getPathfinder().stopPathfinding());
+    }
+
     public void clear() {
         for (var player : Bukkit.getOnlinePlayers()) {
             for (var faction : Faction.values()) {

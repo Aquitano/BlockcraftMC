@@ -50,6 +50,10 @@ public final class ArenaListener implements Listener {
 
     @EventHandler(ignoreCancelled = true, priority = EventPriority.HIGH)
     public void onDamage(EntityDamageEvent event) {
+        if (game.holding()) {
+            event.setCancelled(true);
+            return;
+        }
         if (!(event.getEntity() instanceof Player victim) || !inRound()) {
             return;
         }
