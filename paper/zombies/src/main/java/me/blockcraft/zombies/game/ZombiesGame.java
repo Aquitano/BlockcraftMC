@@ -920,7 +920,7 @@ public final class ZombiesGame implements RoundHost.Game {
         inventory.setChestplate(unbreakable(iron ? Material.IRON_CHESTPLATE : Material.DIAMOND_CHESTPLATE));
         inventory.setHelmet(unbreakable(iron ? Material.IRON_HELMET : Material.DIAMOND_HELMET));
         if (survivor.armorMaxed()) {
-            arena.hideStationLabels(StationKind.ARMOR, player, plugin);
+            arena.hideArmorLabels(player);
         }
     }
 

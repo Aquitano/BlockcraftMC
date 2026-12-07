@@ -34,6 +34,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.UUID;
 import java.util.function.Predicate;
 
 public final class ArenaMap {
@@ -113,6 +114,7 @@ public final class ArenaMap {
     private final List<BlockState> originals = new ArrayList<>();
     private final List<TextDisplay> labels = new ArrayList<>();
     private final Map<Station, TextDisplay> stationLabels = new LinkedHashMap<>();
+    private final Set<UUID> fullyArmoured = new HashSet<>();
     private record DoorLabel(List<TextDisplay> displays, Function<Language, Component> opened) { }
     private final Map<Door, DoorLabel> doorLabels = new LinkedHashMap<>();
     private Plugin chunkOwner;
@@ -392,11 +394,16 @@ public final class ArenaMap {
         world.getEntitiesByClass(TextDisplay.class).stream().filter(entity -> entity.getScoreboardTags().contains(DISPLAY_TAG)).forEach(TextDisplay::remove);
         labels.clear();
         stationLabels.clear();
+        fullyArmoured.clear();
         for (var station : stations) {
-            stationLabels.put(station, label(station.location().clone().add(0.5, 1.5, 0.5), language -> {
+            var at = station.location().clone().add(0.5, 1.5, 0.5);
+            Function<Language, Component> text = language -> {
                 var localized = messages.forLanguage(language);
                 return localized.get("station.label", Placeholder.component("station", localized.get(station.nameKey())));
-            }));
+            };
+            stationLabels.put(station, station.kind() == StationKind.ARMOR
+                    ? label(at, text, viewer -> !fullyArmoured.contains(viewer.getUniqueId()))
+                    : label(at, text));
         }
         doors.forEach(door -> {
             var box = door.box();
@@ -436,26 +443,31 @@ public final class ArenaMap {
         });
     }
 
-    /** Takes the labels of this kind away from one player, for whom these stations have nothing left to sell. */
-    public void hideStationLabels(StationKind kind, Player player, Plugin plugin) {
-        stationLabels.forEach((station, display) -> {
-            if (station.kind() == kind) {
-                LocalizedText.configure(display, variant -> player.hideEntity(plugin, variant));
-            }
-        });
+    /** Takes the armour station labels away from one player, for whom these stations have nothing left to sell. */
+    public void hideArmorLabels(Player player) {
+        fullyArmoured.add(player.getUniqueId());
     }
 
     private TextDisplay label(Location location, Function<Language, Component> text) {
-        var display = LocalizedText.spawn(location, text, entity -> {
-            entity.setBillboard(Display.Billboard.CENTER);
-            entity.setPersistent(false);
-            entity.setSeeThrough(false);
-            entity.setShadowed(true);
-            entity.setViewRange(0.4f);
-            entity.addScoreboardTag(DISPLAY_TAG);
-        });
+        return kept(LocalizedText.spawn(location, text, ArenaMap::styleLabel));
+    }
+
+    private TextDisplay label(Location location, Function<Language, Component> text, Predicate<Player> audience) {
+        return kept(LocalizedText.spawn(location, text, ArenaMap::styleLabel, audience));
+    }
+
+    private TextDisplay kept(TextDisplay display) {
         labels.add(display);
         return display;
+    }
+
+    private static void styleLabel(TextDisplay entity) {
+        entity.setBillboard(Display.Billboard.CENTER);
+        entity.setPersistent(false);
+        entity.setSeeThrough(false);
+        entity.setShadowed(true);
+        entity.setViewRange(0.4f);
+        entity.addScoreboardTag(DISPLAY_TAG);
     }
 
     public void restore() {
