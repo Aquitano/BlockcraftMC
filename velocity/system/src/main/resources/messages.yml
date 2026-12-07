@@ -515,6 +515,8 @@ team-network:
     stafflog: "Zeigt die Team-Aktionen von und an einem Spieler"
     strafe: "Bestraft einen Spieler nach dem Strafkatalog"
     strike: "Gibt einem Spieler einen Strike"
+    support:
+      accept: "Übernimmt den Supportantrag eines Spielers"
     tc: "Schreibt in den Team-Chat"
     tempban: "Bannt einen Spieler für eine Dauer"
     tempmute: "Mutet einen Spieler für eine Dauer"

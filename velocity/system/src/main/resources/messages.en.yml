@@ -749,6 +749,8 @@ team-network:
     stafflog: "Shows the staff actions by and on a player"
     strafe: "Punishes a player by the punishment catalogue"
     strike: "Gives a player a strike"
+    support:
+      accept: "Takes over a player's support request"
     tc: "Writes in the staff chat"
     tempban: "Bans a player for a duration"
     tempmute: "Mutes a player for a duration"
