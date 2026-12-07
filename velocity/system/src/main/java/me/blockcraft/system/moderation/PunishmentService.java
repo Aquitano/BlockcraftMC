@@ -2,6 +2,7 @@ package me.blockcraft.system.moderation;
 
 import com.velocitypowered.api.proxy.Player;
 import com.velocitypowered.api.proxy.ProxyServer;
+import me.blockcraft.common.nick.Nick;
 import me.blockcraft.common.message.Language;
 import me.blockcraft.common.message.Messages;
 import me.blockcraft.common.moderation.DurationText;
@@ -137,7 +138,7 @@ public final class PunishmentService {
     private void announceBan(Target target, String publicName) {
         punishments.activeBan(target.uuid()).ifPresent(ban -> {
             var online = proxy.getPlayer(target.uuid());
-            String shown = online.map(visibility::shownName).orElse(publicName);
+            String shown = wornNick(online).orElse(publicName);
             online.ifPresent(player -> player.disconnect(banScreen(player, ban)));
             notify(SystemPermissions.KICK, "ban.notify", (staff, localized) -> placeholders(localized, nameFor(staff, target, shown), ban));
         });
@@ -146,10 +147,15 @@ public final class PunishmentService {
     private void announceMute(Target target, String publicName) {
         punishments.activeMute(target.uuid()).ifPresent(mute -> {
             var online = proxy.getPlayer(target.uuid());
-            String shown = online.map(visibility::shownName).orElse(publicName);
+            String shown = wornNick(online).orElse(publicName);
             online.ifPresent(player -> player.sendMessage(muteScreen(player, mute)));
             notify(SystemPermissions.TEAM, "mute.notify", (staff, localized) -> placeholders(localized, nameFor(staff, target, shown), mute));
         });
+    }
+
+    /** Only a nick the live session wears replaces the name read at the start: a session without one may not have restored it yet. */
+    private Optional<String> wornNick(Optional<Player> online) {
+        return online.flatMap(visibility::nick).map(Nick::name);
     }
 
     private String nameFor(Player staff, Target target, String publicName) {
