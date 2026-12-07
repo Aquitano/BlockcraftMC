@@ -107,11 +107,26 @@ public final class HudArt {
      * {@code UiFont.centredBehind} expects, and the text shader discards it.
      */
     private static BufferedImage onTheCrosshair(BufferedImage art, boolean aroundAPixel) {
-        var image = new BufferedImage(art.getWidth() * 2, art.getHeight() * 2, BufferedImage.TYPE_INT_ARGB);
-        int offset = aroundAPixel ? -1 : 0;
+        return redrawn(art, aroundAPixel ? -1 : 0, art.getHeight() * 2);
+    }
+
+    /**
+     * The hit marks for a font height of 20 at four texels to a font pixel, half the size {@link #onTheCrosshair} gives
+     * them, so a pixel of the art fills one GUI pixel. The title's origin is a corner of the vanilla crosshair's middle
+     * pixel, its lower right on a GUI of even width and height, so the art's middle pixel takes the two texels up and to
+     * the left of each cell's middle. Centring a 16-pixel glyph there takes an ascent of 20, and the client rejects an
+     * ascent above a glyph's height, so each cell is 80 texels tall with its art at the top. Every cell advances 17,
+     * which {@code UiFont.centredBehindHalf} expects.
+     */
+    private static BufferedImage halfOnTheCrosshair(BufferedImage art) {
+        return redrawn(art, -2, 80);
+    }
+
+    private static BufferedImage redrawn(BufferedImage art, int offset, int height) {
+        var image = new BufferedImage(art.getWidth() * 2, height, BufferedImage.TYPE_INT_ARGB);
         var g = image.createGraphics();
         g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
-        g.drawImage(art, offset, offset, image.getWidth(), image.getHeight(), null);
+        g.drawImage(art, offset, offset, art.getWidth() * 2, art.getHeight() * 2, null);
         g.dispose();
         for (int x = 63; x < image.getWidth(); x += 64) {
             if ((image.getRGB(x, 63) >>> 24) == 0) {
@@ -301,6 +316,7 @@ public final class HudArt {
         ImageIO.write(objectivePips(), "PNG", root.resolve("objective_pips.png").toFile());
         spawnMarkers(root.getParent().getParent());
         ImageIO.write(onTheCrosshair(crosshairMarks(), true), "PNG", root.resolve("crosshair_marks.png").toFile());
+        ImageIO.write(halfOnTheCrosshair(crosshairMarks()), "PNG", root.resolve("crosshair_marks_half.png").toFile());
         ImageIO.write(onTheCrosshair(spreadTicks(), true), "PNG", root.resolve("spread_ticks.png").toFile());
         ImageIO.write(onTheCrosshair(readiness(), true), "PNG", root.resolve("readiness.png").toFile());
         var letters = labelLetters(root.getParent().getParent().resolve("font"));

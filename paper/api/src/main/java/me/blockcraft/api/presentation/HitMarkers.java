@@ -1,7 +1,6 @@
 package me.blockcraft.api.presentation;
 
 import me.blockcraft.api.BlockcraftApi;
-import me.blockcraft.api.pack.UiFont;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 
@@ -11,9 +10,10 @@ import java.util.Optional;
 import java.util.UUID;
 
 /**
- * Hit markers for a game whose crosshair shows nothing else. The glyph shares the title with other notices through
- * {@code Notifications.markerNow}, and a client without the pack only hears the marker, since it would draw the glyph
- * as a box. A game that draws more around its crosshair keeps a {@link Track} for each player instead.
+ * Hit markers for a game whose crosshair shows nothing else, at the size it picks. The glyph shares the title with
+ * other notices through {@code Notifications.markerNow}, and a client without the pack only hears the marker, since it
+ * would draw the glyph as a box. A game that draws more around its crosshair keeps a {@link Track} for each player
+ * instead.
  */
 public final class HitMarkers {
 
@@ -63,11 +63,13 @@ public final class HitMarkers {
     }
 
     private final int ticks;
+    private final HitMarker.Size size;
     private final Map<UUID, Track> players = new HashMap<>();
 
-    /** Each marker shows for {@code ticks}, renewed by every hit as strong. */
-    public HitMarkers(int ticks) {
+    /** Each marker shows at {@code size} for {@code ticks}, renewed by every hit as strong. */
+    public HitMarkers(int ticks, HitMarker.Size size) {
         this.ticks = ticks;
+        this.size = size;
     }
 
     public void hit(Player player, HitMarker marker) {
@@ -79,7 +81,7 @@ public final class HitMarkers {
         var api = BlockcraftApi.get();
         if (api.resourcePack().applied(player)) {
             track.take(tick).ifPresent(shown ->
-                    api.notifications().markerNow(player, UiFont.centredBehind(shown.glyph()), track.ticksLeft(tick)));
+                    api.notifications().markerNow(player, shown.centredBehind(size), track.ticksLeft(tick)));
         }
     }
 

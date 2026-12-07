@@ -180,7 +180,7 @@ public final class ZombiesGame implements RoundHost.Game {
         this.enemies = new Enemies(this);
         this.effects = new ArenaEffects(plugin, this::arena);
         this.presentation = new ZombiesPresentation(this, plugin, config.presentation());
-        this.hitMarkers = new HitMarkers(config.presentation().hitMarkerTicks());
+        this.hitMarkers = new HitMarkers(config.presentation().hitMarkerTicks(), HitMarker.Size.HALF);
         this.events = new WaveEvents(this, effects, config.events());
         this.mysteryBox = new MysteryBox(this);
         this.racks = new WeaponRacks(this::arena, config.armory(), config.forSale());

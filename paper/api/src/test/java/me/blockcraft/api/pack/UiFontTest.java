@@ -113,7 +113,9 @@ public class UiFontTest {
             }
         }
         for (var marker : HitMarker.values()) {
-            assertEquals(marker.name(), 0, width(UiFont.centredBehind(marker.glyph()), null, fonts));
+            for (var size : HitMarker.Size.values()) {
+                assertEquals(marker + " " + size, 0, width(marker.centredBehind(size), null, fonts));
+            }
         }
     }
 

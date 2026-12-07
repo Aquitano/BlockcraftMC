@@ -85,7 +85,14 @@ client. [AGENTS.md](AGENTS.md) gives the completion rules.
   marks at twice the resolution, centred between the middle texels, with a nearly clear texel in each cell's last
   column; `UiFontTest` checks that each still takes no room. The hit marks (`HitMarker`: hit, headshot and kill at
   `U+E23A` to `U+E23C`, then weak point, break and riposte at `U+E23D` to `U+E23F`) live in the base pack, since
-  Zombies draws them too; the arcs, spread ticks and readiness marks stay with Sternenfront.
+  Zombies draws them too; the arcs, spread ticks and readiness marks stay with Sternenfront. Zombies draws them at half
+  size (`HitMarker.Size.HALF`, `U+E270` to `U+E275` from `crosshair_marks_half.png`), four texels to a font pixel, so
+  one pixel of the art fills one GUI pixel and must sit on the GUI's pixel grid. The title's origin is a corner of the
+  crosshair's middle pixel, its lower right on a GUI of even width and height, so `HudArt` draws the half-size art one
+  texel up and left of the full art, which puts its middle pixel on the crosshair's. A subtitle's line lies 5 font
+  pixels below the origin and the client draws a glyph's top 7 minus its ascent below the line, so the 16-pixel art
+  needs an ascent of 20; the client rejects an ascent above a glyph's height, so the half-size cells are 80 texels
+  tall, 20 font pixels, with the art at the top. Each advances 17, which `UiFont.centredBehindHalf` expects.
 - **Sounds.** World sounds must be mono, because the client places only mono sounds in the world. Each script replaces
   only its own entries in `sounds.json`.
 - **Portraits.** `SternenfrontArt.java` renders the role cards into `resourcepack/art/sternenfront` from the class

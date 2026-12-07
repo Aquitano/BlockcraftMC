@@ -279,6 +279,11 @@ public final class UiFont {
         return Component.text(shift(-16) + glyph + shift(-17)).font(KEY);
     }
 
+    /** As {@link #centredBehind(char)} for a 16-pixel picture, such as a half-size hit mark. */
+    public static Component centredBehindHalf(char glyph) {
+        return Component.text(shift(-8) + glyph + shift(-9)).font(KEY);
+    }
+
     /** {@code marker}, which takes no room, moved to the middle of {@code line} and followed by it, as a centred line is drawn. */
     public static Component centredOn(Component line, Component marker) {
         return centredOn(measured(line), width(line), marker);
