@@ -8,6 +8,7 @@ import com.velocitypowered.api.proxy.Player;
 import com.velocitypowered.api.proxy.messages.MinecraftChannelIdentifier;
 import me.blockcraft.client.protocol.Channels;
 import me.blockcraft.common.message.Messages;
+import me.blockcraft.system.LiveSession;
 import me.blockcraft.system.LobbyConnector;
 import me.blockcraft.system.PlayerChoices;
 import me.blockcraft.system.network.ServerDirectory;
@@ -51,7 +52,9 @@ public final class ClientModGate {
 
     @Subscribe
     public void onDisconnect(DisconnectEvent event) {
-        modded.remove(event.getPlayer().getUniqueId());
+        if (LiveSession.endedBy(event)) {
+            modded.remove(event.getPlayer().getUniqueId());
+        }
     }
 
     @Subscribe
