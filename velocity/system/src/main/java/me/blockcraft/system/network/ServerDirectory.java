@@ -340,11 +340,14 @@ public final class ServerDirectory {
         return open ? Admission.SEATED : Admission.CLOSED;
     }
 
+    /** A request for the server the player stands on never arrives, so it leaves a seat kept for them there alone. */
     private Transfer depart(Player player, RegisteredServer destination, boolean seated) {
         var transfer = new Transfer(player, destination, seated, new CompletableFuture<>());
         transfers.put(player.getUniqueId(), transfer);
-        reservations.computeIfPresent(player.getUniqueId(),
-                (id, reserved) -> reserved.server().equals(transfer.server()) ? null : reserved);
+        if (!isOn(player, destination)) {
+            reservations.computeIfPresent(player.getUniqueId(),
+                    (id, reserved) -> reserved.server().equals(transfer.server()) ? null : reserved);
+        }
         return transfer;
     }
 

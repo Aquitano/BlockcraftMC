@@ -359,6 +359,22 @@ public class ServerDirectoryTest {
     }
 
     @Test
+    public void aFollowerOnTheDestinationWhoAsksForItAgainKeepsTheirSeat() {
+        var directory = directoryOf(game("quicksg-1", 1, 3));
+        var follower = player();
+        fake.connect(follower, "quicksg-1");
+        fake.holdConnections();
+        directory.book("quicksg", List.of(player()), List.of(follower.getUniqueId()));
+
+        fake.deferNextConnection(follower).complete(false);
+        directory.join(follower, server("quicksg-1"), Access.SEAT);
+        fake.connect(follower, "lobby-1");
+        directory.update(List.of(game("quicksg-1", 0, 3)));
+
+        assertEquals(Integer.valueOf(2), published.get("quicksg-1"));
+    }
+
+    @Test
     public void aSeatKeptForAFollowerLastsWhileTheLeaderIsOnTheWayAndTheSeatTimeoutAfterTheyLand() {
         var empty = game("quicksg-1", 0, 8);
         var directory = directoryOf(empty);
