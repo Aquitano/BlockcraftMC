@@ -39,6 +39,8 @@ final class TeamHelpDialog {
         commands.stream().skip((long) page * PAGE_SIZE).limit(PAGE_SIZE).forEach(entry -> buttons.add(
                 ActionButton.builder(Component.text("/" + entry.name())).tooltip(entry.description())
                         .action(DialogAction.staticAction(ClickEvent.suggestCommand("/" + entry.name() + " "))).build()));
+        buttons.add(ActionButton.builder(localized.get("team.help-network")).tooltip(localized.get("team.help-network-hover"))
+                .action(DialogAction.staticAction(ClickEvent.runCommand("/team " + TeamCommand.NETWORK))).build());
         if (page > 0) {
             buttons.add(Dialogs.button(shared.get("menu.previous"), viewer -> open(viewer, page - 1)));
         }

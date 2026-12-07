@@ -40,13 +40,17 @@ final class MessageFiles {
 
     /** Every bundled message by its dotted key; a list's lines are joined with newlines. */
     static Map<String, String> bundled(Path module) {
+        return bundled(module, "messages.yml");
+    }
+
+    static Map<String, String> bundled(Path module, String fileName) {
         Path resources = module.resolve("src/main/resources");
         if (!Files.isDirectory(resources)) {
             return Map.of();
         }
         try (Stream<Path> files = Files.walk(resources)) {
             var messages = new HashMap<String, String>();
-            for (Path file : files.filter(file -> file.getFileName().toString().equals("messages.yml")).toList()) {
+            for (Path file : files.filter(file -> file.getFileName().toString().equals(fileName)).toList()) {
                 try (InputStream in = Files.newInputStream(file)) {
                     messages.putAll(YamlFile.flatten(YamlFile.load(in)));
                 }

@@ -106,15 +106,23 @@ public final class Database implements Sql, AutoCloseable {
         migrated = true;
     }
 
-    /** Commits when {@code work} returns and rolls back when it throws, whatever it throws. */
+    /**
+     * Commits when {@code work} returns and rolls back when it throws, whatever it throws. A failed commit throws
+     * {@link UncertainCommitException}, as the database may have committed before the answer was lost; any other
+     * failure stored nothing.
+     */
     public <T> T transaction(Function<Sql, T> work) {
         try (var connection = dataSource.getConnection()) {
             connection.setAutoCommit(false);
             try {
                 T result = work.apply(new Session(connection));
-                connection.commit();
+                try {
+                    connection.commit();
+                } catch (SQLException e) {
+                    throw new UncertainCommitException(e);
+                }
                 return result;
-            } catch (SQLException | RuntimeException | Error e) {
+            } catch (RuntimeException | Error e) {
                 try {
                     connection.rollback();
                 } catch (SQLException rollback) {
@@ -149,6 +157,19 @@ public final class Database implements Sql, AutoCloseable {
             session.batch(sql, rows);
             return null;
         });
+    }
+
+    /**
+     * Runs {@code work} on one connection whose every read waits at most {@code readLimit} for the database's answer.
+     * A read past it fails, and the pool drops that connection; the wait for a free connection keeps its own limit.
+     */
+    public <T> T bounded(Duration readLimit, Function<Sql, T> work) {
+        try (var connection = dataSource.getConnection()) {
+            connection.setNetworkTimeout(Runnable::run, Math.toIntExact(readLimit.toMillis()));
+            return work.apply(new Session(connection));
+        } catch (SQLException e) {
+            throw new DatabaseException("bounded read", e);
+        }
     }
 
     private <T> T connected(String sql, Function<Sql, T> work) {

@@ -11,10 +11,12 @@ import org.junit.Rule;
 import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
 
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 import static org.junit.Assert.assertEquals;
@@ -119,7 +121,7 @@ public class RoundSummaryTest {
 
     @Test
     public void aCooperativeDefeatNamesTheEnemyInsteadOfShowingADraw() throws Exception {
-        var title = RoundSummary.resultTitle(messages(), Map.of(), List.of("Die Horde"), UUID.randomUUID(), Optional.empty());
+        var title = RoundSummary.resultTitle(messages(), Set.of(), List.of("Die Horde"), UUID.randomUUID(), Optional.empty());
 
         assertEquals("Runde vorbei!", plain(title.title()));
         assertEquals("Die Horde hat gewonnen!", plain(title.subtitle()));
@@ -148,6 +150,21 @@ public class RoundSummaryTest {
     }
 
     @Test
+    public void paidCoinsReachTheWalletTheStatsAndTheRecapAndNothingPaidMakesNoParticipant() {
+        var away = new RoundSummary.Score("Mara");
+        var wallet = new ArrayList<Integer>();
+
+        assertEquals(10, RoundSummary.credit(10, () -> away, wallet::add));
+        assertEquals(List.of(10), wallet);
+        assertEquals(10, away.coins);
+        assertEquals(new Stats(0, 0, 1, 0, 10), away.stats(true, true));
+        assertEquals(0, RoundSummary.credit(0, () -> {
+            throw new AssertionError("no score for nothing paid");
+        }, wallet::add));
+        assertEquals(List.of(10), wallet);
+    }
+
+    @Test
     public void heartsReadLikeTheHealthBarWithADecimalComma() {
         assertEquals("2,5", RoundSummary.hearts(5.0));
         assertEquals("3", RoundSummary.hearts(6.0));
@@ -156,7 +173,7 @@ public class RoundSummaryTest {
     }
 
     private static Title title(Messages messages, Map<UUID, String> winners, UUID viewer, Optional<Component> rewards) {
-        return RoundSummary.resultTitle(messages, winners, List.copyOf(winners.values()), viewer, rewards);
+        return RoundSummary.resultTitle(messages, winners.keySet(), List.copyOf(winners.values()), viewer, rewards);
     }
 
     private Messages messages() throws Exception {

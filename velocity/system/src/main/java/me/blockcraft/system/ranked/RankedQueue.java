@@ -171,33 +171,33 @@ public final class RankedQueue {
                 return;
             }
         }
-        var ids = List.of(pair.first().player(), pair.second().player());
-        var server = directory.fill(settings.group(), ids);
-        if (server.isEmpty()) {
-            onDemand.ifPresent(servers -> servers.wake(settings.group()));
-            return;
-        }
-        var target = server.get();
         var match = new Match(pair.first().player(), pair.second().player(), now);
+        ServerDirectory.Outcome outcome;
         synchronized (this) {
             if (!seekers.containsKey(match.first()) || !seekers.containsKey(match.second())) {
-                ids.forEach(id -> directory.release(id, target.getServerInfo().getName()));
                 return;
             }
-            seekers.remove(match.first());
-            seekers.remove(match.second());
-            matches.put(match.first(), match);
-            matches.put(match.second(), match);
+            outcome = directory.bookSilently(settings.group(), List.of(first.get(), second.get()));
+            if (outcome instanceof ServerDirectory.Sent) {
+                seekers.remove(match.first());
+                seekers.remove(match.second());
+                matches.put(match.first(), match);
+                matches.put(match.second(), match);
+            }
+        }
+        if (outcome == ServerDirectory.Refusal.CLOSED) {
+            onDemand.ifPresent(servers -> servers.wake(settings.group()));
+        }
+        if (!(outcome instanceof ServerDirectory.Sent sent)) {
+            return;
         }
         found(first.get(), pair.second());
         found(second.get(), pair.first());
-        for (var player : List.of(first.get(), second.get())) {
-            directory.send(player, target).thenAccept(arrived -> {
-                if (!arrived) {
-                    abandon(match);
-                }
-            });
-        }
+        sent.arrivals().forEach(arrival -> arrival.thenAccept(arrived -> {
+            if (!arrived) {
+                abandon(match);
+            }
+        }));
     }
 
     /** Both hear that the match is off; whoever already stands on its server plays there unrated. */

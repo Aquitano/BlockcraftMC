@@ -43,15 +43,12 @@ public final class GotoCommand {
                         player.sendMessage(support.messages(player).get("goto.already", targetName, serverName));
                         return;
                     }
-                    String destination = server.getServerInfo().getName();
-                    if (directory.get(destination).isPresent() && directory.getForRouting(destination).isEmpty()) {
+                    var outcome = directory.join(player, server, ServerDirectory.Access.STAFF);
+                    if (outcome == ServerDirectory.Refusal.CLOSED) {
                         player.sendMessage(support.messages(player).get("serverjoin.closed"));
-                        return;
+                    } else if (outcome instanceof ServerDirectory.Sent) {
+                        player.sendMessage(support.messages(player).get("goto.connecting", targetName, serverName));
                     }
-                    // Staff go even where it is full; the seat only keeps a waiting round from overfilling meanwhile.
-                    directory.enter(player.getUniqueId(), destination);
-                    player.sendMessage(support.messages(player).get("goto.connecting", targetName, serverName));
-                    directory.send(player, server);
                 },
                 () -> player.sendMessage(offline)));
     }

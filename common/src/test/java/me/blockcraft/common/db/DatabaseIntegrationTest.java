@@ -520,12 +520,13 @@ public class DatabaseIntegrationTest {
         byte[] elsewhere = new byte[32];
         elsewhere[0] = 1;
         var retention = Duration.ofDays(90);
-        logins.gate(banned, home, retention);
+        var readLimit = Duration.ofSeconds(5);
+        logins.gate(banned, home, retention, readLimit);
         new PunishmentRepository(db).ban(banned, "Hacking", PlayerReference.named("Console"), Optional.empty());
-        assertEquals("Hacking", logins.gate(banned, home, retention).ban().orElseThrow().reason());
-        assertTrue(logins.gate(alt, home, retention).bannedAlt());
-        assertTrue(logins.gate(alt, home, retention).ban().isEmpty());
-        assertFalse(logins.gate(stranger, elsewhere, retention).bannedAlt());
+        assertEquals("Hacking", logins.gate(banned, home, retention, readLimit).ban().orElseThrow().reason());
+        assertTrue(logins.gate(alt, home, retention, readLimit).bannedAlt());
+        assertTrue(logins.gate(alt, home, retention, readLimit).ban().isEmpty());
+        assertFalse(logins.gate(stranger, elsewhere, retention, readLimit).bannedAlt());
 
         var alts = addresses.alts(alt, retention);
         assertEquals(List.of(banned), alts.stream().map(PlayerAddressRepository.Alt::uuid).toList());
@@ -564,6 +565,49 @@ public class DatabaseIntegrationTest {
         var legacy = UUID.randomUUID();
         db.update("INSERT INTO VCOINS (UUID, NAME, COINS) VALUES (?, 'OldName', 5)", legacy);
         assertEquals(legacy, new CoinsRepository(db).account("oldname").orElseThrow().uuid());
+    }
+
+    @Test
+    public void aBoundedReadFailsPastItsLimitAndLeavesNoLimitOnItsConnection() {
+        try (var single = database.connect("single", 1)) {
+            var limit = Duration.ofMillis(300);
+            assertThrows(DatabaseException.class, () -> single.bounded(limit, sql -> sql.queryOne("SELECT pg_sleep(2)", row -> true)));
+
+            assertEquals(Optional.of(1), single.bounded(limit, sql -> sql.queryOne("SELECT 1", row -> row.getInt(1))));
+            assertEquals(Optional.of(true), single.queryOne("SELECT pg_sleep(1)", row -> true));
+        }
+    }
+
+    @Test
+    public void onlyAFailedCommitLeavesItOpenWhetherTheTransactionWasStored() {
+        var failedCommit = assertThrows(DatabaseException.class, () -> db.transaction(sql -> {
+            sql.update("CREATE TEMP TABLE deferred (id INT UNIQUE DEFERRABLE INITIALLY DEFERRED) ON COMMIT DROP");
+            sql.update("INSERT INTO deferred VALUES (1), (1)");
+            return null;
+        }));
+        var failedStatement = assertThrows(DatabaseException.class,
+                () -> db.transaction(sql -> sql.queryOne("SELECT 1 / 0", row -> true)));
+
+        assertTrue(failedCommit instanceof UncertainCommitException);
+        assertFalse(failedStatement instanceof UncertainCommitException);
+    }
+
+    @Test
+    public void simultaneousWarnsOfOnePlayerEachCountTheOthers() throws Exception {
+        db.migrate();
+        var warns = new WarnRepository(db);
+        var player = UUID.randomUUID();
+        var staff = PlayerReference.known(UUID.randomUUID(), "Staff");
+        warns.add(player, Optional.empty(), staff);
+        var counts = new ArrayList<Integer>();
+        try (var pool = Executors.newVirtualThreadPerTaskExecutor()) {
+            var adds = java.util.stream.IntStream.range(0, 8)
+                    .<Callable<Integer>>mapToObj(index -> () -> warns.add(player, Optional.of("Spam"), staff)).toList();
+            for (var add : pool.invokeAll(adds)) {
+                counts.add(add.get());
+            }
+        }
+        assertEquals(java.util.stream.IntStream.rangeClosed(2, 9).boxed().toList(), counts.stream().sorted().toList());
     }
 
     @Test

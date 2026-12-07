@@ -271,6 +271,8 @@ final class PlaybackCast {
                 item.setCanMobPickup(false);
                 item.setUnlimitedLifetime(true);
             }
+            // A translated label is recorded hidden by default, since the game shows each reader their own language.
+            case Display display -> display.setVisibleByDefault(true);
             default -> { }
         }
     }

@@ -1,15 +1,12 @@
 package me.blockcraft.core.nick;
 
 import com.destroystokyo.paper.profile.PlayerProfile;
-import me.blockcraft.api.BlockcraftApi;
-import me.blockcraft.api.settings.PaperLanguage;
 import me.blockcraft.api.nick.NickChangeEvent;
 import me.blockcraft.api.proxy.ProxyMessaging;
 import me.blockcraft.api.rank.Ranks;
 import me.blockcraft.api.task.SerialTasks;
 import me.blockcraft.common.nick.Nick;
 import me.blockcraft.common.nick.NickRepository;
-import me.blockcraft.common.player.ArrivalRepository.Arrival;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
@@ -47,6 +44,7 @@ public final class Nicks {
     private final List<String> ranks;
     private final Random random = new Random();
     private final Map<UUID, Active> active = new ConcurrentHashMap<>();
+    private final Map<String, PlayerProfile> skinsByOwner = new ConcurrentHashMap<>();
     private final SerialTasks<UUID> writes;
 
     public Nicks(Plugin plugin, NickRepository repository, List<String> names, List<String> skins, List<String> ranks) {
@@ -103,24 +101,18 @@ public final class Nicks {
     }
 
     /**
-     * Re-applies the stored nick when a nicked player arrives on this server; {@code onDone} hears which one, if any.
-     * A skin that cannot load leaves the default one rather than unmasking the player.
+     * Puts on the nick a player arrived with. The join calls it before Paper lists the player for anyone, so no viewer
+     * receives the real name or skin. A skin this server has not loaded yet follows a moment later and the nick wears
+     * the default one until then; a skin that cannot load leaves the default one rather than unmasking the player.
      */
-    public void applyStored(Player player, Consumer<Optional<Nick>> onDone) {
-        var uuid = player.getUniqueId();
-        var arrivedWith = BlockcraftApi.get().arrivals().of(player).flatMap(Arrival::nick);
-        writes.submit(uuid, () -> arrivedWith.map(nick -> new Worn(nick, fetchSkin(nick.skinOwner()))),
-                stored -> {
-                    if (!player.isOnline()) {
-                        return;
-                    }
-                    stored.ifPresent(worn -> apply(player, worn));
-                    onDone.accept(stored.map(Worn::nick));
-                }, () -> {
-                    if (player.isOnline()) {
-                        player.sendMessage(PaperLanguage.messages(BlockcraftApi.get().messages(), player).get("operation.failed"));
-                    }
-                });
+    public void wear(Player player, Nick nick) {
+        var loaded = Optional.ofNullable(skinsByOwner.get(nick.skinOwner()));
+        apply(player, new Worn(nick, loaded));
+        if (loaded.isEmpty()) {
+            writes.submit(player.getUniqueId(), () -> fetchSkin(nick.skinOwner()), skin -> skin
+                    .filter(fetched -> player.isOnline() && of(player).filter(worn -> worn.nick().equals(nick.name())).isPresent())
+                    .ifPresent(fetched -> player.setPlayerProfile(profile(player, new Worn(nick, skin)))), () -> { });
+        }
     }
 
     /**
@@ -162,17 +154,31 @@ public final class Nicks {
         var nick = worn.nick();
         var current = active.get(player.getUniqueId());
         var original = current == null ? player.getPlayerProfile() : current.original();
-        var profile = Bukkit.createProfileExact(player.getUniqueId(), nick.name());
-        worn.skin().ifPresent(skin -> profile.setTextures(skin.getTextures()));
-        player.setPlayerProfile(profile);
+        player.setPlayerProfile(profile(player, worn));
         active.put(player.getUniqueId(), new Active(original.getName(), nick.name(), original));
         Bukkit.getPluginManager().callEvent(new NickChangeEvent(player, Optional.of(nick.rankGroup())));
         ProxyMessaging.nick(plugin, player, Optional.of(nick));
     }
 
-    private static Optional<PlayerProfile> fetchSkin(String owner) {
+    private static PlayerProfile profile(Player player, Worn worn) {
+        var profile = Bukkit.createProfileExact(player.getUniqueId(), worn.nick().name());
+        // Paper copies the online player's properties into this profile, the real skin among them.
+        profile.clearProperties();
+        worn.skin().ifPresent(skin -> profile.setTextures(skin.getTextures()));
+        return profile;
+    }
+
+    private Optional<PlayerProfile> fetchSkin(String owner) {
+        var cached = skinsByOwner.get(owner);
+        if (cached != null) {
+            return Optional.of(cached);
+        }
         var profile = Bukkit.createProfile(owner);
-        return profile.complete(true) && profile.hasTextures() ? Optional.of(profile) : Optional.empty();
+        if (!profile.complete(true) || !profile.hasTextures()) {
+            return Optional.empty();
+        }
+        skinsByOwner.put(owner, profile);
+        return Optional.of(profile);
     }
 
     /** The configured names in random order, without those of players on this server; the database checks the rest. */

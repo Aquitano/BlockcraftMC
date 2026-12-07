@@ -388,15 +388,19 @@ public final class ArenaMap {
         });
     }
 
-    public void labels(Messages messages) {
+    public void labels(Messages messages, Predicate<Player> armorShoppers) {
         world.getEntitiesByClass(TextDisplay.class).stream().filter(entity -> entity.getScoreboardTags().contains(DISPLAY_TAG)).forEach(TextDisplay::remove);
         labels.clear();
         stationLabels.clear();
         for (var station : stations) {
-            stationLabels.put(station, label(station.location().clone().add(0.5, 1.5, 0.5), language -> {
+            var at = station.location().clone().add(0.5, 1.5, 0.5);
+            Function<Language, Component> text = language -> {
                 var localized = messages.forLanguage(language);
                 return localized.get("station.label", Placeholder.component("station", localized.get(station.nameKey())));
-            }));
+            };
+            stationLabels.put(station, station.kind() == StationKind.ARMOR
+                    ? label(at, text, armorShoppers)
+                    : label(at, text));
         }
         doors.forEach(door -> {
             var box = door.box();
@@ -436,26 +440,26 @@ public final class ArenaMap {
         });
     }
 
-    /** Takes the labels of this kind away from one player, for whom these stations have nothing left to sell. */
-    public void hideStationLabels(StationKind kind, Player player, Plugin plugin) {
-        stationLabels.forEach((station, display) -> {
-            if (station.kind() == kind) {
-                LocalizedText.configure(display, variant -> player.hideEntity(plugin, variant));
-            }
-        });
+    private TextDisplay label(Location location, Function<Language, Component> text) {
+        return kept(LocalizedText.spawn(location, text, ArenaMap::styleLabel));
     }
 
-    private TextDisplay label(Location location, Function<Language, Component> text) {
-        var display = LocalizedText.spawn(location, text, entity -> {
-            entity.setBillboard(Display.Billboard.CENTER);
-            entity.setPersistent(false);
-            entity.setSeeThrough(false);
-            entity.setShadowed(true);
-            entity.setViewRange(0.4f);
-            entity.addScoreboardTag(DISPLAY_TAG);
-        });
+    private TextDisplay label(Location location, Function<Language, Component> text, Predicate<Player> audience) {
+        return kept(LocalizedText.spawn(location, text, ArenaMap::styleLabel, audience));
+    }
+
+    private TextDisplay kept(TextDisplay display) {
         labels.add(display);
         return display;
+    }
+
+    private static void styleLabel(TextDisplay entity) {
+        entity.setBillboard(Display.Billboard.CENTER);
+        entity.setPersistent(false);
+        entity.setSeeThrough(false);
+        entity.setShadowed(true);
+        entity.setViewRange(0.4f);
+        entity.addScoreboardTag(DISPLAY_TAG);
     }
 
     public void restore() {

@@ -19,6 +19,7 @@ import me.blockcraft.system.AfkPlayers;
 import me.blockcraft.system.LobbyConnector;
 import me.blockcraft.system.PlayerChoices;
 import me.blockcraft.system.PlayerVisibility;
+import me.blockcraft.system.StaffButtons;
 import me.blockcraft.system.SystemPermissions;
 import me.blockcraft.system.friends.FriendManager;
 import me.blockcraft.system.network.ProxyChannel;
@@ -121,9 +122,12 @@ public final class ProxyMessageListener {
                 var serializer = GsonComponentSerializer.gson();
                 var german = serializer.deserialize(staffNotice.noticeJson());
                 var english = serializer.deserialize(staffNotice.englishJson());
+                var commands = proxy.getCommandManager();
                 for (Player online : proxy.getAllPlayers()) {
                     if (online.hasPermission(staffNotice.permission())) {
-                        online.sendMessage(choices.language(online) == me.blockcraft.common.message.Language.ENGLISH ? english : german);
+                        var notice = choices.language(online) == me.blockcraft.common.message.Language.ENGLISH ? english : german;
+                        online.sendMessage(StaffButtons.withoutRefused(notice,
+                                command -> commands.hasCommand(command) && !commands.hasCommand(command, online)));
                     }
                 }
             }

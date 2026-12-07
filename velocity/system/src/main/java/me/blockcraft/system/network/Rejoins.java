@@ -64,12 +64,13 @@ public final class Rejoins {
     public void rejoin(Player player) {
         var server = place(player.getUniqueId()).filter(place -> player.getCurrentServer()
                 .filter(current -> current.getServer().equals(place)).isEmpty());
-        if (server.isEmpty()) {
+        var outcome = server.map(place -> directory.join(player, place, ServerDirectory.Access.FREE))
+                .orElse(ServerDirectory.Refusal.CLOSED);
+        if (outcome instanceof ServerDirectory.Sent) {
+            player.sendMessage(choices.messages(messages, player).get("rejoin.returning"));
+        } else if (outcome == ServerDirectory.Refusal.CLOSED) {
             player.sendMessage(choices.messages(messages, player).get("rejoin.none"));
-            return;
         }
-        player.sendMessage(choices.messages(messages, player).get("rejoin.returning"));
-        directory.send(player, server.get());
     }
 
     @Subscribe

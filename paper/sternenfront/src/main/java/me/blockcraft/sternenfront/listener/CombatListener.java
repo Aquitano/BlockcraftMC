@@ -49,7 +49,7 @@ public final class CombatListener implements Listener {
     @EventHandler(priority = EventPriority.HIGH)
     public void onInteract(PlayerInteractEvent event) {
         var player = event.getPlayer();
-        if (!fighting(player) || botDebug.enabled(player)) {
+        if (!locked(player) || botDebug.enabled(player)) {
             return;
         }
         event.setUseInteractedBlock(Event.Result.DENY);
@@ -58,7 +58,7 @@ public final class CombatListener implements Listener {
             return;
         }
         event.setUseItemInHand(Event.Result.DENY);
-        if (event.getHand() != EquipmentSlot.HAND || !event.getAction().isRightClick()) {
+        if (!game.fighting() || event.getHand() != EquipmentSlot.HAND || !event.getAction().isRightClick()) {
             return;
         }
         if (!rightClick(player, event.getClickedBlock())) {
@@ -98,7 +98,7 @@ public final class CombatListener implements Listener {
     @EventHandler
     public void onSwing(PlayerArmSwingEvent event) {
         var player = event.getPlayer();
-        if (event.getHand() != EquipmentSlot.HAND || !fighting(player) || game.speeders().fire(player)) {
+        if (event.getHand() != EquipmentSlot.HAND || !locked(player) || !game.fighting() || game.speeders().fire(player)) {
             return;
         }
         if (holdsBlaster(player)) {
@@ -112,7 +112,7 @@ public final class CombatListener implements Listener {
     /** A blaster never punches. */
     @EventHandler(priority = EventPriority.HIGH)
     public void onAttack(PrePlayerAttackEntityEvent event) {
-        if (fighting(event.getPlayer()) && holdsBlaster(event.getPlayer())) {
+        if (locked(event.getPlayer()) && holdsBlaster(event.getPlayer())) {
             event.setCancelled(true);
         }
     }
@@ -124,11 +124,11 @@ public final class CombatListener implements Listener {
     @EventHandler(priority = EventPriority.HIGH)
     public void onInteractEntity(PlayerInteractEntityEvent event) {
         var player = event.getPlayer();
-        if (!fighting(player) || botDebug.enabled(player)) {
+        if (!locked(player) || botDebug.enabled(player)) {
             return;
         }
         event.setCancelled(true);
-        if (event.getHand() != EquipmentSlot.HAND
+        if (!game.fighting() || event.getHand() != EquipmentSlot.HAND
                 || holdsBlaster(player) && game.speeders().board(player, event.getRightClicked())) {
             return;
         }
@@ -139,7 +139,7 @@ public final class CombatListener implements Listener {
 
     @EventHandler(priority = EventPriority.HIGH)
     public void onSwap(PlayerSwapHandItemsEvent event) {
-        if (fighting(event.getPlayer())) {
+        if (locked(event.getPlayer())) {
             event.setCancelled(true);
             if (event.getPlayer().isSneaking() && game.strikeReady(event.getPlayer())) {
                 game.throwStreakStrike(event.getPlayer());
@@ -151,18 +151,18 @@ public final class CombatListener implements Listener {
 
     @EventHandler(priority = EventPriority.HIGH)
     public void onDrop(PlayerDropItemEvent event) {
-        if (fighting(event.getPlayer())) {
+        if (locked(event.getPlayer())) {
             event.setCancelled(true);
             // A cancelled drop restores the weapon after this event, before the ability reads its slot.
             Tasks.sync(game.plugin(), () -> {
-                if (event.getPlayer().isOnline() && fighting(event.getPlayer())) {
+                if (event.getPlayer().isOnline() && locked(event.getPlayer())) {
                     game.useAbility(event.getPlayer(), 1);
                 }
             });
         }
     }
 
-    private boolean fighting(Player player) {
+    private boolean locked(Player player) {
         return game.phase() == GamePhase.INGAME && game.isPlaying(player) && !buildMode.isEnabled(player);
     }
 }

@@ -75,7 +75,7 @@ public final class Corpses {
             mannequin.setSilent(true);
             mannequin.setPersistent(false);
         });
-        LocalizedText.follow(figure, language -> messages.forLanguage(language).get("corpse.unknown"), viewer -> true);
+        LocalizedText.follow(figure, language -> messages.forLanguage(language).get("corpse.unknown"));
         corpses.put(figure.getUniqueId(), corpse);
     }
 

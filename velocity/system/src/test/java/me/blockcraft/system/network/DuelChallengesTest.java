@@ -106,7 +106,6 @@ public class DuelChallengesTest {
     private ProxyMessage.ToBackend arrive(Player player) {
         var old = player.getCurrentServer().orElseThrow();
         var connection = proxy.connect(player, "duell-1");
-        directory.onServerPostConnect(new ServerPostConnectEvent(player, old.getServer()));
         challenges.onConnect(new ServerPostConnectEvent(player, old.getServer()));
         return ProxyMessageCodec.decode(proxy.sentTo(connection).getLast(), ProxyMessage.ToBackend.class).orElseThrow();
     }
@@ -121,7 +120,7 @@ public class DuelChallengesTest {
         challenges.answer(target, "accept", setup.ticket().toString());
         assertEquals(List.of("duell-1"), proxy.requested(sender).stream().map(server -> server.getServerInfo().getName()).toList());
         assertEquals(List.of("duell-1"), proxy.requested(target).stream().map(server -> server.getServerInfo().getName()).toList());
-        assertEquals(ServerDirectory.Entry.CLOSED, directory.enter(stranger.getUniqueId(), "duell-1"));
+        assertEquals(ServerDirectory.Refusal.CLOSED, directory.join(stranger, proxy.register("duell-1"), ServerDirectory.Access.SEAT));
         assertEquals(new ProxyMessage.DuelMatch(setup.ticket(), target.getUniqueId(), RULES), arrive(sender));
         assertEquals(new ProxyMessage.DuelMatch(setup.ticket(), sender.getUniqueId(), RULES), arrive(target));
         clock.now = clock.now.plusSeconds(61);
@@ -179,13 +178,23 @@ public class DuelChallengesTest {
         arrive(sender);
         challenges.cancel(sender, setup.ticket());
         assertEquals("lobby-1", proxy.requested(sender).getLast().getServerInfo().getName());
-        assertEquals(ServerDirectory.Entry.CLOSED, directory.enter(stranger.getUniqueId(), "duell-1"));
+        assertEquals(ServerDirectory.Refusal.CLOSED, directory.join(stranger, proxy.register("duell-1"), ServerDirectory.Access.SEAT));
         var old = target.getCurrentServer().orElseThrow();
         proxy.connect(target, "duell-1");
-        directory.onServerPostConnect(new ServerPostConnectEvent(target, old.getServer()));
         challenges.onConnect(new ServerPostConnectEvent(target, old.getServer()));
         transfer.complete(true);
         assertEquals("lobby-1", proxy.requested(target).getLast().getServerInfo().getName());
+    }
+
+    @Test
+    public void aChallengerStillOnTheirWayElsewhereCancelsTheDuelWithoutSendingTheOpponent() {
+        var setup = invite();
+        proxy.deferNextConnection(sender);
+        assertTrue(directory.join(sender, proxy.register("lobby-1"), ServerDirectory.Access.FREE) instanceof ServerDirectory.Sent);
+        challenges.answer(target, "accept", setup.ticket().toString());
+        assertTrue(proxy.requested(target).isEmpty());
+        assertEquals(List.of("lobby-1"), proxy.requested(sender).stream().map(server -> server.getServerInfo().getName()).toList());
+        assertTrue(directory.join(stranger, proxy.register("duell-1"), ServerDirectory.Access.SEAT) instanceof ServerDirectory.Sent);
     }
 
     @Test
