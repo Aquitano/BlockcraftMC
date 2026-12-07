@@ -177,7 +177,7 @@ public final class RankedQueue {
             if (!seekers.containsKey(match.first()) || !seekers.containsKey(match.second())) {
                 return;
             }
-            outcome = directory.book(settings.group(), List.of(first.get(), second.get()), List.of());
+            outcome = directory.bookSilently(settings.group(), List.of(first.get(), second.get()));
             if (outcome instanceof ServerDirectory.Sent) {
                 seekers.remove(match.first());
                 seekers.remove(match.second());

@@ -251,6 +251,18 @@ public class ServerDirectoryTest {
     }
 
     @Test
+    public void aBookingItsCallerRetriesIsRefusedWithoutTellingThePlayer() {
+        var directory = directoryOf(game("quicksg-1", 0, 2), record("lobby-1", "lobby", ServerState.LOBBY));
+        var travelling = player();
+        var partner = player();
+        assertTrue(directory.join(travelling, server("lobby-1"), Access.FREE) instanceof Sent);
+
+        assertEquals(Refusal.BUSY, directory.bookSilently("quicksg", List.of(travelling, partner)));
+        assertTrue(fake.received(travelling).isEmpty());
+        assertTrue(fake.requested(partner).isEmpty());
+    }
+
+    @Test
     public void overlappingRequestsForOnePlayerStartOneConnection() throws Exception {
         var directory = directoryOf(game("quicksg-1", 0, 8), game("quicksg-2", 0, 8));
         var player = player();

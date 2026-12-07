@@ -203,11 +203,20 @@ public final class ServerDirectory {
      * mover's transfer.
      */
     public Outcome book(String group, List<Player> movers, Collection<UUID> followers) {
+        return toldIfBusy(movers, heading -> groupOf(heading).filter(group::equals).isPresent(), placeInGroup(group, movers, followers));
+    }
+
+    /** As {@link #book} without followers, for a caller that retries on its own and says itself that the player waits. */
+    public Outcome bookSilently(String group, List<Player> movers) {
+        return placeInGroup(group, movers, List.of());
+    }
+
+    private Outcome placeInGroup(String group, List<Player> movers, Collection<UUID> followers) {
         RegisteredServer target;
         List<Transfer> booked;
         synchronized (this) {
             expireReservations();
-            if (inFlight(movers, heading -> groupOf(heading).filter(group::equals).isPresent())) {
+            if (inFlight(movers)) {
                 return Refusal.BUSY;
             }
             var open = joinable(group, movers.size() + followers.size()).max(Comparator.comparingInt(this::occupancy))
@@ -235,12 +244,16 @@ public final class ServerDirectory {
 
     /** Sends all of the players or none of them, such as a duel's pair to the arena kept for them. */
     public Outcome join(List<Player> players, RegisteredServer server, Access access) {
+        return toldIfBusy(players, server.getServerInfo().getName()::equals, placeOn(players, server, access));
+    }
+
+    private Outcome placeOn(List<Player> players, RegisteredServer server, Access access) {
         List<Admission> admissions;
         List<Transfer> departed;
         synchronized (this) {
             expireReservations();
             String name = server.getServerInfo().getName();
-            if (inFlight(players, name::equals)) {
+            if (inFlight(players)) {
                 return Refusal.BUSY;
             }
             admissions = players.stream().map(player -> admission(player.getUniqueId(), name, access)).toList();
@@ -257,15 +270,24 @@ public final class ServerDirectory {
         return new Sent(server, admissions.contains(Admission.WATCHING), departed.stream().map(Transfer::arrival).toList());
     }
 
+    private boolean inFlight(Collection<Player> players) {
+        return players.stream().anyMatch(player -> transfers.containsKey(player.getUniqueId()));
+    }
+
     /**
-     * Whether one of the players is still on their way. Whoever is headed somewhere else than this request asks for
-     * hears so; a request that repeats where they are going anyway needs no answer.
+     * Velocity's own line for a second request, told outside the lock. Whoever is headed somewhere else than this
+     * request asks for hears it; a request that repeats where they are going anyway needs no answer.
      */
-    private boolean inFlight(Collection<Player> players, Predicate<String> repeats) {
-        var flying = players.stream().map(player -> transfers.get(player.getUniqueId())).filter(Objects::nonNull).toList();
-        flying.stream().filter(transfer -> !repeats.test(transfer.server()))
-                .forEach(transfer -> transfer.player().sendMessage(ALREADY_CONNECTING));
-        return !flying.isEmpty();
+    private Outcome toldIfBusy(Collection<Player> players, Predicate<String> repeats, Outcome outcome) {
+        if (outcome == Refusal.BUSY) {
+            List<Player> elsewhere;
+            synchronized (this) {
+                elsewhere = players.stream().map(player -> transfers.get(player.getUniqueId())).filter(Objects::nonNull)
+                        .filter(transfer -> !repeats.test(transfer.server())).map(Transfer::player).toList();
+            }
+            elsewhere.forEach(player -> player.sendMessage(ALREADY_CONNECTING));
+        }
+        return outcome;
     }
 
     private Admission admission(UUID player, String server, Access access) {
