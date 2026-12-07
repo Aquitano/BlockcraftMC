@@ -133,28 +133,6 @@ public class DatabaseIntegrationTest {
     }
 
     @Test
-    public void aCheckIsABurstOnceEnoughDistinctPlayersTrippedItInTheWindow() {
-        db.migrate();
-        var repository = new AnticheatEvidenceRepository(db);
-        var now = Instant.now();
-        var repeat = UUID.randomUUID();
-        flag(repository, repeat, "bw-1", "Simulation", now);
-        flag(repository, repeat, "bw-1", "Simulation", now);
-        flag(repository, UUID.randomUUID(), "ttt-1", "Simulation", now);
-        flag(repository, UUID.randomUUID(), "bw-1", "Simulation", now);
-        flag(repository, UUID.randomUUID(), "bw-1", "Reach", now.minus(Duration.ofMinutes(20)));
-        flag(repository, UUID.randomUUID(), "bw-1", "Reach", now);
-        flag(repository, UUID.randomUUID(), "bw-1", "Reach", now);
-
-        assertEquals(List.of(new AnticheatEvidenceRepository.Burst("Simulation", 3, List.of("bw-1", "ttt-1"))),
-                repository.bursts(now.minus(Duration.ofMinutes(10)), 3));
-    }
-
-    private static void flag(AnticheatEvidenceRepository repository, UUID player, String server, String check, Instant at) {
-        repository.append(new AnticheatEvidence(player, "Player", server, at, check, "Check", "1", "", Optional.empty()));
-    }
-
-    @Test
     public void aDuelPairRewardsBothPlayersOnceWhenItsDrawsInARowReachTheCount() {
         db.migrate();
         var pairs = new DuelPairRepository(db);

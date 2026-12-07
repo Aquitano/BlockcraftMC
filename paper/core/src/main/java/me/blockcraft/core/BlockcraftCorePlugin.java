@@ -58,6 +58,7 @@ import me.blockcraft.core.listener.NetworkChat;
 import me.blockcraft.core.listener.UnknownCommandListener;
 import me.blockcraft.core.staff.FreezeService;
 import me.blockcraft.core.staff.AnticheatHistory;
+import me.blockcraft.core.staff.FlagBursts;
 import me.blockcraft.core.staff.GrimAlerts;
 import me.blockcraft.core.staff.InvseeGuard;
 import me.blockcraft.core.staff.StaffInventoryRepository;
@@ -140,7 +141,10 @@ public final class BlockcraftCorePlugin extends JavaPlugin {
             try {
                 GrimAlerts.register(this, messages, api.server().name(),
                         Duration.ofSeconds(Math.clamp(anticheat.integer("notice-cooldown-seconds"), 1, 3600)),
-                        anticheatHistory, historySettings.pending());
+                        anticheatHistory, historySettings.pending(),
+                        new FlagBursts(Math.max(2, anticheat.integer("burst-players")),
+                                Math.max(1, anticheat.integer("burst-min-violations")),
+                                Duration.ofMinutes(Math.clamp(anticheat.integer("burst-minutes"), 1, 60))));
             } catch (LinkageError | RuntimeException e) {
                 getSLF4JLogger().error("GrimAC's API did not take the anticheat notices; Grim still alerts on the console", e);
             }

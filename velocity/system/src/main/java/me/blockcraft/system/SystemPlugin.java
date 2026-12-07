@@ -14,7 +14,6 @@ import com.velocitypowered.api.plugin.Plugin;
 import com.velocitypowered.api.plugin.annotation.DataDirectory;
 import com.velocitypowered.api.proxy.ProxyServer;
 import me.blockcraft.build.BuildConstants;
-import me.blockcraft.common.anticheat.AnticheatEvidenceRepository;
 import me.blockcraft.common.calendar.ForcedOccasions;
 import me.blockcraft.common.chat.ChatFilter;
 import me.blockcraft.common.coins.CoinsRepository;
@@ -112,7 +111,6 @@ import me.blockcraft.system.moderation.PunishmentService;
 import me.blockcraft.system.report.Reports;
 import me.blockcraft.system.motd.MotdListener;
 import me.blockcraft.system.motd.ReturningPlayers;
-import me.blockcraft.system.network.AnticheatBursts;
 import me.blockcraft.system.network.HostDisk;
 import me.blockcraft.system.network.HostMemory;
 import me.blockcraft.system.network.Incidents;
@@ -281,7 +279,8 @@ public final class SystemPlugin {
         events.register(this, rejoins);
         events.register(this, ranked);
         events.register(this, challenges);
-        events.register(this, new ProxyMessageListener(proxy, lobby, visibility, choices, afk, friends, tabHeader, logger, () -> pack, challenges));
+        events.register(this, new ProxyMessageListener(proxy, lobby, visibility, choices, afk, friends, tabHeader,
+                logger, () -> pack, challenges, incidents));
         var returning = new ReturningPlayers(addressHasher, repositories.players(), choices, friends,
                 config.serverListCache(), config.serverListFriends(), quiet, logger);
         events.register(this, new MotdListener(visibility, config, settings, returning, messages, dataDirectory, logger));
@@ -395,11 +394,6 @@ public final class SystemPlugin {
                 .schedule();
         proxy.getScheduler().buildTask(this, new HostDisk(dataDirectory, config.alerts().minFreeDiskPercent(), incidents,
                         logger))
-                .repeat(config.alerts().pollSeconds(), TimeUnit.SECONDS)
-                .schedule();
-        var anticheatBursts = new AnticheatBursts(new AnticheatEvidenceRepository(database),
-                config.alerts().anticheatBurst(), incidents, logger);
-        proxy.getScheduler().buildTask(this, quiet.whileActive(anticheatBursts))
                 .repeat(config.alerts().pollSeconds(), TimeUnit.SECONDS)
                 .schedule();
         proxy.getScheduler().buildTask(this, tabHeader)

@@ -43,6 +43,7 @@ public class ProxyMessageCodecTest {
                 new ProxyMessage.Wake("zombies"),
                 new ProxyMessage.Newcomer(UUID.randomUUID(), "Mia", 60),
                 new ProxyMessage.RankedMatch(UUID.randomUUID()),
+                new ProxyMessage.AnticheatBurst("TimerLimit", 3),
                 new ProxyMessage.DuelSetup(UUID.randomUUID(), UUID.randomUUID(), "Thomas"),
                 new ProxyMessage.DuelRequest(UUID.randomUUID()),
                 new ProxyMessage.DuelInvitation(UUID.randomUUID(), new me.blockcraft.common.duel.DuelRules("vs", true, 3)),

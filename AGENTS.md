@@ -19,6 +19,8 @@ Paper 26.3 / Velocity 4 plugins. This file holds only what the code does not say
 - `SharedSchema` is append-only. New tables are `bc_*`; legacy table and column names stay.
 - `bc_unlocks` and `bc_player_settings` are the only stores for what a player owns and chooses. Ranks live in LuckPerms.
 - Database work behind a menu goes through `playerTasks()`.
+- A scheduled task that touches the database or a repository goes through `QuietMode.whileActive(...)`, or Neon never
+  suspends.
 - Whatever concerns the whole network lives on the proxy. Paper `core` enforces chat punishments only because Velocity
   cannot cancel chat for 1.19.1+ clients.
 - Players join groups through `ProxyMessaging`. Only the `waker` service touches Docker.

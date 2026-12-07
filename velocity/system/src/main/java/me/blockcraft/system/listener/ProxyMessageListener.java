@@ -22,6 +22,7 @@ import me.blockcraft.system.PlayerVisibility;
 import me.blockcraft.system.StaffButtons;
 import me.blockcraft.system.SystemPermissions;
 import me.blockcraft.system.friends.FriendManager;
+import me.blockcraft.system.network.Incidents;
 import me.blockcraft.system.network.ProxyChannel;
 import me.blockcraft.system.pack.NetworkPack;
 import net.kyori.adventure.text.serializer.gson.GsonComponentSerializer;
@@ -44,12 +45,14 @@ public final class ProxyMessageListener {
     private final Logger logger;
     private final Supplier<Optional<NetworkPack>> pack;
     private final DuelChallenges challenges;
+    private final Incidents incidents;
 
     public ProxyMessageListener(ProxyServer proxy, LobbyConnector lobby, PlayerVisibility visibility, PlayerChoices choices,
                                 AfkPlayers afk, FriendManager friends, TabHeaderListener tabHeader, Logger logger, Supplier<Optional<NetworkPack>> pack,
-                                DuelChallenges challenges) {
+                                DuelChallenges challenges, Incidents incidents) {
         this.proxy = proxy;
         this.challenges = challenges;
+        this.incidents = incidents;
         this.lobby = lobby;
         this.visibility = visibility;
         this.choices = choices;
@@ -118,6 +121,9 @@ public final class ProxyMessageListener {
             }
             case ProxyMessage.Rematch rematch -> proxy.getPlayer(rematch.opponent())
                     .ifPresent(opponent -> lobby.rematch(player, opponent));
+            case ProxyMessage.AnticheatBurst burst -> incidents.report(Incidents.Kind.ANTICHEAT_BURST,
+                    connection.getServerInfo().getName(), "check " + burst.check() + " flagged " + burst.players()
+                            + " players, likely a false positive");
             case ProxyMessage.StaffNotice staffNotice -> {
                 var serializer = GsonComponentSerializer.gson();
                 var german = serializer.deserialize(staffNotice.noticeJson());

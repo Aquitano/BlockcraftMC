@@ -4,7 +4,6 @@ import me.blockcraft.common.db.Database;
 import me.blockcraft.common.db.Sql;
 
 import java.sql.Timestamp;
-import java.time.Instant;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -14,9 +13,6 @@ import java.util.UUID;
 public final class AnticheatEvidenceRepository {
 
     public record Entry(long id, AnticheatEvidence evidence, boolean replayPublished) { }
-
-    /** A check that flagged {@code players} distinct players on these servers. */
-    public record Burst(String check, int players, List<String> servers) { }
 
     private record Participant(UUID replay, UUID player) { }
 
@@ -41,15 +37,6 @@ public final class AnticheatEvidenceRepository {
         db.queryOne("SELECT id FROM bc_anticheat_evidence ORDER BY id DESC LIMIT 1 OFFSET ?",
                 row -> row.getLong(1), maximum - 1).ifPresent(oldest ->
                 db.update("DELETE FROM bc_anticheat_evidence WHERE id < ?", oldest));
-    }
-
-    /** Checks that flagged at least {@code players} distinct players since then, which points at a false positive. */
-    public List<Burst> bursts(Instant since, int players) {
-        return db.queryList("SELECT check_name, COUNT(DISTINCT player_uuid) AS players, "
-                        + "string_agg(DISTINCT server, ',' ORDER BY server) AS servers FROM bc_anticheat_evidence "
-                        + "WHERE recorded_at >= ? GROUP BY check_name HAVING COUNT(DISTINCT player_uuid) >= ? ORDER BY check_name",
-                row -> new Burst(row.getString("check_name"), row.getInt("players"), List.of(row.getString("servers").split(","))),
-                Timestamp.from(since), players);
     }
 
     public List<Entry> latest(Optional<UUID> player, int days, int limit) {
