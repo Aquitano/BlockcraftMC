@@ -294,7 +294,8 @@ public final class ServerDirectory {
         }
     }
 
-    private boolean fresh() {
+    /** Whether the last read of {@code bc_servers} is recent enough to route by. */
+    public boolean fresh() {
         return clock.instant().isBefore(snapshotExpires);
     }
 

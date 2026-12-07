@@ -1,9 +1,13 @@
 package me.blockcraft.system.network;
 
+import com.velocitypowered.api.event.EventTask;
+import com.velocitypowered.api.event.Subscribe;
+import com.velocitypowered.api.event.connection.PreLoginEvent;
 import com.velocitypowered.api.proxy.ProxyServer;
 import com.velocitypowered.api.proxy.server.PingOptions;
 import com.velocitypowered.api.proxy.server.ServerInfo;
 import me.blockcraft.common.db.DatabaseException;
+import me.blockcraft.common.db.QuietMode;
 import me.blockcraft.common.network.ServerIdentity;
 import me.blockcraft.common.network.ServerRecord;
 import me.blockcraft.common.network.ServerRepository;
@@ -34,6 +38,7 @@ public final class ServerDiscovery implements Runnable {
     private static final PingOptions QUIET_PING = PingOptions.builder().timeout(Duration.ofSeconds(5)).build();
 
     private final ProxyServer proxy;
+    private final QuietMode quiet;
     private final ServerRepository servers;
     private final ServerDirectory directory;
     private final LobbyAlert lobbyAlert;
@@ -48,9 +53,11 @@ public final class ServerDiscovery implements Runnable {
     private final Set<String> unanswered = ConcurrentHashMap.newKeySet();
 
     /** {@code afterPoll} runs once the directory holds a fresh read, as on-demand servers need it to decide. */
-    public ServerDiscovery(ProxyServer proxy, ServerRepository servers, ServerDirectory directory, LobbyAlert lobbyAlert,
-                           LagAlert lagAlert, Incidents incidents, int staleSeconds, Runnable afterPoll, Logger logger) {
+    public ServerDiscovery(ProxyServer proxy, QuietMode quiet, ServerRepository servers, ServerDirectory directory,
+                           LobbyAlert lobbyAlert, LagAlert lagAlert, Incidents incidents, int staleSeconds,
+                           Runnable afterPoll, Logger logger) {
         this.proxy = proxy;
+        this.quiet = quiet;
         this.servers = servers;
         this.directory = directory;
         this.lobbyAlert = lobbyAlert;
@@ -89,6 +96,20 @@ public final class ServerDiscovery implements Runnable {
         lobbyAlert.check();
         lagAlert.check(alive.stream().filter(server -> !server.quiet()).toList());
         afterPoll.run();
+    }
+
+    /**
+     * The first login after a quiet spell wakes the proxy and waits for one read, since the last one is too old to
+     * route by, so the player lands in the lobby on the first try.
+     */
+    @Subscribe
+    public EventTask onPreLogin(PreLoginEvent event) {
+        quiet.observe(true, Instant.now());
+        return EventTask.async(() -> {
+            if (!directory.fresh()) {
+                run();
+            }
+        });
     }
 
     private List<ServerRecord> answering(List<ServerRecord> alive) {

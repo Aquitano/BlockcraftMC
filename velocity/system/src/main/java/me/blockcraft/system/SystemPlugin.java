@@ -279,7 +279,8 @@ public final class SystemPlugin {
         events.register(this, ranked);
         events.register(this, challenges);
         events.register(this, new ProxyMessageListener(proxy, lobby, visibility, choices, afk, friends, tabHeader, logger, () -> pack, challenges));
-        var returning = new ReturningPlayers(addressHasher, repositories.players(), choices, friends, config.serverListCache(), config.serverListFriends(), logger);
+        var returning = new ReturningPlayers(addressHasher, repositories.players(), choices, friends,
+                config.serverListCache(), config.serverListFriends(), quiet, logger);
         events.register(this, new MotdListener(visibility, config, settings, returning, messages, dataDirectory, logger));
         events.register(this, directory);
         onDemand.ifPresent(sleeping -> events.register(this, sleeping));
@@ -376,8 +377,9 @@ public final class SystemPlugin {
 
         var lobbyAlert = new LobbyAlert(proxy, directory, config, messages, incidents, logger);
         var lagAlert = new LagAlert(config, messages, incidents, logger);
-        var discovery = new ServerDiscovery(proxy, servers, directory, lobbyAlert, lagAlert, incidents,
+        var discovery = new ServerDiscovery(proxy, quiet, servers, directory, lobbyAlert, lagAlert, incidents,
                 config.discovery().staleSeconds(), () -> onDemand.ifPresent(OnDemandServers::poll), logger);
+        events.register(this, discovery);
         proxy.getScheduler().buildTask(this, quiet.whileActive(discovery))
                 .repeat(config.discovery().pollSeconds(), TimeUnit.SECONDS)
                 .schedule();
