@@ -57,6 +57,8 @@ x-paper-image: &paper-image
 x-paper: &paper
   <<: *paper-image
   env_file: ./build/docker/runtime.env
+  # start-paper copies /config into the server's config folder only, so Spigot has to read its file from there.
+  command: ["--spigot-settings", "config/spigot.yml"]
   restart: unless-stopped
   stop_grace_period: 1m
   depends_on:
@@ -165,6 +167,7 @@ services:
     volumes:
       - ./build/docker/paper:/blockcraft:ro
       - ./dev/paper/config/paper-global.yml:/config/paper-global.yml:ro
+      - ./dev/paper/spigot.yml:/config/spigot.yml:ro
       - ./worlds/lobby:/worlds/lobby
       - lobby:/data
       - replays:/replays
@@ -182,6 +185,7 @@ services:
       - ./build/docker/paper:/blockcraft:ro
       - ./worlds/waiting-lobby:/waiting-lobby
       - ./dev/paper/config/paper-global.yml:/config/paper-global.yml:ro
+      - ./dev/paper/spigot.yml:/config/spigot.yml:ro
       - ./worlds/duell:/worlds/duell
       - duell:/data
       - replays:/replays
@@ -199,6 +203,7 @@ services:
       - ./build/docker/paper:/blockcraft:ro
       - ./worlds/waiting-lobby:/waiting-lobby
       - ./dev/paper/config/paper-global.yml:/config/paper-global.yml:ro
+      - ./dev/paper/spigot.yml:/config/spigot.yml:ro
       - ./worlds/emeraldrush:/worlds/emeraldrush
       - emeraldrush:/data
       - replays:/replays
@@ -216,6 +221,7 @@ services:
       - ./build/docker/paper:/blockcraft:ro
       - ./worlds/waiting-lobby:/waiting-lobby
       - ./dev/paper/config/paper-global.yml:/config/paper-global.yml:ro
+      - ./dev/paper/spigot.yml:/config/spigot.yml:ro
       - ./worlds/bedwars:/worlds/bedwars
       - bedwars:/data
       - replays:/replays
@@ -233,6 +239,7 @@ services:
       - ./build/docker/paper:/blockcraft:ro
       - ./worlds/waiting-lobby:/waiting-lobby
       - ./dev/paper/config/paper-global.yml:/config/paper-global.yml:ro
+      - ./dev/paper/spigot.yml:/config/spigot.yml:ro
       - mlgrush:/data
       - replays:/replays
 
@@ -249,6 +256,7 @@ services:
       - ./build/docker/paper:/blockcraft:ro
       - ./worlds/waiting-lobby:/waiting-lobby
       - ./dev/paper/config/paper-global.yml:/config/paper-global.yml:ro
+      - ./dev/paper/spigot.yml:/config/spigot.yml:ro
       - ./worlds/zombies:/worlds/zombies
       - ./worlds/silo7:/worlds/silo7
       - zombies:/data
@@ -267,6 +275,7 @@ services:
       - ./build/docker/paper:/blockcraft:ro
       - ./worlds/waiting-lobby:/waiting-lobby
       - ./dev/paper/config/paper-global.yml:/config/paper-global.yml:ro
+      - ./dev/paper/spigot.yml:/config/spigot.yml:ro
       - cores:/data
       - replays:/replays
 
@@ -283,6 +292,7 @@ services:
       - ./build/docker/paper:/blockcraft:ro
       - ./worlds/waiting-lobby:/waiting-lobby
       - ./dev/paper/config/paper-global.yml:/config/paper-global.yml:ro
+      - ./dev/paper/spigot.yml:/config/spigot.yml:ro
       - ./worlds/sternenfront:/worlds/sternenfront
       - ./worlds/sturmwerft:/worlds/sturmwerft
       - sternenfront:/data
@@ -307,6 +317,7 @@ services:
       - ./build/docker/paper:/blockcraft:ro
       - ./worlds/waiting-lobby:/waiting-lobby
       - ./dev/paper/config/paper-global.yml:/config/paper-global.yml:ro
+      - ./dev/paper/spigot.yml:/config/spigot.yml:ro
       # The example's second chapter plays on a copy of the waiting island.
       - ./worlds/waiting-lobby/world:/story-worlds/relief
       - story:/data
@@ -326,6 +337,7 @@ services:
       - ./build/docker/paper:/blockcraft:ro
       - ./worlds/waiting-lobby:/waiting-lobby
       - ./dev/paper/config/paper-global.yml:/config/paper-global.yml:ro
+      - ./dev/paper/spigot.yml:/config/spigot.yml:ro
       - endergames:/data
       - replays:/replays
 
@@ -342,6 +354,7 @@ services:
       - ./build/docker/paper:/blockcraft:ro
       - ./worlds/waiting-lobby:/waiting-lobby
       - ./dev/paper/config/paper-global.yml:/config/paper-global.yml:ro
+      - ./dev/paper/spigot.yml:/config/spigot.yml:ro
       - ./worlds/ttt:/worlds/ttt
       - ttt:/data
       - replays:/replays
@@ -361,6 +374,7 @@ services:
       - ./build/docker/paper:/blockcraft:ro
       - ./worlds/waiting-lobby:/waiting-lobby
       - ./dev/paper/config/paper-global.yml:/config/paper-global.yml:ro
+      - ./dev/paper/spigot.yml:/config/spigot.yml:ro
       - ./worlds/ttt:/worlds/ttt
       - ttt2:/data
       - replays:/replays
@@ -376,6 +390,7 @@ services:
     volumes:
       - ./build/docker/paper:/blockcraft:ro
       - ./dev/paper/config/paper-global.yml:/config/paper-global.yml:ro
+      - ./dev/paper/spigot.yml:/config/spigot.yml:ro
       - knockbackffa:/data
 
   skywars:
@@ -391,6 +406,7 @@ services:
       - ./build/docker/paper:/blockcraft:ro
       - ./worlds/waiting-lobby:/waiting-lobby
       - ./dev/paper/config/paper-global.yml:/config/paper-global.yml:ro
+      - ./dev/paper/spigot.yml:/config/spigot.yml:ro
       - skywars:/data
       - replays:/replays
 
@@ -405,6 +421,7 @@ services:
     volumes:
       - ./build/docker/paper:/blockcraft:ro
       - ./dev/paper/config/paper-global.yml:/config/paper-global.yml:ro
+      - ./dev/paper/spigot.yml:/config/spigot.yml:ro
       - ./worlds/archive:/worlds/archive
       - ./worlds/archive-exhibits:/exhibits
       - archive:/data
@@ -423,6 +440,7 @@ services:
       - ./build/docker/paper:/blockcraft:ro
       - ./worlds/waiting-lobby:/waiting-lobby
       - ./dev/paper/config/paper-global.yml:/config/paper-global.yml:ro
+      - ./dev/paper/spigot.yml:/config/spigot.yml:ro
       - ./worlds/quicksg:/worlds/quicksg
       - quicksg:/data
       - replays:/replays
@@ -443,6 +461,7 @@ services:
       - ./build/docker/paper:/blockcraft:ro
       - ./worlds/waiting-lobby:/waiting-lobby
       - ./dev/paper/config/paper-global.yml:/config/paper-global.yml:ro
+      - ./dev/paper/spigot.yml:/config/spigot.yml:ro
       - replay:/data
       - replays:/replays
 
