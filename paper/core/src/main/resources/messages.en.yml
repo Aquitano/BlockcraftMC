@@ -190,7 +190,7 @@ pweather:
   reset: "<prefix><muted>You are seeing the world's weather again."
   reset-other: "<prefix><accent><player> <muted>is seeing the world's weather again."
 xp:
-  usage: '<prefix><error>Usage: /xp \<add|set|query> \<player> \<amount> [points|levels]'
+  usage: '<prefix><error>Usage: /xp \<add|set> \<player> \<amount> [points|levels] or /xp query \<player> \<points|levels>'
   added-points: "<prefix><accent><player> <muted>received <accent><amount> <muted>experience points."
   added-levels: "<prefix><accent><player> <muted>gained <accent><amount> <muted>levels."
   set-points: "<prefix><muted>The experience points for <accent><player> <muted>are now <accent><amount><muted>."
