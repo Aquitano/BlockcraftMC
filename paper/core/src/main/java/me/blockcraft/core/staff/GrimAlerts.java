@@ -78,7 +78,8 @@ public final class GrimAlerts {
     private boolean onFlag(GrimUser user, AbstractCheck check, Supplier<String> verbose, boolean cancelled) {
         if (!cancelled) {
             String checkName = check.getCheckName();
-            bursts.flag(checkName, user.getUniqueId(), check.getViolations(), Instant.now()).ifPresent(players ->
+            // Grim fires the event before it counts this flag.
+            bursts.flag(checkName, user.getUniqueId(), check.getViolations() + 1, Instant.now()).ifPresent(players ->
                     Bukkit.getScheduler().runTask(plugin, () -> reportBurst(checkName, players)));
         }
         return cancelled;

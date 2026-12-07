@@ -55,6 +55,8 @@ public final class ServerDiscovery implements Runnable {
     private final Set<String> warnedUnreadable = new HashSet<>();
     private final Map<ServerInfo, Instant> pinged = new HashMap<>();
     private final Set<ServerInfo> unanswered = ConcurrentHashMap.newKeySet();
+    private final Map<ServerInfo, Object> latestPing = new ConcurrentHashMap<>();
+    private volatile boolean wakePending;
 
     /** {@code afterPoll} runs once the directory holds a fresh read, as on-demand servers need it to decide. */
     public ServerDiscovery(ProxyServer proxy, QuietMode quiet, ServerRepository servers, ServerDirectory directory,
@@ -78,10 +80,11 @@ public final class ServerDiscovery implements Runnable {
     }
 
     private synchronized void discover(boolean awaitFreshPings) {
+        boolean await = awaitFreshPings || wakePending;
         List<ServerRecord> alive;
         var unreadable = new HashSet<String>();
         try {
-            alive = answering(servers.alive(staleSeconds, unreadable::add), awaitFreshPings);
+            alive = answering(servers.alive(staleSeconds, unreadable::add), await);
             warnUnreadable(unreadable);
         } catch (DatabaseException e) {
             logger.warn("Could not read bc_servers, keeping the current server list", e);
@@ -101,6 +104,9 @@ public final class ServerDiscovery implements Runnable {
         recordUnclean(gone);
         alive.forEach(server -> register(server.identity()));
         directory.update(alive);
+        if (await) {
+            wakePending = false;
+        }
         lobbyAlert.check();
         lagAlert.check(alive.stream().filter(server -> !server.quiet()).toList());
         afterPoll.run();
@@ -110,13 +116,17 @@ public final class ServerDiscovery implements Runnable {
      * The first login after a quiet spell wakes the proxy and waits for a read, since the last one is too old to route
      * by, so the player lands in the lobby on the first try. Only a login that passed authentication wakes it, so
      * strangers trying to log in cannot keep the database awake. A second read covers a first one that timed out while
-     * Neon resumed the compute.
+     * Neon resumed the compute. Waking also restarts the notification listener, whose resync reads the table too, so
+     * whichever read comes first after a wake waits for fresh pings of the quiet servers.
      */
     @Subscribe
     public EventTask onLogin(LoginEvent event) {
+        if (quiet.quiet()) {
+            wakePending = true;
+        }
         quiet.observe(true, Instant.now());
         return EventTask.async(() -> {
-            for (int attempt = 0; attempt < 2 && !directory.fresh(); attempt++) {
+            for (int attempt = 0; attempt < 2 && (wakePending || !directory.fresh()); attempt++) {
                 discover(true);
             }
         });
@@ -127,6 +137,7 @@ public final class ServerDiscovery implements Runnable {
                 .collect(Collectors.toSet());
         pinged.keySet().retainAll(quiet);
         unanswered.retainAll(quiet);
+        latestPing.keySet().retainAll(quiet);
         var now = Instant.now();
         var pings = new ArrayList<CompletableFuture<Void>>();
         for (var server : quiet) {
@@ -143,14 +154,19 @@ public final class ServerDiscovery implements Runnable {
                 .toList();
     }
 
+    /** Only the newest ping to a server decides, so a slow older one cannot overwrite the answer a wake waited for. */
     private CompletableFuture<Void> ping(ServerInfo server, PingOptions options) {
+        var attempt = new Object();
+        latestPing.put(server, attempt);
         return proxy.createRawRegisteredServer(server).ping(options)
                 .orTimeout(options.getTimeout(), TimeUnit.MILLISECONDS)
                 .handle((reply, failure) -> {
-                    if (failure == null) {
-                        unanswered.remove(server);
-                    } else {
-                        unanswered.add(server);
+                    if (latestPing.get(server) == attempt) {
+                        if (failure == null) {
+                            unanswered.remove(server);
+                        } else {
+                            unanswered.add(server);
+                        }
                     }
                     return null;
                 });
