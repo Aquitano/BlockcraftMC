@@ -562,6 +562,20 @@ public class DatabaseIntegrationTest {
     }
 
     @Test
+    public void onlyAFailedCommitLeavesItOpenWhetherTheTransactionWasStored() {
+        var failedCommit = assertThrows(DatabaseException.class, () -> db.transaction(sql -> {
+            sql.update("CREATE TEMP TABLE deferred (id INT UNIQUE DEFERRABLE INITIALLY DEFERRED) ON COMMIT DROP");
+            sql.update("INSERT INTO deferred VALUES (1), (1)");
+            return null;
+        }));
+        var failedStatement = assertThrows(DatabaseException.class,
+                () -> db.transaction(sql -> sql.queryOne("SELECT 1 / 0", row -> true)));
+
+        assertTrue(failedCommit instanceof UncertainCommitException);
+        assertFalse(failedStatement instanceof UncertainCommitException);
+    }
+
+    @Test
     public void simultaneousWarnsOfOnePlayerEachCountTheOthers() throws Exception {
         db.migrate();
         var warns = new WarnRepository(db);

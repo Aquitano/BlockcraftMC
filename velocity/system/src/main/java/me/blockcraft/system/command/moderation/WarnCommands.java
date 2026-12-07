@@ -5,6 +5,7 @@ import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.velocitypowered.api.command.BrigadierCommand;
 import com.velocitypowered.api.command.CommandSource;
 import com.velocitypowered.api.proxy.ProxyServer;
+import me.blockcraft.common.db.UncertainCommitException;
 import me.blockcraft.common.message.Messages;
 import me.blockcraft.common.moderation.Warn;
 import me.blockcraft.common.moderation.WarnRepository;
@@ -149,12 +150,19 @@ public final class WarnCommands {
         apply(source, target.get(), reason, () -> lastForcedWarn.remove(issuer, attempt));
     }
 
-    /** {@code unstored} runs only when the warn was not stored; a failure in the feedback after the write leaves the warn stored. */
+    /**
+     * {@code unstored} runs only when the warn was certainly not stored. A failed commit may have stored it, and a
+     * failure in the feedback after the write leaves it stored.
+     */
     private void apply(CommandSource source, Target target, Optional<String> reason, Runnable unstored) {
         String publicName = target.online().map(visibility::shownName).orElse(target.name());
         int count;
         try {
             count = warns.add(target.uuid(), reason, CommandSupport.sender(source));
+        } catch (UncertainCommitException failure) {
+            source.sendMessage(support.messages(source).get("warn.uncertain",
+                    Placeholder.unparsed("player", nameFor(source, target, publicName))));
+            throw failure;
         } catch (RuntimeException failure) {
             unstored.run();
             throw failure;

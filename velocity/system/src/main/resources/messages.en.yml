@@ -673,6 +673,7 @@ warn:
   - <prefix><error>banned for too many <accent>warnings<error>.
   ban-click: <success>Click here<error> to select a punishment for "<accent><player><error>".
   ban-hover: <success>Open /strafe <player>…
+  uncertain: <prefix><error>The database did not confirm whether the warning for "<accent><player><error>" was stored. <muted>Check with <accent>/warns get<muted> before you warn again.
 warns:
   usage: <prefix><error>/warns \<clear|get|list> [player]
   clear-all-confirm: <success>Click here<error> to confirm clearing all warnings.

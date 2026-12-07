@@ -88,15 +88,23 @@ public final class Database implements Sql, AutoCloseable {
         migrated = true;
     }
 
-    /** Commits when {@code work} returns and rolls back when it throws, whatever it throws. */
+    /**
+     * Commits when {@code work} returns and rolls back when it throws, whatever it throws. A failed commit throws
+     * {@link UncertainCommitException}, as the database may have committed before the answer was lost; any other
+     * failure stored nothing.
+     */
     public <T> T transaction(Function<Sql, T> work) {
         try (var connection = dataSource.getConnection()) {
             connection.setAutoCommit(false);
             try {
                 T result = work.apply(new Session(connection));
-                connection.commit();
+                try {
+                    connection.commit();
+                } catch (SQLException e) {
+                    throw new UncertainCommitException(e);
+                }
                 return result;
-            } catch (SQLException | RuntimeException | Error e) {
+            } catch (RuntimeException | Error e) {
                 try {
                     connection.rollback();
                 } catch (SQLException rollback) {
