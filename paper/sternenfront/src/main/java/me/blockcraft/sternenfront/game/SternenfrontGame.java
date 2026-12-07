@@ -1921,10 +1921,6 @@ public final class SternenfrontGame implements RoundHost.Game {
         Bukkit.getOnlinePlayers().forEach(player -> announce(player, line.apply(player), BANNER_TICKS));
     }
 
-    /**
-     * A short line centred under the objective at the chat's size, which a title would put across the crosshair. A player
-     * the minimap's line does not reach, such as a spectator, gets it as a subtitle.
-     */
     /** {@code lines} one after another where {@link #announce} writes; false for a player without the minimap's line. */
     boolean brief(Player player, List<Minimap.Line> lines) {
         return brief(player, lines, () -> { });
@@ -1935,6 +1931,10 @@ public final class SternenfrontGame implements RoundHost.Game {
         return minimap.brief(player, lines, presentationConfig.deployment().hintTicks(), shown);
     }
 
+    /**
+     * A short line centred under the objective at the chat's size, which a title would put across the crosshair. A player
+     * the minimap's line does not reach, such as a spectator, gets it as a subtitle.
+     */
     public void announce(Player player, Component line, int ticks) {
         if (!minimap.announce(player, line, ticks)) {
             BlockcraftApi.get().notifications().important(player, Title.title(Component.empty(), line,

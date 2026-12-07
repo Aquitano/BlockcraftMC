@@ -19,6 +19,7 @@ public record FollowUp(String move, When when, Span delay, double chance) {
         boolean holds(Moment moment);
 
         record Always() implements When {
+            @Override
             public boolean holds(Moment moment) {
                 return true;
             }
@@ -26,12 +27,14 @@ public record FollowUp(String move, When when, Span delay, double chance) {
 
         /** The target stands within {@code blocks}. */
         record Near(double blocks) implements When {
+            @Override
             public boolean holds(Moment moment) {
                 return moment.distance() <= blocks;
             }
         }
 
         record Far(double blocks) implements When {
+            @Override
             public boolean holds(Moment moment) {
                 return moment.distance() > blocks;
             }
@@ -39,6 +42,7 @@ public record FollowUp(String move, When when, Span delay, double chance) {
 
         /** The target stands more than {@code degrees} off the boss's facing. */
         record Behind(double degrees) implements When {
+            @Override
             public boolean holds(Moment moment) {
                 return moment.offFacing() > degrees;
             }
@@ -46,6 +50,7 @@ public record FollowUp(String move, When when, Span delay, double chance) {
 
         /** The target moved away from where it stood as the link's wind-up began. */
         record Dodged() implements When {
+            @Override
             public boolean holds(Moment moment) {
                 return moment.dodged();
             }
@@ -53,6 +58,7 @@ public record FollowUp(String move, When when, Span delay, double chance) {
 
         /** The boss still has a fighter in its grip whom a teammate could free; it never carries a lone fighter on. */
         record Holding() implements When {
+            @Override
             public boolean holds(Moment moment) {
                 return moment.holding();
             }

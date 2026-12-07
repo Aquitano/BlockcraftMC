@@ -37,6 +37,7 @@ public abstract class ChoreGame extends Menu {
     private boolean over;
     private int playedAt;
 
+    @SuppressWarnings("this-escape")
     protected ChoreGame(Plugin plugin, String key, int rows, Messages messages, Component title, Runnable solved) {
         super(rows, title);
         this.plugin = plugin;

@@ -400,7 +400,6 @@ public final class DebugControls {
                 .min(Comparator.comparingDouble(fight -> fight.mob().getLocation().distanceSquared(at)));
     }
 
-    /** A few blocks along the caller's view, facing them, or where they stand if a wall or a closed room is there. */
     /** A few blocks in front of the caller, else where they stand; nowhere outside the arena's open rooms. */
     private Optional<Location> ahead(Player caller) {
         var at = caller.getLocation();

@@ -54,7 +54,7 @@ final class SaberSweep {
     }
 
     List<Vector> advance(long tick) {
-        int end = (int) (rays.size() * Math.clamp(tick - started + 1, 0, ticks) / ticks);
+        int end = rays.size() * Math.clamp(tick - started + 1, 0, ticks) / ticks;
         var frame = rays.subList(emitted, Math.max(emitted, end));
         emitted = Math.max(emitted, end);
         return frame;
@@ -62,7 +62,7 @@ final class SaberSweep {
 
     /** Where the sweep is for the body: it starts on the hero's right unless reversed. */
     Stance.Swing stance(long tick) {
-        return new Stance.Swing(reverse, (int) Math.clamp(tick - started, 0, ticks), ticks);
+        return new Stance.Swing(reverse, Math.clamp(tick - started, 0, ticks), ticks);
     }
 
     boolean contact(UUID target) {

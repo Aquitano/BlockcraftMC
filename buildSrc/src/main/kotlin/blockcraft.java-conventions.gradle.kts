@@ -23,7 +23,7 @@ java {
 tasks.withType<JavaCompile>().configureEach {
     options.encoding = "UTF-8"
     options.release = javaVersion
-    options.compilerArgs.addAll(listOf("-Xmaxerrs", "2000", "-Xlint:deprecation"))
+    options.compilerArgs.addAll(listOf("-Xmaxerrs", "2000", "-Xlint:all,-serial,-processing,-classfile,-options", "-Werror"))
 }
 
 tasks.compileJava {
@@ -34,6 +34,7 @@ tasks.compileJava {
             "EqualsBrokenForNull",
             "ExpensiveLenientFormatString",
             "InputStreamSlowMultibyteRead",
+            "MissingOverride",
             "NullOptional",
             "OptionalNotPresent",
             "StreamResourceLeak",

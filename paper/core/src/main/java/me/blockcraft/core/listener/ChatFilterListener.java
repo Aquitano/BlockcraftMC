@@ -74,7 +74,7 @@ public final class ChatFilterListener implements Listener {
                 .append(action(messages, "strafe", name, ClickEvent.suggestCommand("/strafe " + player + " ")));
     }
 
-    private static Component action(Messages messages, String key, TagResolver name, ClickEvent click) {
+    private static Component action(Messages messages, String key, TagResolver name, ClickEvent<?> click) {
         return Component.space().append(messages.get("chat.actions." + key)
                 .clickEvent(click)
                 .hoverEvent(HoverEvent.showText(messages.get("chat.actions." + key + "-hover", name))));

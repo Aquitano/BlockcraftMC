@@ -51,6 +51,6 @@ final class PoseHistory {
     }
 
     private int slot(long tick) {
-        return (int) Math.floorMod(tick, poses.length);
+        return Math.floorMod(tick, poses.length);
     }
 }

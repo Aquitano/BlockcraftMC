@@ -179,7 +179,6 @@ public final class DialogueHud implements Listener, AutoCloseable {
         return showing.containsKey(player.getUniqueId());
     }
 
-    /** Whether the line on {@code player}'s panel, their own or one they watch, is still typing out or being spoken. */
     /** What a member's open panel shows, for {@code /story state}: page {@code page} of {@code pages}, from 1. */
     public record Panel(String speaker, int page, int pages, boolean choosing, List<String> answers, int selected) { }
 
@@ -188,6 +187,7 @@ public final class DialogueHud implements Listener, AutoCloseable {
                 new Panel(view.speaker.line().speaker(), Math.min(view.page + 1, view.pageCount), view.pageCount, view.choosing(), view.speaker.answers(), view.selected));
     }
 
+    /** Whether the line on {@code player}'s panel, their own or one they watch, is still typing out or being spoken. */
     public boolean speaking(Player player) {
         var view = showing.getOrDefault(player.getUniqueId(), watching.get(player.getUniqueId()));
         return view != null && !view.answered
