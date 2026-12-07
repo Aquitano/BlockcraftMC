@@ -3,6 +3,8 @@ package me.blockcraft.system;
 import com.velocitypowered.api.command.CommandSource;
 import me.blockcraft.common.message.Messages;
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.TranslatableComponent;
+import net.kyori.adventure.text.TranslationArgument;
 import net.kyori.adventure.text.event.ClickEvent;
 import net.kyori.adventure.text.event.HoverEvent;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
@@ -63,23 +65,37 @@ public final class StaffButtons {
 
     /**
      * A notice from a Paper server carries the same buttons for every viewer. This drops each button that runs or suggests a
-     * command the viewer is refused, together with the space that leads it.
+     * command the viewer is refused, together with the space that leads it. A refused click on the notice itself only
+     * loses its click and hover, so the notice still arrives.
      */
     public static Component withoutRefused(Component notice, Predicate<String> refused) {
+        var pruned = pruned(notice, refused);
+        return isRefusedButton(notice, refused) ? pruned.clickEvent(null).hoverEvent(null) : pruned;
+    }
+
+    private static Component pruned(Component component, Predicate<String> refused) {
         var kept = new ArrayList<Component>();
-        for (var child : notice.children()) {
+        for (var child : component.children()) {
             if (isRefusedButton(child, refused)) {
                 if (!kept.isEmpty() && isBareSpace(kept.getLast())) {
                     kept.removeLast();
                 }
                 continue;
             }
-            var pruned = withoutRefused(child, refused);
+            var pruned = pruned(child, refused);
             if (child.children().isEmpty() || !isBareSpace(pruned)) {
                 kept.add(pruned);
             }
         }
-        return notice.children(kept);
+        var withKept = component.children(kept);
+        if (!(withKept instanceof TranslatableComponent translatable)) {
+            return withKept;
+        }
+        return translatable.arguments(translatable.arguments().stream()
+                .map(argument -> argument.value() instanceof Component value
+                        ? TranslationArgument.component(isRefusedButton(value, refused) ? Component.empty() : pruned(value, refused))
+                        : argument)
+                .toList());
     }
 
     private static boolean isRefusedButton(Component component, Predicate<String> refused) {

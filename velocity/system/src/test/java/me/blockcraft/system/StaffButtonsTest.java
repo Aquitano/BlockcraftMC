@@ -3,6 +3,7 @@ package me.blockcraft.system;
 import me.blockcraft.common.message.Messages;
 import me.blockcraft.system.StaffButtons.Button;
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.TranslatableComponent;
 import net.kyori.adventure.text.event.ClickEvent;
 import net.kyori.adventure.text.serializer.gson.GsonComponentSerializer;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
@@ -12,6 +13,7 @@ import java.nio.file.Files;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotEquals;
+import static org.junit.Assert.assertNull;
 
 public class StaffButtonsTest {
 
@@ -40,5 +42,13 @@ public class StaffButtonsTest {
         assertEquals("Hit [Mute]", plain.serialize(StaffButtons.withoutRefused(gson.deserialize(gson.serialize(chatFilter)), "goto"::equals)));
         assertEquals("Fly", plain.serialize(StaffButtons.withoutRefused(gson.deserialize(gson.serialize(anticheat)), "goto"::equals)));
         assertEquals("Hit [Goto] [Mute]", plain.serialize(StaffButtons.withoutRefused(chatFilter, command -> false)));
+
+        var wholeLine = Component.text("Fly").clickEvent(ClickEvent.runCommand("/goto Target"));
+        assertNull(StaffButtons.withoutRefused(gson.deserialize(gson.serialize(wholeLine)), "goto"::equals).clickEvent());
+        var translated = Component.translatable("notice", Component.text("Grim"), Component.text("Fly").append(Component.space())
+                .append(Component.text("[Goto]").clickEvent(ClickEvent.runCommand("/goto Target"))));
+        var argument = ((TranslatableComponent) StaffButtons.withoutRefused(gson.deserialize(gson.serialize(translated)), "goto"::equals))
+                .arguments().get(1).asComponent();
+        assertEquals("Fly", plain.serialize(argument));
     }
 }
