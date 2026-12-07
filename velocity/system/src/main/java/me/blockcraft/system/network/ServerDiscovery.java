@@ -2,7 +2,7 @@ package me.blockcraft.system.network;
 
 import com.velocitypowered.api.event.EventTask;
 import com.velocitypowered.api.event.Subscribe;
-import com.velocitypowered.api.event.connection.PreLoginEvent;
+import com.velocitypowered.api.event.connection.LoginEvent;
 import com.velocitypowered.api.proxy.ProxyServer;
 import com.velocitypowered.api.proxy.server.PingOptions;
 import com.velocitypowered.api.proxy.server.ServerInfo;
@@ -99,14 +99,16 @@ public final class ServerDiscovery implements Runnable {
     }
 
     /**
-     * The first login after a quiet spell wakes the proxy and waits for one read, since the last one is too old to
-     * route by, so the player lands in the lobby on the first try.
+     * The first login after a quiet spell wakes the proxy and waits for a read, since the last one is too old to route
+     * by, so the player lands in the lobby on the first try. Only a login that passed authentication wakes it, so
+     * strangers trying to log in cannot keep the database awake. A second read covers a first one that timed out while
+     * Neon resumed the compute.
      */
     @Subscribe
-    public EventTask onPreLogin(PreLoginEvent event) {
+    public EventTask onLogin(LoginEvent event) {
         quiet.observe(true, Instant.now());
         return EventTask.async(() -> {
-            if (!directory.fresh()) {
+            for (int attempt = 0; attempt < 2 && !directory.fresh(); attempt++) {
                 run();
             }
         });

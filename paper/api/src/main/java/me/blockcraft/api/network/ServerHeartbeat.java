@@ -22,7 +22,8 @@ import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
  * Announces this server in {@code bc_servers} while it runs so the proxy can register it without configuration. A
- * quiet server beats once to mark its row quiet and then only when its presence changes, until a player arrives.
+ * quiet server beats until its row is marked quiet and then only when its presence changes, until a player arrives:
+ * a row left unmarked would go stale, and the proxy would stop sending the player who could wake it.
  * Every beat runs on one thread, so a beat that read an older state can never commit after a newer one, and none
  * lands after {@link #stop()} removed the row.
  */
@@ -39,6 +40,7 @@ public final class ServerHeartbeat implements Listener {
     private final AtomicBoolean loaded = new AtomicBoolean();
     private volatile Duration interval;
     private volatile boolean stopped;
+    private volatile boolean markedQuiet;
     private final ScheduledExecutorService beats = Executors.newSingleThreadScheduledExecutor(
             Thread.ofPlatform().name("BlockcraftAPI heartbeat").daemon().factory());
 
@@ -81,7 +83,7 @@ public final class ServerHeartbeat implements Listener {
     @EventHandler
     public void onServerLoad(ServerLoadEvent event) {
         if (interval != null && loaded.compareAndSet(false, true)) {
-            beats.scheduleWithFixedDelay(quiet.whileActive(this::beat), 0L, interval.toMillis(), TimeUnit.MILLISECONDS);
+            beats.scheduleWithFixedDelay(this::tick, 0L, interval.toMillis(), TimeUnit.MILLISECONDS);
         }
     }
 
@@ -111,12 +113,20 @@ public final class ServerHeartbeat implements Listener {
         }
     }
 
+    private void tick() {
+        if (!quiet.quiet() || !markedQuiet) {
+            beat();
+        }
+    }
+
     private void beat() {
         if (stopped || !loaded.get()) {
             return;
         }
         try {
-            servers.heartbeat(self, presence.status(), quiet.quiet());
+            boolean quietNow = quiet.quiet();
+            servers.heartbeat(self, presence.status(), quietNow);
+            markedQuiet = quietNow;
             if (failing.getAndSet(false)) {
                 plugin.getSLF4JLogger().info("Heartbeat recovered");
             }

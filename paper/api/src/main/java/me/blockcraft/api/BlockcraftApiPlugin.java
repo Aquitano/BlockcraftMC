@@ -125,6 +125,12 @@ public final class BlockcraftApiPlugin extends JavaPlugin {
             case QUIET -> "Nobody online, leaving the database alone until someone joins";
             case ACTIVE -> "Someone joined, using the database again";
         }));
+        // LuckPerms passes group and track changes through online players, so an empty server may have missed some.
+        quiet.subscribe(state -> {
+            if (state == QuietMode.State.ACTIVE) {
+                LuckPermsProvider.get().runUpdateTask();
+            }
+        });
         getServer().getScheduler().runTaskTimer(this,
                 () -> quiet.observe(!getServer().getOnlinePlayers().isEmpty(), Instant.now()), 20L, 20L);
         var databaseConfig = DatabaseConfig.fromYaml(config.section("database"));

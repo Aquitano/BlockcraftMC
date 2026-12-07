@@ -243,9 +243,9 @@ is suspended. So that it can suspend while nobody plays, a process with no playe
 - A quiet proxy shows a random line in the server list instead of greeting a returning player by name, since server
   lists ping it around the clock.
 
-The first login wakes the proxy. It reads `bc_servers` before it picks the player's server, which waits for Neon to
-resume the compute, and each Paper server wakes as a player arrives. Only the proxy's daily purge of old address hashes
-still wakes the database, once a day.
+The first authenticated login wakes the proxy. It reads `bc_servers` before it picks the player's server, which waits
+for Neon to resume the compute, and each Paper server wakes as a player arrives and reloads LuckPerms' groups. Only the
+proxy's daily purge of old address hashes still wakes the database, once a day.
 
 Each process logs `Nobody online, leaving the database alone` when it goes quiet and `Someone joined` when it wakes.
 On Neon, the compute shows as Idle in the console about six minutes after the last player left, or after the last game
@@ -369,10 +369,10 @@ Without containers, run `gzip -k luckperms/ranks.json`, copy the `.gz` into Luck
 
 - The import does not notify the other servers. Without `networksync`, the proxy keeps the groups it loaded at startup.
   On a fresh database those are empty, so every permission check there fails, which also hides all tab completion.
-- LuckPerms passes `networksync` and other group or track changes on as plugin messages through online players, so
-  with nobody online they reach no other server. Each server then reads the groups at its next start, or at once with
-  `lp sync` (`lpv sync` on the proxy). A player's own rank, as `/rank` sets it, still applies, because LuckPerms reads
-  a player's data when they join.
+- LuckPerms passes `networksync` and other group or track changes on as plugin messages through online players, so with
+  nobody online they reach no other server. Each server then reads the groups when it wakes from quiet mode or starts,
+  or at once with `lp sync` (`lpv sync` on the proxy). A player's own rank, as `/rank` sets it, still applies, because
+  LuckPerms reads a player's data when they join.
 - A player who is online while their rank changes has to rejoin before the client shows completions again.
 - `--replace` makes each group's permissions the file's and leaves players' groups alone. A permission set by hand in
   game is gone after the next import unless it is in the file. Without `--replace`, LuckPerms only adds, so a node
