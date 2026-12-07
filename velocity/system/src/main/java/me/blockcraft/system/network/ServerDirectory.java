@@ -113,6 +113,14 @@ public final class ServerDirectory {
     private record Roster(ServerRecord server, Set<UUID> arrived) {
     }
 
+    /** What a decision under the lock leaves to do after it: the requests to start and who hears they are already connecting. */
+    private record Decision(Outcome outcome, List<Transfer> launches, List<Player> alreadyConnecting) {
+
+        static Decision refused(Refusal refusal) {
+            return new Decision(refusal, List.of(), List.of());
+        }
+    }
+
     /** {@code expires} is {@link Instant#MAX} while the leader is on the way. */
     private record Reservation(String server, Transfer leader, Instant expires) {
     }
@@ -206,41 +214,36 @@ public final class ServerDirectory {
      * that belongs to the first mover's transfer.
      */
     public Outcome book(String group, List<Player> movers, Collection<UUID> followers) {
-        return toldIfBusy(movers, heading -> groupOf(heading).filter(group::equals).isPresent(), placeInGroup(group, movers, followers));
+        return carryOut(placeInGroup(group, movers, followers, heading -> groupOf(heading).filter(group::equals).isPresent()));
     }
 
     /** As {@link #book} without followers, for a caller that retries on its own and says itself that the player waits. */
     public Outcome bookSilently(String group, List<Player> movers) {
-        return placeInGroup(group, movers, List.of());
+        return carryOut(placeInGroup(group, movers, List.of(), _ -> true));
     }
 
-    private Outcome placeInGroup(String group, List<Player> movers, Collection<UUID> followers) {
-        RegisteredServer target;
-        List<Transfer> booked;
-        synchronized (this) {
-            expireReservations();
-            if (inFlight(movers)) {
-                return Refusal.BUSY;
-            }
-            var fullest = joinable(group).map(this::roster)
-                    .filter(roster -> hasRoom(roster, newcomers(roster, movers.size(), followers)))
-                    .max(Comparator.comparingInt(this::occupancy));
-            var open = fullest.flatMap(roster -> registered(roster.server()));
-            if (open.isEmpty()) {
-                return Refusal.CLOSED;
-            }
-            target = open.get();
-            if (movers.stream().anyMatch(mover -> isOn(mover, target))) {
-                return Refusal.THERE;
-            }
-            booked = movers.stream().map(mover -> depart(mover, target, true)).toList();
-            followers.stream().filter(follower -> !fullest.get().arrived().contains(follower))
-                    .forEach(follower -> reservations.put(follower,
-                            new Reservation(target.getServerInfo().getName(), booked.getFirst(), Instant.MAX)));
+    private synchronized Decision placeInGroup(String group, List<Player> movers, Collection<UUID> followers, Predicate<String> repeats) {
+        expireReservations();
+        var flying = inFlight(movers);
+        if (!flying.isEmpty()) {
+            return busy(flying, repeats);
         }
-        booked.forEach(this::launch);
-        publishChanges();
-        return new Sent(target, false, booked.stream().map(Transfer::arrival).toList());
+        var fullest = joinable(group).map(this::roster)
+                .filter(roster -> hasRoom(roster, newcomers(roster, movers.size(), followers)))
+                .max(Comparator.comparingInt(this::occupancy));
+        var open = fullest.flatMap(roster -> registered(roster.server()));
+        if (open.isEmpty()) {
+            return Decision.refused(Refusal.CLOSED);
+        }
+        var target = open.get();
+        if (movers.stream().anyMatch(mover -> isOn(mover, target))) {
+            return Decision.refused(Refusal.THERE);
+        }
+        var booked = movers.stream().map(mover -> depart(mover, target, true)).toList();
+        followers.stream().filter(follower -> !fullest.get().arrived().contains(follower))
+                .forEach(follower -> reservations.put(follower,
+                        new Reservation(target.getServerInfo().getName(), booked.getFirst(), Instant.MAX)));
+        return new Decision(new Sent(target, false, booked.stream().map(Transfer::arrival).toList()), booked, List.of());
     }
 
     /** Sends the player to a server they or their party chose by name, such as a friend's or one a JoinMe named. */
@@ -250,50 +253,47 @@ public final class ServerDirectory {
 
     /** Sends all of the players or none of them, such as a duel's pair to the arena kept for them. */
     public Outcome join(List<Player> players, RegisteredServer server, Access access) {
-        return toldIfBusy(players, server.getServerInfo().getName()::equals, placeOn(players, server, access));
+        return carryOut(placeOn(players, server, access));
     }
 
-    private Outcome placeOn(List<Player> players, RegisteredServer server, Access access) {
-        List<Admission> admissions;
-        List<Transfer> departed;
-        synchronized (this) {
-            expireReservations();
-            String name = server.getServerInfo().getName();
-            if (inFlight(players)) {
-                return Refusal.BUSY;
-            }
-            admissions = players.stream().map(player -> admission(player.getUniqueId(), name, access)).toList();
-            if (admissions.contains(Admission.CLOSED)) {
-                return Refusal.CLOSED;
-            }
-            departed = new ArrayList<>();
-            for (int i = 0; i < players.size(); i++) {
-                departed.add(depart(players.get(i), server, admissions.get(i) == Admission.SEATED));
-            }
+    private synchronized Decision placeOn(List<Player> players, RegisteredServer server, Access access) {
+        expireReservations();
+        String name = server.getServerInfo().getName();
+        var flying = inFlight(players);
+        if (!flying.isEmpty()) {
+            return busy(flying, name::equals);
         }
-        departed.forEach(this::launch);
-        publishChanges();
-        return new Sent(server, admissions.contains(Admission.WATCHING), departed.stream().map(Transfer::arrival).toList());
+        var admissions = players.stream().map(player -> admission(player.getUniqueId(), name, access)).toList();
+        if (admissions.contains(Admission.CLOSED)) {
+            return Decision.refused(Refusal.CLOSED);
+        }
+        var departed = new ArrayList<Transfer>();
+        for (int i = 0; i < players.size(); i++) {
+            departed.add(depart(players.get(i), server, admissions.get(i) == Admission.SEATED));
+        }
+        return new Decision(new Sent(server, admissions.contains(Admission.WATCHING), departed.stream().map(Transfer::arrival).toList()),
+                departed, List.of());
     }
 
-    private boolean inFlight(Collection<Player> players) {
-        return players.stream().anyMatch(player -> transfers.containsKey(player.getUniqueId()));
+    private List<Transfer> inFlight(Collection<Player> players) {
+        return players.stream().map(player -> transfers.get(player.getUniqueId())).filter(Objects::nonNull).toList();
     }
 
     /**
-     * Velocity's own line for a second request, told outside the lock. Whoever is headed somewhere else than this
-     * request asks for hears it; a request that repeats where they are going anyway needs no answer.
+     * Velocity's own line for a second request goes to whoever is headed somewhere else than this request asks for; a
+     * request that repeats where they are going anyway needs no answer.
      */
-    private Outcome toldIfBusy(Collection<Player> players, Predicate<String> repeats, Outcome outcome) {
-        if (outcome == Refusal.BUSY) {
-            List<Player> elsewhere;
-            synchronized (this) {
-                elsewhere = players.stream().map(player -> transfers.get(player.getUniqueId())).filter(Objects::nonNull)
-                        .filter(transfer -> !repeats.test(transfer.server())).map(Transfer::player).toList();
-            }
-            elsewhere.forEach(player -> player.sendMessage(ALREADY_CONNECTING));
-        }
-        return outcome;
+    private static Decision busy(List<Transfer> flying, Predicate<String> repeats) {
+        return new Decision(Refusal.BUSY, List.of(), flying.stream().filter(transfer -> !repeats.test(transfer.server()))
+                .map(Transfer::player).toList());
+    }
+
+    /** Starts the requests and sends the lines a decision left, once the lock is released. */
+    private Outcome carryOut(Decision decision) {
+        decision.launches().forEach(this::launch);
+        publishChanges();
+        decision.alreadyConnecting().forEach(player -> player.sendMessage(ALREADY_CONNECTING));
+        return decision.outcome();
     }
 
     private Admission admission(UUID player, String server, Access access) {
