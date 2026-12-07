@@ -306,5 +306,8 @@ final class Lightning implements SubmitNodeCollector.CustomGeometryRenderer {
 
     void clear() {
         casts.clear();
+        level = null;
+        camera = null;
+        self = null;
     }
 }
