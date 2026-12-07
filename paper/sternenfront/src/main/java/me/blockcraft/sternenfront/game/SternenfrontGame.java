@@ -745,7 +745,7 @@ public final class SternenfrontGame implements RoundHost.Game {
         killFeed.forget(player.getUniqueId());
         speeders.forget(player.getUniqueId());
         if (holding()) {
-            shownOnLeaving.put(player.getUniqueId(), player.getName());
+            shownName(player).ifPresent(name -> shownOnLeaving.put(player.getUniqueId(), name));
             if (round.isPlaying(player)) {
                 leaveDecided(player);
                 return;
@@ -2208,20 +2208,29 @@ public final class SternenfrontGame implements RoundHost.Game {
                 () -> summary.awardCoins(id, coins));
     }
 
-    /** Each winner under the name others see now, or saw last if they left during the hold. */
+    /**
+     * Each winner under the name others see now, or saw last if they left during the hold. A vanished winner is not
+     * named at all.
+     */
     private void announce(List<RoundTally.Award> honours) {
         if (!honours.isEmpty()) {
             PaperLanguage.broadcast(language -> messages.forLanguage(language).get("awards.title"));
         }
         for (var award : honours) {
-            var shown = Optional.ofNullable(Bukkit.getPlayer(award.winner())).map(Player::getName)
-                    .or(() -> Optional.ofNullable(shownOnLeaving.get(award.winner())));
+            var online = Bukkit.getPlayer(award.winner());
+            var shown = online != null ? shownName(online) : Optional.ofNullable(shownOnLeaving.get(award.winner()));
             shown.ifPresent(name -> PaperLanguage.broadcast(language -> messages.forLanguage(language).get("awards." + award.key(),
                     Placeholder.unparsed("player", name), Formatter.number("value", award.value()))));
         }
+        shownOnLeaving.clear();
+    }
+
+    private static Optional<String> shownName(Player player) {
+        return BlockcraftApi.get().isVanished(player) ? Optional.empty() : Optional.of(player.getName());
     }
 
     private void cleanUp() {
+        shownOnLeaving.clear();
         fieldObjectives.clear();
         Bukkit.getOnlinePlayers().forEach(BlockcraftApi.get().visuals()::clearAccent);
         intro.clear();
