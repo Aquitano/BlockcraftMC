@@ -34,7 +34,6 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
-import java.util.UUID;
 import java.util.function.Predicate;
 
 public final class ArenaMap {
@@ -114,7 +113,6 @@ public final class ArenaMap {
     private final List<BlockState> originals = new ArrayList<>();
     private final List<TextDisplay> labels = new ArrayList<>();
     private final Map<Station, TextDisplay> stationLabels = new LinkedHashMap<>();
-    private final Set<UUID> fullyArmoured = new HashSet<>();
     private record DoorLabel(List<TextDisplay> displays, Function<Language, Component> opened) { }
     private final Map<Door, DoorLabel> doorLabels = new LinkedHashMap<>();
     private Plugin chunkOwner;
@@ -390,11 +388,10 @@ public final class ArenaMap {
         });
     }
 
-    public void labels(Messages messages) {
+    public void labels(Messages messages, Predicate<Player> armorShoppers) {
         world.getEntitiesByClass(TextDisplay.class).stream().filter(entity -> entity.getScoreboardTags().contains(DISPLAY_TAG)).forEach(TextDisplay::remove);
         labels.clear();
         stationLabels.clear();
-        fullyArmoured.clear();
         for (var station : stations) {
             var at = station.location().clone().add(0.5, 1.5, 0.5);
             Function<Language, Component> text = language -> {
@@ -402,7 +399,7 @@ public final class ArenaMap {
                 return localized.get("station.label", Placeholder.component("station", localized.get(station.nameKey())));
             };
             stationLabels.put(station, station.kind() == StationKind.ARMOR
-                    ? label(at, text, viewer -> !fullyArmoured.contains(viewer.getUniqueId()))
+                    ? label(at, text, armorShoppers)
                     : label(at, text));
         }
         doors.forEach(door -> {
@@ -441,11 +438,6 @@ public final class ArenaMap {
                 LocalizedText.update(display, text);
             }
         });
-    }
-
-    /** Takes the armour station labels away from one player, for whom these stations have nothing left to sell. */
-    public void hideArmorLabels(Player player) {
-        fullyArmoured.add(player.getUniqueId());
     }
 
     private TextDisplay label(Location location, Function<Language, Component> text) {
