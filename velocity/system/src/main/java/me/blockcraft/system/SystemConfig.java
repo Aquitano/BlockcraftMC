@@ -104,6 +104,7 @@ public final class SystemConfig {
 
     private final Path file;
     private final DatabaseConfig database;
+    private final Duration loginReadLimit;
     private final Network network;
     private final TagResolver networkTags;
     private final String lobbyGroup;
@@ -147,6 +148,7 @@ public final class SystemConfig {
         var root = StrictConfig.of("BlockcraftSystem config.yml", yaml);
         this.file = file;
         this.database = DatabaseConfig.fromYaml(root.section("database"));
+        this.loginReadLimit = Duration.ofSeconds(Math.clamp(root.section("database").integer("login-read-timeout-seconds"), 1, 20));
         this.network = new Network(address(shared, "ip"), address(shared, "website"), address(shared, "shop"),
                 address(shared, "teamspeak"), address(shared, "discord"));
         this.networkTags = shared.tags();
@@ -289,6 +291,11 @@ public final class SystemConfig {
 
     public ResourcePack resourcePack() {
         return resourcePack;
+    }
+
+    /** How long a login waits for each answer of its ban checks before it is refused. */
+    public Duration loginReadLimit() {
+        return loginReadLimit;
     }
 
     public int maxWarns() {

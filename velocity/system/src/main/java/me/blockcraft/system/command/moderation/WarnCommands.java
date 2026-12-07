@@ -5,6 +5,7 @@ import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.velocitypowered.api.command.BrigadierCommand;
 import com.velocitypowered.api.command.CommandSource;
 import com.velocitypowered.api.proxy.ProxyServer;
+import me.blockcraft.common.db.UncertainCommitException;
 import me.blockcraft.common.message.Messages;
 import me.blockcraft.common.moderation.Warn;
 import me.blockcraft.common.moderation.WarnRepository;
@@ -46,12 +47,7 @@ public final class WarnCommands {
     private record PendingClear(String players, Instant askedAt) {
     }
 
-    private record ForcedWarn(UUID target, Optional<String> reason, Instant at) {
-
-        boolean repeats(ForcedWarn earlier) {
-            return target.equals(earlier.target) && reason.equals(earlier.reason)
-                    && Duration.between(earlier.at, at).compareTo(CONFIRM_TTL) <= 0;
-        }
+    private record ForcedWarn(PlayerReference issuer, UUID target, Optional<String> reason) {
     }
 
     private final CommandSupport support;
@@ -61,11 +57,13 @@ public final class WarnCommands {
     private final WarnRepository warns;
     private final SystemConfig config;
     private final Messages messages;
-    private final Map<PlayerReference, ForcedWarn> lastForcedWarn = new ConcurrentHashMap<>();
+    private final StrafeOffers strafeOffers;
+    /** When each offline warn was last confirmed; a repeat within {@link #CONFIRM_TTL} is a double click or a retry. */
+    private final Map<ForcedWarn, Instant> forcedWarns = new ConcurrentHashMap<>();
     private final Map<PlayerReference, PendingClear> pendingClears = new ConcurrentHashMap<>();
 
     public WarnCommands(CommandSupport support, ProxyServer proxy, PlayerLookup lookup, PlayerVisibility visibility,
-                        WarnRepository warns, SystemConfig config, Messages messages) {
+                        WarnRepository warns, SystemConfig config, Messages messages, StrafeOffers strafeOffers) {
         this.support = support;
         this.proxy = proxy;
         this.lookup = lookup;
@@ -73,6 +71,7 @@ public final class WarnCommands {
         this.warns = warns;
         this.config = config;
         this.messages = messages;
+        this.strafeOffers = strafeOffers;
     }
 
     public List<BrigadierCommand> create() {
@@ -127,12 +126,11 @@ public final class WarnCommands {
                 source.sendMessage(support.messages(source).get("warn.protected"));
                 return;
             }
-            apply(source, target.get(), reason);
+            apply(source, target.get(), reason, () -> { });
             return;
         }
         var issuer = CommandSupport.sender(source);
         if (!forced) {
-            lastForcedWarn.remove(issuer);
             source.sendMessage(support.messages(source).get("warn.offline"));
             var placeholders = Placeholder.unparsed("player", target.get().name());
             source.sendMessage(support.messages(source).get("warn.offline-click", placeholders)
@@ -140,21 +138,36 @@ public final class WarnCommands {
                     .hoverEvent(HoverEvent.showText(messages.get("warn.offline-hover", placeholders))));
             return;
         }
-        var attempt = new ForcedWarn(target.get().uuid(), reason, Instant.now());
-        if (lastForcedWarn.merge(issuer, attempt, (earlier, next) -> next.repeats(earlier) ? earlier : next) != attempt) {
+        var attempt = new ForcedWarn(issuer, target.get().uuid(), reason);
+        Instant now = Instant.now();
+        forcedWarns.values().removeIf(at -> !recent(at, now));
+        if (forcedWarns.compute(attempt, (key, earlier) -> earlier != null && recent(earlier, now) ? earlier : now) != now) {
             return;
         }
-        try {
-            apply(source, target.get(), reason);
-        } catch (RuntimeException failure) {
-            lastForcedWarn.remove(issuer, attempt);
-            throw failure;
-        }
+        apply(source, target.get(), reason, () -> forcedWarns.remove(attempt, now));
     }
 
-    private void apply(CommandSource source, Target target, Optional<String> reason) {
-        String publicName = target.online().map(visibility::shownName).orElse(target.name());
-        int count = warns.add(target.uuid(), reason, CommandSupport.sender(source));
+    private static boolean recent(Instant at, Instant now) {
+        return Duration.between(at, now).compareTo(CONFIRM_TTL) <= 0;
+    }
+
+    /**
+     * {@code unstored} runs only when the warn was certainly not stored. A failed commit may have stored it, and a
+     * failure in the feedback after the write leaves it stored.
+     */
+    private void apply(CommandSource source, Target target, Optional<String> reason, Runnable unstored) {
+        String publicName = visibility.publicName(target, target.name());
+        int count;
+        try {
+            count = warns.add(target.uuid(), reason, CommandSupport.sender(source));
+        } catch (UncertainCommitException failure) {
+            source.sendMessage(support.messages(source).get("warn.uncertain",
+                    Placeholder.unparsed("player", nameFor(source, target, publicName))));
+            throw failure;
+        } catch (RuntimeException failure) {
+            unstored.run();
+            throw failure;
+        }
         Function<Audience, TagResolver> placeholders = viewer -> TagResolver.resolver(
                 Placeholder.unparsed("player", nameFor(viewer, target, publicName)),
                 Formatter.number("count", count),
@@ -171,9 +184,10 @@ public final class WarnCommands {
         });
         if (limitReached) {
             var issuerPlaceholders = placeholders.apply(source);
+            String offer = strafeOffers.offer(CommandSupport.sender(source), target.uuid(), nameFor(source, target, publicName), publicName);
             support.messages(source).getLines("warn.ban-hint", issuerPlaceholders).forEach(source::sendMessage);
             source.sendMessage(support.messages(source).get("warn.ban-click", issuerPlaceholders)
-                    .clickEvent(ClickEvent.runCommand("/strafe " + nameFor(source, target, publicName)))
+                    .clickEvent(ClickEvent.runCommand("/strafe " + offer))
                     .hoverEvent(HoverEvent.showText(messages.get("warn.ban-hover", issuerPlaceholders))));
         }
     }

@@ -396,6 +396,7 @@ strafe:
   list-header: "<error><bold>Strafen <dark>| <muted>/strafe \\<Spieler> \\<Nummer>"
   list-entry: " <accent><number> <dark>| <type> <dark>| <white><reason> <dark>| <muted><duration>"
   list-entry-hover: "<muted>Wählt Strafe <accent><number> <muted>für <accent><player>"
+  offer-gone: "<error><bold>Strafe <arrow><reset><error>Diese Strafauswahl ist abgelaufen oder gilt nicht für dich. <muted>Nutze <accent>/strafe \\<Spieler><muted>."
 
 strike:
   usage: "<prefix><error>Falsche Benutzung! <muted>Nutze: <accent>/strike \\<Spieler> \\<Grund>"
@@ -438,6 +439,7 @@ warn:
     - "<prefix><error>zu vielen <accent>Warns<error> gebannt <error>werden."
   ban-click: "<success>Hier klicken<error>, um eine Strafe für \"<accent><player><error>\" zu wählen."
   ban-hover: "<success>/strafe <player> öffnen…"
+  uncertain: "<prefix><error>Die Datenbank hat nicht bestätigt, ob der Warn für \"<accent><player><error>\" gespeichert wurde. <muted>Prüfe es mit <accent>/warns get<muted>, bevor du erneut warnst."
 warns:
   usage: "<prefix><error>/warns \\<clear|get|list> [Spieler]"
   clear-all-confirm: "<success>Hier klicken<error>, um das Zurücksetzen aller Warns zu bestätigen."

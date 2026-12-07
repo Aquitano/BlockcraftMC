@@ -122,7 +122,7 @@ public final class ModerationActions {
                 if (existing.isPresent()) {
                     source.sendMessage(support.messages(source).get("strafe.overwrite"));
                 }
-                punishments.replace(target.get(), preset.type(), reason, issuer, preset.duration());
+                punishments.replace(target.get(), reference.name(), preset.type(), reason, issuer, preset.duration());
                 source.sendMessage(support.messages(source).get("strafe.done"));
             });
         }

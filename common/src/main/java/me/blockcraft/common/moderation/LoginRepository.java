@@ -97,11 +97,14 @@ public final class LoginRepository {
         this.db = db;
     }
 
-    /** Records the address, refused logins included, so a banned account's attempts still link it to its alts. */
-    public Gate gate(UUID player, byte[] addressHash, Duration altRetention) {
-        return db.queryOne(GATE, row -> new Gate(
+    /**
+     * Records the address, refused logins included, so a banned account's attempts still link it to its alts. Fails
+     * once the database takes longer than {@code readLimit} to answer.
+     */
+    public Gate gate(UUID player, byte[] addressHash, Duration altRetention, Duration readLimit) {
+        return db.bounded(readLimit, sql -> sql.queryOne(GATE, row -> new Gate(
                 row.getObject("id") == null ? Optional.empty() : Optional.of(PunishmentRepository.map(row)),
-                row.getBoolean("banned_alt")), player, addressHash, altRetention.toSeconds()).orElseThrow();
+                row.getBoolean("banned_alt")), player, addressHash, altRetention.toSeconds()).orElseThrow());
     }
 
     /** Remembers the player under their current name; {@code first_seen} keeps what the first login wrote. */
