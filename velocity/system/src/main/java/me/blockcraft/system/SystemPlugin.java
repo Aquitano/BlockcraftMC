@@ -110,6 +110,7 @@ import me.blockcraft.system.report.Reports;
 import me.blockcraft.system.motd.MotdListener;
 import me.blockcraft.system.motd.ReturningPlayers;
 import me.blockcraft.system.network.AnticheatBursts;
+import me.blockcraft.system.network.HostDisk;
 import me.blockcraft.system.network.HostMemory;
 import me.blockcraft.system.network.Incidents;
 import me.blockcraft.system.network.LagAlert;
@@ -372,6 +373,10 @@ public final class SystemPlugin {
         database.listen("bc_servers", server -> discoverNow.run(), discoverNow);
         forcedOccasions.follow(database);
         proxy.getScheduler().buildTask(this, new HostMemory(config.alerts(), incidents, logger))
+                .repeat(config.alerts().pollSeconds(), TimeUnit.SECONDS)
+                .schedule();
+        proxy.getScheduler().buildTask(this, new HostDisk(dataDirectory, config.alerts().minFreeDiskPercent(), incidents,
+                        logger))
                 .repeat(config.alerts().pollSeconds(), TimeUnit.SECONDS)
                 .schedule();
         proxy.getScheduler().buildTask(this, new AnticheatBursts(new AnticheatEvidenceRepository(database),
