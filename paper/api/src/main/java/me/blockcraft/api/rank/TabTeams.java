@@ -39,7 +39,8 @@ import java.util.UUID;
  * the primary one: a /rank on time and the shop only add an inheritance node; a nicked player sorts and reads as the
  * group their nick wears. Every player has their own scoreboard for the sidebar, so the teams are written to all of
  * them; entries are remembered per UUID because a nick changes the name the tab list is keyed by. Vanished players
- * get their own team per group, suffixed with a marker: only staff who see through vanish still list them. Players
+ * get their own team per group, suffixed with a marker: only staff who see through vanish still list them, and a
+ * client reads a team's entries, so their name is written to nobody else's scoreboard. Players
  * away from the keyboard get a team of their own with an AFK marker, unless they are vanished. A game that plays in
  * teams colours its players' names, in the tab list and above their heads, without taking the rank prefix away, and
  * a game whose players must not know each other by sight hides every name above a head for good. A rank change shows
@@ -104,7 +105,7 @@ public final class TabTeams implements Listener {
     /** The proxy's word on the pack arrives after the join, and whether a viewer sees badges depends on it. */
     @EventHandler
     public void onResourcePack(PlayerResourcePackStatusEvent event) {
-        entries.values().forEach(known -> show(event.getPlayer(), known));
+        entries.forEach((owner, known) -> show(event.getPlayer(), owner, known));
     }
 
     @EventHandler
@@ -128,7 +129,7 @@ public final class TabTeams implements Listener {
     /** No name shows above any head on this server from now on; the tab list still names everyone. */
     public void hideNameTags() {
         nameTagsHidden = true;
-        Bukkit.getOnlinePlayers().forEach(viewer -> entries.values().forEach(known -> show(viewer, known)));
+        Bukkit.getOnlinePlayers().forEach(viewer -> entries.forEach((owner, known) -> show(viewer, owner, known)));
     }
 
     /** A rank change reaches a player who is already listed; one still logging in is placed by the join. */
@@ -143,10 +144,11 @@ public final class TabTeams implements Listener {
         remove(player);
         var entry = entryOf(player);
         entries.put(player.getUniqueId(), entry);
-        Bukkit.getOnlinePlayers().forEach(viewer -> show(viewer, entry));
-        entries.values().forEach(known -> show(player, known));
+        Bukkit.getOnlinePlayers().forEach(viewer -> show(viewer, player.getUniqueId(), entry));
+        entries.forEach((owner, known) -> show(player, owner, known));
     }
 
+    /** A name can belong to two players at once, as a TTT mask gives its wearer a dead player's: the other keeps it. */
     public void remove(Player player) {
         var entry = entries.remove(player.getUniqueId());
         if (entry == null) {
@@ -158,6 +160,11 @@ public final class TabTeams implements Listener {
                 team.removeEntry(entry.name());
             }
         }
+        entries.forEach((owner, sharing) -> {
+            if (sharing.name().equals(entry.name()) && Bukkit.getPlayer(owner) != null) {
+                Bukkit.getOnlinePlayers().forEach(viewer -> show(viewer, owner, sharing));
+            }
+        });
     }
 
     private Entry entryOf(Player player) {
@@ -182,8 +189,10 @@ public final class TabTeams implements Listener {
                 color, player.getName());
     }
 
-    private void show(Player viewer, Entry entry) {
-        apply(Boards.of(viewer), entry, entry.prefix().shownTo(viewer), nameTagsHidden);
+    private void show(Player viewer, UUID owner, Entry entry) {
+        if (!vanished.hidesFrom(owner, viewer)) {
+            apply(Boards.of(viewer), entry, entry.prefix().shownTo(viewer), nameTagsHidden);
+        }
     }
 
     private static void apply(Scoreboard board, Entry entry, Component prefix, boolean nameTagsHidden) {

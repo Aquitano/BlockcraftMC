@@ -4,6 +4,7 @@ import me.blockcraft.api.BlockcraftApi;
 import me.blockcraft.api.proxy.ProxyMessaging;
 import me.blockcraft.api.task.SerialTasks;
 import me.blockcraft.api.vanish.VanishChangeEvent;
+import me.blockcraft.api.vanish.VanishedPlayers;
 import me.blockcraft.common.moderation.VanishRepository;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
@@ -26,7 +27,7 @@ import java.util.concurrent.ConcurrentHashMap;
  */
 public final class VanishService implements Listener {
 
-    public static final String SEE_PERMISSION = "blockcraft.core.vanish.see";
+    public static final String SEE_PERMISSION = VanishedPlayers.SEE_PERMISSION;
 
     private final Plugin plugin;
     private final VanishRepository repository;
