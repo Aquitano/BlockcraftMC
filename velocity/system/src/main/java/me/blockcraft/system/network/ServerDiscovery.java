@@ -22,20 +22,24 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
 
 /**
  * Mirrors {@code bc_servers} into the proxy's server list: backends appear when their heartbeat does and vanish
  * when it goes stale. A quiet server stopped its heartbeat, so a status ping, which needs no database, confirms it
- * every {@code staleSeconds} instead; it is trusted until a ping goes unanswered. Servers listed in velocity.toml are
- * left alone. A server that stops cleanly, as after every round and when the waker puts it to sleep, deletes its row
- * on the way down, so one that vanishes with its row still there crashed, was killed or lost the database, and is
- * recorded as an incident.
+ * every {@code staleSeconds} instead; it is trusted until a ping to its current address goes unanswered. A reply
+ * from an address it left does not count for the server that replaced it. Servers listed in velocity.toml are left
+ * alone. A server that stops cleanly, as after every round and when the waker puts it to sleep, deletes its row on the
+ * way down, so one that vanishes with its row still there crashed, was killed or lost the database, and is recorded as
+ * an incident.
  */
 public final class ServerDiscovery implements Runnable {
 
     private static final PingOptions QUIET_PING = PingOptions.builder().timeout(Duration.ofSeconds(5)).build();
+    private static final PingOptions WAKE_PING = PingOptions.builder().timeout(Duration.ofSeconds(3)).build();
 
     private final ProxyServer proxy;
     private final QuietMode quiet;
@@ -49,8 +53,8 @@ public final class ServerDiscovery implements Runnable {
     private final Logger logger;
     private final Map<String, ServerInfo> registered = new HashMap<>();
     private final Set<String> warnedUnreadable = new HashSet<>();
-    private final Map<String, Instant> pinged = new HashMap<>();
-    private final Set<String> unanswered = ConcurrentHashMap.newKeySet();
+    private final Map<ServerInfo, Instant> pinged = new HashMap<>();
+    private final Set<ServerInfo> unanswered = ConcurrentHashMap.newKeySet();
 
     /** {@code afterPoll} runs once the directory holds a fresh read, as on-demand servers need it to decide. */
     public ServerDiscovery(ProxyServer proxy, QuietMode quiet, ServerRepository servers, ServerDirectory directory,
@@ -69,11 +73,15 @@ public final class ServerDiscovery implements Runnable {
     }
 
     @Override
-    public synchronized void run() {
+    public void run() {
+        discover(false);
+    }
+
+    private synchronized void discover(boolean awaitFreshPings) {
         List<ServerRecord> alive;
         var unreadable = new HashSet<String>();
         try {
-            alive = answering(servers.alive(staleSeconds, unreadable::add));
+            alive = answering(servers.alive(staleSeconds, unreadable::add), awaitFreshPings);
             warnUnreadable(unreadable);
         } catch (DatabaseException e) {
             logger.warn("Could not read bc_servers, keeping the current server list", e);
@@ -109,35 +117,43 @@ public final class ServerDiscovery implements Runnable {
         quiet.observe(true, Instant.now());
         return EventTask.async(() -> {
             for (int attempt = 0; attempt < 2 && !directory.fresh(); attempt++) {
-                run();
+                discover(true);
             }
         });
     }
 
-    private List<ServerRecord> answering(List<ServerRecord> alive) {
-        var quiet = alive.stream().filter(ServerRecord::quiet).toList();
-        var names = quiet.stream().map(ServerRecord::name).collect(Collectors.toSet());
-        pinged.keySet().retainAll(names);
-        unanswered.retainAll(names);
+    private List<ServerRecord> answering(List<ServerRecord> alive, boolean awaitFreshPings) {
+        var quiet = alive.stream().filter(ServerRecord::quiet).map(server -> info(server.identity()))
+                .collect(Collectors.toSet());
+        pinged.keySet().retainAll(quiet);
+        unanswered.retainAll(quiet);
         var now = Instant.now();
+        var pings = new ArrayList<CompletableFuture<Void>>();
         for (var server : quiet) {
-            var last = pinged.get(server.name());
-            if (last == null || !now.isBefore(last.plusSeconds(staleSeconds))) {
-                pinged.put(server.name(), now);
-                ping(server.identity());
+            var last = pinged.get(server);
+            if (awaitFreshPings || last == null || !now.isBefore(last.plusSeconds(staleSeconds))) {
+                pinged.put(server, now);
+                pings.add(ping(server, awaitFreshPings ? WAKE_PING : QUIET_PING));
             }
         }
-        return alive.stream().filter(server -> !server.quiet() || !unanswered.contains(server.name())).toList();
+        if (awaitFreshPings) {
+            pings.forEach(CompletableFuture::join);
+        }
+        return alive.stream().filter(server -> !server.quiet() || !unanswered.contains(info(server.identity())))
+                .toList();
     }
 
-    private void ping(ServerIdentity server) {
-        proxy.createRawRegisteredServer(info(server)).ping(QUIET_PING).whenComplete((reply, failure) -> {
-            if (failure == null) {
-                unanswered.remove(server.name());
-            } else {
-                unanswered.add(server.name());
-            }
-        });
+    private CompletableFuture<Void> ping(ServerInfo server, PingOptions options) {
+        return proxy.createRawRegisteredServer(server).ping(options)
+                .orTimeout(options.getTimeout(), TimeUnit.MILLISECONDS)
+                .handle((reply, failure) -> {
+                    if (failure == null) {
+                        unanswered.remove(server);
+                    } else {
+                        unanswered.add(server);
+                    }
+                    return null;
+                });
     }
 
     private void recordUnclean(List<String> gone) {
