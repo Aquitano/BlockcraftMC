@@ -213,7 +213,7 @@ public class DatabaseIntegrationTest {
         db.update("INSERT INTO bc_unlocks (player_uuid, item) VALUES (?, 'tag.og')", player);
 
         var profile = logins.profile(player, "Veteran");
-        assertEquals(Map.of(PlayerSetting.LANGUAGE, "en"), profile.settings());
+        assertEquals(Map.of(PlayerSetting.LANGUAGE, "en", PlayerSetting.WELCOME, "pending"), profile.settings());
         assertEquals(java.util.Set.of(ignored), profile.ignored());
         assertTrue(profile.vanished());
         assertEquals(Optional.of("Felix_HD"), profile.nick().map(Nick::name));

@@ -38,6 +38,11 @@ public enum PlayerSetting {
     STERNENFRONT_CLASS("sternenfront-class"),
     /** The lobby changelog's version the player last saw, so it opens once after each update. */
     SEEN_CHANGELOG("seen-changelog"),
+    /**
+     * Stored at a first join and cleared once the lobby showed the language choice and the rules, so a first session
+     * that ends before them, such as one refusing the resource pack, shows them on the next.
+     */
+    WELCOME("welcome"),
     /** The {@code /ptime} clock in ticks, kept across servers for the players who may set their own. */
     PLAYER_TIME("player-time", null, "blockcraft.core.ptime"),
     PRIVATE_MESSAGES("private-messages", PlayerSetting.ON),
