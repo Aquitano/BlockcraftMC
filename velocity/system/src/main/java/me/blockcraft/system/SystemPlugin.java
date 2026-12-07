@@ -410,13 +410,13 @@ public final class SystemPlugin {
         proxy.getScheduler().buildTask(this, quiet.whileActive(friends::purgeExpiredRequests))
                 .repeat(config.friends().requestMinutes(), TimeUnit.MINUTES)
                 .schedule();
-        proxy.getScheduler().buildTask(this, () -> {
+        proxy.getScheduler().buildTask(this, quiet.whileActive(() -> {
                     try {
                         friends.announceAnniversaries();
                     } catch (DatabaseException e) {
                         logger.warn("Could not announce friendship anniversaries", e);
                     }
-                })
+                }))
                 .repeat(1, TimeUnit.MINUTES)
                 .schedule();
         proxy.getScheduler().buildTask(this, quiet.whileActive(() -> {
