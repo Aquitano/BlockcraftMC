@@ -47,12 +47,7 @@ public final class WarnCommands {
     private record PendingClear(String players, Instant askedAt) {
     }
 
-    private record ForcedWarn(UUID target, Optional<String> reason, Instant at) {
-
-        boolean repeats(ForcedWarn earlier) {
-            return target.equals(earlier.target) && reason.equals(earlier.reason)
-                    && Duration.between(earlier.at, at).compareTo(CONFIRM_TTL) <= 0;
-        }
+    private record ForcedWarn(PlayerReference issuer, UUID target, Optional<String> reason) {
     }
 
     private final CommandSupport support;
@@ -63,7 +58,8 @@ public final class WarnCommands {
     private final SystemConfig config;
     private final Messages messages;
     private final StrafeOffers strafeOffers;
-    private final Map<PlayerReference, ForcedWarn> lastForcedWarn = new ConcurrentHashMap<>();
+    /** When each offline warn was last confirmed; a repeat within {@link #CONFIRM_TTL} is a double click or a retry. */
+    private final Map<ForcedWarn, Instant> forcedWarns = new ConcurrentHashMap<>();
     private final Map<PlayerReference, PendingClear> pendingClears = new ConcurrentHashMap<>();
 
     public WarnCommands(CommandSupport support, ProxyServer proxy, PlayerLookup lookup, PlayerVisibility visibility,
@@ -135,7 +131,6 @@ public final class WarnCommands {
         }
         var issuer = CommandSupport.sender(source);
         if (!forced) {
-            lastForcedWarn.remove(issuer);
             source.sendMessage(support.messages(source).get("warn.offline"));
             var placeholders = Placeholder.unparsed("player", target.get().name());
             source.sendMessage(support.messages(source).get("warn.offline-click", placeholders)
@@ -143,11 +138,17 @@ public final class WarnCommands {
                     .hoverEvent(HoverEvent.showText(messages.get("warn.offline-hover", placeholders))));
             return;
         }
-        var attempt = new ForcedWarn(target.get().uuid(), reason, Instant.now());
-        if (lastForcedWarn.merge(issuer, attempt, (earlier, next) -> next.repeats(earlier) ? earlier : next) != attempt) {
+        var attempt = new ForcedWarn(issuer, target.get().uuid(), reason);
+        Instant now = Instant.now();
+        forcedWarns.values().removeIf(at -> !recent(at, now));
+        if (forcedWarns.compute(attempt, (key, earlier) -> earlier != null && recent(earlier, now) ? earlier : now) != now) {
             return;
         }
-        apply(source, target.get(), reason, () -> lastForcedWarn.remove(issuer, attempt));
+        apply(source, target.get(), reason, () -> forcedWarns.remove(attempt, now));
+    }
+
+    private static boolean recent(Instant at, Instant now) {
+        return Duration.between(at, now).compareTo(CONFIRM_TTL) <= 0;
     }
 
     /**
