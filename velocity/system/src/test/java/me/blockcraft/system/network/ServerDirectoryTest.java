@@ -333,7 +333,7 @@ public class ServerDirectoryTest {
 
     @Test
     public void aFollowerAlreadyOnTheDestinationCountsOnceAndMayLeaveOnTheirOwn() {
-        var directory = directoryOf(game("quicksg-1", 1, 3), game("quicksg-2", 0, 3));
+        var directory = directoryOf(game("quicksg-1", 1, 2), game("quicksg-2", 0, 2));
         var follower = player();
         fake.connect(follower, "quicksg-1");
 
