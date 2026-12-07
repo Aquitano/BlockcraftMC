@@ -1168,7 +1168,7 @@ public final class SternenfrontGame implements RoundHost.Game {
     private void tickRound() {
         tick++;
         if (!hold.fighting()) {
-            hold.close(tick).ifPresent(this::closeRound);
+            guarded("round close", () -> hold.close(tick).ifPresent(this::closeRound));
             return;
         }
         guarded("effects", () -> effects.tick(tick));
