@@ -143,6 +143,7 @@ public final class BlockcraftCorePlugin extends JavaPlugin {
                         Duration.ofSeconds(Math.clamp(anticheat.integer("notice-cooldown-seconds"), 1, 3600)),
                         anticheatHistory, historySettings.pending(),
                         new FlagBursts(Math.max(2, anticheat.integer("burst-players")),
+                                Math.max(1, anticheat.integer("burst-min-violations")),
                                 Duration.ofMinutes(Math.clamp(anticheat.integer("burst-minutes"), 1, 60))));
             } catch (LinkageError | RuntimeException e) {
                 getSLF4JLogger().error("GrimAC's API did not take the anticheat notices; Grim still alerts on the console", e);
