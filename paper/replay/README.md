@@ -71,4 +71,5 @@ incomplete files older than the retention time plus one hour, and keeps the `.ke
 
 Recordings use a versioned, compressed binary format. Publication markers let the replay server recover history entries
 after a database failure. Playback requires the recording's Minecraft version to match the server exactly. Format
-versions 2 and 3 still play, without what they lack. Version 1 does not.
+version 5 leaves out a chunk's air, so a server that reads only up to version 4 refuses it instead of dropping block
+changes outside the stored height. Versions 2 to 4 still play, without what they lack. Version 1 does not.

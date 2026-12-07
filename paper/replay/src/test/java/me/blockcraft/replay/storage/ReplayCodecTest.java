@@ -133,6 +133,18 @@ public class ReplayCodecTest {
         assertEquals(List.of(), frame.props());
     }
 
+    @Test
+    public void archivesOfEveryOlderReadableVersionStillLoad() throws Exception {
+        var chunk = new ReplayEvent.Chunk(0, new UUID(0, 1), -1, 2, -64, 384,
+                List.of("minecraft:air"), new int[384 * 256]);
+        var daytime = new ReplayEvent.Daytime(1, new UUID(0, 1), 13_000);
+        byte[] encoded = encode(header(), List.of(chunk, daytime));
+        for (byte version = 2; version < 5; version++) {
+            encoded[7] = version;
+            assertEquals(List.of(chunk, daytime), decode(encoded).events());
+        }
+    }
+
     private static ReplayEvent.Actor actor(ReplayHeader header, byte[] hand) {
         return new ReplayEvent.Actor(header.participants().getFirst().id(), new UUID(0, 1),
                 1, 65, 1, 0, 0, "STANDING",
