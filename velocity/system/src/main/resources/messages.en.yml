@@ -41,7 +41,7 @@ play:
     lobby: Lobby
     story: <primary>Mission
     replay: Replay
-  usage: '<prefix><error>Usage: /play \<game>'
+  usage: "<prefix><error>Usage: /play \\<game>"
   starting: "<prefix><muted>The server for <game> <muted>is starting. You'll connect when it's ready, in about a minute."
   waiting: "<prefix><muted>The server for <game> <muted>is starting. You'll connect when it's ready."
   start-failed: "<prefix><error>Could not start the server for <game><error>. Try again shortly."
@@ -68,8 +68,8 @@ login:
     - " <muted>Try again in a few minutes."
 
 msg:
-  usage: "<prefix><error>Use /msg \\<name> \\<message>"
-  reply-usage: "<prefix><error>Use /r \\<message>"
+  usage: "<prefix><error>Usage: /msg \\<player> \\<message>"
+  reply-usage: "<prefix><error>Usage: /r \\<message>"
   self:
     - "<prefix><error>You can't message yourself. <muted>Your echo has the day off."
     - "<prefix><error>You can't message yourself. <muted>Enderman Mail doesn't deliver thoughts."
@@ -83,9 +83,9 @@ msg:
   afk: "<prefix><accent><player> <muted>is AFK and can read your message later."
 ignore:
   usage:
-    - "<prefix><muted>Ignore: <accent>/ignore \\<player>"
-    - "<prefix><muted>Stop ignoring: <accent>/unignore \\<player>"
-    - "<prefix><muted>Your list: <accent>/ignore list"
+    - "<prefix><error>Usage: /ignore \\<player> to ignore someone"
+    - "<prefix><error>Usage: /unignore \\<player> to stop ignoring someone"
+    - "<prefix><error>Usage: /ignore list for your list"
   unknown: "<prefix><error>The network doesn’t know <accent><player><error>."
   self: "<prefix><muted>Sometimes that would be nice. You can't do it, though."
   staff: "<prefix><error>You can't ignore staff members."
@@ -111,12 +111,12 @@ party:
     - "<primary>Party <arrow><reset><muted>Transfer leadership: <accent>/party promote \\<player>"
     - "<primary>Party <arrow><reset><muted>Ask for an invitation: <accent>/party join \\<Leader>"
     - "<primary>Party <arrow><reset><muted>Party-Chat: <accent>/pc \\<message>"
-  join-usage: "<primary>Party <arrow><reset><muted>Use: <accent>/party join \\<Leader>"
-  invite-usage: "<primary>Party <arrow><reset><muted>Use: <accent>/party invite \\<player>"
+  join-usage: "<primary>Party <arrow><reset><error>Usage: /party join \\<player>"
+  invite-usage: "<primary>Party <arrow><reset><error>Usage: /party invite \\<player>"
   invite-no-permission: "<primary>Party <arrow><reset><error>You don't have permission to invite players."
-  kick-usage: "<primary>Party <arrow><reset><muted>Use: <accent>/party kick \\<player>"
+  kick-usage: "<primary>Party <arrow><reset><error>Usage: /party kick \\<player>"
   kick-no-permission: "<primary>Party <arrow><reset><error>You don't have permission to remove players."
-  promote-usage: "<primary>Party <arrow><reset><muted>Use: <accent>/party promote \\<player>"
+  promote-usage: "<primary>Party <arrow><reset><error>Usage: /party promote \\<player>"
   target-offline: "<primary>Party <arrow><reset><error>That player isn't online."
   target-not-leader: "<primary>Party <arrow><reset><error>That player isn't a party leader."
   target-in-party: "<primary>Party <arrow><reset><error>That player is already in a party."
@@ -166,7 +166,7 @@ party:
   kicked-leader: "<primary>Party <arrow><reset><success>You removed <accent><player><success> from the party."
   kicked-members: "<primary>Party <arrow><reset><accent><player><error> was removed from the party."
   chat: "<primary>Party <arrow><reset><error><player><white>: <accent><message>"
-  chat-usage: "<primary>Party <arrow><reset><muted>Enter a message to send to your party."
+  chat-usage: "<primary>Party <arrow><reset><error>Usage: /pc \\<message>"
   chat-empty: "<primary>Party <arrow><reset><muted>The message can't be empty."
   leader-moved: "<primary>Party <arrow><reset><success>The party joined <accent><server><success>."
   following: "<primary>Party <arrow><reset><success>You follow the party to <accent><server><success>."
@@ -268,7 +268,7 @@ ping:
 online: "<prefix><muted>There <unit:'0#are|1#is|1<are'> <accent><count> <muted><unit:'0#players|1#player|1<players'> online."
 mod: "<prefix><muted>There <unit:'0#are|1#is|1<are'> <accent><count> <muted><unit:'0#staff members|1#staff member|1<staff members'> online."
 seen:
-  usage: '<prefix><muted>Usage: <error>/seen \<player>'
+  usage: "<prefix><error>Usage: /seen \\<player>"
   online: "<prefix><accent><player> <muted>is online <dark>● <accent><server>"
   offline: "<prefix><accent><player> <muted>was last online <accent><time> <muted>ago."
 playtime:
@@ -303,11 +303,11 @@ friends:
     - '<primary>Friends <arrow><reset><muted>Remove a friend: <accent>/friend remove \<player>'
     - "<primary>Friends <arrow><reset><muted>List friends: <accent>/friends"
     - '<primary>Friends <arrow><reset><muted>Join or spectate a friend: <accent>/friend jump \<player>'
-  usage-add: '<primary>Friends <arrow><reset><muted>Usage: <accent>/friend add \<player>'
-  usage-accept: '<primary>Friends <arrow><reset><muted>Usage: <accent>/friend accept \<player>'
-  usage-deny: '<primary>Friends <arrow><reset><muted>Usage: <accent>/friend deny \<player>'
-  usage-remove: '<primary>Friends <arrow><reset><muted>Usage: <accent>/friend remove \<player>'
-  usage-jump: '<primary>Friends <arrow><reset><muted>Usage: <accent>/friend jump \<player>'
+  usage-add: "<primary>Friends <arrow><reset><error>Usage: /friend add \\<player>"
+  usage-accept: "<primary>Friends <arrow><reset><error>Usage: /friend accept \\<player>"
+  usage-deny: "<primary>Friends <arrow><reset><error>Usage: /friend deny \\<player>"
+  usage-remove: "<primary>Friends <arrow><reset><error>Usage: /friend remove \\<player>"
+  usage-jump: "<primary>Friends <arrow><reset><error>Usage: /friend jump \\<player>"
   unknown: "<primary>Friends <arrow><reset><error>The network doesn't know <accent><player><error>."
   self: "<primary>Friends <arrow><reset><muted>You're already your own best friend."
   already: "<primary>Friends <arrow><reset><muted><player> <muted>is already your friend."
@@ -345,7 +345,7 @@ friends:
   joined-anniversary-one: "<primary>Friends <arrow><reset><success><player> <success>is online and celebrating <accent>one year <ip><success>."
   left: "<primary>Friends <arrow><reset><muted><player> <muted>is now offline."
 duel:
-  usage: "<prefix><muted>/duel <Player> opens the duel rules in the lobby. In the Duel Zone, hit a player with the challenge sword. Use /duel cancel to withdraw your invitation."
+  usage: "<prefix><error>Usage: /duel \\<player> for the duel rules in the lobby, or /duel cancel to withdraw your invitation. In the Duel Zone, hit a player with the challenge sword."
   unavailable: "<prefix><error>You cannot challenge this player right now."
   self: "<prefix><error>You cannot challenge yourself."
   busy:
@@ -379,7 +379,7 @@ duel:
     mlgrush: "<duell>MLG Rush"
     throw: "<duell>Throw Fight"
 report:
-  usage: "<error>Reports <arrow><reset><muted>Usage: <error>/report [player] [reason] [details]"
+  usage: "<error>Reports <arrow><reset><error>Usage: /report [player] [reason] [details]"
   notify:
     status-on: "<error>Reports <arrow><reset><muted>Notifications: <success>ON"
     status-off: "<error>Reports <arrow><reset><muted>Notifications: <error>OFF"
@@ -387,7 +387,7 @@ report:
     already-disabled: "<error>Reports <arrow><reset><muted>Report notifications are already <error>OFF<reset>."
     enabled: "<error>Reports <arrow><reset><muted>Report notifications are now <success>ON<reset>."
     already-enabled: "<error>Reports <arrow><reset><muted>Report notifications are already <success>ON<reset>."
-    usage: "<error>Reports <arrow><reset><muted>Toggle notifications with <error>/report notify [on|off]"
+    usage: "<error>Reports <arrow><reset><error>Usage: /report notify [on|off] to turn notifications on or off"
     failed: "<error>Reports <arrow><reset><error>Could not save your setting. Try again."
   unknown-player: "<error>Reports <arrow><reset><error>This player is unknown or not visible."
   self: "<error>Reports <arrow><reset><muted>You cannot report yourself!"
@@ -427,7 +427,7 @@ moderation:
   issuer-outranks: <prefix><error>This was issued by someone who outranks you.
   error: <prefix><error>Could not save this punishment. Try again.
 ban:
-  use-strafe: <prefix><muted>Use <accent>/strafe \<player> \<number>
+  use-strafe: "<prefix><error>Usage: /strafe \\<player> \\<number>"
   notify:
   - <error><bold>Punishment <arrow><reset><error><player><muted> was banned from the <error>network <muted>.
   - '<error><bold>Punishment <arrow><reset><muted>Reason: <error><reason>'
@@ -456,7 +456,7 @@ ban:
   - ' <muted>or on TeamSpeak:'
   - ' <accent><teamspeak>'
 mute:
-  use-strafe: <prefix><muted>Use <accent>/strafe \<player> \<number>
+  use-strafe: "<prefix><error>Usage: /strafe \\<player> \\<number>"
   notify:
   - <prefix><muted>Player <error><player> <muted>was muted.
   - '<prefix><muted>Reason: <error><reason>'
@@ -486,19 +486,19 @@ mute:
   - ' <accent><teamspeak>'
   check-failed: <prefix><error>Could not check your message. Try again shortly.
 unban:
-  usage: <prefix><muted>Usage:<error> /unban \<player>
+  usage: "<prefix><error>Usage: /unban \\<player>"
   not-banned: <prefix><muted>This <error>player <muted>is not banned.
   done: <prefix><muted>This <error>player <muted>has been unbanned.
   notify:
   - <error><bold>Punishment <arrow><reset><muted>Player <accent><player> <muted>was unbanned by <error><issuer><muted>.
 unmute:
-  usage: <prefix><muted>Usage:<error> /unmute \<player>
+  usage: "<prefix><error>Usage: /unmute \\<player>"
   not-muted: <prefix><muted>This <error>player <muted>is not muted.
   done: <prefix><muted>This <error>player <muted>has been unmuted.
   notify:
   - <prefix><muted>Player <error><player> <muted>was unmuted by <error><issuer><muted>.
 tempban:
-  usage: <prefix><muted>Usage:<error> /tempban \<player> \<duration> \<reason>
+  usage: "<prefix><error>Usage: /tempban \\<player> \\<duration> \\<reason>"
   unbannable: <prefix><error>You cannot ban this player!
   already-banned: <prefix><muted>This <error>player <muted>is already banned.
   too-long: <prefix><error>A ban can last up to <accent><days> days<error>. For a permanent ban, use <accent>/strafe<error>.
@@ -507,7 +507,7 @@ tempban:
   - '<prefix><muted>Units: <error>s <muted>| <error>m <muted>| <error>h <muted>| <error>d <muted>| <error>w <muted>| <error>mon <muted>| <error>y'
   done: <prefix><muted>Player <error><player><muted> was banned.
 tempmute:
-  usage: '<prefix><error>Usage: /tempmute \<player> \<duration> \<reason>'
+  usage: "<prefix><error>Usage: /tempmute \\<player> \\<duration> \\<reason>"
   already-muted: <prefix><error>This player is already muted.
   too-long: <prefix><error>A mute can last up to <accent><days> days<error>. For a permanent mute, use <accent>/strafe<error>.
   units: *id001
@@ -525,7 +525,7 @@ mutelist:
   newest: <prefix><muted>Showing the latest <accent><shown> <muted>entries.
   count: '<prefix><muted>Muted players: <accent><count>'
 kick:
-  usage: <prefix><muted>Use <error>/kick \<player> \<reason>
+  usage: "<prefix><error>Usage: /kick \\<player> \\<reason>"
   offline: <prefix><muted>This <error>player <muted>is offline.
   done: <prefix><muted>You kicked the <error>player <muted>from the network.
   notify:
@@ -535,7 +535,7 @@ kick:
   - <muted>You were kicked from the <primary><ip> network<muted>.
   - ' <muted>Reason: <white><reason>'
 check:
-  usage: '<prefix><muted>Usage: <error>/check \<player>'
+  usage: "<prefix><error>Usage: /check \\<player>"
   banned:
   - <prefix><dark><strikethrough>---------------------------------
   - ''
@@ -566,7 +566,7 @@ check:
   - <prefix><dark><strikethrough>---------------------------------
   - ''
 history:
-  usage: '<prefix><muted>Usage: <error>/history \<player>'
+  usage: "<prefix><error>Usage: /history \\<player>"
   header: '<prefix><muted>Punishments for <accent><player><muted>: <accent><bans> <muted>bans <dark>| <accent><mutes> <muted>mutes'
   empty: <prefix><muted>No punishments recorded for <accent><player><muted>.
   entry: <prefix><type> <dark>| <muted><date> <dark>| <accent><issuer> <dark>| <muted><reason> <dark>| <muted><duration><revoked>
@@ -576,7 +576,7 @@ history:
   type-mute: <accent>Mute
   date-format: yyyy-MM-dd HH:mm
 stafflog:
-  usage: '<prefix><muted>Usage: <error>/stafflog \<player> [page]'
+  usage: "<prefix><error>Usage: /stafflog \\<player> [page]"
   empty: <prefix><muted>No staff actions by or against <accent><player> <muted>are recorded.
   no-page: '<prefix><error>That page doesn''t exist. <muted>Pages: <accent><pages>'
   header: <prefix><primary>Staff actions by and against <accent><player> <dark>| <muted>Page <accent><page><muted>/<accent><pages> <dark>| <accent><total> <muted>entries
@@ -635,7 +635,7 @@ strafe:
   list-entry-hover: <muted>Picks punishment <accent><number> <muted>for <accent><player>
   offer-gone: <error><bold>Punishment <arrow><reset><error>This punishment offer has expired or is not yours. <muted>Use <accent>/strafe \<player><muted>.
 strike:
-  usage: <prefix><error>Incorrect usage. <muted>Use <accent>/strike \<player> \<reason>
+  usage: "<prefix><error>Usage: /strike \\<player> \\<reason>"
   offline: <prefix><error>This player isn't online!
   target-needs-permission: '<prefix><error>Grant the group of <accent><player><error> this permission: <accent><permission>'
   received: <prefix><error>You received a <accent><bold>strike <reset><error>! <dark>[<accent>#<count><dark>]
@@ -650,15 +650,15 @@ strikes:
   entry: '<prefix><muted>Reason <number>: <white><reason> <dark>(<muted><issuer><dark>)'
   footer: <prefix><dark><strikethrough>-----------------------------
 showstrikes:
-  usage: '<prefix><error>Usage: <accent>/showstrikes \<player>'
+  usage: "<prefix><error>Usage: /showstrikes \\<player>"
 delstrike:
-  usage: '<prefix><error>Usage: <accent>/delstrike \<player>'
+  usage: "<prefix><error>Usage: /delstrike \\<player>"
   none: <prefix><error>This player has no strikes!
   done: <prefix><muted>A strike was removed from <accent><player><muted> <dark>[<accent>#<number><dark>]
   received: <prefix><muted>One of your strikes was removed! <dark>[<accent>#<number><dark>]
   remaining: '<prefix><muted>Remaining strikes: <accent><remaining>'
 warn:
-  usage: <prefix><error>/warn \<player> [reason]
+  usage: "<prefix><error>Usage: /warn \\<player> [reason]"
   protected: <prefix><muted>You cannot warn this <error>player<muted>.
   offline: '<prefix><muted>The <error>player<muted> is offline or could not be found. '
   offline-click: <success>Click here<error> to warn "<accent><player><error>" anyway.
@@ -676,7 +676,7 @@ warn:
   ban-hover: <success>Open /strafe <player>…
   uncertain: <prefix><error>The database did not confirm whether the warning for "<accent><player><error>" was stored. <muted>Check with <accent>/warns get<muted> before you warn again.
 warns:
-  usage: <prefix><error>/warns \<clear|get|list> [player]
+  usage: "<prefix><error>Usage: /warns \\<clear|get|list> [player]"
   clear-all-confirm: <success>Click here<error> to confirm clearing all warnings.
   clear-confirm: <success>Click here<error> to confirm clearing the warnings for "<accent><player><error>".
   clear-hover: <success>Clear all warnings…
@@ -697,7 +697,7 @@ werbung:
 tc:
   online-header: '<error>Team Chat <arrow><reset><muted>Currently in team chat:'
   online-entry: <muted>   - <error><player><muted> -<error> <server>
-  usage: <error>Team Chat <arrow><reset><muted>Use <accent>/tc \<message> <muted>to message all staff members.
+  usage: "<error>Team Chat <arrow><reset><error>Usage: /tc \\<message> to message all staff members."
   format: '<error>Team Chat <arrow><reset><accent><player><reset> (<server>): <primary><message>'
 watch:
   joined: '<prefix><error><player> <muted>is online: <accent><reports> <muted>open reports and <accent><punishments> <muted>punishments in the past <accent><days> <muted>days.'
@@ -763,7 +763,7 @@ freeze:
   quit-punished: <prefix><error><player> <muted>left the network while frozen and was automatically punished.
   switch-denied: <prefix><error>You are frozen and cannot switch servers.
 alts:
-  usage: '<prefix><muted>Usage: <error>/alts \<player>'
+  usage: "<prefix><error>Usage: /alts \\<player>"
   none: <prefix><muted>No other accounts shared a connection with <accent><player> <muted>in the past <accent><days> <muted>days.
   header: '<prefix><accent><count> <muted>accounts shared a connection with <accent><player> <muted>in the last <accent><days> <muted>days:'
   entry: <prefix><bullet><accent><player> <dark>| <muted>last seen <time> ago<ban-flag><mute-flag>
@@ -776,11 +776,11 @@ alts:
   - ' <muted>Think this is a mistake? Contact us on the forum:'
   - ' <primary><website>/Forum'
 find:
-  usage: '<prefix><muted>Usage: /find \<player>'
+  usage: "<prefix><error>Usage: /find \\<player>"
   found: <prefix><success>The player is on <accent><server><success>.
   offline: <prefix><accent>The player is offline.
 goto:
-  usage: '<prefix><muted>Usage: /goto \<player>'
+  usage: "<prefix><error>Usage: /goto \\<player>"
   offline: <prefix><accent>The player is offline.
   already: <prefix><muted>You're already with <accent><player> <muted>on <accent><server><muted>.
   connecting: <prefix><muted>Connecting to <accent><server> <muted>to join <accent><player><muted>…
@@ -795,11 +795,11 @@ globalmute:
   enabled: <prefix><muted><accent>Global mute <muted>is now <success>on<muted>.
   disabled: <prefix><muted><accent>Global mute <muted>is now <error>off<muted>.
 chatslow:
-  usage: <prefix><muted>Use <error>/chatslow \<seconds> <muted>or <error>/chatslow off
+  usage: "<prefix><error>Usage: /chatslow \\<seconds> or /chatslow off"
   enabled: <prefix><muted>Chat is <accent>slowed<muted> to one message every <accent><seconds> seconds<muted>.
   disabled: <prefix><muted>Chat is no longer <accent>slowed<muted>.
 bc:
-  usage: <prefix><muted>Use <error>/bc \<message>
+  usage: "<prefix><error>Usage: /bc \\<message>"
   cooldown: "<prefix><muted>You can use this command again in <error><bold><seconds> <reset><muted><unit:'0#seconds|1#second|1<seconds'>."
   format:
   - ''
@@ -818,12 +818,12 @@ motd:
   - <muted>Website <dark>● <accent><website>
   - <muted>Shop <dark>● <accent><shop>
   usage:
-  - <prefix><error>/motd setdefault \<motd>
-  - <prefix><error>/motd add \<motd>
-  - <prefix><error>/motd del \<number>
-  - <prefix><error>/motd clear
-  - <prefix><error>/motd list
-  del-usage: <prefix><error>/motd del \<number>
+  - "<prefix><error>Usage: /motd setdefault \\<motd>"
+  - "<prefix><error>Usage: /motd add \\<motd>"
+  - "<prefix><error>Usage: /motd del \\<number>"
+  - "<prefix><error>Usage: /motd clear"
+  - "<prefix><error>Usage: /motd list"
+  del-usage: "<prefix><error>Usage: /motd del \\<number>"
   del-range: <prefix><error>/motd del \<number 1-<max>>
   list-header: <prefix><dark>----------<primary>Server List Messages<dark>----------
   list-default: '<prefix><primary>Default message: <muted><motd>'
@@ -868,7 +868,7 @@ restart:
   kick-screen: <prefix><muted>The network is restarting and will be back shortly.
   already-pending: <prefix><error>A restart is already underway.
 rank:
-  usage: '<prefix><muted>Usage: <error>/rank \<player> [rank] [duration]'
+  usage: "<prefix><error>Usage: /rank \\<player> [rank] [duration]"
   current: <prefix><accent><player> <muted>has rank <accent><rank><muted>.
   current-temporary: <prefix><accent><player> <muted>has rank <accent><rank> <muted>until <accent><until><muted>, then returns to <accent><fallback><muted>.
   done: <prefix><accent><player> <muted>now has rank <accent><rank><muted>.
@@ -907,7 +907,7 @@ list:
   - ' '
   - <muted><bold><strikethrough>------------  <accent><bold><ip> Network <dark><bold>- <muted><bold>List <muted><bold><strikethrough>------------
 whois:
-  usage: '<prefix><muted>Usage: <error>/whois \<player>'
+  usage: "<prefix><error>Usage: /whois \\<player>"
   lines:
   - <prefix><dark><strikethrough>---------------------------------
   - '<prefix><muted>Player: <accent><player>'
@@ -1042,8 +1042,8 @@ support:
   staff-click: "<primary>Support <arrow><reset><muted>Click <accent><bold>HERE<reset> <muted>to take the request!"
   staff-click-hover: "<error>Click to take the support request."
   staff-footer: "<dark><strikethrough>---------------------------------"
-  accept-usage: '<primary>Support <arrow><reset><error>Usage: /support accept \<player>'
-  close-usage: '<primary>Support <arrow><reset><error>Usage: /support close \<player>'
+  accept-usage: "<primary>Support <arrow><reset><error>Usage: /support accept \\<player>"
+  close-usage: "<primary>Support <arrow><reset><error>Usage: /support close \\<player>"
   target-offline: "<primary>Support <arrow><reset><error>Player <accent><player> <error>is offline."
   no-request: "<primary>Support <arrow><reset><error>This player has no open support request."
   already-assigned: "<primary>Support <arrow><reset><error>Another staff member is already helping <accent><player><error>."

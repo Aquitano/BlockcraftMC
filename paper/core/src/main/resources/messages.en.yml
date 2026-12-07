@@ -72,7 +72,7 @@ nick:
   auto-off: "<prefix><muted>You're back to using your real name in the lobby."
 report:
   reason-missing: "<prefix><error>Choose a valid reason or provide details."
-  usage: "<prefix><error>Use /report [Player] [Reason] [Details]"
+  usage: "<prefix><error>Usage: /report [player] [reason] [details]"
   invalid-player: "<prefix><error>That isn't a valid player name."
   self: "<prefix><muted>Honest of you, but you can't report yourself."
   too-long: "<prefix><error>The reason and details together must be no more than <max> characters."
@@ -121,10 +121,10 @@ invsee:
   read-only: "<prefix><muted>Read only. You do not have permission to edit this inventory."
   editable: "<prefix><muted>You can edit this inventory. Changes take effect immediately."
 sethealth:
-  usage: "<prefix><error>Usage: /sethealth [name] [health]"
+  usage: "<prefix><error>Usage: /sethealth \\<player> \\<health>"
   done: "<prefix><white><player><muted> now has <white><health><muted> health!"
 skull:
-  usage: "<prefix><muted>Usage: <white>/skull [name]"
+  usage: "<prefix><error>Usage: /skull \\<player>"
   received: "<prefix><muted>You received the head of <white><player><muted>!"
 speed:
   usage: '<prefix><error>Usage: /speed \<1-10> [walk|fly] [player]'
@@ -133,7 +133,7 @@ speed:
   walk-other: "<prefix><muted>The walking speed for <accent><player> <muted>is now <accent><speed><muted>."
   fly-other: "<prefix><muted>The flying speed for <accent><player> <muted>is now <accent><speed><muted>."
 sudo:
-  usage: '<prefix><error>Usage: /sudo \<name> \<message>'
+  usage: "<prefix><error>Usage: /sudo \\<player> \\<message>"
   done: "<prefix><muted>Player <white><player> <muted>will now enter <white><message><muted>."
   protected: "<prefix><error>You cannot use /sudo on this player!"
 kill:
@@ -158,10 +158,10 @@ tphere:
   done: "<prefix><muted>You teleported <accent><player><muted> to you."
   many: "<prefix><muted>You teleported <accent><count> <muted>players to you."
 tpall:
-  usage: '<prefix><error>Usage: /tpall \<player>'
+  usage: "<prefix><error>Usage: /tpall [player]"
   done: "<prefix><accent><count> <muted>players teleported to <accent><player><muted>."
 back:
-  usage: '<prefix><error>Usage: /back \<player>'
+  usage: "<prefix><error>Usage: /back [player]"
   none: "<prefix><error>You have not been moved by a teleport command yet."
   none-other: "<prefix><error><player> <muted>has not been moved by a teleport command yet."
   done: "<prefix><muted>You returned to your previous location."
@@ -209,7 +209,7 @@ vanish:
   enabled: "<prefix><muted>You are now invisible!"
   disabled: "<prefix><muted>You are visible again!"
 freeze:
-  usage: "<prefix><error>Usage: /freeze <Name>"
+  usage: "<prefix><error>Usage: /freeze \\<player>"
   frozen: "<prefix><muted>You froze <white><player><muted>."
   unfrozen: "<prefix><muted>You unfroze <white><player><muted>."
   released: "<prefix><success>You have been unfrozen."
@@ -231,7 +231,7 @@ staff:
   tool-denied: "<prefix><error>You do not have permission to use this tool."
   no-reports: "<prefix><error>The report list is only available in the lobby."
   spectating: "<prefix><muted>You are spectating <accent><player><muted>. Sneak to stop."
-  spec-usage: '<prefix><muted>Use /spec \<player> or /spec stop.'
+  spec-usage: "<prefix><error>Usage: /spec \\<player> or /spec stop"
   spec-requires-staff: "<prefix><error>Enter staff mode first with /staff."
   spec-unavailable: "<prefix><error>You cannot spectate this player right now."
   spec-failed: "<prefix><error>Could not start spectating."
@@ -267,7 +267,7 @@ clear:
   done: "<prefix><muted>Removed <accent><count> <muted>items from the inventory of <accent><player><muted>."
   found: "<prefix><accent><player> <muted>has <accent><count> <muted>matching items."
 connect:
-  usage: "<prefix><error>Usage: /connect [server name]"
+  usage: "<prefix><error>Usage: /connect \\<server>"
   done: "<prefix><muted>You are joining <white><server>"
 reflash:
   done: "<prefix><muted>All players should now be visible!"
@@ -327,7 +327,7 @@ anticheat:
   notice: "<prefix><error>Anticheat<dark>: <accent><player> <muted>triggered <error><check> <dark>(<muted>VL <accent><vl><dark>) <muted>on <accent><server>"
   details: "<muted><description><newline><dark><verbose>"
   history:
-    usage: "<prefix><muted>Usage: /anticheat history [player|UUID]"
+    usage: "<prefix><error>Usage: /anticheat history [player|UUID]"
     header: "<prefix><primary>Anticheat History <dark>· <muted>Latest 20 alerts from the last <accent><days> <muted>days"
     empty: "<prefix><muted>No saved alerts found."
     unknown: "<prefix><error>Unknown player. Use the actual name or UUID."
