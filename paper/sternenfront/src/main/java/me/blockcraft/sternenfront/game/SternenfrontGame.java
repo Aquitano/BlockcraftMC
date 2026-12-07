@@ -2155,8 +2155,7 @@ public final class SternenfrontGame implements RoundHost.Game {
         cleanUp();
         music.finish(won);
         won.ifPresent(faction -> {
-            decision.winners().forEach(id -> Optional.ofNullable(Bukkit.getPlayer(id)).ifPresentOrElse(summary::awardWin,
-                    () -> summary.awardWin(id, Optional.ofNullable(shownOnLeaving.get(id)))));
+            decision.winners().forEach(this::awardWin);
             if (summary.winnerNames().isEmpty()) {
                 summary.defeatedBy(PlainTextComponentSerializer.plainText().serialize(factionDisplay(faction)));
             }
@@ -2200,6 +2199,18 @@ public final class SternenfrontGame implements RoundHost.Game {
         announce(decision.honours());
         career.close(tally.lines());
         refreshAll();
+    }
+
+    /** A vanished winner is paid like one who left, without the win effect that would show where they stand, and unnamed. */
+    private void awardWin(UUID id) {
+        var online = Bukkit.getPlayer(id);
+        if (online == null) {
+            summary.awardWin(id, Optional.ofNullable(shownOnLeaving.get(id)));
+        } else if (BlockcraftApi.get().isVanished(online)) {
+            summary.awardWin(id, Optional.empty());
+        } else {
+            summary.awardWin(online);
+        }
     }
 
     /** A winner who left during the hold is paid as at a close without one, and the coins count toward their round. */
