@@ -109,7 +109,7 @@ public final class LoginListener {
         return EventTask.async(() -> {
             Optional<LoginRepository.Gate> gate;
             try {
-                gate = Optional.of(logins.gate(player.getUniqueId(), address, config.alts().retention()));
+                gate = Optional.of(logins.gate(player.getUniqueId(), address, config.alts().retention(), config.loginReadLimit()));
             } catch (DatabaseException e) {
                 // Velocity would log the exception and let the login through, ban check included.
                 logger.error("Could not check {} against the database, refusing the login", player.getUsername(), e);
@@ -195,7 +195,7 @@ public final class LoginListener {
         return EventTask.async(() -> {
             Optional<Component> refusal;
             try {
-                refusal = punishmentService.activeBan(player.getUniqueId()).map(punishmentService::banScreen);
+                refusal = punishmentService.activeBan(player.getUniqueId(), config.loginReadLimit()).map(punishmentService::banScreen);
             } catch (DatabaseException e) {
                 logger.error("Could not check {} against the database again, refusing the login", player.getUsername(), e);
                 refusal = Optional.of(loginScreen("login.error"));

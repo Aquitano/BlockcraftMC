@@ -43,11 +43,11 @@ public final class PunishmentService {
     }
 
     public Optional<Punishment> activeBan(Target target) {
-        return activeBan(target.uuid());
+        return punishments.activeBan(target.uuid());
     }
 
-    public Optional<Punishment> activeBan(UUID player) {
-        return punishments.activeBan(player);
+    public Optional<Punishment> activeBan(UUID player, Duration readLimit) {
+        return punishments.activeBan(player, readLimit);
     }
 
     public Optional<Punishment> activeMute(Target target) {

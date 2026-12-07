@@ -506,12 +506,13 @@ public class DatabaseIntegrationTest {
         byte[] elsewhere = new byte[32];
         elsewhere[0] = 1;
         var retention = Duration.ofDays(90);
-        logins.gate(banned, home, retention);
+        var readLimit = Duration.ofSeconds(5);
+        logins.gate(banned, home, retention, readLimit);
         new PunishmentRepository(db).ban(banned, "Hacking", PlayerReference.named("Console"), Optional.empty());
-        assertEquals("Hacking", logins.gate(banned, home, retention).ban().orElseThrow().reason());
-        assertTrue(logins.gate(alt, home, retention).bannedAlt());
-        assertTrue(logins.gate(alt, home, retention).ban().isEmpty());
-        assertFalse(logins.gate(stranger, elsewhere, retention).bannedAlt());
+        assertEquals("Hacking", logins.gate(banned, home, retention, readLimit).ban().orElseThrow().reason());
+        assertTrue(logins.gate(alt, home, retention, readLimit).bannedAlt());
+        assertTrue(logins.gate(alt, home, retention, readLimit).ban().isEmpty());
+        assertFalse(logins.gate(stranger, elsewhere, retention, readLimit).bannedAlt());
 
         var alts = addresses.alts(alt, retention);
         assertEquals(List.of(banned), alts.stream().map(PlayerAddressRepository.Alt::uuid).toList());
@@ -550,6 +551,14 @@ public class DatabaseIntegrationTest {
         var legacy = UUID.randomUUID();
         db.update("INSERT INTO VCOINS (UUID, NAME, COINS) VALUES (?, 'OldName', 5)", legacy);
         assertEquals(legacy, new CoinsRepository(db).account("oldname").orElseThrow().uuid());
+    }
+
+    @Test
+    public void aBoundedReadFailsPastItsLimitAndThePoolStillAnswers() {
+        assertThrows(DatabaseException.class, () -> db.bounded(Duration.ofMillis(300),
+                sql -> sql.queryOne("SELECT pg_sleep(2)", row -> true)));
+
+        assertEquals(Optional.of(1), db.bounded(Duration.ofSeconds(5), sql -> sql.queryOne("SELECT 1", row -> row.getInt(1))));
     }
 
     @Test

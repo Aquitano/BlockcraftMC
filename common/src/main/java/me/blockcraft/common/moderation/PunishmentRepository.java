@@ -24,6 +24,8 @@ public final class PunishmentRepository {
     static final String ACTIVE = "revoked_at IS NULL AND (expires_at IS NULL OR expires_at > NOW())";
     private static final String INSERT = "INSERT INTO bc_punishments (player_uuid, type, reason, issuer, issuer_uuid, expires_at) "
             + "VALUES (?, ?, ?, ?, ?, NOW() + make_interval(secs => ?))";
+    private static final String ACTIVE_OF_TYPE = "SELECT " + COLUMNS + " FROM bc_punishments WHERE player_uuid = ? AND type = ? AND "
+            + ACTIVE + " ORDER BY id DESC LIMIT 1";
     private static final String REVOKE = "UPDATE bc_punishments SET revoked_at = NOW(), revoked_by = ?, revoked_by_uuid = ? "
             + "WHERE player_uuid = ? AND type = ? AND " + ACTIVE;
 
@@ -34,12 +36,16 @@ public final class PunishmentRepository {
     }
 
     public Optional<Punishment> active(UUID player, PunishmentType type) {
-        return db.queryOne("SELECT " + COLUMNS + " FROM bc_punishments WHERE player_uuid = ? AND type = ? AND " + ACTIVE
-                + " ORDER BY id DESC LIMIT 1", PunishmentRepository::map, player, type.name());
+        return db.queryOne(ACTIVE_OF_TYPE, PunishmentRepository::map, player, type.name());
     }
 
     public Optional<Punishment> activeBan(UUID player) {
         return active(player, PunishmentType.BAN);
+    }
+
+    /** Fails once the database takes longer than {@code readLimit} to answer, for a caller that must not wait longer. */
+    public Optional<Punishment> activeBan(UUID player, Duration readLimit) {
+        return db.bounded(readLimit, sql -> sql.queryOne(ACTIVE_OF_TYPE, PunishmentRepository::map, player, PunishmentType.BAN.name()));
     }
 
     public Optional<Punishment> activeMute(UUID player) {
