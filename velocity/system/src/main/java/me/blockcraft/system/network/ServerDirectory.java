@@ -253,10 +253,14 @@ public final class ServerDirectory {
     /** As {@link #join}, with {@code beforeLaunch} run on a sent player's answer before the request starts. */
     public Outcome join(Player player, RegisteredServer server, Access access, Consumer<Sent> beforeLaunch) {
         var decision = placeOn(List.of(player), server, access);
-        if (decision.outcome() instanceof Sent sent) {
-            beforeLaunch.accept(sent);
+        try {
+            if (decision.outcome() instanceof Sent sent) {
+                beforeLaunch.accept(sent);
+            }
+        } finally {
+            carryOut(decision);
         }
-        return carryOut(decision);
+        return decision.outcome();
     }
 
     /**
