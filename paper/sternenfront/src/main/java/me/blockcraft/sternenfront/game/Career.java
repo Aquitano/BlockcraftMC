@@ -3,6 +3,7 @@ package me.blockcraft.sternenfront.game;
 import me.blockcraft.api.settings.PaperLanguage;
 import me.blockcraft.api.task.Tasks;
 import me.blockcraft.common.db.Database;
+import me.blockcraft.common.db.Sql;
 import me.blockcraft.common.message.Messages;
 import me.blockcraft.sternenfront.game.RoundTally.Deed;
 import net.kyori.adventure.text.Component;
@@ -14,15 +15,19 @@ import org.bukkit.SoundCategory;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.Plugin;
 
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 /** A fighter's rank across rounds, from every battle point they have ever earned, and their best round. */
 public final class Career {
 
-    private record Standing(long points, int bestRound) { }
+    record Standing(long points, int bestRound) { }
+
+    record Earned(String name, int points) { }
 
     private final Plugin plugin;
     private final Messages messages;
@@ -52,10 +57,23 @@ public final class Career {
                 row -> new Standing(row.getLong("points"), row.getInt("best_round")), player).orElse(new Standing(0, 0));
     }
 
-    private void add(UUID player, String name, int points) {
-        db.update("INSERT INTO bc_sternenfront_career (player_uuid, name, points, best_round) VALUES (?, ?, ?, ?) "
-                + "ON CONFLICT (player_uuid) DO UPDATE SET name = EXCLUDED.name, points = bc_sternenfront_career.points + EXCLUDED.points, "
-                + "best_round = GREATEST(bc_sternenfront_career.best_round, EXCLUDED.best_round)", player, name, points, points);
+    /**
+     * Adds every fighter's round in one statement and returns what each stood at before it, a newcomer at nothing. The
+     * final {@code SELECT} reads the table as it was, since every part of one statement shares its snapshot.
+     */
+    Map<UUID, Standing> bank(Map<UUID, Earned> round) {
+        var fighters = round.keySet().stream().sorted(Sql.LOCK_ORDER).toList();
+        return db.queryList("WITH fought (player_uuid, name, points) AS (SELECT * FROM unnest(?, ?, ?::int[])), "
+                        + "banked AS (INSERT INTO bc_sternenfront_career (player_uuid, name, points, best_round) "
+                        + "SELECT player_uuid, name, points, points FROM fought ON CONFLICT (player_uuid) DO UPDATE SET name = EXCLUDED.name, "
+                        + "points = bc_sternenfront_career.points + EXCLUDED.points, "
+                        + "best_round = GREATEST(bc_sternenfront_career.best_round, EXCLUDED.best_round)) "
+                        + "SELECT player_uuid, COALESCE(career.points, 0) AS points, COALESCE(career.best_round, 0) AS best_round "
+                        + "FROM fought LEFT JOIN bc_sternenfront_career career USING (player_uuid)",
+                        row -> Map.entry(row.getObject("player_uuid", UUID.class), new Standing(row.getLong("points"), row.getInt("best_round"))),
+                        new Sql.UuidArray(fighters), new Sql.TextArray(fighters.stream().map(id -> round.get(id).name()).toList()),
+                        fighters.stream().mapToInt(id -> round.get(id).points()).toArray())
+                .stream().collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue));
     }
 
     void greet(Player player) {
@@ -69,16 +87,19 @@ public final class Career {
 
     /** Banks the round for everyone who fought in it and tells those still here what it came to. */
     void close(Map<UUID, RoundTally.Line> lines) {
+        var round = new HashMap<UUID, Earned>();
         lines.forEach((id, line) -> {
             var name = Bukkit.getOfflinePlayer(id).getName();
             if (name != null && line.points() > 0) {
-                Tasks.async(plugin, () -> {
-                    var before = read(id);
-                    add(id, name, line.points());
-                    return before;
-                }, before -> Optional.ofNullable(Bukkit.getPlayer(id)).ifPresent(player -> report(player, line, before)), () -> { });
+                round.put(id, new Earned(name, line.points()));
             }
         });
+        if (round.isEmpty()) {
+            return;
+        }
+        var fought = Map.copyOf(lines);
+        Tasks.async(plugin, () -> bank(round), before -> before.forEach((id, standing) ->
+                Optional.ofNullable(Bukkit.getPlayer(id)).ifPresent(player -> report(player, fought.get(id), standing))), () -> { });
     }
 
     private void report(Player player, RoundTally.Line line, Standing before) {
