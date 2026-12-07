@@ -25,6 +25,8 @@ public final class Database implements Sql, AutoCloseable {
      * thread until the kernel gives up retransmitting. No statement of the plugins waits this long for an answer.
      */
     private static final Duration READ_TIMEOUT = Duration.ofSeconds(30);
+    /** How long a starting server keeps trying to reach the database before it gives up and shuts down. */
+    private static final Duration FIRST_CONNECTION = Duration.ofSeconds(60);
 
     private final HikariDataSource dataSource;
     private boolean migrated;
@@ -46,6 +48,7 @@ public final class Database implements Sql, AutoCloseable {
         hikari.setMinimumIdle(1);
         hikari.setKeepaliveTime(KEEPALIVE.toMillis());
         hikari.setConnectionTimeout(config.connectionTimeout().toMillis());
+        hikari.setInitializationFailTimeout(FIRST_CONNECTION.toMillis());
         hikari.addDataSourceProperty("sslmode", config.sslMode());
         if (config.sslMode().startsWith("verify-")) {
             // pgjdbc's own factory wants a root.crt file, while a hosted database's certificate chains to a root the
