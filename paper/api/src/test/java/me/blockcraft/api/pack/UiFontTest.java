@@ -10,6 +10,7 @@ import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.junit.Test;
 
 import javax.imageio.ImageIO;
+import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -117,6 +118,34 @@ public class UiFontTest {
                 assertEquals(marker + " " + size, 0, width(marker.centredBehind(size), null, fonts));
             }
         }
+    }
+
+    /**
+     * The title's origin is the corner of the crosshair's middle pixel on one side or the other, depending on whether the
+     * GUI's size is even or odd, so each half-size hit mark mirrors itself across the corner of its cell that lands there.
+     * Only the headshot's diamond, above the crosshair, breaks the mirror from top to bottom.
+     */
+    @Test
+    public void halfSizeHitMarksMirrorAcrossTheTitlesOrigin() throws IOException {
+        var marks = ImageIO.read(FONT.getParent().getParent().resolve("textures/font/crosshair_marks_half.png").toFile());
+        int headshot = PlainTextComponentSerializer.plainText().serialize(HitMarker.HEADSHOT.centredBehind(HitMarker.Size.HALF))
+                .chars().filter(glyph -> glyph >= 0xE270 && glyph < 0xE800).findFirst().orElseThrow() - 0xE270;
+        for (int cell = 0; cell < marks.getWidth() / 64; cell++) {
+            for (int x = 0; x < 64; x++) {
+                for (int y = 0; y < 64; y++) {
+                    int texel = visible(marks, cell * 64 + x, y);
+                    assertEquals("cell " + cell + " at " + x + "," + y, texel, visible(marks, cell * 64 + 63 - x, y));
+                    if (cell != headshot) {
+                        assertEquals("cell " + cell + " at " + x + "," + y, texel, visible(marks, cell * 64 + x, 63 - y));
+                    }
+                }
+            }
+        }
+    }
+
+    private static int visible(BufferedImage image, int x, int y) {
+        int argb = image.getRGB(x, y);
+        return argb >>> 24 > 1 ? argb : 0;
     }
 
     @Test

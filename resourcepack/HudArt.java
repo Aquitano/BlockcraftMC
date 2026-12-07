@@ -88,6 +88,73 @@ public final class HudArt {
         g.drawPolygon(xs, ys, xs.length);
     }
 
+    /**
+     * The marks of {@link #crosshairMarks} drawn pixel by pixel round each cell's middle corner, where its two middle
+     * columns and rows meet, so every stroke has a mirror image across it and the headshot's diamond one across the
+     * middle column. A stroke the full mark draws {@code n} pixels out from its middle pixel lies {@code n - 1} pixels out
+     * from that corner here, half a pixel further in.
+     */
+    private static BufferedImage halfCrosshairMarks() {
+        var image = new BufferedImage(192, 32, BufferedImage.TYPE_INT_ARGB);
+        int[] colours = {0xFFFFFFFF, 0xFFFFB02E, 0xFFFF3B3B};
+        int[] inner = {4, 4, 3};
+        int[] outer = {8, 9, 10};
+        for (int mark = 0; mark < colours.length; mark++) {
+            halfMark(image, mark, halfCorners(inner[mark], outer[mark]), mark == 2, colours[mark]);
+        }
+        halfMark(image, 1, (across, y) -> across + (y < 3 ? 2 - y : y - 3) <= 1, false, colours[1]);
+        halfMark(image, 3, halfSurround(6), false, 0xFF5CF2E0);
+        halfMark(image, 3, halfCorners(6, 10), false, 0xFF5CF2E0);
+        halfMark(image, 4, halfCorners(4, 5), false, 0xFFC58CFF);
+        halfMark(image, 4, halfCorners(8, 11), false, 0xFFC58CFF);
+        halfMark(image, 5, halfSurround(6), false, 0xFFFFD84A);
+        halfMark(image, 5, halfCorners(6, 12), true, 0xFFFFD84A);
+        return image;
+    }
+
+    /** Whether a mark inks the pixel {@code across} columns out from its cell's middle corner, either way, in row {@code y}. */
+    private interface HalfInk {
+        boolean at(int across, int y);
+    }
+
+    private static HalfInk halfCorners(int inner, int outer) {
+        return (across, y) -> across == outFromMiddle(y) && across >= inner - 1 && across < outer;
+    }
+
+    private static HalfInk halfSurround(int radius) {
+        return (across, y) -> across + outFromMiddle(y) == radius - 2;
+    }
+
+    private static int outFromMiddle(int y) {
+        return y < 16 ? 15 - y : y - 16;
+    }
+
+    /**
+     * Inks {@code cell} where {@code ink} says, mirrored across the cell's middle column boundary, in {@code colour}, and
+     * outlines it on the clear pixels beside it, diagonally too if {@code thick}.
+     */
+    private static void halfMark(BufferedImage image, int cell, HalfInk ink, boolean thick, int colour) {
+        int middle = cell * 32 + 16;
+        for (int x = cell * 32; x < middle + 16; x++) {
+            for (int y = 0; y < 32; y++) {
+                if (ink.at(x < middle ? middle - 1 - x : x - middle, y)) {
+                    image.setRGB(x, y, colour);
+                    continue;
+                }
+                boolean beside = false;
+                for (int dx = -1; dx <= 1; dx++) {
+                    for (int dy = -1; dy <= 1; dy++) {
+                        int nx = x + dx;
+                        beside |= (thick || dx == 0 || dy == 0) && ink.at(nx < middle ? middle - 1 - nx : nx - middle, y + dy);
+                    }
+                }
+                if (beside && (image.getRGB(x, y) >>> 24) == 0) {
+                    image.setRGB(x, y, MARK_OUTLINE.getRGB());
+                }
+            }
+        }
+    }
+
     private static Path2D diamond(double x, double y, double radius) {
         var path = new Path2D.Double();
         path.moveTo(x, y - radius);
@@ -111,15 +178,16 @@ public final class HudArt {
     }
 
     /**
-     * The hit marks for a font height of 20 at four texels to a font pixel, half the size {@link #onTheCrosshair} gives
-     * them, so a pixel of the art fills one GUI pixel. The title's origin is a corner of the vanilla crosshair's middle
-     * pixel, its lower right on a GUI of even width and height, so the art's middle pixel takes the two texels up and to
-     * the left of each cell's middle. Centring a 16-pixel glyph there takes an ascent of 20, and the client rejects an
-     * ascent above a glyph's height, so each cell is 80 texels tall with its art at the top. Every cell advances 17,
-     * which {@code UiFont.centredBehindHalf} expects.
+     * The half-size hit marks for a font height of 20 at four texels to a font pixel, so a pixel of the art fills one GUI
+     * pixel and the middle corner of each cell lands on the title's origin. That origin is a corner of the vanilla
+     * crosshair's middle pixel, its lower right on an even GUI size and its upper left on an odd one, and the server
+     * cannot tell which, so the art mirrors itself across the origin and sits half a GUI pixel off the crosshair's
+     * middle either way. Centring a 16-pixel glyph there takes an ascent of 20, and the client rejects an ascent above a
+     * glyph's height, so each cell is 80 texels tall with its art at the top. Every cell advances 17, which
+     * {@code UiFont.centredBehindHalf} expects.
      */
     private static BufferedImage halfOnTheCrosshair(BufferedImage art) {
-        return redrawn(art, -2, 80);
+        return redrawn(art, 0, 80);
     }
 
     private static BufferedImage redrawn(BufferedImage art, int offset, int height) {
@@ -316,7 +384,7 @@ public final class HudArt {
         ImageIO.write(objectivePips(), "PNG", root.resolve("objective_pips.png").toFile());
         spawnMarkers(root.getParent().getParent());
         ImageIO.write(onTheCrosshair(crosshairMarks(), true), "PNG", root.resolve("crosshair_marks.png").toFile());
-        ImageIO.write(halfOnTheCrosshair(crosshairMarks()), "PNG", root.resolve("crosshair_marks_half.png").toFile());
+        ImageIO.write(halfOnTheCrosshair(halfCrosshairMarks()), "PNG", root.resolve("crosshair_marks_half.png").toFile());
         ImageIO.write(onTheCrosshair(spreadTicks(), true), "PNG", root.resolve("spread_ticks.png").toFile());
         ImageIO.write(onTheCrosshair(readiness(), true), "PNG", root.resolve("readiness.png").toFile());
         var letters = labelLetters(root.getParent().getParent().resolve("font"));
