@@ -28,12 +28,14 @@ import me.blockcraft.system.ignore.IgnoreList;
 import me.blockcraft.system.moderation.MuteGate;
 import me.blockcraft.system.moderation.PrivateChatGate;
 import me.blockcraft.system.network.ServerDirectory;
+import net.kyori.adventure.text.minimessage.tag.resolver.Formatter;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
 
+import java.sql.Timestamp;
 import java.time.Duration;
 import java.util.List;
 import java.util.Optional;
@@ -60,6 +62,7 @@ public class SocialCommandsIntegrationTest {
     private FriendRepository repository;
     private FriendManager friends;
     private Messages messages;
+    private SystemConfig config;
     private CommandDispatcher<CommandSource> commands;
 
     @Before
@@ -72,7 +75,7 @@ public class SocialCommandsIntegrationTest {
         players = new PlayerRepository(db);
         repository = new FriendRepository(db);
         var data = folder.newFolder().toPath();
-        var config = SystemConfig.load(data.resolve("config.yml"), () -> getClass().getResourceAsStream("/config.yml"));
+        config = SystemConfig.load(data.resolve("config.yml"), () -> getClass().getResourceAsStream("/config.yml"));
         messages = Messages.load(data, () -> getClass().getResourceAsStream("/messages.yml"));
         var lookup = new PlayerLookup(proxy.server, visibility, players, messages);
         var ignores = new IgnoreList(new IgnoreRepository(db));
@@ -230,6 +233,26 @@ public class SocialCommandsIntegrationTest {
         assertLast(staff, "friends.accepted", "Account");
         assertEquals(List.of("Account"), friends.friendNames(staff));
         assertEquals(List.of("Account"), suggest(staff, "friend jump "));
+    }
+
+    @Test
+    public void friendsOnlineOnTheirAnniversaryAreEachToldOnce() {
+        var first = join("First");
+        var second = join("Second");
+        var lonely = join("Lonely");
+        List.of(first, second, lonely).forEach(player -> proxy.connect(player, "lobby"));
+        befriend(first, second);
+        var calendar = config.calendar();
+        var fourYearsAgo = calendar.today().minusYears(4).atTime(12, 0).atZone(calendar.zone()).toInstant();
+        db.update("UPDATE bc_friends SET created_at = ?", Timestamp.from(fourYearsAgo));
+
+        friends.announceAnniversaries();
+
+        assertEquals(List.of(messages.get("friends.anniversary", Placeholder.unparsed("player", "Second"), Formatter.number("years", 4))),
+                proxy.received(first));
+        assertEquals(List.of(messages.get("friends.anniversary", Placeholder.unparsed("player", "First"), Formatter.number("years", 4))),
+                proxy.received(second));
+        assertTrue(proxy.received(lonely).isEmpty());
     }
 
     private Player join(String name, String... additional) {

@@ -1,12 +1,16 @@
 package me.blockcraft.system.friends;
 
 import me.blockcraft.common.db.Database;
+import me.blockcraft.common.db.Sql;
 import me.blockcraft.common.player.PlayerPair;
 
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 /**
  * {@code bc_friends}: one row per pair, the two uuids ordered so that the pair can only exist once, the player who
@@ -29,6 +33,17 @@ public final class FriendRepository {
                         + "JOIN bc_players p ON p.uuid = CASE WHEN f.first_player = ? THEN f.second_player ELSE f.first_player END "
                         + "WHERE f.status = '" + ACCEPTED + "' AND (f.first_player = ? OR f.second_player = ?) ORDER BY p.name",
                 FriendRepository::map, player, player, player);
+    }
+
+    /** The friends of each of the players in one query; a player without friends is left out. */
+    public Map<UUID, List<Friend>> friendsOf(Collection<UUID> players) {
+        return db.queryList("SELECT f.first_player AS player, p.uuid, p.name, f.created_at FROM bc_friends f "
+                        + "JOIN bc_players p ON p.uuid = f.second_player WHERE f.status = '" + ACCEPTED + "' AND f.first_player = ANY(?) "
+                        + "UNION ALL SELECT f.second_player, p.uuid, p.name, f.created_at FROM bc_friends f "
+                        + "JOIN bc_players p ON p.uuid = f.first_player WHERE f.status = '" + ACCEPTED + "' AND f.second_player = ANY(?)",
+                row -> Map.entry(row.getObject("player", UUID.class), map(row)),
+                new Sql.UuidArray(players), new Sql.UuidArray(players)).stream()
+                .collect(Collectors.groupingBy(Map.Entry::getKey, Collectors.mapping(Map.Entry::getValue, Collectors.toList())));
     }
 
     public List<UUID> friendUuidsOf(UUID player) {

@@ -222,18 +222,20 @@ public final class FriendManager {
 
     public void announceJoin(Player player) {
         var today = config.calendar().today();
-        for (var friend : repository.friendsOf(player.getUniqueId())) {
+        var friends = repository.friendsOf(player.getUniqueId());
+        for (var friend : friends) {
             announceFriendshipDay(player, friend, today);
             proxy.getPlayer(friend.uuid()).ifPresent(other -> announceFriendshipDay(other,
                     new Friend(player.getUniqueId(), player.getUsername(), friend.createdAt()), today));
         }
+        var friendIds = friends.stream().map(Friend::uuid).toList();
         var years = anniversaries.years(player.getUniqueId());
         if (years.isEmpty()) {
-            announce(player, "friends.joined");
+            announce(player, friendIds, "friends.joined");
         } else if (years.getAsInt() == 1) {
-            announce(player, "friends.joined-anniversary-one");
+            announce(player, friendIds, "friends.joined-anniversary-one");
         } else {
-            announce(player, "friends.joined-anniversary", Formatter.number("years", years.getAsInt()));
+            announce(player, friendIds, "friends.joined-anniversary", Formatter.number("years", years.getAsInt()));
         }
     }
 
@@ -243,19 +245,16 @@ public final class FriendManager {
             return;
         }
         noticed.removeIf(notice -> !notice.day().equals(today));
-        for (var player : proxy.getAllPlayers()) {
-            if (player.getCurrentServer().isPresent()) {
-                announceFriendshipDay(player);
+        var players = proxy.getAllPlayers().stream().filter(player -> player.getCurrentServer().isPresent()).toList();
+        if (!players.isEmpty()) {
+            var friends = repository.friendsOf(players.stream().map(Player::getUniqueId).toList());
+            for (var player : players) {
+                for (var friend : friends.getOrDefault(player.getUniqueId(), List.of())) {
+                    announceFriendshipDay(player, friend, today);
+                }
             }
         }
         lastAnniversaryDay = today;
-    }
-
-    private void announceFriendshipDay(Player player) {
-        var today = config.calendar().today();
-        for (var friend : repository.friendsOf(player.getUniqueId())) {
-            announceFriendshipDay(player, friend, today);
-        }
     }
 
     private void announceFriendshipDay(Player player, Friend friend, LocalDate today) {
@@ -273,7 +272,7 @@ public final class FriendManager {
     }
 
     public void announceQuit(Player player) {
-        announce(player, "friends.left");
+        announce(player, repository.friendUuidsOf(player.getUniqueId()), "friends.left");
     }
 
     /** How many of the player's friends are online and not vanished; the player need not be online themselves. */
@@ -288,9 +287,9 @@ public final class FriendManager {
         repository.deleteExpiredRequests(config.friends().requestMinutes());
     }
 
-    private void announce(Player player, String key, TagResolver... details) {
+    private void announce(Player player, List<UUID> friends, String key, TagResolver... details) {
         var line = TagResolver.resolver(Placeholder.unparsed("player", shownName(player)), TagResolver.resolver(details));
-        for (UUID friendId : repository.friendUuidsOf(player.getUniqueId())) {
+        for (UUID friendId : friends) {
             proxy.getPlayer(friendId)
                     .filter(friend -> visibility.canSee(friend, player))
                     .ifPresent(friend -> friend.sendMessage(choices.messages(messages, friend).get(key, line)));
