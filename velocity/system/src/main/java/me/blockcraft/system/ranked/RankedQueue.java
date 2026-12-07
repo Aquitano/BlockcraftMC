@@ -99,7 +99,7 @@ public final class RankedQueue {
             player.sendMessage(choices.messages(messages, player).get("ranked.already"));
             return;
         }
-        var season = Season.current();
+        var season = Season.current(clock);
         int rating;
         try {
             rating = elo.get(id, season).rating();

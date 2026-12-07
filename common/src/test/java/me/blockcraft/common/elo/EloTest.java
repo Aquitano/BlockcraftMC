@@ -2,7 +2,10 @@ package me.blockcraft.common.elo;
 
 import org.junit.Test;
 
+import java.time.Clock;
+import java.time.Instant;
 import java.time.LocalDate;
+import java.time.ZoneId;
 
 import static org.junit.Assert.assertEquals;
 
@@ -22,5 +25,12 @@ public class EloTest {
         assertEquals("2026-1", Season.of(LocalDate.of(2026, 3, 31)).key());
         assertEquals("2026-3", Season.of(LocalDate.of(2026, 9, 18)).key());
         assertEquals("2026-4", Season.of(LocalDate.of(2026, 12, 31)).key());
+    }
+
+    @Test
+    public void aSeasonTurnsAtMidnightInTheClocksZoneNotUtc() {
+        var newYearInBerlin = Instant.parse("2026-12-31T23:30:00Z");
+        assertEquals("2027-1", Season.current(Clock.fixed(newYearInBerlin, ZoneId.of("Europe/Berlin"))).key());
+        assertEquals("2026-4", Season.current(Clock.fixed(newYearInBerlin, ZoneId.of("UTC"))).key());
     }
 }

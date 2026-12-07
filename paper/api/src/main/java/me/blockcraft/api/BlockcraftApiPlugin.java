@@ -83,6 +83,7 @@ import net.luckperms.api.LuckPermsProvider;
 import org.bukkit.GameRules;
 import org.bukkit.plugin.java.JavaPlugin;
 
+import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.nio.file.Files;
@@ -174,7 +175,7 @@ public final class BlockcraftApiPlugin extends JavaPlugin {
         var buildMode = new BuildMode();
         var flight = new FlightGrants();
         var elo = new Elo(new EloRepository(database, resources.network().elo()),
-                SkillGroup.ladder(config.section("elo.groups")), messages);
+                SkillGroup.ladder(config.section("elo.groups")), messages, Clock.system(resources.network().calendar().zone()));
         var afk = new Afk(this, notifications, messages,
                 Duration.ofMinutes(Math.max(1, config.integer("afk.idle-minutes"))));
         var ignores = new Ignores();

@@ -12,6 +12,7 @@ import net.kyori.adventure.text.minimessage.tag.resolver.Formatter;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
 
+import java.time.Clock;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -26,18 +27,21 @@ public final class Elo {
     private final EloRepository repository;
     private final List<SkillGroup> ladder;
     private final Messages messages;
+    private final Clock clock;
 
-    public Elo(EloRepository repository, List<SkillGroup> ladder, Messages messages) {
+    /** {@code clock} carries the network calendar's zone, where a season turns at midnight. */
+    public Elo(EloRepository repository, List<SkillGroup> ladder, Messages messages, Clock clock) {
         if (ladder.isEmpty()) {
             throw new IllegalArgumentException("elo.groups needs at least one group");
         }
         this.repository = repository;
         this.ladder = ladder;
         this.messages = messages;
+        this.clock = clock;
     }
 
     public Season season() {
-        return Season.current();
+        return Season.current(clock);
     }
 
     public EloRating rating(UUID player) {

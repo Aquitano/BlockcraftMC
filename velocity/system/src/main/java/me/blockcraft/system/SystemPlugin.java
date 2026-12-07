@@ -224,7 +224,7 @@ public final class SystemPlugin {
         var lobby = new LobbyConnector(directory, parties, config, messages, onDemand, choices, clientMod);
         onDemand.ifPresent(sleeping -> sleeping.connect(lobby));
         var ranked = new RankedQueue(proxy, directory, lobby, parties, visibility, onDemand,
-                new EloRepository(database, config.ranked().elo()), config.ranked().queue(), messages, logger, Clock.systemUTC(), choices);
+                new EloRepository(database, config.ranked().elo()), config.ranked().queue(), messages, logger, Clock.system(config.calendar().zone()), choices);
         var punishments = new PunishmentService(proxy, repositories.punishments(), messages, choices, visibility);
         var challenges = new DuelChallenges(proxy, directory, lobby, parties, ranked,
                 visibility, choices, ignores, onDemand, messages, Clock.systemUTC(), config);
