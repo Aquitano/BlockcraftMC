@@ -8,7 +8,7 @@
 //   231  row    176 + tint  a panel in the top-left corner, on a boss bar line           HudPanel.Corner.TOP_LEFT
 //   233  row    176 + tint  a panel in the top-right corner, on a boss bar line          HudPanel.Corner.TOP_RIGHT
 //   232  row    176 + tint  a panel in the bottom-right corner, on the action bar        HudPanel.Corner.BOTTOM_RIGHT
-//   235  row    176 + tint  the same, doubled where the GUI has room beside the hotbar   HudPanel.Corner.BOTTOM_RIGHT_DOUBLED
+//   235  row    176 + tint  the same, doubled where the GUI is wide enough for it        HudPanel.Corner.BOTTOM_RIGHT_DOUBLED
 //   234  row    176 + tint  a panel above the hotbar's middle, on the action bar         HudPanel.Corner.BOTTOM_CENTRE
 //   231  1-5    197         a text effect from text_effect.glsl                          nothing yet
 //
@@ -59,9 +59,11 @@ const float BLOCKCRAFT_ABILITY_NAME_WIDTH = 68.0;
 const float BLOCKCRAFT_ABILITY_NAME_ROOM = 24.0 + 4.0 + BLOCKCRAFT_ABILITY_NAME_WIDTH;
 
 // A doubled bottom-right panel is at most HudPanel.DOUBLED_WIDTH wide at its own size. It is drawn twice as large about
-// the corner only where that still leaves the hotbar and the food bar above it clear; a narrower GUI, such as a
-// 1280x720, 2560x1440 or 3840x2160 screen at its automatic scale, draws it at its own size.
+// the corner only where that still leaves the hotbar and the food bar above it clear and takes at most
+// BLOCKCRAFT_DOUBLED_PANEL_PERCENT of the GUI's width, which needs a GUI 854 wide. A 16:9 screen therefore doubles it
+// up to GUI scale 2 at 1080 rows and up to scale 3 at 1440, and draws it at its own size at its automatic scale.
 const float BLOCKCRAFT_DOUBLED_PANEL_WIDTH = 64.0;
+const float BLOCKCRAFT_DOUBLED_PANEL_PERCENT = 15.0;
 
 // Where the client draws the lines that carry panels: boss bar text lines from 3 pixels below the screen's top and 19
 // apart, and the action bar 72 pixels above its bottom. A panel's vertices, shadows included, lie from one pixel above
@@ -90,8 +92,11 @@ bool blockcraft_panel_hidden(ivec3 marker, int tint, mat4 projection) {
 }
 
 float blockcraft_panel_scale(ivec3 marker, vec2 gui) {
-    bool room = gui.x / 2.0 - BLOCKCRAFT_HOTBAR_HALF >= BLOCKCRAFT_BOTTOM_RIGHT_MARGIN + 2.0 * BLOCKCRAFT_DOUBLED_PANEL_WIDTH;
-    return marker.r == BLOCKCRAFT_BOTTOM_RIGHT_DOUBLED_RED && room ? 2.0 : 1.0;
+    float doubled = 2.0 * BLOCKCRAFT_DOUBLED_PANEL_WIDTH;
+    bool room = gui.x / 2.0 - BLOCKCRAFT_HOTBAR_HALF >= BLOCKCRAFT_BOTTOM_RIGHT_MARGIN + doubled;
+    // Both sides are whole numbers, which a float holds exactly, so a panel at exactly its share stays doubled.
+    bool small = 100.0 * doubled <= BLOCKCRAFT_DOUBLED_PANEL_PERCENT * gui.x;
+    return marker.r == BLOCKCRAFT_BOTTOM_RIGHT_DOUBLED_RED && room && small ? 2.0 : 1.0;
 }
 
 vec2 blockcraft_panel_position(vec2 position, ivec3 marker, mat4 projection) {

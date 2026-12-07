@@ -229,8 +229,9 @@ the same corners and tints in the same order.
 - The story dialogue panel uses the bottom-centre space, which ends `HudPanel.BOTTOM_CENTRE_BOTTOM` above the screen's
   bottom, just over the hearts.
 - Zombies' weapon panel uses the bottom-right corner with the base pack's `blockcraft:zombies/weapon` font.
-  `BOTTOM_RIGHT_DOUBLED` draws it twice as large where the GUI leaves room beside the hotbar, which a 16:9 screen at its
-  automatic scale does at 1080 rows but not at 720, 1440 or 2160. `HudArt` draws each gun's icon from its pack model, so
+  `BOTTOM_RIGHT_DOUBLED` draws it twice as large where the doubled panel clears the hotbar and takes at most 15% of
+  the GUI's width, on a GUI at least 854 wide: a 16:9 screen up to GUI scale 2 at 1080 rows and up to scale 3 at 1440,
+  never at its automatic scale. `HudArt` draws each gun's icon from its pack model, so
   a changed gun model needs `assets.py generate hud`.
 - Zombies' station screens come from `StationArt` (family `stations`), a chest screen per layout with a line font for
   each height a card writes at. `StationScreen` lays the cards out from the same numbers, which `StationScreenTest`

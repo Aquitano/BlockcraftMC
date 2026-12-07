@@ -31,7 +31,8 @@ public final class HudPanel {
         BOTTOM_CENTRE(234),
         /**
          * Like {@link #BOTTOM_RIGHT}, drawn twice as large about the corner wherever the GUI leaves room for a panel
-         * {@link #DOUBLED_WIDTH} wide at that size beside the hotbar.
+         * {@link #DOUBLED_WIDTH} wide at that size beside the hotbar and that size takes at most 15% of the GUI's width,
+         * which needs a GUI 854 wide.
          */
         BOTTOM_RIGHT_DOUBLED(235);
 
