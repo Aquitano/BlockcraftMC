@@ -758,7 +758,8 @@ public final class SternenfrontGame implements RoundHost.Game {
     /** Whoever leaves a decided round keeps their seat, score and share of the result until it closes. */
     private void leaveDecided(Player player) {
         if (round.isPlaying(player)) {
-            round.arena().farewell(player, round.playerCount() - 1, config.capacity());
+            int staying = (int) round.players().stream().filter(other -> !other.equals(player)).count();
+            round.arena().farewell(player, staying, config.capacity());
         }
         Optional.ofNullable(fighters.get(player.getUniqueId())).ifPresent(fighter -> link.forget(player, fighter));
         heroes.forget(player);
