@@ -28,6 +28,9 @@ x-database: &database
   LUCKPERMS_DATA_PASSWORD: blockcraft
   LUCKPERMS_DATA_POOL_SETTINGS_PROPERTIES: sslmode=${DB_SSL_MODE:-prefer},sslrootcert=/etc/ssl/certs/ca-certificates.crt
   LUCKPERMS_MESSAGING_SERVICE: postgresql
+  # The messaging service waits on its LISTEN connection without checking it, so a connection that dies silently
+  # stops rank changes from spreading; a full sync every ten minutes brings every server back in step.
+  LUCKPERMS_SYNC_MINUTES: 10
   LUCKPERMS_DATA_POOL_SETTINGS_MAXIMUM_POOL_SIZE: 3
   LUCKPERMS_DATA_POOL_SETTINGS_MINIMUM_IDLE: 1
 
