@@ -34,6 +34,18 @@ public class TerrainLogTest {
         assertEquals(Map.of(), log.seek(0));
     }
 
+    @Test
+    public void aBlockAboveATrimmedChunkReplacesAir() {
+        var built = new TerrainLog.Position(WORLD, -1, 200, -1);
+        var events = List.<ReplayEvent>of(
+                new ReplayEvent.Chunk(0, WORLD, -1, -1, 64, 16, List.of("minecraft:stone"), new int[16 * 256]),
+                new ReplayEvent.Blocks(10, List.of(block(built, "minecraft:wool"))));
+        var log = new TerrainLog(TerrainLog.changes(events));
+
+        assertEquals(Map.of(built, "minecraft:wool"), log.seek(10));
+        assertEquals(Map.of(built, "minecraft:air"), log.seek(0));
+    }
+
     private static ReplayEvent.Block block(TerrainLog.Position position, String data) {
         return new ReplayEvent.Block(position.world(), position.x(), position.y(), position.z(), data);
     }

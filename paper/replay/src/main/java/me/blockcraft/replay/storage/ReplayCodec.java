@@ -32,7 +32,7 @@ final class ReplayCodec {
     }
 
     private static final int MAGIC = 0x42435250;
-    private static final int VERSION = 4;
+    private static final int VERSION = 5;
     private static final int FIRST_READABLE_VERSION = 2;
     private static final int MAX_TEXT_BYTES = 32_768;
     private static final int MAX_ITEM_BYTES = 65_536;

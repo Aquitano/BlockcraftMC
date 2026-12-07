@@ -31,7 +31,8 @@ final class TerrainLog {
 
     /**
      * The changes the recording's block events make to its chunk baselines. A chunk captured late stands for every
-     * earlier tick too, and a recorded neighbour that kept its state is no change.
+     * earlier tick too, a recorded neighbour that kept its state is no change, and a block above or below a chunk's
+     * recorded height replaced air, the only thing the recorder trims.
      */
     static List<Change> changes(List<ReplayEvent> events) {
         var chunks = new HashMap<ChunkKey, ReplayEvent.Chunk>();
@@ -60,8 +61,11 @@ final class TerrainLog {
 
     private static Optional<String> baseline(Map<ChunkKey, ReplayEvent.Chunk> chunks, Position position) {
         var chunk = chunks.get(new ChunkKey(position.world(), Math.floorDiv(position.x(), 16), Math.floorDiv(position.z(), 16)));
-        if (chunk == null || position.y() < chunk.minY() || position.y() >= chunk.minY() + chunk.height()) {
+        if (chunk == null) {
             return Optional.empty();
+        }
+        if (position.y() < chunk.minY() || position.y() >= chunk.minY() + chunk.height()) {
+            return Optional.of("minecraft:air");
         }
         int index = (position.y() - chunk.minY()) * 256 + Math.floorMod(position.z(), 16) * 16 + Math.floorMod(position.x(), 16);
         return Optional.of(chunk.palette().get(chunk.blocks()[index]));

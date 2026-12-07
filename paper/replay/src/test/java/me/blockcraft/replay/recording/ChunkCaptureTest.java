@@ -46,8 +46,27 @@ public class ChunkCaptureTest {
         var chunk = MatchRecorder.chunk(0, new MatchRecorder.ChunkKey(UUID.randomUUID(), 0, 0), snapshot, -64, 384);
 
         assertEquals(List.of("minecraft:air"), chunk.palette());
-        assertEquals(384 * 256, chunk.blocks().length);
-        assertEquals(0, chunk.blocks()[chunk.blocks().length - 1]);
+        assertEquals(16, chunk.height());
+        assertEquals(16 * 256, chunk.blocks().length);
+    }
+
+    @Test
+    public void airAboveAndBelowTheMapIsLeftOutBySection() {
+        var snapshot = (ChunkSnapshot) Proxy.newProxyInstance(ChunkSnapshot.class.getClassLoader(),
+                new Class<?>[]{ChunkSnapshot.class}, (proxy, method, arguments) -> {
+                    int y = (int) arguments[1];
+                    if (method.getName().equals("getBlockType")) { return y == 70 || y == 100 ? Material.STONE : Material.AIR; }
+                    return state("minecraft:stone", new AtomicInteger());
+                });
+
+        var chunk = MatchRecorder.chunk(0, new MatchRecorder.ChunkKey(UUID.randomUUID(), 0, 0), snapshot, -64, 384);
+
+        assertEquals(64, chunk.minY());
+        assertEquals(48, chunk.height());
+        assertEquals(48 * 256, chunk.blocks().length);
+        assertEquals("minecraft:stone", chunk.palette().get(chunk.blocks()[(70 - 64) * 256]));
+        assertEquals("minecraft:stone", chunk.palette().get(chunk.blocks()[(100 - 64) * 256]));
+        assertEquals("minecraft:air", chunk.palette().get(chunk.blocks()[(85 - 64) * 256]));
     }
 
     @Test
