@@ -248,6 +248,21 @@ public class DatabaseIntegrationTest {
     }
 
     @Test
+    public void anArrivalUnderTheSameNameLeavesTheCoinRowAloneButKeepsACaseOnlyRename() {
+        db.migrate();
+        var arrivals = new ArrivalRepository(db, "lobby-1");
+        var player = UUID.randomUUID();
+        arrivals.arrive(player, "Staffer", 50);
+        String version = db.queryOne("SELECT xmin::text FROM vcoins WHERE uuid = ?", row -> row.getString(1), player).orElseThrow();
+
+        arrivals.arrive(player, "Staffer", 50);
+        assertEquals(version, db.queryOne("SELECT xmin::text FROM vcoins WHERE uuid = ?", row -> row.getString(1), player).orElseThrow());
+
+        arrivals.arrive(player, "STAFFER", 50);
+        assertEquals("STAFFER", db.queryOne("SELECT name::text FROM vcoins WHERE uuid = ?", row -> row.getString(1), player).orElseThrow());
+    }
+
+    @Test
     public void concurrentGreetingsPayAtMostTheDailyCapAndNeverPayTwice() throws Exception {
         db.migrate();
         var greeter = UUID.randomUUID();
