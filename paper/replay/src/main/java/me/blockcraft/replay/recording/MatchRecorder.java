@@ -2,6 +2,7 @@ package me.blockcraft.replay.recording;
 
 import io.papermc.paper.event.player.PlayerArmSwingEvent;
 import me.blockcraft.api.BlockcraftApi;
+import me.blockcraft.api.display.LocalizedText;
 import me.blockcraft.api.replay.ReplayRecording;
 import me.blockcraft.api.game.GamePhase;
 import me.blockcraft.api.game.Round;
@@ -513,10 +514,13 @@ public final class MatchRecorder implements Listener, AutoCloseable, ReplayRecor
         }
     }
 
-    /** Displays and dropped items everyone can see; one riding something, like a name above a player, goes with it. */
+    /**
+     * Displays and dropped items everyone can see, and labels everyone is shown in their own language; one riding
+     * something, like a name above a player, goes with it.
+     */
     private static boolean fixture(Entity entity) {
         return (entity instanceof Display || entity instanceof Item) && entity.isValid() && !entity.isInsideVehicle()
-                && entity.isVisibleByDefault();
+                && (entity.isVisibleByDefault() || LocalizedText.recordable(entity));
     }
 
     /** Paper only serialises persistent entities, and games keep their mobs out of the world save. */

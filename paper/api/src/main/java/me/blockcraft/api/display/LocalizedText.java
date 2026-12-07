@@ -8,6 +8,7 @@ import org.bukkit.attribute.Attribute;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.Display;
 import org.bukkit.entity.Entity;
+import org.bukkit.entity.Mob;
 import org.bukkit.entity.TextDisplay;
 import org.bukkit.plugin.Plugin;
 
@@ -21,7 +22,8 @@ import java.util.function.Predicate;
 
 public final class LocalizedText {
 
-    private record DisplayPair(TextDisplay english, Map<Player, Language> viewers, Predicate<Player> audience, boolean owned) { }
+    private record DisplayPair(TextDisplay english, Map<Player, Language> viewers, Predicate<Player> audience,
+                               boolean owned, boolean shared) { }
 
     private static final Map<TextDisplay, DisplayPair> displays = new HashMap<>();
     private static final Map<TextDisplay, Entity> anchors = new HashMap<>();
@@ -30,22 +32,31 @@ public final class LocalizedText {
     private LocalizedText() { }
 
     public static TextDisplay spawn(Location at, Function<Language, Component> text, Consumer<TextDisplay> setup) {
-        return spawn(at, text, setup, viewer -> true);
+        return spawn(at, text, setup, viewer -> true, true);
     }
 
     public static TextDisplay spawn(Location at, Function<Language, Component> text, Consumer<TextDisplay> setup, Predicate<Player> audience) {
+        return spawn(at, text, setup, audience, false);
+    }
+
+    private static TextDisplay spawn(Location at, Function<Language, Component> text, Consumer<TextDisplay> setup,
+                                     Predicate<Player> audience, boolean shared) {
         var german = spawn(at, text.apply(Language.GERMAN), setup);
         var english = spawn(at, text.apply(Language.ENGLISH), setup);
-        displays.put(german, new DisplayPair(english, new IdentityHashMap<>(), audience, true));
+        displays.put(german, new DisplayPair(english, new IdentityHashMap<>(), audience, true, shared));
         return german;
     }
 
     public static TextDisplay follow(Entity anchor, Function<Language, Component> title, Predicate<Player> audience) {
+        return follow(anchor, title, audience, true);
+    }
+
+    private static TextDisplay follow(Entity anchor, Function<Language, Component> title, Predicate<Player> audience, boolean shared) {
         var label = spawn(above(anchor), title, display -> {
             display.setBillboard(Display.Billboard.CENTER);
             display.setShadowed(true);
             display.setTeleportDuration(1);
-        }, viewer -> viewer.canSee(anchor) && audience.test(viewer));
+        }, viewer -> viewer.canSee(anchor) && audience.test(viewer), shared);
         anchors.put(label, anchor);
         return label;
     }
@@ -55,7 +66,16 @@ public final class LocalizedText {
             var range = player.getAttribute(Attribute.ENTITY_INTERACTION_RANGE);
             int distance = range == null ? 3 : (int) Math.ceil(range.getValue());
             return java.util.Optional.ofNullable(player.getTargetEntity(distance));
-        }).filter(anchor::equals).isPresent());
+        }).filter(anchor::equals).isPresent(), false);
+    }
+
+    /**
+     * Whether a match recording keeps {@code entity}: the German half of a label every player is shown, unless it
+     * follows a mob, which would move it in every sample.
+     */
+    public static boolean recordable(Entity entity) {
+        var pair = displays.get(entity);
+        return pair != null && pair.shared() && !(anchors.get(entity) instanceof Mob);
     }
 
     private static Location above(Entity entity) {
@@ -75,7 +95,7 @@ public final class LocalizedText {
         displays.computeIfAbsent(display, german -> {
             german.setVisibleByDefault(false);
             var english = spawn(german.getLocation(), text.apply(Language.ENGLISH), setup);
-            return new DisplayPair(english, new IdentityHashMap<>(), viewer -> true, false);
+            return new DisplayPair(english, new IdentityHashMap<>(), viewer -> true, false, true);
         });
         update(display, text);
     }

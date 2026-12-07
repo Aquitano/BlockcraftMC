@@ -4,8 +4,11 @@ import me.blockcraft.common.message.Language;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Location;
 import org.bukkit.World;
+import org.bukkit.entity.Entity;
+import org.bukkit.entity.Item;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.TextDisplay;
+import org.bukkit.entity.Zombie;
 import org.junit.Test;
 
 import java.lang.reflect.Proxy;
@@ -18,9 +21,12 @@ import java.util.Map;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
+import java.util.function.Function;
 import java.util.function.Supplier;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
 
 public class LocalizedTextTest {
 
@@ -80,6 +86,64 @@ public class LocalizedTextTest {
         } finally {
             LocalizedText.close();
         }
+    }
+
+    @Test
+    public void aRecordingKeepsTheGermanHalfOfLabelsEveryoneSeesThatDoNotFollowAMob() {
+        var spawned = new ArrayList<TextDisplay>();
+        var world = World.class.cast(Proxy.newProxyInstance(World.class.getClassLoader(), new Class<?>[]{World.class},
+                (self, method, args) -> switch (method.getName()) {
+                    case "spawn" -> {
+                        var display = TextDisplay.class.cast(Proxy.newProxyInstance(TextDisplay.class.getClassLoader(),
+                                new Class<?>[]{TextDisplay.class}, (entity, accessor, values) -> switch (accessor.getName()) {
+                                    case "hashCode" -> System.identityHashCode(entity);
+                                    case "equals" -> entity == values[0];
+                                    default -> null;
+                                }));
+                        @SuppressWarnings("unchecked")
+                        var setup = (Consumer<TextDisplay>) args[2];
+                        setup.accept(display);
+                        spawned.add(display);
+                        yield display;
+                    }
+                    case "hashCode" -> System.identityHashCode(self);
+                    case "equals" -> self == args[0];
+                    default -> throw new AssertionError(method);
+                }));
+        var at = new Location(world, 0, 0, 0);
+        var item = anchor(Item.class, at);
+        var zombie = anchor(Zombie.class, at);
+        Function<Language, Component> text = language -> Component.text(language.key());
+
+        try {
+            var label = LocalizedText.spawn(at, text, display -> { });
+            var english = spawned.getLast();
+            var personal = LocalizedText.spawn(at, text, display -> { }, viewer -> false);
+            var dropped = LocalizedText.follow(item, text, viewer -> true);
+            var enemy = LocalizedText.follow(zombie, text, viewer -> true);
+            LocalizedText.followOnHover(item, text);
+            var hovered = spawned.get(spawned.size() - 2);
+
+            assertTrue(LocalizedText.recordable(label));
+            assertFalse(LocalizedText.recordable(english));
+            assertFalse(LocalizedText.recordable(personal));
+            assertTrue(LocalizedText.recordable(dropped));
+            assertFalse(LocalizedText.recordable(enemy));
+            assertFalse(LocalizedText.recordable(hovered));
+        } finally {
+            LocalizedText.close();
+        }
+    }
+
+    private static <T extends Entity> T anchor(Class<T> type, Location at) {
+        return type.cast(Proxy.newProxyInstance(type.getClassLoader(), new Class<?>[]{type},
+                (self, method, args) -> switch (method.getName()) {
+                    case "getLocation" -> at.clone();
+                    case "getHeight" -> 1.0;
+                    case "hashCode" -> System.identityHashCode(self);
+                    case "equals" -> self == args[0];
+                    default -> throw new AssertionError(method);
+                }));
     }
 
     private static TextDisplay textDisplay(World world) {
