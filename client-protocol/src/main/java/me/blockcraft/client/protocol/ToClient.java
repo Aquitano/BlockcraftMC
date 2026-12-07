@@ -46,11 +46,12 @@ public sealed interface ToClient {
 
     /**
      * A bolt's model, {@code modelLength} blocks long as the pack draws it, shows scaled to {@code boltWidth} by
-     * {@code boltLength}; its trail is dust of {@code trailSize} every {@code trailStep} blocks. A muzzle flash lasts
-     * {@code flashTicks} and a hitscan shot's beam {@code beamTicks}.
+     * {@code boltLength}. Its trail is dust every {@code trailStep} blocks, of {@code ownTrailSize} behind the player's
+     * own bolts and of {@code trailSize} behind everyone else's, of which only every {@code farEvery}th dot shows farther
+     * off than the game draws dust. A muzzle flash lasts {@code flashTicks} and a hitscan shot's beam {@code beamTicks}.
      */
-    record Look(float boltWidth, float boltLength, float modelLength, float trailSize, float trailStep, int flashTicks,
-                int beamTicks) {
+    record Look(float boltWidth, float boltLength, float modelLength, float ownTrailSize, float trailSize, float trailStep,
+                int farEvery, int flashTicks, int beamTicks) {
     }
 
     /**
@@ -76,10 +77,25 @@ public sealed interface ToClient {
     }
 
     /**
-     * The bolt of the shot numbered {@code sequence} stopped {@code distance} blocks out along its line from the eyes, at
-     * a fighter, a target, a wall or the end of its range.
+     * A bolt the client did not draw on its own, fired by the entity with id {@code shooter}: anyone else's, or the
+     * player's own from a speeder's cannon or sent back by their blade. It flies from {@code x}, {@code y}, {@code z}
+     * along {@code dirX}, {@code dirY}, {@code dirZ} at {@code speed} blocks a tick for up to {@code range} blocks, or,
+     * when {@code hitscan}, lies along all {@code range} blocks of its line at once. Its barrel ends {@code muzzleX},
+     * {@code muzzleY}, {@code muzzleZ} off that start, where {@code flashModel} flashes {@code flash} across, or nothing
+     * at 0. It shows as the pack model {@code model} in {@code colour}. Its {@code id} is negative, so the bolt's
+     * {@link Stopped} never matches the sequence of a shot the client drew itself.
      */
-    record Stopped(int sequence, float distance) implements ToClient {
+    record Bolt(int id, int shooter, double x, double y, double z, float dirX, float dirY, float dirZ, float muzzleX,
+                float muzzleY, float muzzleZ, float speed, float range, boolean hitscan, String model, int colour,
+                String flashModel, float flash) implements ToClient {
+    }
+
+    /**
+     * The bolt keyed {@code bolt} stopped {@code distance} blocks out along its line, at a fighter, a target, a wall or
+     * the end of its range. A shot the client drew itself is keyed by its sequence, any other bolt by its {@link Bolt}'s
+     * id.
+     */
+    record Stopped(int bolt, float distance) implements ToClient {
     }
 
     /**
