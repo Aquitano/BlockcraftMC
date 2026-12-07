@@ -89,7 +89,7 @@ public class LocalizedTextTest {
     }
 
     @Test
-    public void aRecordingKeepsTheGermanHalfOfLabelsEveryoneSeesThatDoNotFollowAMob() {
+    public void aRecordingKeepsTheGermanHalfOfPublicLabelsThatDoNotFollowAMobOrAHiddenAnchor() {
         var spawned = new ArrayList<TextDisplay>();
         var world = World.class.cast(Proxy.newProxyInstance(World.class.getClassLoader(), new Class<?>[]{World.class},
                 (self, method, args) -> switch (method.getName()) {
@@ -111,16 +111,19 @@ public class LocalizedTextTest {
                     default -> throw new AssertionError(method);
                 }));
         var at = new Location(world, 0, 0, 0);
-        var item = anchor(Item.class, at);
-        var zombie = anchor(Zombie.class, at);
+        var item = anchor(Item.class, at, true);
+        var hiddenItem = anchor(Item.class, at, false);
+        var zombie = anchor(Zombie.class, at, true);
         Function<Language, Component> text = language -> Component.text(language.key());
 
         try {
             var label = LocalizedText.spawn(at, text, display -> { });
             var english = spawned.getLast();
             var personal = LocalizedText.spawn(at, text, display -> { }, viewer -> false);
-            var dropped = LocalizedText.follow(item, text, viewer -> true);
-            var enemy = LocalizedText.follow(zombie, text, viewer -> true);
+            var dropped = LocalizedText.follow(item, text);
+            var chosen = LocalizedText.follow(item, text, viewer -> true);
+            var behindHiddenAnchor = LocalizedText.follow(hiddenItem, text);
+            var enemy = LocalizedText.follow(zombie, text);
             LocalizedText.followOnHover(item, text);
             var hovered = spawned.get(spawned.size() - 2);
 
@@ -128,6 +131,8 @@ public class LocalizedTextTest {
             assertFalse(LocalizedText.recordable(english));
             assertFalse(LocalizedText.recordable(personal));
             assertTrue(LocalizedText.recordable(dropped));
+            assertFalse(LocalizedText.recordable(chosen));
+            assertFalse(LocalizedText.recordable(behindHiddenAnchor));
             assertFalse(LocalizedText.recordable(enemy));
             assertFalse(LocalizedText.recordable(hovered));
         } finally {
@@ -135,11 +140,12 @@ public class LocalizedTextTest {
         }
     }
 
-    private static <T extends Entity> T anchor(Class<T> type, Location at) {
+    private static <T extends Entity> T anchor(Class<T> type, Location at, boolean visibleByDefault) {
         return type.cast(Proxy.newProxyInstance(type.getClassLoader(), new Class<?>[]{type},
                 (self, method, args) -> switch (method.getName()) {
                     case "getLocation" -> at.clone();
                     case "getHeight" -> 1.0;
+                    case "isVisibleByDefault" -> visibleByDefault;
                     case "hashCode" -> System.identityHashCode(self);
                     case "equals" -> self == args[0];
                     default -> throw new AssertionError(method);

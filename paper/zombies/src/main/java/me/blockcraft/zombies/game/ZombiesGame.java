@@ -755,7 +755,7 @@ public final class ZombiesGame implements RoundHost.Game {
             case INSTANT_KILL -> Material.SKELETON_SKULL;
             case GRENADES -> Material.FIRE_CHARGE;
         }));
-        LocalizedText.follow(item, language -> messages.forLanguage(language).get("powerup." + kind.key()), viewer -> true);
+        LocalizedText.follow(item, language -> messages.forLanguage(language).get("powerup." + kind.key()));
         item.setGlowing(true);
         item.setPersistent(false);
         item.setVelocity(new org.bukkit.util.Vector());
