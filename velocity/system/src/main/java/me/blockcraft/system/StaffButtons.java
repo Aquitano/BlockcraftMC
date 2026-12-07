@@ -7,8 +7,10 @@ import net.kyori.adventure.text.event.ClickEvent;
 import net.kyori.adventure.text.event.HoverEvent;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 
+import java.util.ArrayList;
 import java.util.Locale;
 import java.util.function.Function;
+import java.util.function.Predicate;
 
 /** The follow-ups staff click on a line about a player; all of them are proxy commands, so a click works on any server. */
 public final class StaffButtons {
@@ -57,5 +59,39 @@ public final class StaffButtons {
                     .hoverEvent(HoverEvent.showText(messages.get("staff-buttons." + command + "-hover", name))));
         }
         return row.build();
+    }
+
+    /**
+     * A notice from a Paper server carries the same buttons for every viewer. This drops each button that runs or suggests a
+     * command the viewer is refused, together with the space that leads it.
+     */
+    public static Component withoutRefused(Component notice, Predicate<String> refused) {
+        var kept = new ArrayList<Component>();
+        for (var child : notice.children()) {
+            if (isRefusedButton(child, refused)) {
+                if (!kept.isEmpty() && isBareSpace(kept.getLast())) {
+                    kept.removeLast();
+                }
+                continue;
+            }
+            var pruned = withoutRefused(child, refused);
+            if (child.children().isEmpty() || !isBareSpace(pruned)) {
+                kept.add(pruned);
+            }
+        }
+        return notice.children(kept);
+    }
+
+    private static boolean isRefusedButton(Component component, Predicate<String> refused) {
+        var click = component.clickEvent();
+        if (click == null || !(click.payload() instanceof ClickEvent.Payload.Text text) || !text.value().startsWith("/")
+                || (click.action() != ClickEvent.Action.RUN_COMMAND && click.action() != ClickEvent.Action.SUGGEST_COMMAND)) {
+            return false;
+        }
+        return refused.test(text.value().substring(1).split(" ", 2)[0].toLowerCase(Locale.ROOT));
+    }
+
+    private static boolean isBareSpace(Component component) {
+        return component.equals(Component.space());
     }
 }

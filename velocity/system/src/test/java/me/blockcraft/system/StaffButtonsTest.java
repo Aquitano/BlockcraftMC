@@ -2,6 +2,10 @@ package me.blockcraft.system;
 
 import me.blockcraft.common.message.Messages;
 import me.blockcraft.system.StaffButtons.Button;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.event.ClickEvent;
+import net.kyori.adventure.text.serializer.gson.GsonComponentSerializer;
+import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.junit.Test;
 
 import java.nio.file.Files;
@@ -21,5 +25,20 @@ public class StaffButtonsTest {
 
         assertEquals(buttons.of(supporter, "Target", Button.WHOIS), buttons.of(supporter, "Target", Button.GOTO, Button.WHOIS));
         assertNotEquals(buttons.of(moderator, "Target", Button.WHOIS), buttons.of(moderator, "Target", Button.GOTO, Button.WHOIS));
+    }
+
+    @Test
+    public void aNoticeFromPaperLosesTheButtonsWhoseProxyCommandTheViewerIsRefused() {
+        var chatFilter = Component.text("Hit")
+                .append(Component.space().append(Component.text("[Goto]").clickEvent(ClickEvent.runCommand("/goto Target"))))
+                .append(Component.space().append(Component.text("[Mute]").clickEvent(ClickEvent.suggestCommand("/tempmute Target "))));
+        var anticheat = Component.text("Fly").append(Component.space())
+                .append(Component.text("[Goto]").clickEvent(ClickEvent.runCommand("/goto Target")));
+        var gson = GsonComponentSerializer.gson();
+        var plain = PlainTextComponentSerializer.plainText();
+
+        assertEquals("Hit [Mute]", plain.serialize(StaffButtons.withoutRefused(gson.deserialize(gson.serialize(chatFilter)), "goto"::equals)));
+        assertEquals("Fly", plain.serialize(StaffButtons.withoutRefused(gson.deserialize(gson.serialize(anticheat)), "goto"::equals)));
+        assertEquals("Hit [Goto] [Mute]", plain.serialize(StaffButtons.withoutRefused(chatFilter, command -> false)));
     }
 }
