@@ -161,7 +161,7 @@ public final class TabTeams implements Listener {
             }
         }
         entries.forEach((owner, sharing) -> {
-            if (sharing.name().equals(entry.name())) {
+            if (sharing.name().equals(entry.name()) && Bukkit.getPlayer(owner) != null) {
                 Bukkit.getOnlinePlayers().forEach(viewer -> show(viewer, owner, sharing));
             }
         });
@@ -189,16 +189,9 @@ public final class TabTeams implements Listener {
                 color, player.getName());
     }
 
-    /** A viewer the owner is hidden from also loses an entry they got while they could still see the owner. */
     private void show(Player viewer, UUID owner, Entry entry) {
-        var board = Boards.of(viewer);
         if (!vanished.hidesFrom(owner, viewer)) {
-            apply(board, entry, entry.prefix().shownTo(viewer), nameTagsHidden);
-            return;
-        }
-        var team = board.getEntryTeam(entry.name());
-        if (team != null && team.getName().equals(entry.team())) {
-            team.removeEntry(entry.name());
+            apply(Boards.of(viewer), entry, entry.prefix().shownTo(viewer), nameTagsHidden);
         }
     }
 
