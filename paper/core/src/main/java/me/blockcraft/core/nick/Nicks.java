@@ -162,6 +162,8 @@ public final class Nicks {
 
     private static PlayerProfile profile(Player player, Worn worn) {
         var profile = Bukkit.createProfileExact(player.getUniqueId(), worn.nick().name());
+        // Paper copies the online player's properties into this profile, the real skin among them.
+        profile.clearProperties();
         worn.skin().ifPresent(skin -> profile.setTextures(skin.getTextures()));
         return profile;
     }
