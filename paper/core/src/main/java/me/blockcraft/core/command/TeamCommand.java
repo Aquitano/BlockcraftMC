@@ -10,8 +10,13 @@ import me.blockcraft.common.message.Messages;
 import org.bukkit.entity.Player;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 
-/** Lists the commands registered on this server that the player may run, each with its own description. */
+/**
+ * Lists the commands registered on this server that the player may run, each with its own description. The proxy answers
+ * {@code /team network} with its own commands before it reaches this server; the literal is here so clients send it.
+ */
 public final class TeamCommand {
+
+    static final String NETWORK = "network";
 
     private TeamCommand() {
     }
@@ -21,6 +26,7 @@ public final class TeamCommand {
                 .requires(CorePermission.of("team"))
                 .executes(context -> help(context.getSource(), messages))
                 .then(Commands.literal("help").executes(context -> help(context.getSource(), messages)))
+                .then(Commands.literal(NETWORK).executes(context -> help(context.getSource(), messages)))
                 .build();
     }
 

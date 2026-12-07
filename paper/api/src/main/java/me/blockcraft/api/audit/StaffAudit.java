@@ -115,7 +115,7 @@ public final class StaffAudit {
     }
 
     private static Component buttons(Messages messages, String player) {
-        return button(messages, "goto", player).append(button(messages, "whois", player));
+        return Component.textOfChildren(button(messages, "goto", player), button(messages, "whois", player));
     }
 
     private static Component button(Messages messages, String command, String player) {
