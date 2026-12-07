@@ -30,7 +30,6 @@ import java.util.concurrent.CompletableFuture;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Predicate;
-import java.util.function.ToIntFunction;
 import java.util.stream.Stream;
 import java.util.stream.Collectors;
 
@@ -109,6 +108,9 @@ public final class ServerDirectory {
         String server() {
             return destination.getServerInfo().getName();
         }
+    }
+
+    private record Roster(ServerRecord server, Set<UUID> arrived) {
     }
 
     /** {@code expires} is {@link Instant#MAX} while the leader is on the way. */
@@ -200,8 +202,8 @@ public final class ServerDirectory {
 
     /**
      * Sends {@code movers} into a game group together, which fills up one instance before the next: the fullest server
-     * with room for all of them and for {@code followers}. Each follower gets a reservation that belongs to the first
-     * mover's transfer.
+     * with room for all of them and for {@code followers}. Each follower not already on that server gets a reservation
+     * that belongs to the first mover's transfer.
      */
     public Outcome book(String group, List<Player> movers, Collection<UUID> followers) {
         return toldIfBusy(movers, heading -> groupOf(heading).filter(group::equals).isPresent(), placeInGroup(group, movers, followers));
@@ -220,8 +222,10 @@ public final class ServerDirectory {
             if (inFlight(movers)) {
                 return Refusal.BUSY;
             }
-            var open = joinable(group, server -> newcomers(server, movers.size(), followers)).max(Comparator.comparingInt(this::occupancy))
-                    .flatMap(this::registered);
+            var fullest = joinable(group).map(this::roster)
+                    .filter(roster -> hasRoom(roster, newcomers(roster, movers.size(), followers)))
+                    .max(Comparator.comparingInt(this::occupancy));
+            var open = fullest.flatMap(roster -> registered(roster.server()));
             if (open.isEmpty()) {
                 return Refusal.CLOSED;
             }
@@ -230,8 +234,9 @@ public final class ServerDirectory {
                 return Refusal.THERE;
             }
             booked = movers.stream().map(mover -> depart(mover, target, true)).toList();
-            followers.forEach(follower -> reservations.put(follower,
-                    new Reservation(target.getServerInfo().getName(), booked.getFirst(), Instant.MAX)));
+            followers.stream().filter(follower -> !fullest.get().arrived().contains(follower))
+                    .forEach(follower -> reservations.put(follower,
+                            new Reservation(target.getServerInfo().getName(), booked.getFirst(), Instant.MAX)));
         }
         booked.forEach(this::launch);
         publishChanges();
@@ -392,8 +397,9 @@ public final class ServerDirectory {
 
     public synchronized Optional<RegisteredServer> balance(String group, Set<String> excludedServers) {
         expireReservations();
-        return joinable(group, _ -> 1).filter(server -> !excludedServers.contains(server.name()))
-                .min(Comparator.comparingInt(this::occupancy)).flatMap(this::registered);
+        return joinable(group).filter(server -> !excludedServers.contains(server.name())).map(this::roster)
+                .filter(roster -> hasRoom(roster, 1)).min(Comparator.comparingInt(this::occupancy))
+                .flatMap(roster -> registered(roster.server()));
     }
 
     /** Whether any server of the group has a live heartbeat. */
@@ -428,17 +434,17 @@ public final class ServerDirectory {
         draining.remove(group);
     }
 
-    private Stream<ServerRecord> joinable(String group, ToIntFunction<ServerRecord> players) {
+    private Stream<ServerRecord> joinable(String group) {
         return servers.values().stream()
                 .filter(server -> !privateDuels.containsKey(server.name()))
-                .filter(server -> fresh() && server.group().equals(group) && !draining.contains(group)
-                        && hasRoom(server, players.applyAsInt(server)));
+                .filter(server -> fresh() && server.group().equals(group) && !draining.contains(group));
     }
 
     /** Keeps an empty server of the group for these players alone, who count there until {@link #releaseDuel}. */
     public synchronized Optional<RegisteredServer> reserveDuel(String group, Set<UUID> players) {
         expireReservations();
-        var server = joinable(group, _ -> players.size()).filter(record -> occupancy(record) == 0).findFirst().flatMap(this::registered);
+        var server = joinable(group).map(this::roster).filter(roster -> occupancy(roster) == 0 && hasRoom(roster, players.size()))
+                .findFirst().flatMap(roster -> registered(roster.server()));
         server.ifPresent(target -> {
             privateDuels.put(target.getServerInfo().getName(), Set.copyOf(players));
             publishChanges();
@@ -457,7 +463,15 @@ public final class ServerDirectory {
     }
 
     private boolean hasRoom(ServerRecord server, int players) {
-        return server.status().state().acceptsPlayers() && occupancy(server) + players <= server.status().maxPlayers();
+        return hasRoom(roster(server), players);
+    }
+
+    private boolean hasRoom(Roster roster, int players) {
+        return roster.server().status().state().acceptsPlayers() && occupancy(roster) + players <= roster.server().status().maxPlayers();
+    }
+
+    private int occupancy(ServerRecord server) {
+        return occupancy(roster(server));
     }
 
     /**
@@ -465,22 +479,22 @@ public final class ServerDirectory {
      * transfer, a reservation or a duel on the server counts once, until they show up among those connected. The
      * row's occupancy column is left out, since it is this count as published before.
      */
-    private int occupancy(ServerRecord server) {
-        var arrived = arrived(server);
-        long onTheirWay = expected(server).stream().filter(player -> !arrived.contains(player)).count();
-        return Math.max(server.status().online(), arrived.size()) + (int) onTheirWay;
+    private int occupancy(Roster roster) {
+        long onTheirWay = expected(roster.server()).stream().filter(player -> !roster.arrived().contains(player)).count();
+        return Math.max(roster.server().status().online(), roster.arrived().size()) + (int) onTheirWay;
     }
 
     /** The seats a booking needs there: one per mover, and one per follower the server does not count already. */
-    private int newcomers(ServerRecord server, int movers, Collection<UUID> followers) {
-        var counted = arrived(server);
-        counted.addAll(expected(server));
+    private int newcomers(Roster roster, int movers, Collection<UUID> followers) {
+        var counted = new HashSet<>(roster.arrived());
+        counted.addAll(expected(roster.server()));
         return movers + (int) followers.stream().filter(follower -> !counted.contains(follower)).count();
     }
 
-    private Set<UUID> arrived(ServerRecord server) {
-        return registered(server).map(RegisteredServer::getPlayersConnected).orElse(List.of()).stream()
-                .map(Player::getUniqueId).collect(Collectors.toCollection(HashSet::new));
+    /** Velocity's list of who is connected changes under the lock, so each decision reads it once per server. */
+    private Roster roster(ServerRecord server) {
+        return new Roster(server, registered(server).map(RegisteredServer::getPlayersConnected).orElse(List.of()).stream()
+                .map(Player::getUniqueId).collect(Collectors.toUnmodifiableSet()));
     }
 
     private Set<UUID> expected(ServerRecord server) {

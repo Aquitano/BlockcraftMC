@@ -37,6 +37,7 @@ public final class FakeProxy {
     private final Map<UUID, CompletableFuture<Boolean>> flights = new LinkedHashMap<>();
     private final Map<UUID, RuntimeException> brokenRequests = new LinkedHashMap<>();
     private final Map<UUID, Runnable> duringRequests = new LinkedHashMap<>();
+    private final Map<String, Runnable> afterRosterReads = new LinkedHashMap<>();
     private boolean holding;
     private final List<Runnable> scheduled = new ArrayList<>();
     private final List<Consumer<Player>> disconnectListeners = new ArrayList<>();
@@ -118,9 +119,13 @@ public final class FakeProxy {
         return servers.computeIfAbsent(serverName, name -> (RegisteredServer) Proxy.newProxyInstance(
                 RegisteredServer.class.getClassLoader(), new Class<?>[]{RegisteredServer.class}, (proxy, method, args) -> switch (method.getName()) {
                     case "getServerInfo" -> info;
-                    case "getPlayersConnected" -> List.copyOf(connections.values()).stream()
-                            .filter(connection -> connection.getServerInfo().getName().equals(name))
-                            .map(ServerConnection::getPlayer).toList();
+                    case "getPlayersConnected" -> {
+                        var connected = List.copyOf(connections.values()).stream()
+                                .filter(connection -> connection.getServerInfo().getName().equals(name))
+                                .map(ServerConnection::getPlayer).toList();
+                        Optional.ofNullable(afterRosterReads.remove(name)).ifPresent(Runnable::run);
+                        yield connected;
+                    }
                     case "equals" -> proxy == args[0];
                     case "hashCode" -> info.hashCode();
                     case "toString" -> name;
@@ -196,6 +201,11 @@ public final class FakeProxy {
     /** Runs inside the player's next connection request, as Velocity may land them before the caller hears back. */
     public void duringNextRequest(Player player, Runnable action) {
         duringRequests.put(player.getUniqueId(), action);
+    }
+
+    /** Runs right after the next read of who is connected to the server, as a player may switch in the meantime. */
+    public void afterNextRosterRead(String serverName, Runnable action) {
+        afterRosterReads.put(serverName, action);
     }
 
     /** As Velocity does, a player with a request in flight gets every further request refused. */

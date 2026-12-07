@@ -346,6 +346,19 @@ public class ServerDirectoryTest {
     }
 
     @Test
+    public void aFollowerWhoLeavesWhileThePartyIsBookedIsCountedFromTheSameRosterAsTheServer() {
+        var directory = directoryOf(game("quicksg-1", 1, 2));
+        var follower = player();
+        fake.connect(follower, "quicksg-1");
+        fake.afterNextRosterRead("quicksg-1", () -> fake.connect(follower, "lobby-1"));
+
+        var booking = directory.book("quicksg", List.of(player()), List.of(follower.getUniqueId()));
+
+        assertTrue(booking instanceof Sent sent && sent.server().equals(server("quicksg-1")));
+        assertEquals(Integer.valueOf(2), published.get("quicksg-1"));
+    }
+
+    @Test
     public void aSeatKeptForAFollowerLastsWhileTheLeaderIsOnTheWayAndTheSeatTimeoutAfterTheyLand() {
         var empty = game("quicksg-1", 0, 8);
         var directory = directoryOf(empty);
