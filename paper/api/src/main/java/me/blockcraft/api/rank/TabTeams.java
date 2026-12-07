@@ -148,6 +148,7 @@ public final class TabTeams implements Listener {
         entries.forEach((owner, known) -> show(player, owner, known));
     }
 
+    /** A name can belong to two players at once, as a TTT mask gives its wearer a dead player's: the other keeps it. */
     public void remove(Player player) {
         var entry = entries.remove(player.getUniqueId());
         if (entry == null) {
@@ -159,6 +160,11 @@ public final class TabTeams implements Listener {
                 team.removeEntry(entry.name());
             }
         }
+        entries.forEach((owner, sharing) -> {
+            if (sharing.name().equals(entry.name())) {
+                Bukkit.getOnlinePlayers().forEach(viewer -> show(viewer, owner, sharing));
+            }
+        });
     }
 
     private Entry entryOf(Player player) {
@@ -183,9 +189,16 @@ public final class TabTeams implements Listener {
                 color, player.getName());
     }
 
+    /** A viewer the owner is hidden from also loses an entry they got while they could still see the owner. */
     private void show(Player viewer, UUID owner, Entry entry) {
+        var board = Boards.of(viewer);
         if (!vanished.hidesFrom(owner, viewer)) {
-            apply(Boards.of(viewer), entry, entry.prefix().shownTo(viewer), nameTagsHidden);
+            apply(board, entry, entry.prefix().shownTo(viewer), nameTagsHidden);
+            return;
+        }
+        var team = board.getEntryTeam(entry.name());
+        if (team != null && team.getName().equals(entry.team())) {
+            team.removeEntry(entry.name());
         }
     }
 
