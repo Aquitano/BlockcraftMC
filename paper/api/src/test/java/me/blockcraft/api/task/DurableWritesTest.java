@@ -39,6 +39,16 @@ public class DurableWritesTest {
     }
 
     @Test
+    public void aWriteGivesUpAfterAMinuteOfPauses() {
+        var lost = new NoConnection();
+
+        assertSame(lost, assertThrows(NoConnection.class, writes.retrying(() -> {
+            throw lost;
+        })::get));
+        assertEquals(List.of(1L, 2L, 4L, 8L, 10L, 10L, 10L, 10L), pauses.stream().map(Duration::toSeconds).toList());
+    }
+
+    @Test
     public void aWriteThatFailedAfterItWasSentIsNotTriedAgain() {
         var attempts = new AtomicInteger();
         var lost = new IllegalStateException("socket timeout");

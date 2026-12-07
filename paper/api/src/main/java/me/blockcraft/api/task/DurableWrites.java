@@ -16,8 +16,8 @@ import java.util.function.Supplier;
  * Writes a player would miss if a short outage of the database dropped them, such as what a round paid and booked;
  * {@link me.blockcraft.api.game.ServerRestart} waits for them before it stops the server. A write that found no free
  * connection never reached the database, so it is tried again after 1, 2, 4 and 8 seconds and then every 10 while
- * BlockcraftAPI is enabled. Any other failure is thrown on at once: the statement may have committed, and these
- * writes add to a total.
+ * BlockcraftAPI is enabled, for a minute of pauses at most, which also caps how many writes can wait at once. Any other
+ * failure is thrown on at once: the statement may have committed, and these writes add to a total.
  */
 public final class DurableWrites {
 
@@ -28,6 +28,7 @@ public final class DurableWrites {
     private static final List<Duration> PAUSES = List.of(Duration.ofSeconds(1), Duration.ofSeconds(2),
             Duration.ofSeconds(4), Duration.ofSeconds(8));
     private static final Duration LONGEST_PAUSE = Duration.ofSeconds(10);
+    private static final Duration GIVE_UP_AFTER = Duration.ofMinutes(1);
 
     private final BooleanSupplier enabled;
     private final Logger logger;
@@ -77,14 +78,16 @@ public final class DurableWrites {
     }
 
     private <T> T attempt(Supplier<T> write) {
+        var waited = Duration.ZERO;
         for (int attempt = 0; ; attempt++) {
             try {
                 return write.get();
             } catch (RuntimeException failure) {
-                if (!neverSent.test(failure) || !enabled.getAsBoolean()) {
+                var wait = attempt < PAUSES.size() ? PAUSES.get(attempt) : LONGEST_PAUSE;
+                waited = waited.plus(wait);
+                if (!neverSent.test(failure) || !enabled.getAsBoolean() || waited.compareTo(GIVE_UP_AFTER) > 0) {
                     throw failure;
                 }
-                var wait = attempt < PAUSES.size() ? PAUSES.get(attempt) : LONGEST_PAUSE;
                 logger.warn("No database connection for a write, trying again in {} s: {}", wait.toSeconds(), failure.getMessage());
                 if (!paused(wait) || !enabled.getAsBoolean()) {
                     throw failure;
