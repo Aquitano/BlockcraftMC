@@ -136,8 +136,8 @@ public final class ServerDiscovery implements Runnable {
         var quiet = alive.stream().filter(ServerRecord::quiet).map(server -> info(server.identity()))
                 .collect(Collectors.toSet());
         pinged.keySet().retainAll(quiet);
-        unanswered.retainAll(quiet);
         latestPing.keySet().retainAll(quiet);
+        unanswered.retainAll(quiet);
         var now = Instant.now();
         var pings = new ArrayList<CompletableFuture<Void>>();
         for (var server : quiet) {
