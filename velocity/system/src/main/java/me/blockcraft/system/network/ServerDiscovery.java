@@ -161,13 +161,16 @@ public final class ServerDiscovery implements Runnable {
         return proxy.createRawRegisteredServer(server).ping(options)
                 .orTimeout(options.getTimeout(), TimeUnit.MILLISECONDS)
                 .handle((reply, failure) -> {
-                    if (latestPing.get(server) == attempt) {
-                        if (failure == null) {
-                            unanswered.remove(server);
-                        } else {
-                            unanswered.add(server);
+                    latestPing.computeIfPresent(server, (ignored, newest) -> {
+                        if (newest == attempt) {
+                            if (failure == null) {
+                                unanswered.remove(server);
+                            } else {
+                                unanswered.add(server);
+                            }
                         }
-                    }
+                        return newest;
+                    });
                     return null;
                 });
     }
