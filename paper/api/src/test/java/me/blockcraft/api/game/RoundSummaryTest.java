@@ -11,6 +11,7 @@ import org.junit.Rule;
 import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
 
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -145,6 +146,21 @@ public class RoundSummaryTest {
         teammate.eliminated = true;
 
         assertEquals(new Stats(0, 0, 1, 0, 0), teammate.stats(true, true));
+    }
+
+    @Test
+    public void paidCoinsReachTheWalletTheStatsAndTheRecapAndNothingPaidMakesNoParticipant() {
+        var away = new RoundSummary.Score("Mara");
+        var wallet = new ArrayList<Integer>();
+
+        assertEquals(10, RoundSummary.credit(10, () -> away, wallet::add));
+        assertEquals(List.of(10), wallet);
+        assertEquals(10, away.coins);
+        assertEquals(new Stats(0, 0, 1, 0, 10), away.stats(true, true));
+        assertEquals(0, RoundSummary.credit(0, () -> {
+            throw new AssertionError("no score for nothing paid");
+        }, wallet::add));
+        assertEquals(List.of(10), wallet);
     }
 
     @Test

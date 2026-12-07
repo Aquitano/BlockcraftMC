@@ -39,6 +39,8 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Consumer;
+import java.util.function.IntConsumer;
+import java.util.function.Supplier;
 
 /**
  * What a round paid and who won it. A game feeds it while the round runs and calls {@link #show()} once at the
@@ -350,16 +352,24 @@ public final class RoundSummary {
         }
         winners.put(winner, score.name);
         score.xp += api.xp().award(winner, XpReward.WIN);
-        int paid = rewards.win() * coinFactor;
-        if (paid > 0) {
-            Coins.award(durable, winner, score.name, paid);
-            score.coins += paid;
-        }
+        awardCoins(winner, rewards.win());
     }
 
     /** Returns the paid amount, including the round's multiplier, and records it in the recap. */
     public int awardCoins(Player player, int coins) {
         return pay(player, coins);
+    }
+
+    /**
+     * As {@link #awardCoins(Player, int)}, for a participant who is not online when paid, booked under their real name;
+     * nothing for anyone who took no part in the round.
+     */
+    public int awardCoins(UUID participant, int coins) {
+        var score = scores.get(participant);
+        if (score == null) {
+            return 0;
+        }
+        return credit(coins * coinFactor, () -> score, paid -> Coins.award(durable, participant, score.name, paid));
     }
 
     public void show() {
@@ -549,10 +559,14 @@ public final class RoundSummary {
     }
 
     private int pay(Player player, int coins) {
-        int paid = coins * coinFactor;
+        return credit(coins * coinFactor, () -> score(player), paid -> Coins.award(durable, player, paid));
+    }
+
+    /** Pays {@code paid} into the wallet and the round's score, which the stats and the recap both read. */
+    static int credit(int paid, Supplier<Score> score, IntConsumer wallet) {
         if (paid > 0) {
-            Coins.award(durable, player, paid);
-            score(player).coins += paid;
+            wallet.accept(paid);
+            score.get().coins += paid;
         }
         return Math.max(0, paid);
     }

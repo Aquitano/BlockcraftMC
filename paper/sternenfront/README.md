@@ -156,8 +156,8 @@ A profile with `smart: true`, the veteran by default, uses the game as a practis
 
 ## Combat analytics
 
-With `analytics.enabled`, a round that ends appends one JSON line to `analytics/rounds.jsonl` in the plugin's data
-folder and logs a summary. Nothing reads the file back; it is there to judge balance and bot changes by numbers.
+With `analytics.enabled`, a round appends one JSON line to `analytics/rounds.jsonl` in the plugin's data folder and logs
+a summary in the tick it is decided, so the hold after it counts for nothing. Nothing reads the file back; it is there to judge balance and bot changes by numbers.
 Times are seconds, damage is health actually lost, and only fights between players and bots count.
 
 - `endedAt`, `map`, `durationSeconds`, `botDifficulty`, `winner` (a faction's key or `draw`), and per faction under
@@ -412,6 +412,18 @@ count towards the next life's streak.
 Battle points also feed the round's awards, which need two fighters and pay `rewards.award`, and a rank that lasts across
 rounds. `bc_sternenfront_career` keeps every player's total and best round, `career.ranks` sets the thresholds, and
 `career.rank.<index>` in `messages.yml` names them.
+
+## End of a round
+
+The round is decided when a side's last reinforcement falls, the clock runs out or a side has no fighters left. The
+first of these to happen stands; a later one in the same tick or after it changes nothing. The fight then stops where it
+stands for `countdown.hold` seconds: bolts in flight and landing craft vanish, screen fades end, bots halt, guns and
+menus are taken away, and nobody takes damage, captures, deploys, picks a hero or moves the tickets. A title over the
+field names the winner and what decided it, and a player who joins during the hold sees it for the time left. The result
+is fixed in that tick: the winning side's roster as it stood then wins, the battle clock stops, and the places kept for
+players away are released. A player who leaves during the hold keeps their seat, score and share of the result. After
+the hold the round closes as before: the result in chat, the recap, the awards and the way back to the lobby. A round
+decided before its battle began, and `countdown.hold: 0`, close at once.
 
 ## Animated bodies
 

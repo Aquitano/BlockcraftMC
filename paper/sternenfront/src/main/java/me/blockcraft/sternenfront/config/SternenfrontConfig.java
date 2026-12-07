@@ -25,7 +25,7 @@ public record SternenfrontConfig(int playersPerTeam, int fullSeconds, int roundS
                                  Map<Blaster, Blaster.Stats> blasters, Map<Ability, Integer> cooldownSeconds,
                                  Grenade grenade, Grenade miningCharge, SiegeMode siegeMode, int adrenalineSeconds,
                                  Shield shield, JumpPack jumpPack, MedStation medStation, CombatStyle combat,
-                                 RoundActs.Rules acts, Heavy heavy) {
+                                 RoundActs.Rules acts, Heavy heavy, int holdSeconds) {
 
     private static final double MIN_SCALE = 0.5;
     private static final double MAX_SCALE = 2;
@@ -133,7 +133,8 @@ public record SternenfrontConfig(int playersPerTeam, int fullSeconds, int roundS
                         Math.clamp(acts.decimal("comeback-hero-share"), 0, 1), Math.clamp(acts.decimal("storm-sight-share"), 0, 1),
                         Math.max(0, acts.decimal("priority-pull")), Math.max(1, acts.integer("dropship-distance"))),
                 new Heavy(Math.max(0, config.integer("heavy.firing-window-ticks")),
-                        Math.max(1, config.decimal("heavy.firing-vulnerability"))));
+                        Math.max(1, config.decimal("heavy.firing-vulnerability"))),
+                Math.clamp(config.integer("countdown.hold"), 0, 10));
     }
 
     private static ClassStats classStats(StrictConfig section) {

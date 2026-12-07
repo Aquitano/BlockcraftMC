@@ -319,6 +319,9 @@ countdown:
   vote-closes-at: 10
   full: 20
   round: 1200
+  # Once a round is decided the fight stops and the field holds the result this many seconds before the recap and the
+  # way back to the lobby; 0 goes straight on.
+  hold: 3
   restart: 30
   reopen: 20
 rounds-in-place: 10
