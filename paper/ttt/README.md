@@ -20,7 +20,8 @@ in [config.yml](src/main/resources/config.yml).
 
 The round keeps its kills secret (`RoundSummary.keepKillsSecret`), so no streak, kill effect or killer's name shows.
 The dead lie where they fell as "Unbekannte Leiche". Right-clicking a corpse privately reveals its name and role to the
-finder, and each player's sidebar counts the victim among the living until that player inspects the body. The DNA
+finder, and each player's sidebar counts the victim among the living until that player inspects the body. While the
+round runs, a living player's tab list names only themselves, so no death, mask or quit shows in it. The DNA
 scanner reports whether foreign DNA is present and the time since death, never the killer. Dead players watch, and
 their chat reaches only other spectators.
 
@@ -90,7 +91,7 @@ A server whose `BLOCKCRAFT_TTT_MODE` is `tasks` plays TTT 2, as the compose serv
 modes share the stats, karma and the lobby. TTT 2 plays Schattenbach and every imported map whose `map.yml` has
 `tasks`. The settings are under `tasks` in config.yml.
 
-- No name shows above a head. Detectives wear a blue cap instead of a blue name; the tab list still names everyone.
+- No name shows above a head. Detectives wear a blue cap instead of a blue name.
 - The sun goes down over the round, from noon at the role draw to midnight at the time limit (`tasks.dusk`).
 - Innocents and detectives share a pool of chores, and each gets a suggested route through it. The navigation book in
   hotbar slot eight selects a task and shows its direction. Traitors can find stations but cannot complete tasks.

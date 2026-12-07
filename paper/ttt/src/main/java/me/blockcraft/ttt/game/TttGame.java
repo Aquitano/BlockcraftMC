@@ -121,6 +121,7 @@ public final class TttGame implements ShopMenu.Till, RoundConnections.Seating {
     private final Equipment equipment;
     private final Channels channels;
     private final CrimeScenes crimeScenes;
+    private final TabListing tabListing;
     private final Map<UUID, Role> roles = new HashMap<>();
     private final Map<UUID, Integer> karma = new HashMap<>();
     /** Each player's karma when the roles were drawn; the round saves only the change from it. */
@@ -174,6 +175,7 @@ public final class TttGame implements ShopMenu.Till, RoundConnections.Seating {
         this.equipment = new Equipment(plugin, config.shop(), messages, this::roleOf, round::players);
         this.channels = new Channels(plugin, messages, round::players, config.tasks().reach());
         this.crimeScenes = new CrimeScenes(plugin, round::players, config.shop().crimeCameraSeconds());
+        this.tabListing = new TabListing(plugin, player -> phase() == GamePhase.INGAME && round.isPlaying(player));
         this.secondsLeft = config.roundSeconds();
         this.entrance = new LobbyEntrance(round, countdown, hotbar, () -> Optional.of(lobbySpawn.get()),
                 () -> Optional.of(phase() == GamePhase.INGAME ? spectatorSpawn() : lobbySpawn.get()),
@@ -658,7 +660,7 @@ public final class TttGame implements ShopMenu.Till, RoundConnections.Seating {
         }
     }
 
-    /** Blue in the tab list, and in TTT 2, where no name shows above a head, a blue cap that cannot come off. */
+    /** A blue name, and in TTT 2, where no name shows above a head, a blue cap that cannot come off. */
     private void markDetective(Player player) {
         BlockcraftApi.get().tabTeams().color(player, NamedTextColor.BLUE);
         if (mode == TttMode.TASKS) {
@@ -923,6 +925,7 @@ public final class TttGame implements ShopMenu.Till, RoundConnections.Seating {
     @Override
     public void refreshAll() {
         Bukkit.getOnlinePlayers().forEach(this::show);
+        tabListing.refresh();
     }
 
     private void show(Player player) {
