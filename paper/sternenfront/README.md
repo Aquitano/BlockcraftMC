@@ -220,7 +220,10 @@ The mod decides when a shot leaves, on its own tick clock, and sends each bolt t
 the look it left at. The server checks every shot in `ClientShots`: the player is on the field, holds that blaster and
 rides nothing, the shot is next in turn, its look is within `combat.client-shots.off-view-degrees` of the last look the
 client reported, and the gun's interval, vent and sprint recovery allow it, each up to `grace-ticks` early. A refused
-shot is reported back and its bolt disappears. A fired bolt leaves along the client's look, off it by a spread that the
+shot is reported back and its bolt disappears. A burst's later bolts are due on the spacing the gun had at its pull. One
+that arrives after its due tick and the grace still fires, but counts as fired when it was due: it leaves from where
+the shooter stood then and meets the fighters where they stood then, at most `follow-up-rewind-ticks` back. A client
+that stalled for a frame keeps its whole burst, and a bolt held back cannot be spent later, as during a vent. A fired bolt leaves along the client's look, off it by a spread that the
 server seeds for each life and the shot's number decides, so both sides scatter it the same way and no client picks its
 own. Heat is the server's: the mod mirrors it to know when the gun fires and takes the server's after each report. A
 speeder's cannon shares the rider's heat, and the report after each cannon shot says when the gun last fired.

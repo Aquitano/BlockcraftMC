@@ -14,7 +14,7 @@ import static org.junit.Assert.assertEquals;
 
 public class ClientShotsTest {
 
-    private static final ClientShots.Rules RULES = new ClientShots.Rules(2, 25, 6);
+    private static final ClientShots.Rules RULES = new ClientShots.Rules(2, 25, 6, 60);
     private static final Blaster.Stats CARBINE = new Blaster.Stats(4, 1.5, 10, 4, 1, 0, 0.01, 4.5, 90, FireMode.AUTOMATIC, 0.5);
     private static final Blaster.Stats REPEATER = new Blaster.Stats(2.5, 1.25, 10, 8, 3, 2, 0.05, 7, 60, FireMode.AUTOMATIC, 0.7);
     private static final Handling.Factors HANDLING = new Handling.Factors(1.4, 0.5, 1.8, 0.5, 12, 5);
@@ -28,9 +28,18 @@ public class ClientShotsTest {
         return new ClientShots.Shooter(tick, true, false, 0, 0, false, NEVER_SPRINTED);
     }
 
+    private ClientShots.Judged judge(ClientShots.Shooter shooter, Blaster.Stats stats, boolean followUp) {
+        return shots.check(new ToServer.Shot(sequence++, followUp, shooter.yaw(), 0), shooter,
+                Optional.of(new ClientShots.Gun(stats, HANDLING, heat)), RULES);
+    }
+
     private ClientShots.Verdict fire(ClientShots.Shooter shooter, Blaster.Stats stats, float yaw, boolean followUp) {
         return shots.check(new ToServer.Shot(sequence++, followUp, yaw, 0), shooter,
-                Optional.of(new ClientShots.Gun(stats, HANDLING, heat)), RULES);
+                Optional.of(new ClientShots.Gun(stats, HANDLING, heat)), RULES).verdict();
+    }
+
+    private static ClientShots.Judged followed(int ticksLate) {
+        return new ClientShots.Judged(ClientShots.Verdict.FOLLOWED, ticksLate);
     }
 
     private ClientShots.Verdict fire(long tick) {
@@ -101,26 +110,47 @@ public class ClientShotsTest {
     }
 
     @Test
-    public void aBurstFollowsItsPullAndNoFurther() {
+    public void aBurstOnTimeFiresAsItArrivesAndNoFurther() {
         assertEquals(ClientShots.Verdict.FIRED, fire(standing(100), REPEATER, 0, false));
-        assertEquals(ClientShots.Verdict.FOLLOWED, fire(standing(101), REPEATER, 0, true));
-        assertEquals(ClientShots.Verdict.FOLLOWED, fire(standing(104), REPEATER, 0, true));
-        assertEquals(ClientShots.Verdict.NO_BURST, fire(standing(106), REPEATER, 0, true));
+        assertEquals(followed(0), judge(standing(101), REPEATER, true));
+        assertEquals(followed(0), judge(standing(106), REPEATER, true));
+        assertEquals(ClientShots.Verdict.NO_BURST, fire(standing(107), REPEATER, 0, true));
     }
 
     @Test
-    public void aClientThatStallsAfterThePullKeepsItsWholeBurst() {
+    public void aSlowClientKeepsItsBurstJudgedWhenEachBoltWasDue() {
         assertEquals(ClientShots.Verdict.FIRED, fire(standing(100), REPEATER, 0, false));
-        assertEquals(ClientShots.Verdict.FOLLOWED, fire(standing(136), REPEATER, 0, true));
-        assertEquals(ClientShots.Verdict.FOLLOWED, fire(standing(136), REPEATER, 0, true));
+        assertEquals(followed(4), judge(standing(108), REPEATER, true));
+        assertEquals(followed(10), judge(standing(116), REPEATER, true));
+        assertEquals(ClientShots.Verdict.FIRED, fire(standing(200), REPEATER, 0, false));
+        assertEquals(followed(9), judge(standing(213), REPEATER, true));
+        assertEquals(followed(21), judge(standing(227), REPEATER, true));
+    }
+
+    @Test
+    public void aClientThatStallsAfterThePullKeepsItsWholeBurstJudgedWhenItWasDue() {
+        assertEquals(ClientShots.Verdict.FIRED, fire(standing(100), REPEATER, 0, false));
+        assertEquals(followed(32), judge(standing(136), REPEATER, true));
+        assertEquals(followed(30), judge(standing(136), REPEATER, true));
+    }
+
+    @Test
+    public void aBoltHeldBackIntoAVentCountsAsFiredWhenItWasDue() {
+        var overheating = new Blaster.Stats(2.5, 1.25, 100, 8, 3, 2, 0.05, 7, 60, FireMode.AUTOMATIC, 0.7);
+        assertEquals(ClientShots.Verdict.OVERHEATED, fire(standing(100), overheating, 0, false));
+        assertEquals(ClientShots.Verdict.VENTING, fire(standing(130), overheating, 0, false));
+        assertEquals(followed(26), judge(standing(130), overheating, true));
+        assertEquals(followed(60), judge(standing(400), overheating, true));
     }
 
     @Test
     public void aNewLifeEndsTheLastLifesBurstButKeepsCounting() {
         assertEquals(ClientShots.Verdict.FIRED, fire(standing(100), REPEATER, 0, false));
+        var dead = new ClientShots.Shooter(101, false, false, 0, 0, false, NEVER_SPRINTED);
+        assertEquals(ClientShots.Verdict.OFF_FIELD, fire(dead, REPEATER, 0, true));
         shots.deployed();
         assertEquals(ClientShots.Verdict.NO_BURST, fire(standing(102), REPEATER, 0, true));
-        assertEquals(2, shots.expected());
+        assertEquals(3, shots.expected());
     }
 
     @Test

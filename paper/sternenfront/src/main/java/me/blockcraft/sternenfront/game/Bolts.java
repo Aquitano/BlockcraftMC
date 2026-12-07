@@ -104,17 +104,26 @@ public final class Bolts {
     public Bolts(SternenfrontGame game) {
         this.game = game;
         handling = game.handling();
-        lag = new LagCompensation(LagCompensation.Settings.from(game.plugin().getConfig().getConfigurationSection("combat.lag-compensation")));
+        var config = game.plugin().getConfig();
+        lag = new LagCompensation(LagCompensation.Settings.from(config.getConfigurationSection("combat.lag-compensation")),
+                ClientLink.shotRules(config).followUpRewindTicks());
     }
 
     /**
      * The bolt of the shot numbered {@code sequence} that a player's client mod fired and drew along {@code direction}; a
-     * precise long rifle's arrives at once.
+     * precise long rifle's arrives at once. A bolt that counts as fired {@code ticksLate} ticks before it arrived leaves
+     * from where the shooter stood then and meets the fighters where they stood then.
      */
-    public void fireClientShot(Player shooter, int sequence, Faction faction, Blaster blaster, Blaster.Stats stats, Vector direction) {
+    public void fireClientShot(Player shooter, int sequence, Faction faction, Blaster blaster, Blaster.Stats stats, Vector direction,
+                               int ticksLate) {
         boolean hitscan = blaster.isLongRifle() && game.combat().config().precisionHitscan();
+        double rewind = lag.rewind(shooter, ticksLate);
+        var eyes = shooter.getEyeLocation();
+        var from = rewind > 0 && ticksLate > 0
+                ? lag.eyes(shooter, game.tick() + 1 - ticksLate).map(seen -> seen.toLocation(eyes.getWorld(), eyes.getYaw(), eyes.getPitch())).orElse(eyes)
+                : eyes;
         launch(shooter, new Shot(faction, blaster, stats.damage(), stats.headshot(), hitscan ? stats.range() : stats.speed(),
-                lag.rewind(shooter), OptionalInt.of(sequence)), shooter.getEyeLocation(), direction, stats.range(), hitscan);
+                rewind, OptionalInt.of(sequence)), from, direction, stats.range(), hitscan);
     }
 
     public void fire(LivingEntity shooter, Faction faction, Blaster blaster, Blaster.Stats stats, Vector direction) {

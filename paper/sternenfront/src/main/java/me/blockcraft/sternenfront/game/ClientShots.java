@@ -18,14 +18,19 @@ import java.util.OptionalInt;
  * times its shots on its own clock, so a shot may arrive up to {@link Rules#graceTicks} early without being refused,
  * and the gun still waits whole intervals between them. Shots are numbered; one out of turn is refused and leaves the
  * count where it was, and every other shot, fired or not, moves it on.
+ *
+ * <p>A burst's follow-up bolts belong to the pull that started it: each is due a whole spacing after the one before, on
+ * the spacing the gun had at the pull, and counts as fired then. One that arrives later than its due tick and the grace
+ * is never refused for it; it is judged as fired at that tick, at most {@link Rules#followUpRewindTicks} back, since the
+ * packet carries no send time and a client stalled for a frame sends its bolts as late as one that held them back.
  */
 public final class ClientShots {
 
     /**
      * How early a shot may come, how far its look may stray from the last look the server heard of, and how many ticks
-     * at most a vent pull is judged before it arrived.
+     * at most a vent pull is judged before it arrived, and how far back at most a late follow-up bolt is judged.
      */
-    public record Rules(int graceTicks, double offViewDegrees, int ventRewindTicks) {
+    public record Rules(int graceTicks, double offViewDegrees, int ventRewindTicks, int followUpRewindTicks) {
 
         private static final double MS_PER_TICK = 50;
 
@@ -53,6 +58,14 @@ public final class ClientShots {
         }
     }
 
+    /** A shot's verdict and how many ticks before it arrived its bolt counts as fired. */
+    public record Judged(Verdict verdict, int ticksLate) {
+
+        static Judged now(Verdict verdict) {
+            return new Judged(verdict, 0);
+        }
+    }
+
     private static final int MAX_REJECTED = 64;
 
     private int expected;
@@ -76,57 +89,58 @@ public final class ClientShots {
     }
 
     /** {@code gun} is empty when the shooter holds no blaster of theirs. */
-    public Verdict check(ToServer.Shot shot, Shooter shooter, Optional<Gun> gun, Rules rules) {
+    public Judged check(ToServer.Shot shot, Shooter shooter, Optional<Gun> gun, Rules rules) {
         reportDue = true;
         if (shot.sequence() != expected) {
             reject(shot.sequence());
             refused.merge(Verdict.OUT_OF_TURN, 1, Integer::sum);
-            return Verdict.OUT_OF_TURN;
+            return Judged.now(Verdict.OUT_OF_TURN);
         }
         expected++;
         acknowledged = shot.sequence();
-        var verdict = judge(shot, shooter, gun, rules);
-        if (verdict.fires()) {
+        var judged = judge(shot, shooter, gun, rules);
+        if (judged.verdict().fires()) {
             fired++;
         } else {
             reject(shot.sequence());
-            refused.merge(verdict, 1, Integer::sum);
+            refused.merge(judged.verdict(), 1, Integer::sum);
         }
-        return verdict;
+        return judged;
     }
 
-    private Verdict judge(ToServer.Shot shot, Shooter shooter, Optional<Gun> held, Rules rules) {
+    private Judged judge(ToServer.Shot shot, Shooter shooter, Optional<Gun> held, Rules rules) {
         long tick = shooter.tick();
         if (!shooter.onField()) {
-            return Verdict.OFF_FIELD;
+            return Judged.now(Verdict.OFF_FIELD);
         }
         if (held.isEmpty()) {
-            return Verdict.UNARMED;
+            return Judged.now(Verdict.UNARMED);
         }
         var stats = held.get().stats();
         if (shooter.riding()) {
-            return Verdict.RIDING;
+            return Judged.now(Verdict.RIDING);
         }
         if (!Float.isFinite(shot.yaw()) || !Float.isFinite(shot.pitch()) || Math.abs(shot.pitch()) > 90) {
-            return Verdict.BAD_LOOK;
+            return Judged.now(Verdict.BAD_LOOK);
         }
         if (degreesBetween(shot.yaw(), shot.pitch(), shooter.yaw(), shooter.pitch()) > rules.offViewDegrees()) {
-            return Verdict.OFF_VIEW;
+            return Judged.now(Verdict.OFF_VIEW);
         }
         if (shooter.sprinting() || held.get().handling().lowered(shooter.sprintedAt(), tick + rules.graceTicks())) {
-            return Verdict.LOWERED;
+            return Judged.now(Verdict.LOWERED);
         }
         if (shot.followUp()) {
             long due = burstFrom + (long) (followUps + 1) * burstTicks;
             if (followUpsLeft <= 0) {
-                return Verdict.NO_BURST;
+                return Judged.now(Verdict.NO_BURST);
             }
             if (tick + rules.graceTicks() < due) {
-                return Verdict.TOO_SOON;
+                return Judged.now(Verdict.TOO_SOON);
             }
             followUps++;
             followUpsLeft--;
-            return Verdict.FOLLOWED;
+            long late = tick - (due + rules.graceTicks());
+            return new Judged(Verdict.FOLLOWED, (int) Math.clamp(late, 0, rules.followUpRewindTicks()));
         }
         var verdict = switch (held.get().heat().fire(tick, stats.cooldownTicks(), stats.heat(), rules.graceTicks())) {
             case TOO_SOON -> Verdict.TOO_SOON;
@@ -140,7 +154,7 @@ public final class ClientShots {
             followUps = 0;
             followUpsLeft = stats.bolts() - 1;
         }
-        return verdict;
+        return Judged.now(verdict);
     }
 
     private void reject(int sequence) {
