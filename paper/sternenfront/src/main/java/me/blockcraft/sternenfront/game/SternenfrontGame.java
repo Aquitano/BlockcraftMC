@@ -1122,7 +1122,11 @@ public final class SternenfrontGame implements RoundHost.Game {
                     fighter.sprinted(tick);
                 }
                 fighter.heat().tick(tick);
-                player.setExp(fighter.heat().level());
+                float heat = fighter.heat().level();
+                // Every call resends the experience bar, so a cold gun would cost a packet a tick.
+                if (player.getExp() != heat) {
+                    player.setExp(heat);
+                }
                 aim(player, fighter);
                 combat.tick(player);
                 feedback.aim(player);
