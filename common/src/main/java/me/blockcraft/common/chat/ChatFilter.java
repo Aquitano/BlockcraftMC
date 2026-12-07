@@ -16,7 +16,8 @@ import java.util.stream.Stream;
 /**
  * Whether a chat line holds a blocked word or advertises another server, before anyone's bypass is considered. Public
  * chat on the backends and private chat on the proxy check the same lists, each from its plugin's
- * {@code chat-filter.yml}; the network's own addresses never count. The advertisement terms are loose on purpose to catch obfuscated addresses, so a term that
+ * {@code chat-filter.yml}; the network's own addresses never count, though only as typed, so a look-alike of one is
+ * still an advertisement. The advertisement terms are loose on purpose to catch obfuscated addresses, so a term that
  * starts or ends with a letter only counts where no further letter is glued to that end: {@code .de} flags
  * "blockcraft.de" but not "ok.denke". A line is checked as typed and, when its chat renders the sender's colour codes,
  * also as {@link ChatColourCodes} renders it, since players allowed to colour chat would otherwise hide a word from the
@@ -44,7 +45,7 @@ public final class ChatFilter {
 
     /** {@code ownAddresses} as configured under {@code network}; a website's scheme is not part of what players type. */
     public ChatFilter(Collection<String> ownAddresses, List<String> blockedWords, List<String> advertisementTerms) {
-        this.ownAddresses = ownAddresses.stream().map(address -> SCHEME.matcher(folded(address).strip()).replaceFirst(""))
+        this.ownAddresses = ownAddresses.stream().map(address -> SCHEME.matcher(address.strip().toLowerCase(Locale.ROOT)).replaceFirst(""))
                 .filter(address -> !address.isEmpty()).sorted(Comparator.comparingInt(String::length).reversed()).map(ChatFilter::ownAddress).toList();
         this.blockedWords = blockedWords.stream().map(ChatFilter::folded).filter(word -> !word.isEmpty()).toList();
         this.advertisementTerms = advertisementTerms.stream().map(ChatFilter::folded)
@@ -62,17 +63,17 @@ public final class ChatFilter {
     }
 
     public boolean hasBlockedWord(String text, boolean colourCodesRendered) {
-        return readings(text, colourCodesRendered).anyMatch(reading -> blockedWords.stream().anyMatch(reading::contains));
+        return readings(text, colourCodesRendered).map(ChatFilter::folded).anyMatch(reading -> blockedWords.stream().anyMatch(reading::contains));
     }
 
     public boolean isAdvertisement(String text, boolean colourCodesRendered) {
-        return readings(text, colourCodesRendered).map(this::withoutOwnAddresses).anyMatch(checked -> URL.matcher(checked).find()
+        return readings(text, colourCodesRendered).map(reading -> folded(withoutOwnAddresses(reading))).anyMatch(checked -> URL.matcher(checked).find()
                 || IP.matcher(checked).find() || advertisementTerms.stream().anyMatch(term -> term.matcher(checked).find()));
     }
 
     private static Stream<String> readings(String text, boolean colourCodesRendered) {
         String shown = colourCodesRendered ? PlainTextComponentSerializer.plainText().serialize(ChatColourCodes.render(text)) : text;
-        return Stream.of(text, shown).distinct().map(ChatFilter::folded);
+        return Stream.of(text, shown).distinct();
     }
 
     /**
@@ -103,7 +104,8 @@ public final class ChatFilter {
     }
 
     private static Pattern ownAddress(String address) {
-        return Pattern.compile("(?<![\\p{L}\\p{N}_-])" + Pattern.quote(address) + "(?![\\p{L}\\p{N}_-]|\\.[\\p{L}\\p{N}])");
+        return Pattern.compile("(?<![\\p{L}\\p{N}_-])" + Pattern.quote(address) + "(?![\\p{L}\\p{N}_-]|\\.[\\p{L}\\p{N}])",
+                Pattern.CASE_INSENSITIVE);
     }
 
     private static Pattern term(String term) {

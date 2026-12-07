@@ -79,6 +79,15 @@ public class ChatFilterTest {
     }
 
     @Test
+    public void lookAlikesOfTheNetworksOwnAddressAreAdvertisements() {
+        var filter = ChatFilter.fromYaml(bundledLists(), List.of("blockcraftmc.net"));
+
+        assertFalse(filter.isAdvertisement("kommt auf BlockcraftMC.net", false));
+        assertTrue(filter.isAdvertisement("kommt auf blöckcraftmc.net", false));
+        assertTrue(filter.isAdvertisement("kommt auf blоckcraftmc.net", false));
+    }
+
+    @Test
     public void respellingsDoNotHideABlockedWord() {
         for (String line : List.of("du hürensohn", "ｈｕｒｅｎｓｏｈｎ", "𝗵𝘂𝗿𝗲𝗻𝘀𝗼𝗵𝗻", "hu\u200Brensohn", "ba\u00ADstard",
                 "fíckén", "HURENSOHN", "mißgeburt", "hurensоhn", "НURENSOHN", "spαst")) {
