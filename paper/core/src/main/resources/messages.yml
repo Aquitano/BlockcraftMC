@@ -468,7 +468,7 @@ nick:
   auto-off: "<prefix><muted>In der Lobby trägst du wieder deinen echten Namen."
 report:
   reason-missing: "<prefix><error>Wähle einen gültigen Grund oder gib Details an."
-  usage: "<prefix><error>Benutze /report [Spieler] [Grund] [Details]"
+  usage: "<prefix><error>Benutze /report \\<Spieler> [Grund] [Details]"
   invalid-player: "<prefix><error>Das ist kein gültiger Spielername."
   self: "<prefix><muted>Ehrlich von dir. Melden kannst du dich trotzdem nicht."
   too-long: "<prefix><error>Grund und Details dürfen zusammen höchstens <max> Zeichen lang sein."

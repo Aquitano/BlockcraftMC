@@ -1072,7 +1072,7 @@ duel:
     mlgrush: "<duell>MLG Rush"
     throw: "<duell>Wurfschlacht"
 report:
-  usage: "<error>Reports <arrow><reset><error>Benutze /report [Spieler] [Grund] [Details]"
+  usage: "<error>Reports <arrow><reset><error>Benutze /report \\<Spieler> [Grund] [Details]"
   notify:
     status-on: "<error>Reports <arrow><reset><muted>Notifies: <success>ON"
     status-off: "<error>Reports <arrow><reset><muted>Notifies: <error>OFF"

@@ -379,7 +379,7 @@ duel:
     mlgrush: "<duell>MLG Rush"
     throw: "<duell>Throw Fight"
 report:
-  usage: "<error>Reports <arrow><reset><error>Usage: /report [player] [reason] [details]"
+  usage: "<error>Reports <arrow><reset><error>Usage: /report \\<player> [reason] [details]"
   notify:
     status-on: "<error>Reports <arrow><reset><muted>Notifications: <success>ON"
     status-off: "<error>Reports <arrow><reset><muted>Notifications: <error>OFF"

@@ -72,7 +72,7 @@ nick:
   auto-off: "<prefix><muted>You're back to using your real name in the lobby."
 report:
   reason-missing: "<prefix><error>Choose a valid reason or provide details."
-  usage: "<prefix><error>Usage: /report [player] [reason] [details]"
+  usage: "<prefix><error>Usage: /report \\<player> [reason] [details]"
   invalid-player: "<prefix><error>That isn't a valid player name."
   self: "<prefix><muted>Honest of you, but you can't report yourself."
   too-long: "<prefix><error>The reason and details together must be no more than <max> characters."
