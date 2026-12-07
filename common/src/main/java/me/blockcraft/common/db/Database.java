@@ -20,10 +20,16 @@ public final class Database implements Sql, AutoCloseable {
 
     /**
      * Hikari pings a connection idle for longer than this before lending it, one more round trip per query on a quiet
-     * server; the keepalive already checks idle connections in the background.
+     * server. A connection that died while idle fails that ping and is replaced.
      */
     private static final Duration UNCHECKED_IDLE = Duration.ofSeconds(30);
-    private static final Duration KEEPALIVE = Duration.ofSeconds(60);
+    /**
+     * Idle connections close after this, so the pool is empty a minute or two after the last query: Neon suspends a
+     * compute only after five minutes without a statement or a new login, and every keepalive ping is one.
+     */
+    private static final Duration IDLE_TIMEOUT = Duration.ofSeconds(60);
+    /** A query on a connection that died without a word fails after this, instead of waiting for TCP to give up. */
+    private static final Duration QUERY_DEADLINE = Duration.ofSeconds(60);
 
     private final HikariDataSource dataSource;
     private boolean migrated;
@@ -44,11 +50,14 @@ public final class Database implements Sql, AutoCloseable {
         hikari.setUsername(config.username());
         hikari.setPassword(config.password());
         hikari.setMaximumPoolSize(config.poolSize());
-        hikari.setMinimumIdle(1);
-        hikari.setKeepaliveTime(KEEPALIVE.toMillis());
+        hikari.setMinimumIdle(0);
+        hikari.setIdleTimeout(IDLE_TIMEOUT.toMillis());
+        hikari.setKeepaliveTime(0);
         hikari.setConnectionTimeout(config.connectionTimeout().toMillis());
         hikari.addDataSourceProperty("sslmode", config.sslMode());
         hikari.addDataSourceProperty("reWriteBatchedInserts", "true");
+        hikari.addDataSourceProperty("socketTimeout", Long.toString(QUERY_DEADLINE.toSeconds()));
+        hikari.addDataSourceProperty("ApplicationName", poolName);
         return new Database(new HikariDataSource(hikari));
     }
 
