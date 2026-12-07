@@ -232,12 +232,27 @@ their own bolt, trail, beam or shot sound, and tells the mod how far out each bo
 ends there too. Hit markers, hit sounds and the headshot rattle stay the server's. While a
 blaster is in hand the client draws no block outline.
 
+The mod draws every other bolt as well: bots' and other players' bolts and beams, and the player's own from a speeder's
+cannon or sent back by their blade. As a bolt leaves, the server sends `Bolt` to every mod whose player is within 128
+blocks of its line, with where it starts, its direction, speed and range, the barrel and the flash there, and its model
+and colour. That mod draws the muzzle flash at `presentation.muzzle-flash.scale` (`heavy-scale` for a long rifle or
+repeater), the bolt from four blocks out, and a trail of `presentation.bolt.trail-size` dots from just ahead of the
+shooter. A speeder's cannon flashes in the server's sparks instead, and a sent-back bolt not at all. No dot shows
+within 2.5 blocks of the camera, and beyond the 32 blocks the game draws dust at only every `far-every`th. The bolt
+stops at the first block on its line, or where `Stopped` says, which every mod told of the bolt gets. A long rifle's
+beam arrives with its whole length. With `Tuning.MAX_BOLTS` (64) of these in flight, the mod leaves new ones out.
+
+The server still steps every bolt for hits, but sends players no trail dust and none of the models of bolts, muzzle
+flashes and beams. It spawns those models hidden from each player then in the world, so match recordings, which keep
+what is visible by default, still show them. A player who enters the world while a bolt flies sees that bolt's model
+until it lands. Impact flashes, sparks and sounds stay the server's.
+
 The mod also draws the light of every bolt and blade, its own and everyone else's. It knows them by the pack model their
 item names in `custom_model_data` and takes their colour from the item's first `custom_model_data` colour, which the
 server sets to the faction's `bolt` colour on a bolt and to the blade's colour on a saber or the relic blade:
 
 - A bolt or beam display shows a white core in a glow of its colour instead of its model, with a trail behind a moving
-  bolt as long as it flies in under half a tick. The server's dust trail and scorch marks still show under it.
+  bolt as long as it flies in under half a tick. The mod's dust trail and the server's scorch marks still show under it.
 - A lit blade, in first person, held in third person or on a rig, keeps its pack model and gets a white core, a glow in
   its colour and a ribbon through where it was over the last eighth of a second, except the player's own blade in first
   person. The relic blade is black and has no core. A held blade hums the pack's `saber.hum` on a loop, louder and
@@ -366,8 +381,8 @@ the feedback. What their comments leave out:
 - Enemy outlines are private to the viewer and need the pack, whose shader clips them against the world's depth so
   walls hide the covered parts.
 - A shooter's own trail is smaller (`presentation.bolt.own-trail-size`), because from behind every dot lies on the
-  crosshair. The client mod draws it for a blaster's shot; the server draws it for a speeder's cannon and a parried
-  bolt, whose model first shows four blocks ahead of the eyes.
+  crosshair. The client mod draws it for every bolt of the player's own, a speeder's cannon and a parried bolt
+  included, from four blocks out, where the bolt's model first shows.
 - A headshot tilts and shakes the picture but leaves the view and the aim where they were, because a forced turn of
   the view needs a teleport, which holds the player's movement until their client confirms it.
 - Hit markers, the damage arc and the spread ticks share the title's subtitle, which `UiFont.centredOn` keeps on the
