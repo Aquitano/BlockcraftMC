@@ -11,6 +11,7 @@ import me.blockcraft.api.settings.PlayerSettings;
 import me.blockcraft.common.config.StrictConfig;
 import me.blockcraft.common.config.YamlFile;
 import me.blockcraft.common.db.Database;
+import me.blockcraft.common.db.QuietMode;
 import me.blockcraft.common.message.Messages;
 import me.blockcraft.lobby.LobbyPermissions;
 import me.blockcraft.lobby.activity.Parkour;
@@ -49,6 +50,7 @@ import java.lang.reflect.InvocationHandler;
 import java.lang.reflect.Proxy;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -126,11 +128,11 @@ public class DoubleJumpListenerTest {
         var plugin = fake(Plugin.class, (proxy, method, args) -> server);
         var statement = fake(PreparedStatement.class, (proxy, method, args) -> method.getName().equals("executeUpdate") ? 0 : null);
         var connection = fake(Connection.class, (proxy, method, args) -> method.getName().equals("prepareStatement") ? statement : null);
-        var database = Database.class.getDeclaredConstructor(HikariDataSource.class);
+        var database = Database.class.getDeclaredConstructor(HikariDataSource.class, QuietMode.class);
         database.setAccessible(true);
         var db = database.newInstance(new HikariDataSource() {
             @Override public Connection getConnection() { return connection; }
-        });
+        }, new QuietMode(Duration.ZERO));
         var messages = Messages.load(folder.newFolder().toPath(), () -> new ByteArrayInputStream(new byte[0]));
         var values = Arrays.stream(BlockcraftApi.class.getRecordComponents()).map(component -> switch (component.getName()) {
             case "database" -> db;

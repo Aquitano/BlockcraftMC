@@ -32,14 +32,17 @@ public final class Database implements Sql, AutoCloseable {
     private static final Duration QUERY_DEADLINE = Duration.ofSeconds(60);
 
     private final HikariDataSource dataSource;
+    private final QuietMode quiet;
     private boolean migrated;
     private NotificationListener listener;
 
-    private Database(HikariDataSource dataSource) {
+    private Database(HikariDataSource dataSource, QuietMode quiet) {
         this.dataSource = dataSource;
+        this.quiet = quiet;
     }
 
-    public static Database connect(DatabaseConfig config, String poolName) {
+    /** {@code quiet} tells when this process has no players, so the notification connection may close. */
+    public static Database connect(DatabaseConfig config, String poolName, QuietMode quiet) {
         // Each pool reads this when it is created. The proxy relocates Hikari, so the name follows its package.
         System.setProperty(HikariConfig.class.getPackageName() + ".aliveBypassWindowMs", Long.toString(UNCHECKED_IDLE.toMillis()));
         var hikari = new HikariConfig();
@@ -58,18 +61,19 @@ public final class Database implements Sql, AutoCloseable {
         hikari.addDataSourceProperty("reWriteBatchedInserts", "true");
         hikari.addDataSourceProperty("socketTimeout", Long.toString(QUERY_DEADLINE.toSeconds()));
         hikari.addDataSourceProperty("ApplicationName", poolName);
-        return new Database(new HikariDataSource(hikari));
+        return new Database(new HikariDataSource(hikari), quiet);
     }
 
     /**
      * Calls {@code onNotify} with the payload of every {@code NOTIFY} on {@code channel}, and {@code resync} once the
-     * channel is listened to and again after every reconnect, as notifications sent in between are lost. Both run on
-     * the listener's thread, one at a time, so a slow callback delays the others.
+     * channel is listened to and again after every reconnect, as notifications sent in between are lost. While the
+     * process is quiet nothing is listened to, and waking up is such a reconnect. Both run on the listener's thread,
+     * one at a time, so a slow callback delays the others.
      */
     public synchronized void listen(String channel, Consumer<String> onNotify, Runnable resync) {
         if (listener == null) {
             String name = dataSource.getPoolName() + " listener";
-            listener = new NotificationListener(this::openUnpooled, LoggerFactory.getLogger(name), name);
+            listener = new NotificationListener(this::openUnpooled, quiet::quiet, LoggerFactory.getLogger(name), name);
         }
         listener.subscribe(channel, onNotify, resync);
     }

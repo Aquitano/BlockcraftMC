@@ -12,14 +12,16 @@ import java.util.Queue;
 import java.util.Set;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.regex.Pattern;
 
 /**
  * {@code LISTEN} on a connection of its own, outside the pool, since a pooled or transaction-pooled connection
  * cannot keep a session. One virtual thread waits for notifications and hands each to the subscribers of its
- * channel, one at a time. A notification sent while the connection is down is lost, so every (re)connect calls each
- * subscriber's resync once its channel is listened to again.
+ * channel, one at a time. While the process is quiet it closes the connection and neither pings nor reconnects. A
+ * notification sent while the connection is down is lost, so every (re)connect calls each subscriber's resync once
+ * its channel is listened to again.
  */
 final class NotificationListener implements AutoCloseable {
 
@@ -45,14 +47,16 @@ final class NotificationListener implements AutoCloseable {
     private static final Duration LAST_RETRY = Duration.ofSeconds(30);
 
     private final Connector connector;
+    private final BooleanSupplier quiet;
     private final Logger logger;
     private final List<Subscription> active = new CopyOnWriteArrayList<>();
     private final Queue<Subscription> pending = new ConcurrentLinkedQueue<>();
     private final Thread thread;
     private volatile boolean closed;
 
-    NotificationListener(Connector connector, Logger logger, String name) {
+    NotificationListener(Connector connector, BooleanSupplier quiet, Logger logger, String name) {
         this.connector = connector;
+        this.quiet = quiet;
         this.logger = logger;
         this.thread = Thread.ofVirtual().name(name).start(this::run);
     }
@@ -80,6 +84,12 @@ final class NotificationListener implements AutoCloseable {
         var retry = FIRST_RETRY;
         boolean failing = false;
         while (!closed) {
+            if (quiet.getAsBoolean()) {
+                if (!rest(Duration.ofMillis(WAIT_MILLIS))) {
+                    return;
+                }
+                continue;
+            }
             try (var connection = connector.open()) {
                 var listening = new HashSet<String>();
                 for (var subscription : active) {
@@ -100,9 +110,7 @@ final class NotificationListener implements AutoCloseable {
                     logger.warn("Database notifications stopped, reconnecting: {}", e.getMessage());
                 }
                 failing = true;
-                try {
-                    Thread.sleep(retry);
-                } catch (InterruptedException interrupted) {
+                if (!rest(retry)) {
                     return;
                 }
                 var doubled = retry.multipliedBy(2);
@@ -111,10 +119,19 @@ final class NotificationListener implements AutoCloseable {
         }
     }
 
+    private static boolean rest(Duration duration) {
+        try {
+            Thread.sleep(duration);
+            return true;
+        } catch (InterruptedException interrupted) {
+            return false;
+        }
+    }
+
     private void receive(Connection connection, Set<String> listening) throws SQLException {
         var notifications = connection.unwrap(PGConnection.class);
         long heard = System.nanoTime();
-        while (!closed) {
+        while (!closed && !quiet.getAsBoolean()) {
             for (Subscription added; (added = pending.poll()) != null; ) {
                 active.add(added);
                 listen(connection, listening, added.channel());

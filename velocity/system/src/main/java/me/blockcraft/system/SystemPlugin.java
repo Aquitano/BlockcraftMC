@@ -184,7 +184,7 @@ public final class SystemPlugin {
         proxy.getScheduler().buildTask(this, () -> quiet.observe(proxy.getPlayerCount() > 0, Instant.now()))
                 .repeat(1, TimeUnit.SECONDS)
                 .schedule();
-        database = Database.connect(config.database(), "BlockcraftSystem");
+        database = Database.connect(config.database(), "BlockcraftSystem", quiet);
         database.migrate();
         var repositories = ModerationRepositories.create(database);
         var servers = new ServerRepository(database);

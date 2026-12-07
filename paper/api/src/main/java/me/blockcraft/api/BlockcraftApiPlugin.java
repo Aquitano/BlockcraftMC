@@ -128,7 +128,7 @@ public final class BlockcraftApiPlugin extends JavaPlugin {
         getServer().getScheduler().runTaskTimer(this,
                 () -> quiet.observe(!getServer().getOnlinePlayers().isEmpty(), Instant.now()), 20L, 20L);
         var databaseConfig = DatabaseConfig.fromYaml(config.section("database"));
-        database = Database.connect(databaseConfig, getName());
+        database = Database.connect(databaseConfig, getName(), quiet);
         database.migrate();
 
         var servers = new ServerRepository(database);
