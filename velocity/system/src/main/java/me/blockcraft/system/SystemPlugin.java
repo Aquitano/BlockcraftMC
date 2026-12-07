@@ -43,6 +43,7 @@ import me.blockcraft.system.command.moderation.HistoryCommand;
 import me.blockcraft.system.command.moderation.KickCommand;
 import me.blockcraft.system.command.moderation.PunishmentCommands;
 import me.blockcraft.system.command.moderation.StrafeCommand;
+import me.blockcraft.system.command.moderation.StrafeShortcuts;
 import me.blockcraft.system.command.moderation.StrikeCommands;
 import me.blockcraft.system.command.moderation.WarnCommands;
 import me.blockcraft.system.command.moderation.WerbungCommand;
@@ -296,9 +297,11 @@ public final class SystemPlugin {
         register(new HistoryCommand(support, lookup, punishments, config).create());
         var staffActions = new StaffActionRepository(database);
         register(new StaffLogCommand(support, lookup, staffActions, config, staffButtons).create());
-        register(new StrafeCommand(support, moderationActions, config).create());
+        var strafeShortcuts = new StrafeShortcuts();
+        register(new StrafeCommand(support, moderationActions, config, strafeShortcuts).create());
         new StrikeCommands(support, lookup, repositories.strikes(), punishments, config, messages).create().forEach(this::register);
-        new WarnCommands(support, proxy, lookup, visibility, repositories.warns(), config, messages).create().forEach(this::register);
+        new WarnCommands(support, proxy, lookup, visibility, repositories.warns(), config, messages, strafeShortcuts).create()
+                .forEach(this::register);
         register(new WerbungCommand(support, lookup, repositories.adLog(), messages).create());
 
         register(new TeamChatCommand(support, proxy, messages).create());

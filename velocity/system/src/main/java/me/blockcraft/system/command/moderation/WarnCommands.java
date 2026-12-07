@@ -61,11 +61,12 @@ public final class WarnCommands {
     private final WarnRepository warns;
     private final SystemConfig config;
     private final Messages messages;
+    private final StrafeShortcuts strafeShortcuts;
     private final Map<PlayerReference, ForcedWarn> lastForcedWarn = new ConcurrentHashMap<>();
     private final Map<PlayerReference, PendingClear> pendingClears = new ConcurrentHashMap<>();
 
     public WarnCommands(CommandSupport support, ProxyServer proxy, PlayerLookup lookup, PlayerVisibility visibility,
-                        WarnRepository warns, SystemConfig config, Messages messages) {
+                        WarnRepository warns, SystemConfig config, Messages messages, StrafeShortcuts strafeShortcuts) {
         this.support = support;
         this.proxy = proxy;
         this.lookup = lookup;
@@ -73,6 +74,7 @@ public final class WarnCommands {
         this.warns = warns;
         this.config = config;
         this.messages = messages;
+        this.strafeShortcuts = strafeShortcuts;
     }
 
     public List<BrigadierCommand> create() {
@@ -173,9 +175,11 @@ public final class WarnCommands {
         });
         if (limitReached) {
             var issuerPlaceholders = placeholders.apply(source);
+            String label = nameFor(source, target, publicName);
+            strafeShortcuts.offer(CommandSupport.sender(source), label, target.uuid());
             support.messages(source).getLines("warn.ban-hint", issuerPlaceholders).forEach(source::sendMessage);
             source.sendMessage(support.messages(source).get("warn.ban-click", issuerPlaceholders)
-                    .clickEvent(ClickEvent.runCommand("/strafe " + nameFor(source, target, publicName)))
+                    .clickEvent(ClickEvent.runCommand("/strafe " + label))
                     .hoverEvent(HoverEvent.showText(messages.get("warn.ban-hover", issuerPlaceholders))));
         }
     }

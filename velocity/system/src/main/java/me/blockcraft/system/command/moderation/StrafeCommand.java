@@ -27,11 +27,13 @@ public final class StrafeCommand {
     private final CommandSupport support;
     private final ModerationActions actions;
     private final SystemConfig config;
+    private final StrafeShortcuts shortcuts;
 
-    public StrafeCommand(CommandSupport support, ModerationActions actions, SystemConfig config) {
+    public StrafeCommand(CommandSupport support, ModerationActions actions, SystemConfig config, StrafeShortcuts shortcuts) {
         this.support = support;
         this.actions = actions;
         this.config = config;
+        this.shortcuts = shortcuts;
     }
 
     public BrigadierCommand create() {
@@ -47,7 +49,9 @@ public final class StrafeCommand {
     }
 
     private void punish(CommandSource source, String name, int number) {
-        support.withReference(source, name, target -> actions.preset(source, target, number));
+        shortcuts.resolve(CommandSupport.sender(source), name).ifPresentOrElse(
+                target -> actions.preset(source, target, number),
+                () -> support.withReference(source, name, target -> actions.preset(source, target, number)));
     }
 
     private void list(CommandSource source, Optional<String> player) {
