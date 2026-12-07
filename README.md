@@ -378,8 +378,8 @@ navigator stop inviting players when the last seat is taken.
 
 BlockcraftSystem records incidents in `incidents/incidents-<UTC date>.log` in its data directory and keeps
 `alerts.incident-days` days of them. An incident is a missing lobby, lag above `alerts.lag-mspt`, the recovery from
-either, a failed waker call, a server gone without a clean shutdown, the host short of memory, or a Grim check flagging
-several players at once. Each line reads `<UTC time> <KIND> <server> <detail>`. With `alerts.webhook-url` set, each
+either, a failed waker call, a server gone without a clean shutdown, the host short of memory or disk space, or a Grim
+check flagging several players at once. Each line reads `<UTC time> <KIND> <server> <detail>`. With `alerts.webhook-url` set, each
 incident is also posted to that Discord webhook.
 
 ### Game servers on demand

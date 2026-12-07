@@ -15,7 +15,9 @@ import java.util.Map;
  */
 public final class Incidents implements AutoCloseable {
 
-    public enum Kind { NO_LOBBY, LOBBY_BACK, LAG, LAG_OVER, WAKER_FAILED, SERVER_LOST, MEMORY_LOW, MEMORY_OK, ANTICHEAT_BURST }
+    public enum Kind {
+        NO_LOBBY, LOBBY_BACK, LAG, LAG_OVER, WAKER_FAILED, SERVER_LOST, MEMORY_LOW, MEMORY_OK, DISK_LOW, DISK_OK, ANTICHEAT_BURST
+    }
 
     private final IncidentLog log;
     private final SystemConfig config;
