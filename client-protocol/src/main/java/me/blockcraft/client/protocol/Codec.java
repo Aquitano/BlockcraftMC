@@ -215,11 +215,16 @@ public final class Codec {
                 if (id >= 0) {
                     throw new Malformed();
                 }
-                yield new ToClient.Bolt(id, in.readInt(), readCoordinate(in), readCoordinate(in), readCoordinate(in),
+                var bolt = new ToClient.Bolt(id, in.readInt(), readCoordinate(in), readCoordinate(in), readCoordinate(in),
                         readBounded(in, 1), readBounded(in, 1), readBounded(in, 1),
                         readBounded(in, MAX_OFFSET), readBounded(in, MAX_OFFSET), readBounded(in, MAX_OFFSET),
                         readBounded(in, MAX_LENGTH), readBounded(in, MAX_LENGTH), in.readBoolean(), readText(in), in.readInt(),
                         readText(in), readBounded(in, MAX_OFFSET));
+                float direction = bolt.dirX() * bolt.dirX() + bolt.dirY() * bolt.dirY() + bolt.dirZ() * bolt.dirZ();
+                if (direction < 1e-6f || bolt.speed() <= 0 || bolt.range() < 0 || bolt.flash() < 0) {
+                    throw new Malformed();
+                }
+                yield bolt;
             }
             default -> throw new Malformed();
         });

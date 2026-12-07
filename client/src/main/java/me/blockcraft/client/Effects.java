@@ -165,7 +165,7 @@ public final class Effects {
         var client = Minecraft.getInstance();
         var player = client.player;
         var level = client.level;
-        if (player == null || level == null || bolts.stream().filter(bolt -> !bolt.own).count() >= Tuning.MAX_BOLTS) {
+        if (player == null || level == null || bolts.stream().filter(bolt -> bolt.key < 0).count() >= Tuning.MAX_BOLTS) {
             return;
         }
         var start = new Vec3(shot.x(), shot.y(), shot.z());

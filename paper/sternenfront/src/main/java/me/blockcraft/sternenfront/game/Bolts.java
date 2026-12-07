@@ -366,6 +366,12 @@ public final class Bolts {
         return item;
     }
 
+    /** Every bolt in flight stops where it is, in the mods that draw it as well. */
+    public void halt() {
+        flying.forEach(bolt -> stopped(bolt, 0));
+        clear();
+    }
+
     public void clear() {
         flying.forEach(bolt -> bolt.display.remove());
         flying.clear();

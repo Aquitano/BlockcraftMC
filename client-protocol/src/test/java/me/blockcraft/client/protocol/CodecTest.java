@@ -61,5 +61,9 @@ public class CodecTest {
                 new ToClient.Anchor.OnEntity(1, Float.NaN, 0, 0), List.of(), 10, 0, 3))));
         assertEquals(Optional.empty(), Codec.decodeToClient(Codec.encode(new ToClient.Bolt(0, 1, 0, 64, 0, 0, 0, 1, 0, 0, 0, 4, 90,
                 false, "", 0, "", 0))));
+        assertEquals(Optional.empty(), Codec.decodeToClient(Codec.encode(new ToClient.Bolt(-1, 1, 0, 64, 0, 0, 0, 1, 0, 0, 0, 0, 90,
+                false, "", 0, "", 0))));
+        assertEquals(Optional.empty(), Codec.decodeToClient(Codec.encode(new ToClient.Bolt(-1, 1, 0, 64, 0, 0, 0, 0, 0, 0, 0, 4, 90,
+                false, "", 0, "", 0))));
     }
 }

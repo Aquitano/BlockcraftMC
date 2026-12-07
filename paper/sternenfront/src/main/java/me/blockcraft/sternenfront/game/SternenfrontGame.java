@@ -2161,7 +2161,7 @@ public final class SternenfrontGame implements RoundHost.Game {
     private void holdField(RoundEnd end, int holdTicks) {
         round.stop();
         presentation.close();
-        bolts.clear();
+        bolts.halt();
         bots.halt();
         for (var player : round.players()) {
             player.closeInventory();
