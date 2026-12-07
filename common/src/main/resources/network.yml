@@ -65,3 +65,8 @@ calendar:
 elo:
   start-rating: 1000
   k-factor: 32
+
+# A process with no players for quiet-after-seconds goes quiet until the next player arrives: its timers skip their
+# database work, it stops listening for database notifications and its pool closes the idle connections, so a hosted
+# database such as Neon can suspend (README, "Quiet mode"). 0 keeps every process active.
+quiet-after-seconds: 60

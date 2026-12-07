@@ -21,6 +21,7 @@ import me.blockcraft.common.coins.CoinsRepository;
 import me.blockcraft.common.db.Database;
 import me.blockcraft.common.elo.EloRepository;
 import me.blockcraft.common.db.DatabaseException;
+import me.blockcraft.common.db.QuietMode;
 import me.blockcraft.common.ignore.IgnoreRepository;
 import me.blockcraft.common.message.Messages;
 import me.blockcraft.common.moderation.LoginRepository;
@@ -136,6 +137,7 @@ import org.slf4j.Logger;
 import java.nio.file.Path;
 import java.time.Clock;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -174,6 +176,14 @@ public final class SystemPlugin {
     private void enable() {
         var config = SystemConfig.load(dataDirectory.resolve("config.yml"), () -> getClass().getResourceAsStream("/config.yml"));
         var messages = Messages.load(dataDirectory, () -> getClass().getResourceAsStream("/messages.yml"), () -> getClass().getResourceAsStream("/messages.en.yml"), config.networkTags());
+        var quiet = new QuietMode(config.quietAfter());
+        quiet.subscribe(state -> logger.info(switch (state) {
+            case QUIET -> "Nobody online, leaving the database alone until someone joins";
+            case ACTIVE -> "Someone joined, using the database again";
+        }));
+        proxy.getScheduler().buildTask(this, () -> quiet.observe(proxy.getPlayerCount() > 0, Instant.now()))
+                .repeat(1, TimeUnit.SECONDS)
+                .schedule();
         database = Database.connect(config.database(), "BlockcraftSystem");
         database.migrate();
         var repositories = ModerationRepositories.create(database);

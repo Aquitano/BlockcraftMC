@@ -66,6 +66,7 @@ import me.blockcraft.common.config.StrictConfig;
 import me.blockcraft.common.db.Database;
 import me.blockcraft.common.db.DatabaseConfig;
 import me.blockcraft.common.db.DatabaseException;
+import me.blockcraft.common.db.QuietMode;
 import me.blockcraft.common.elo.EloRepository;
 import me.blockcraft.common.moderation.SettingsRepository;
 import me.blockcraft.common.moderation.StaffActionRepository;
@@ -82,6 +83,7 @@ import org.bukkit.GameRules;
 import org.bukkit.plugin.java.JavaPlugin;
 
 import java.time.Duration;
+import java.time.Instant;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -118,6 +120,13 @@ public final class BlockcraftApiPlugin extends JavaPlugin {
         if (getServer().getPluginManager().isPluginEnabled("Nexo")) scenery.add(new FurnitureSolids(this));
         var resources = ApiResources.load(getDataPath(), this::getResource);
         var config = resources.config();
+        var quiet = new QuietMode(resources.network().quietAfter());
+        quiet.subscribe(state -> getSLF4JLogger().info(switch (state) {
+            case QUIET -> "Nobody online, leaving the database alone until someone joins";
+            case ACTIVE -> "Someone joined, using the database again";
+        }));
+        getServer().getScheduler().runTaskTimer(this,
+                () -> quiet.observe(!getServer().getOnlinePlayers().isEmpty(), Instant.now()), 20L, 20L);
         var databaseConfig = DatabaseConfig.fromYaml(config.section("database"));
         database = Database.connect(databaseConfig, getName());
         database.migrate();
