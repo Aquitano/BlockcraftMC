@@ -127,7 +127,7 @@ public final class WarnCommands {
                 source.sendMessage(support.messages(source).get("warn.protected"));
                 return;
             }
-            apply(source, target.get(), reason);
+            apply(source, target.get(), reason, () -> { });
             return;
         }
         var issuer = CommandSupport.sender(source);
@@ -144,17 +144,19 @@ public final class WarnCommands {
         if (lastForcedWarn.merge(issuer, attempt, (earlier, next) -> next.repeats(earlier) ? earlier : next) != attempt) {
             return;
         }
-        try {
-            apply(source, target.get(), reason);
-        } catch (RuntimeException failure) {
-            lastForcedWarn.remove(issuer, attempt);
-            throw failure;
-        }
+        apply(source, target.get(), reason, () -> lastForcedWarn.remove(issuer, attempt));
     }
 
-    private void apply(CommandSource source, Target target, Optional<String> reason) {
+    /** {@code unstored} runs only when the warn was not stored; a failure in the feedback after the write leaves the warn stored. */
+    private void apply(CommandSource source, Target target, Optional<String> reason, Runnable unstored) {
         String publicName = target.online().map(visibility::shownName).orElse(target.name());
-        int count = warns.add(target.uuid(), reason, CommandSupport.sender(source));
+        int count;
+        try {
+            count = warns.add(target.uuid(), reason, CommandSupport.sender(source));
+        } catch (RuntimeException failure) {
+            unstored.run();
+            throw failure;
+        }
         Function<Audience, TagResolver> placeholders = viewer -> TagResolver.resolver(
                 Placeholder.unparsed("player", nameFor(viewer, target, publicName)),
                 Formatter.number("count", count),
