@@ -158,10 +158,10 @@ tphere:
   done: "<prefix><muted>You teleported <accent><player><muted> to you."
   many: "<prefix><muted>You teleported <accent><count> <muted>players to you."
 tpall:
-  usage: "<prefix><error>Usage: /tpall [player]"
+  usage: "<prefix><error>Usage: /tpall \\<player>"
   done: "<prefix><accent><count> <muted>players teleported to <accent><player><muted>."
 back:
-  usage: "<prefix><error>Usage: /back [player]"
+  usage: "<prefix><error>Usage: /back \\<player>"
   none: "<prefix><error>You have not been moved by a teleport command yet."
   none-other: "<prefix><error><player> <muted>has not been moved by a teleport command yet."
   done: "<prefix><muted>You returned to your previous location."

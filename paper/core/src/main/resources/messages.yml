@@ -246,10 +246,10 @@ tphere:
   done: "<prefix><muted>Du hast <accent><player><muted> zu dir geholt."
   many: "<prefix><muted>Du hast <accent><count> <muted>Spieler zu dir geholt."
 tpall:
-  usage: "<prefix><error>Benutze /tpall [Spieler]"
+  usage: "<prefix><error>Benutze /tpall \\<Spieler>"
   done: "<prefix><accent><count> <muted>Spieler wurden zu <accent><player><muted> teleportiert."
 back:
-  usage: "<prefix><error>Benutze /back [Spieler]"
+  usage: "<prefix><error>Benutze /back \\<Spieler>"
   none: "<prefix><error>Du wurdest noch von keinem Teleport-Befehl bewegt."
   none-other: "<prefix><error><player> <muted>wurde noch von keinem Teleport-Befehl bewegt."
   done: "<prefix><muted>Du bist zurück an deinem vorherigen Ort."
