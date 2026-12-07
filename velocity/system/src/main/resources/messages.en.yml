@@ -742,6 +742,8 @@ team-network:
     mute: "Points to /strafe, which issues mutes"
     mutelist: "Lists the active mutes"
     rank: "Shows or sets a player's rank"
+    report:
+      notify: "Turns your notices about new reports on or off"
     restart: "Restarts the network after a countdown"
     servers: "Lists the servers with players and TPS"
     showstrikes: "Shows a player's strikes"
@@ -751,6 +753,8 @@ team-network:
     strike: "Gives a player a strike"
     support:
       accept: "Takes over a player's support request"
+      close: "Ends the support for a player"
+      list: "Lists the open support requests"
     tc: "Writes in the staff chat"
     tempban: "Bans a player for a duration"
     tempmute: "Mutes a player for a duration"

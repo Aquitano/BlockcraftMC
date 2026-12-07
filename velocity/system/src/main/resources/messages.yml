@@ -508,6 +508,8 @@ team-network:
     mute: "Verweist auf /strafe, über das Mutes laufen"
     mutelist: "Listet die aktiven Mutes"
     rank: "Zeigt oder setzt den Rang eines Spielers"
+    report:
+      notify: "Schaltet deine Meldungen über neue Reports ein oder aus"
     restart: "Startet das Netzwerk nach einem Countdown neu"
     servers: "Listet die Server mit Spielern und TPS"
     showstrikes: "Zeigt die Strikes eines Spielers"
@@ -517,6 +519,8 @@ team-network:
     strike: "Gibt einem Spieler einen Strike"
     support:
       accept: "Übernimmt den Supportantrag eines Spielers"
+      close: "Beendet den Support für einen Spieler"
+      list: "Listet die offenen Supportanträge"
     tc: "Schreibt in den Team-Chat"
     tempban: "Bannt einen Spieler für eine Dauer"
     tempmute: "Mutet einen Spieler für eine Dauer"

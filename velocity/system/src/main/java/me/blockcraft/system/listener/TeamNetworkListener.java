@@ -27,7 +27,11 @@ public final class TeamNetworkListener {
     public static final String DESCRIPTIONS = "team-network.commands.";
     private static final List<String> COMMAND = List.of("team", "network");
     /** Staff children of a command every player may run, which the root aliases alone would never list. */
-    private static final Map<String, String> SUBCOMMANDS = Map.of("support accept", SystemPermissions.SUPPORT_STAFF);
+    private static final Map<String, String> SUBCOMMANDS = Map.of(
+            "support accept", SystemPermissions.SUPPORT_STAFF,
+            "support list", SystemPermissions.SUPPORT_STAFF,
+            "support close", SystemPermissions.SUPPORT_STAFF,
+            "report notify", SystemPermissions.REPORT_NOTIFY);
 
     private final CommandManager commands;
     private final Function<Player, Messages> messages;
