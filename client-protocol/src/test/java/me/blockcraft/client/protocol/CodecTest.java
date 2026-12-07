@@ -25,7 +25,7 @@ public class CodecTest {
         }
         for (var message : List.<ToClient>of(
                 new ToClient.Arsenal(Map.of("me.blockcraft.sternenfront.game.Blaster.CARBINE", CARBINE),
-                        new Heat.Rules(8, 3, 40, 0.2, 0.25), new ToClient.Look(1.8f, 1.6f, 1.22f, 0.35f, 0.9f, 2, 3)),
+                        new Heat.Rules(8, 3, 40, 0.2, 0.25), new ToClient.Look(1.8f, 1.6f, 1.22f, 0.35f, 1.1f, 0.9f, 3, 2, 3)),
                 new ToClient.Life(-7L, 12, "blockcraft:sternenfront/bolt_kolonien", "blockcraft:sternenfront/fx/flash_kolonien", 0x3D8BFF),
                 new ToClient.WeaponState(0.5f, 12, Optional.of(new Heat.Window(1, 3)), 40, List.of(38, 40), OptionalInt.of(3)),
                 new ToClient.Stopped(41, 12.5f),
@@ -34,7 +34,9 @@ public class CodecTest {
                 new ToClient.ForceLightning(812, new ToClient.Anchor.OnEntity(812, -0.3f, 1.2f, 0.4f),
                         List.of(new ToClient.Anchor.OnEntity(90, 0, 1.1f, 0), new ToClient.Anchor.At(-1204.5, 71.25, 380.125)),
                         10, -3L, 3),
-                new ToClient.Beacon(-1204.5, 71.25, 380.125, 30, 0xFF2020, 12))) {
+                new ToClient.Beacon(-1204.5, 71.25, 380.125, 30, 0xFF2020, 12),
+                new ToClient.Bolt(-17, 812, -1204.5, 71.25, 380.125, 0.6f, -0.8f, 0, 0.75f, -0.2f, 0.25f, 4.5f, 90, false,
+                        "blockcraft:sternenfront/bolt_kolonien", 0x3D8BFF, "blockcraft:sternenfront/fx/flash_kolonien", 0.3f))) {
             assertEquals(Optional.of(message), Codec.decodeToClient(Codec.encode(message)));
         }
     }
@@ -57,5 +59,11 @@ public class CodecTest {
         assertEquals(Optional.empty(), Codec.decodeToClient(Codec.encode(new ToClient.Impact(0, 1e12, 0, ToClient.Face.UP, 0))));
         assertEquals(Optional.empty(), Codec.decodeToClient(Codec.encode(new ToClient.ForceLightning(1,
                 new ToClient.Anchor.OnEntity(1, Float.NaN, 0, 0), List.of(), 10, 0, 3))));
+        assertEquals(Optional.empty(), Codec.decodeToClient(Codec.encode(new ToClient.Bolt(0, 1, 0, 64, 0, 0, 0, 1, 0, 0, 0, 4, 90,
+                false, "", 0, "", 0))));
+        assertEquals(Optional.empty(), Codec.decodeToClient(Codec.encode(new ToClient.Bolt(-1, 1, 0, 64, 0, 0, 0, 1, 0, 0, 0, 0, 90,
+                false, "", 0, "", 0))));
+        assertEquals(Optional.empty(), Codec.decodeToClient(Codec.encode(new ToClient.Bolt(-1, 1, 0, 64, 0, 0, 0, 0, 0, 0, 0, 4, 90,
+                false, "", 0, "", 0))));
     }
 }

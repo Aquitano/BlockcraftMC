@@ -83,8 +83,10 @@ public final class Codec {
                     out.writeFloat(look.boltWidth());
                     out.writeFloat(look.boltLength());
                     out.writeFloat(look.modelLength());
+                    out.writeFloat(look.ownTrailSize());
                     out.writeFloat(look.trailSize());
                     out.writeFloat(look.trailStep());
+                    out.writeInt(look.farEvery());
                     out.writeInt(look.flashTicks());
                     out.writeInt(look.beamTicks());
                 }
@@ -113,9 +115,9 @@ public final class Codec {
                         out.writeInt(firedElsewhereAgo.getAsInt());
                     }
                 }
-                case ToClient.Stopped(int sequence, float distance) -> {
+                case ToClient.Stopped(int bolt, float distance) -> {
                     out.writeByte(3);
-                    out.writeInt(sequence);
+                    out.writeInt(bolt);
                     out.writeFloat(distance);
                 }
                 case ToClient.Deflected(double x, double y, double z, int colour, boolean parried) -> {
@@ -153,6 +155,27 @@ public final class Codec {
                     out.writeInt(colour);
                     out.writeInt(ticks);
                 }
+                case ToClient.Bolt bolt -> {
+                    out.writeByte(8);
+                    out.writeInt(bolt.id());
+                    out.writeInt(bolt.shooter());
+                    out.writeDouble(bolt.x());
+                    out.writeDouble(bolt.y());
+                    out.writeDouble(bolt.z());
+                    out.writeFloat(bolt.dirX());
+                    out.writeFloat(bolt.dirY());
+                    out.writeFloat(bolt.dirZ());
+                    out.writeFloat(bolt.muzzleX());
+                    out.writeFloat(bolt.muzzleY());
+                    out.writeFloat(bolt.muzzleZ());
+                    out.writeFloat(bolt.speed());
+                    out.writeFloat(bolt.range());
+                    out.writeBoolean(bolt.hitscan());
+                    writeText(out, bolt.model());
+                    out.writeInt(bolt.colour());
+                    writeText(out, bolt.flashModel());
+                    out.writeFloat(bolt.flash());
+                }
             }
         });
     }
@@ -166,7 +189,7 @@ public final class Codec {
                 }
                 var heat = new Heat.Rules(in.readInt(), in.readDouble(), in.readInt(), in.readDouble(), in.readDouble());
                 var look = new ToClient.Look(in.readFloat(), in.readFloat(), in.readFloat(), in.readFloat(), in.readFloat(),
-                        in.readInt(), in.readInt());
+                        in.readFloat(), in.readInt(), in.readInt(), in.readInt());
                 yield new ToClient.Arsenal(weapons, heat, look);
             }
             case 1 -> new ToClient.Life(in.readLong(), in.readInt(), readText(in), readText(in), in.readInt());
@@ -187,6 +210,22 @@ public final class Codec {
                     readBounded(in, MAX_LENGTH), in.readLong(), in.readInt());
             case 7 -> new ToClient.Beacon(readCoordinate(in), readCoordinate(in), readCoordinate(in), readBounded(in, MAX_LENGTH),
                     in.readInt(), in.readInt());
+            case 8 -> {
+                int id = in.readInt();
+                if (id >= 0) {
+                    throw new Malformed();
+                }
+                var bolt = new ToClient.Bolt(id, in.readInt(), readCoordinate(in), readCoordinate(in), readCoordinate(in),
+                        readBounded(in, 1), readBounded(in, 1), readBounded(in, 1),
+                        readBounded(in, MAX_OFFSET), readBounded(in, MAX_OFFSET), readBounded(in, MAX_OFFSET),
+                        readBounded(in, MAX_LENGTH), readBounded(in, MAX_LENGTH), in.readBoolean(), readText(in), in.readInt(),
+                        readText(in), readBounded(in, MAX_OFFSET));
+                float direction = bolt.dirX() * bolt.dirX() + bolt.dirY() * bolt.dirY() + bolt.dirZ() * bolt.dirZ();
+                if (direction < 1e-6f || bolt.speed() <= 0 || bolt.range() < 0 || bolt.flash() < 0) {
+                    throw new Malformed();
+                }
+                yield bolt;
+            }
             default -> throw new Malformed();
         });
     }

@@ -8,6 +8,8 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.particles.DustColorTransitionOptions;
+import net.minecraft.core.particles.DustParticleOptions;
+import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
@@ -38,10 +40,12 @@ import java.util.concurrent.ThreadLocalRandom;
 
 /**
  * What the shooter sees and hears of their own shot the moment it leaves: the shot's sound, a muzzle flash, the gun
- * kicking back into its firing pose and the bolt, drawn as the same model in the same colour others see. The bolt is an item display that
- * only this client has, moved each tick and drawn between ticks where it is by then. It flies from the muzzle onto the
- * line from the eyes that the server's bolt takes, and stops at the first block or living thing that line meets, or
- * sooner where the server says its bolt stopped: fighters show here as bodies of displays, and targets not at all.
+ * kicking back into its firing pose and the bolt, drawn as the same model in the same colour others see. Every other
+ * bolt the server tells of is drawn the same way, with its muzzle flash. A bolt is an item display that only this
+ * client has, moved each tick and drawn between ticks where it is by then. It flies from the muzzle onto the line from
+ * its start that the server's bolt takes, and stops at the first block that line meets, or sooner where the server says
+ * its bolt stopped. The player's own bolt also stops at the first living thing in the way: fighters show here as bodies
+ * of displays, and targets not at all.
  */
 public final class Effects {
 
@@ -52,6 +56,10 @@ public final class Effects {
      * lands nearer shows only its impact.
      */
     private static final double VISUAL_LEAD = 4;
+    /** Where the trail of someone else's bolt starts, clear of its shooter's head. */
+    private static final double TRAIL_LEAD = 1.4;
+    /** A dot of someone else's trail this close to the camera would fill the view, such as a bolt passing the player. */
+    private static final double CLEAR_OF_CAMERA = 2.5;
     private static final double HIT_MARGIN = 0.1;
     private static final float SHOT_SHIFT = 0.06f;
     /** How long the gun takes to come back from its kick, as the server's firing pose lasts for everyone else. */
@@ -63,12 +71,17 @@ public final class Effects {
     /** Entities only this client has count down from here, clear of the ids a server hands out. */
     private static final int FIRST_ID = -1_000_000;
 
-    /** A shot as drawn: a bolt in flight or a hitscan shot's beam, either one display this client alone has. */
+    /**
+     * A shot as drawn: a bolt in flight or a hitscan shot's beam, either one display this client alone has. {@code key}
+     * is what the server's {@code Stopped} names it by. The player's {@code own} bolt trails small glowing dots from
+     * where it first shows; anyone else's trails larger dots from near its shooter.
+     */
     static final class Bolt {
 
-        private final int sequence;
+        private final int key;
+        private final boolean own;
         private final Display.ItemDisplay display;
-        private final Vec3 eye;
+        private final Vec3 start;
         private final Vec3 direction;
         private final Vec3 offset;
         private final double speed;
@@ -78,15 +91,17 @@ public final class Effects {
         private final int beamTicks;
         private float stretch;
         private double flown;
-        private double nextDot = VISUAL_LEAD;
+        private double nextDot;
+        private int dots;
         private int age;
         private boolean landed;
 
-        private Bolt(int sequence, Display.ItemDisplay display, Vec3 eye, Vec3 direction, Vec3 offset, double speed, double range,
-                     ToClient.Look look, int colour, int beamTicks) {
-            this.sequence = sequence;
+        private Bolt(int key, boolean own, Display.ItemDisplay display, Vec3 start, Vec3 direction, Vec3 offset, double speed,
+                     double range, ToClient.Look look, int colour, int beamTicks) {
+            this.key = key;
+            this.own = own;
             this.display = display;
-            this.eye = eye;
+            this.start = start;
             this.direction = direction;
             this.offset = offset;
             this.speed = speed;
@@ -94,6 +109,7 @@ public final class Effects {
             this.look = look;
             this.colour = colour;
             this.beamTicks = beamTicks;
+            nextDot = own ? VISUAL_LEAD : TRAIL_LEAD;
         }
 
         private boolean beam() {
@@ -101,7 +117,7 @@ public final class Effects {
         }
 
         private Vec3 drawnAt(double along) {
-            return eye.add(direction.scale(along)).add(offset.scale(Math.max(0, 1 - along / CONVERGE_BLOCKS)));
+            return start.add(direction.scale(along)).add(offset.scale(Math.max(0, 1 - along / CONVERGE_BLOCKS)));
         }
     }
 
@@ -134,21 +150,51 @@ public final class Effects {
         var eye = player.getEyePosition();
         var direction = new Vec3(aimed.x(), aimed.y(), aimed.z());
         var muzzle = muzzle(player, hand);
-        flash(level, life, muzzle, weapon.report().flash(), look.flashTicks());
-        var offset = muzzle.subtract(eye);
-        if (weapon.hitscan()) {
-            double reach = reach(level, player, eye, direction, weapon.range()).orElse(weapon.range());
-            var beam = new Bolt(sequence, display(level, bolt(life), muzzle, direction, new Vector3f()), eye, direction, offset, 0,
-                    reach, look, life.boltColour(), Math.max(1, look.beamTicks()));
+        flash(level, life.flashModel(), muzzle, weapon.report().flash(), look.flashTicks());
+        double range = weapon.hitscan() ? reach(level, player, eye, direction, weapon.range(), true).orElse(weapon.range())
+                : weapon.range();
+        return Optional.of(launch(level, sequence, true, eye, direction, muzzle.subtract(eye), weapon.speed(), range,
+                weapon.hitscan(), look, life.boltModel(), life.boltColour()));
+    }
+
+    /**
+     * A bolt the server tells of: anyone else's, or the player's own that the server fired. Beyond {@link Tuning#MAX_BOLTS}
+     * of them in flight, it is left out.
+     */
+    void launched(ToClient.Bolt shot, ToClient.Look look) {
+        var client = Minecraft.getInstance();
+        var player = client.player;
+        var level = client.level;
+        if (player == null || level == null || bolts.stream().filter(bolt -> bolt.key < 0).count() >= Tuning.MAX_BOLTS) {
+            return;
+        }
+        var start = new Vec3(shot.x(), shot.y(), shot.z());
+        var offset = new Vec3(shot.muzzleX(), shot.muzzleY(), shot.muzzleZ());
+        flash(level, shot.flashModel(), start.add(offset), shot.flash(), look.flashTicks());
+        var bolt = launch(level, shot.id(), shot.shooter() == player.getId(), start,
+                new Vec3(shot.dirX(), shot.dirY(), shot.dirZ()).normalize(), offset, shot.speed(), shot.range(), shot.hitscan(), look,
+                shot.model(), shot.colour());
+        if (bolt.beam()) {
+            trail(level, bolt, bolt.range);
+        }
+    }
+
+    /** A bolt in flight, or a hitscan shot's beam laid at once {@code range} long. */
+    private Bolt launch(ClientLevel level, int key, boolean own, Vec3 start, Vec3 direction, Vec3 offset, double speed,
+                        double range, boolean hitscan, ToClient.Look look, String model, int colour) {
+        if (hitscan) {
+            var beam = new Bolt(key, own, display(level, bolt(model, colour), start.add(offset), direction, new Vector3f()), start,
+                    direction, offset, 0, range, look, colour, Math.max(1, look.beamTicks()));
             lay(beam);
             bolts.add(beam);
-            return Optional.of(beam);
+            return beam;
         }
-        var shown = eye.add(direction.scale(VISUAL_LEAD)).add(offset.scale(Math.max(0, 1 - VISUAL_LEAD / CONVERGE_BLOCKS)));
-        var display = display(level, bolt(life), shown, direction, new Vector3f(look.boltWidth(), look.boltWidth(), look.boltLength()));
-        var bolt = new Bolt(sequence, display, eye, direction, offset, weapon.speed(), weapon.range(), look, life.boltColour(), 0);
+        var shown = start.add(direction.scale(VISUAL_LEAD)).add(offset.scale(Math.max(0, 1 - VISUAL_LEAD / CONVERGE_BLOCKS)));
+        var display = display(level, bolt(model, colour), shown, direction,
+                new Vector3f(look.boltWidth(), look.boltWidth(), look.boltLength()));
+        var bolt = new Bolt(key, own, display, start, direction, offset, speed, range, look, colour, 0);
         bolts.add(bolt);
-        return Optional.of(bolt);
+        return bolt;
     }
 
     /** A shot the server refused: its bolt goes. */
@@ -158,12 +204,12 @@ public final class Effects {
     }
 
     /**
-     * The server's bolt for the shot numbered {@code sequence} stopped {@code distance} blocks out: a beam is laid shorter,
-     * a bolt short of there flies on only that far, and one already past it goes.
+     * The server's bolt keyed {@code key} stopped {@code distance} blocks out: a beam is laid shorter, a bolt short of
+     * there flies on only that far, and one already past it goes.
      */
-    void stop(int sequence, double distance) {
+    void stop(int key, double distance) {
         bolts.removeIf(bolt -> {
-            if (bolt.sequence != sequence || distance >= bolt.range) {
+            if (bolt.key != key || distance >= bolt.range) {
                 return false;
             }
             bolt.range = distance;
@@ -212,8 +258,8 @@ public final class Effects {
     /** Moves the bolt one tick on; true once it is gone. */
     private boolean fly(ClientLevel level, LocalPlayer player, Bolt bolt) {
         double step = Math.min(bolt.speed, bolt.range - bolt.flown);
-        var from = bolt.eye.add(bolt.direction.scale(bolt.flown));
-        var hit = reach(level, player, from, bolt.direction, step);
+        var from = bolt.start.add(bolt.direction.scale(bolt.flown));
+        var hit = reach(level, player, from, bolt.direction, step, bolt.own);
         double moved = hit.orElse(step);
         trail(level, bolt, moved);
         bolt.flown += moved;
@@ -242,7 +288,7 @@ public final class Effects {
     /** Lays a beam from the muzzle to its range along the line from the eyes, at once. */
     private static void lay(Bolt beam) {
         var muzzle = beam.drawnAt(0);
-        var line = beam.eye.add(beam.direction.scale(beam.range)).subtract(muzzle);
+        var line = beam.start.add(beam.direction.scale(beam.range)).subtract(muzzle);
         beam.stretch = (float) line.length() / beam.look.modelLength();
         place(beam.display, muzzle.add(line.scale(0.5)), line.normalize());
         beam.display.setTransformationInterpolationDuration(0);
@@ -256,13 +302,17 @@ public final class Effects {
                 new Quaternionf().rotationY((float) Math.PI)));
     }
 
-    /** How far along {@code direction} from {@code from} the first block or other living thing within {@code length} is. */
-    private static Optional<Double> reach(ClientLevel level, LocalPlayer player, Vec3 from, Vec3 direction, double length) {
+    /**
+     * How far along {@code direction} from {@code from} the first block within {@code length} is, or with
+     * {@code fighters} the first block or other living thing the player's own shot would meet.
+     */
+    private static Optional<Double> reach(ClientLevel level, LocalPlayer player, Vec3 from, Vec3 direction, double length,
+                                          boolean fighters) {
         var to = from.add(direction.scale(length));
         var block = level.clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
         var end = block.getType() == HitResult.Type.MISS ? to : block.getLocation();
-        var entity = ProjectileUtil.getEntityHitResult(level, player, from, end, new AABB(from, end).inflate(1),
-                Effects::inTheWay, (float) HIT_MARGIN);
+        var entity = fighters ? ProjectileUtil.getEntityHitResult(level, player, from, end, new AABB(from, end).inflate(1),
+                Effects::inTheWay, (float) HIT_MARGIN) : null;
         if (entity != null) {
             return Optional.of(entity.getLocation().distanceTo(from));
         }
@@ -275,24 +325,41 @@ public final class Effects {
                 && player != null && !entity.isAlliedTo(player);
     }
 
-    private void trail(ClientLevel level, Bolt bolt, double moved) {
-        var dust = new DustColorTransitionOptions(0xFFFFFF, bolt.colour, bolt.look.trailSize());
+    /**
+     * Dots along what the bolt covered this tick, twice as far apart along a beam. Someone else's bolt leaves none within
+     * {@link #CLEAR_OF_CAMERA} of the camera, and only every {@code farEvery}th of its dots shows farther off than the
+     * game draws dust, so a far player sees a sparse line and a near one a dense line.
+     */
+    private static void trail(ClientLevel level, Bolt bolt, double moved) {
+        ParticleOptions dust = bolt.own ? new DustColorTransitionOptions(0xFFFFFF, bolt.colour, bolt.look.ownTrailSize())
+                : new DustParticleOptions(bolt.colour, bolt.look.trailSize());
+        var camera = Minecraft.getInstance().gameRenderer.mainCamera().position();
+        double step = Math.max(0.1, bolt.look.trailStep()) * (bolt.beam() ? 2 : 1);
         double along = bolt.nextDot;
-        for (; along < bolt.flown + moved; along += Math.max(0.1, bolt.look.trailStep())) {
-            if (along >= bolt.flown) {
-                var point = bolt.drawnAt(along);
+        for (; along < bolt.flown + moved; along += step) {
+            if (along < bolt.flown) {
+                continue;
+            }
+            var point = bolt.drawnAt(along);
+            if (bolt.own) {
                 level.addParticle(dust, true, true, point.x, point.y, point.z, 0, 0, 0);
+                continue;
+            }
+            boolean far = bolt.dots++ % Math.max(1, bolt.look.farEvery()) == 0;
+            if (point.distanceToSqr(camera) > CLEAR_OF_CAMERA * CLEAR_OF_CAMERA) {
+                level.addParticle(dust, far, false, point.x, point.y, point.z, 0, 0, 0);
             }
         }
         bolt.nextDot = along;
     }
 
-    private void flash(ClientLevel level, ToClient.Life life, Vec3 at, float scale, int flashTicks) {
-        if (scale <= 0) {
+    private void flash(ClientLevel level, String model, Vec3 at, float scale, int flashTicks) {
+        var key = Identifier.tryParse(model);
+        if (scale <= 0 || key == null) {
             return;
         }
         var stack = new ItemStack(Items.PAPER);
-        stack.set(DataComponents.ITEM_MODEL, Identifier.parse(life.flashModel()));
+        stack.set(DataComponents.ITEM_MODEL, key);
         var display = display(level, stack, at, new Vec3(0, 0, 1), new Vector3f(scale));
         display.setBillboardConstraints(Display.BillboardConstraints.CENTER);
         flashes.add(new Flash(display, ticks + Math.max(1, flashTicks)));
@@ -307,10 +374,9 @@ public final class Effects {
         return player.getEyePosition().add(look.scale(MUZZLE_AHEAD)).add(right ? side : side.scale(-1)).add(0, -MUZZLE_DROP, 0);
     }
 
-    private static ItemStack bolt(ToClient.Life life) {
+    private static ItemStack bolt(String model, int colour) {
         var stack = new ItemStack(Items.END_ROD);
-        stack.set(DataComponents.CUSTOM_MODEL_DATA,
-                new CustomModelData(List.of(), List.of(), List.of(life.boltModel()), List.of(life.boltColour())));
+        stack.set(DataComponents.CUSTOM_MODEL_DATA, new CustomModelData(List.of(), List.of(), List.of(model), List.of(colour)));
         return stack;
     }
 

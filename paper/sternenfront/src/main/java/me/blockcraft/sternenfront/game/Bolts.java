@@ -3,12 +3,11 @@ package me.blockcraft.sternenfront.game;
 import me.blockcraft.api.scenery.FurnitureSolids;
 import me.blockcraft.api.pack.PackModel;
 import me.blockcraft.sternenfront.appearance.Displays;
+import me.blockcraft.sternenfront.combat.BattleEffects;
 import me.blockcraft.sternenfront.combat.Guard;
 import me.blockcraft.sternenfront.hero.Sabers;
 import org.bukkit.Bukkit;
-import org.bukkit.Color;
 import org.bukkit.Location;
-import org.bukkit.Particle;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Interaction;
 import org.bukkit.entity.ItemDisplay;
@@ -28,12 +27,12 @@ import java.util.OptionalInt;
 import java.util.function.Predicate;
 
 /**
- * The bolts in flight. Each moves {@code speed} blocks a tick along a straight line, stops at the first wall or
- * enemy on the way and shows as a bright model in its faction's colour with a trail of the same colour. Teammates,
- * deploying players and spectators are not in the way; a marked target of the map is, and hears of it through a
- * {@link TargetShotEvent}. A player's bolt meets the fighters where that player saw them, as {@link LagCompensation}
- * rewinds. A player's blaster bolt was drawn by their client mod the moment they fired, so that player is shown none of
- * it, and the mod hears where it stopped.
+ * The bolts in flight. Each moves {@code speed} blocks a tick along a straight line and stops at the first wall or
+ * enemy on the way. Teammates, deploying players and spectators are not in the way; a marked target of the map is, and
+ * hears of it through a {@link TargetShotEvent}. A player's bolt meets the fighters where that player saw them, as
+ * {@link LagCompensation} rewinds. The client mods draw every bolt: the shooter's mod drew a player's blaster bolt the
+ * moment they fired, and every other mod in range hears of each bolt as it leaves and where it stopped. The bolt's model
+ * here is hidden from every player and stays for match recordings.
  */
 public final class Bolts {
 
@@ -45,10 +44,8 @@ public final class Bolts {
      */
     private static final double VISUAL_LEAD = 4;
     private static final double PARRY_CLEARANCE = 0.8;
-    private static final double TRAIL_CLEAR_OF_EYES = 1.4;
-    private static final double CLEAR_OF_EYES = 2.5;
-    /** How far the client draws a particle that is not forced. */
-    private static final double UNFORCED_RANGE = 32;
+    /** A hitscan shot that ends nearer the eyes leaves no tracer. */
+    private static final double SHORTEST_TRACER = 1.4;
     static final float MODEL_LENGTH = 1.22f;
     private static final double HEAD_BELOW_EYES = 0.25;
     private static final float IMPACT_VOLUME = 0.6f;
@@ -71,24 +68,28 @@ public final class Bolts {
         }
     }
 
+    /** {@code viewers} are the players whose mods were told of it, who hear where it stopped. */
     private static final class Bolt {
+        private final int id;
         private final LivingEntity shooter;
         private final Shot shot;
         private final Vector direction;
+        private final BattleEffects.Muzzle muzzle;
         private final ItemDisplay display;
         private Location position;
         private final double range;
         private double left;
-        private double nextDot = TRAIL_CLEAR_OF_EYES;
-        private int dots;
         private double seen;
+        private List<Player> viewers = List.of();
 
-        private Bolt(LivingEntity shooter, Shot shot, Location position, Vector direction, double range, ItemDisplay display,
-                     double seen) {
+        private Bolt(int id, LivingEntity shooter, Shot shot, Location position, Vector direction, BattleEffects.Muzzle muzzle,
+                     double range, ItemDisplay display, double seen) {
+            this.id = id;
             this.shooter = shooter;
             this.shot = shot;
             this.position = position;
             this.direction = direction;
+            this.muzzle = muzzle;
             this.range = range;
             this.left = range;
             this.display = display;
@@ -100,6 +101,8 @@ public final class Bolts {
     private final WeaponHandling handling;
     private final LagCompensation lag;
     private final List<Bolt> flying = new ArrayList<>();
+    /** Counts down, so no bolt's id is ever a client's shot sequence, which counts up from 0. */
+    private int nextId = -1;
 
     public Bolts(SternenfrontGame game) {
         this.game = game;
@@ -111,39 +114,38 @@ public final class Bolts {
      * The bolt of the shot numbered {@code sequence} that a player's client mod fired and drew along {@code direction}; a
      * precise long rifle's arrives at once.
      */
-    public void fireClientShot(Player shooter, int sequence, Faction faction, Blaster blaster, Blaster.Stats stats, Vector direction) {
+    public void fireClientShot(Player shooter, int sequence, Faction faction, Blaster blaster, Blaster.Stats stats, Vector direction,
+                               BattleEffects.Muzzle muzzle) {
         boolean hitscan = blaster.isLongRifle() && game.combat().config().precisionHitscan();
         launch(shooter, new Shot(faction, blaster, stats.damage(), stats.headshot(), hitscan ? stats.range() : stats.speed(),
-                lag.rewind(shooter), OptionalInt.of(sequence)), shooter.getEyeLocation(), direction, stats.range(), hitscan);
+                lag.rewind(shooter), OptionalInt.of(sequence)), shooter.getEyeLocation(), direction, muzzle, stats.range(), hitscan);
     }
 
-    public void fire(LivingEntity shooter, Faction faction, Blaster blaster, Blaster.Stats stats, Vector direction) {
+    public void fire(LivingEntity shooter, Faction faction, Blaster blaster, Blaster.Stats stats, Vector direction,
+                     BattleEffects.Muzzle muzzle) {
         launch(shooter, new Shot(faction, blaster, stats.damage(), stats.headshot(), stats.speed(), lag.rewind(shooter),
-                OptionalInt.empty()), shooter.getEyeLocation(), direction, stats.range());
+                OptionalInt.empty()), shooter.getEyeLocation(), direction, muzzle, stats.range(), false);
     }
 
-    /** One bolt from a muzzle other than the shooter's eyes, as a vehicle's gun has. */
+    /** One bolt from a muzzle other than the shooter's eyes, as a vehicle's gun has, which flashes on its own. */
     public void fire(LivingEntity shooter, Faction faction, Blaster blaster, Blaster.Stats stats, Location muzzle, Vector direction) {
         launch(shooter, new Shot(faction, blaster, stats.damage(), stats.headshot(), stats.speed(), lag.rewind(shooter),
-                OptionalInt.empty()), muzzle, direction, stats.range());
-    }
-
-    private void launch(LivingEntity shooter, Shot shot, Location from, Vector direction, double range) {
-        launch(shooter, shot, from, direction, range, false);
+                OptionalInt.empty()), muzzle, direction, BattleEffects.Muzzle.dark(muzzle), stats.range(), false);
     }
 
     /**
      * A shot comes between ticks or after this tick's bolts moved, when the fighters already stand about where the coming
      * tick records them, so that tick is the present its rewind counts back from.
      */
-    private void launch(LivingEntity shooter, Shot shot, Location from, Vector direction, double range, boolean instant) {
+    private void launch(LivingEntity shooter, Shot shot, Location from, Vector direction, BattleEffects.Muzzle muzzle, double range,
+                        boolean instant) {
         double seen = game.tick() + 1 - shot.rewind();
         game.distantBattle().shot(shot.faction(), from, shot.blaster().shotSound());
         if (shooter instanceof Player player) {
             game.analytics().playerShot(player);
         }
         if (instant) {
-            step(new Bolt(shooter, shot, from.clone(), direction.clone(), range, null, seen));
+            step(new Bolt(nextId--, shooter, shot, from.clone(), direction.clone(), muzzle, range, null, seen));
             return;
         }
         var look = game.effects().config().bolt();
@@ -153,14 +155,20 @@ public final class Bolts {
             spawned.setTeleportDuration(1);
             spawned.setTransformation(new Transformation(new Vector3f(), new Quaternionf(),
                     new Vector3f(look.width(), look.width(), look.length()), new Quaternionf().rotationY((float) Math.PI)));
-            if (shot.drawn() && shooter instanceof Player player) {
-                player.hideEntity(game.plugin(), spawned);
-            }
+            Displays.onlyRecorded(game.plugin(), spawned);
         });
-        flying.add(new Bolt(shooter, shot, from.clone(), direction.clone(), range, display, seen));
+        var bolt = new Bolt(nextId--, shooter, shot, from.clone(), direction.clone(), muzzle, range, display, seen);
+        tell(bolt, range, false);
+        flying.add(bolt);
         if (!shot.drawn() && shooter instanceof Player player) {
             game.effects().ownBolt(player, shown, shot.faction());
         }
+    }
+
+    /** Tells every mod in range of the bolt's first {@code length} blocks of it, but the one that drew it. */
+    private void tell(Bolt bolt, double length, boolean hitscan) {
+        bolt.viewers = game.link().bolt(bolt.id, bolt.shooter, bolt.shot.drawn(), bolt.position, bolt.direction, bolt.muzzle,
+                bolt.shot.speed(), length, hitscan, bolt.shot.faction());
     }
 
     public void tick() {
@@ -189,7 +197,9 @@ public final class Bolts {
         var fighter = struck.fighter();
         double travelled = fighter.map(hit -> hit.at().distance(start))
                 .orElse(mark == null ? reach : mark.getHitPosition().distance(start));
-        trail(bolt, travelled);
+        if (bolt.display == null) {
+            arrived(bolt, travelled);
+        }
         passBy(bolt, start, travelled, fighter.map(LagCompensation.Hit::victim));
         if (fighter.isPresent()) {
             var at = fighter.get().at().toLocation(world);
@@ -274,7 +284,8 @@ public final class Bolts {
             var faction = game.factionOf(victim).orElse(bolt.shot.faction().enemy());
             var shot = new Shot(faction, bolt.shot.blaster(), bolt.shot.damage(), bolt.shot.headshot(), bolt.shot.speed(), 0,
                     OptionalInt.empty());
-            launch(victim, shot, at.clone().add(back.clone().multiply(PARRY_CLEARANCE)), back, game.config().stats(shot.blaster()).range());
+            var from = at.clone().add(back.clone().multiply(PARRY_CLEARANCE));
+            launch(victim, shot, from, back, BattleEffects.Muzzle.dark(from), game.config().stats(shot.blaster()).range(), false);
             game.deflected(player, at);
             return;
         }
@@ -284,11 +295,13 @@ public final class Bolts {
                 head && bolt.shot.headshot() > 1, bolt.direction);
     }
 
-    /** Tells the shooter's mod how far along its line a bolt it drew stopped, {@code travelled} into this tick's move. */
+    /** Tells every mod that drew the bolt how far along its line it stopped, {@code travelled} into this tick's move. */
     private void stopped(Bolt bolt, double travelled) {
+        double distance = bolt.range - bolt.left + travelled;
         if (bolt.shooter instanceof Player player && bolt.shot.sequence().isPresent()) {
-            game.link().stopped(player, bolt.shot.sequence().getAsInt(), bolt.range - bolt.left + travelled);
+            game.link().stopped(player, bolt.shot.sequence().getAsInt(), distance);
         }
+        game.link().stopped(bolt.viewers, bolt.id, distance);
     }
 
     /** A repeater's bolt bursts where it lands; any other only sizzles. */
@@ -301,46 +314,14 @@ public final class Bolts {
         }
     }
 
-    /**
-     * Dots along what the bolt covered this tick. From behind the bolt its dots line up on the crosshair, where the
-     * nearest would draw large enough to hide what it aims at, so its shooter gets smaller glowing ones, and only from
-     * where its model first showed. Nobody else gets a dot within {@link #CLEAR_OF_EYES} blocks of their eyes, such as
-     * a bolt passing them. Only every few of their dots goes past {@link #UNFORCED_RANGE}, so a far player gets a sparse
-     * line and a near one a dense line.
-     */
-    private void trail(Bolt bolt, double length) {
-        var look = game.effects().config().bolt();
-        boolean hitscan = bolt.display == null;
-        if (hitscan && length > TRAIL_CLEAR_OF_EYES) {
+    /** A hitscan shot is told to the mods once it is known how far it went; a recording gets its tracer. */
+    private void arrived(Bolt bolt, double length) {
+        tell(bolt, length, true);
+        if (length > SHORTEST_TRACER) {
             var end = bolt.position.clone().add(bolt.direction.clone().multiply(length));
-            game.effects().tracer(bolt.shooter, bolt.direction, boltItem(bolt.shot.faction()), MODEL_LENGTH, end,
-                    bolt.shot.drawn());
+            game.effects().tracer(bolt.shooter, bolt.direction, boltItem(bolt.shot.faction()), MODEL_LENGTH, end);
         }
-        double step = hitscan ? look.trailStep() * 2 : look.trailStep();
-        var dust = new Particle.DustOptions(bolt.shot.faction().bolt(), look.trailSize());
-        var viewers = bolt.position.getWorld().getPlayers().stream().filter(viewer -> !viewer.equals(bolt.shooter))
-                .map(viewer -> new Viewer(viewer, viewer.getEyeLocation())).toList();
-        var own = bolt.shooter instanceof Player shooter && !hitscan && !bolt.shot.drawn() ? Optional.of(shooter) : Optional.<Player>empty();
-        var glow = own.map(shooter -> new Particle.DustTransition(Color.WHITE, bolt.shot.faction().bolt(), look.ownTrailSize()));
-        double flown = bolt.range - bolt.left;
-        double along = bolt.nextDot;
-        for (; along < length; along += step) {
-            var point = bolt.position.clone().add(bolt.direction.clone().multiply(along));
-            boolean far = bolt.dots++ % look.farEvery() == 0;
-            for (var viewer : viewers) {
-                double distance = viewer.eye().distanceSquared(point);
-                if (distance > CLEAR_OF_EYES * CLEAR_OF_EYES && (far || distance < UNFORCED_RANGE * UNFORCED_RANGE)) {
-                    viewer.player().spawnParticle(Particle.DUST, point, 1, 0, 0, 0, 0, dust, far);
-                }
-            }
-            if (own.isPresent() && flown + along >= VISUAL_LEAD) {
-                own.get().spawnParticle(Particle.DUST_COLOR_TRANSITION, point, 1, 0, 0, 0, 0, glow.get(), true);
-            }
-        }
-        bolt.nextDot = along - length;
     }
-
-    private record Viewer(Player player, Location eye) { }
 
     /**
      * Enemies whose eyes the bolt passed within the near-miss radius this tick, other than one it hit: a player hears it
@@ -383,6 +364,12 @@ public final class Bolts {
         var item = model.item().build();
         Sabers.tint(item, model, faction.bolt());
         return item;
+    }
+
+    /** Every bolt in flight stops where it is, in the mods that draw it as well. */
+    public void halt() {
+        flying.forEach(bolt -> stopped(bolt, 0));
+        clear();
     }
 
     public void clear() {

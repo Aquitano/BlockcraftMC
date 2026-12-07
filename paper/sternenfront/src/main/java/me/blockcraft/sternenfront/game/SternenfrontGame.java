@@ -1492,9 +1492,9 @@ public final class SternenfrontGame implements RoundHost.Game {
     }
 
     public void fireBot(Mob shooter, Faction faction, Blaster blaster, Vector aim, double damageScale, boolean headshots) {
-        effects.fire(shooter, faction, blaster, aim, bots.heat(shooter));
+        var muzzle = effects.fire(shooter, faction, blaster, aim, bots.heat(shooter));
         var stats = config.stats(blaster);
-        bolts.fire(shooter, faction, blaster, stats.scaled(damageScale, headshots), aim);
+        bolts.fire(shooter, faction, blaster, stats.scaled(damageScale, headshots), aim, muzzle);
         shotSound(shooter, blaster, BOT_SHOT_VOLUME);
         Bukkit.getPluginManager().callEvent(new ShotEvent(shooter));
     }
@@ -1648,8 +1648,8 @@ public final class SternenfrontGame implements RoundHost.Game {
     }
 
     private void shoot(Player player, int sequence, Faction faction, Blaster blaster, Vector direction) {
-        effects.fire(player, faction, blaster, direction, fighter(player).heat().level());
-        bolts.fireClientShot(player, sequence, faction, blaster, firing(player, blaster), direction);
+        var muzzle = effects.fire(player, faction, blaster, direction, fighter(player).heat().level());
+        bolts.fireClientShot(player, sequence, faction, blaster, firing(player, blaster), direction, muzzle);
         float shift = 1 + (float) ThreadLocalRandom.current().nextDouble(-SHOT_SHIFT, SHOT_SHIFT);
         blaster.shotSound().playAround(player, SHOT_VOLUME, shift);
         if (blaster.repeater()) {
@@ -2161,7 +2161,7 @@ public final class SternenfrontGame implements RoundHost.Game {
     private void holdField(RoundEnd end, int holdTicks) {
         round.stop();
         presentation.close();
-        bolts.clear();
+        bolts.halt();
         bots.halt();
         for (var player : round.players()) {
             player.closeInventory();
