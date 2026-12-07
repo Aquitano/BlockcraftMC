@@ -243,17 +243,17 @@ server sets to the faction's `bolt` colour on a bolt and to the blade's colour o
   person. The relic blade is black and has no core. A held blade hums the pack's `saber.hum` on a loop, louder and
   higher the faster its tip moves, or for the player's own blade in first person, as it swings; the server no longer
   plays the hum.
-- A bolt or beam that ends on a block sends every mod in the world `Impact` with the point and the face it hit, which
-  sparks there and leaves a mark on the face that glows in its colour and fades. The shooter's own bolt marks only
-  once the server's `Impact` arrives.
-- A bolt blocked or parried by a blade sends every mod in the world `Deflected`, which sparks and flashes there in the
-  blade's colour.
-- Each tick of Force lightning sends every mod in the world `ForceLightning`: the caster's hand and the chest of each
-  fighter the last pulse struck, or the point ahead where it ends in the air, each as an offset from the entity that
-  mod draws, a body rig's torso where it sees one. The mod draws a jagged violet arc round a white core to each, with a
-  fork or two, which jumps to a new shape and brightness every two ticks, and throws sparks at the hand and every end.
-  The caster's own hand shows low on the left of their first-person view, and their own arc into the air follows their
-  own look. An arc thins as it nears the eye. The server draws no lightning particles; replays record none either.
+- A bolt or beam that ends on a block sends every mod within 128 blocks `Impact` with the point and the face it hit,
+  which sparks there and leaves a mark on the face that glows in its colour and fades. The shooter's own bolt marks
+  only once the server's `Impact` arrives.
+- A bolt blocked or parried by a blade sends every mod within 128 blocks `Deflected`, which sparks and flashes there in
+  the blade's colour.
+- Each tick of Force lightning sends every mod within 128 blocks `ForceLightning`: the caster's hand and the chest of
+  each fighter the last pulse struck, or the point ahead where it ends in the air, each as an offset from the entity
+  that mod draws, a body rig's torso where it sees one. The mod draws a jagged violet arc round a white core to each,
+  with a fork or two, which jumps to a new shape and brightness every two ticks, and throws sparks at the hand and every
+  end. The caster's own hand shows low on the left of their first-person view, and their own arc into the air follows
+  their own look. An arc thins as it nears the eye. The server draws no lightning particles; replays record none either.
 - While an orbital strike is incoming, every mod in the world gets `Beacon` every ten ticks and stands a pulsing red
   beam of light 30 blocks up from the beacon, over a glow on the ground. The server still rings each blast's spot in
   dust.
