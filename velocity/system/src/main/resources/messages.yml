@@ -178,7 +178,7 @@ moderation:
   error: "<prefix><error>Die Strafe konnte nicht gespeichert werden. Bitte versuche es erneut."
 
 ban:
-  use-strafe: "<prefix><error>Benutze /strafe \\<Spieler> \\<Nummer>"
+  use-strafe: "<prefix><error>Benutze /strafe \\<Spieler> [Nummer]"
   notify:
     - "<error><bold>Strafe <arrow><reset><error><player><muted> wurde vom <error>Netzwerk <muted>gesperrt."
     - "<error><bold>Strafe <arrow><reset><muted>Grund: <error><reason>"
@@ -223,7 +223,7 @@ tempban:
   done: "<prefix><muted>Der Spieler <error><player><muted> wurde erfolgreich gebannt."
 
 mute:
-  use-strafe: "<prefix><error>Benutze /strafe \\<Spieler> \\<Nummer>"
+  use-strafe: "<prefix><error>Benutze /strafe \\<Spieler> [Nummer]"
   notify:
     - "<prefix><muted>Der Spieler <error><player> <muted>wurde gemutet."
     - "<prefix><muted>Grund: <error><reason>"
