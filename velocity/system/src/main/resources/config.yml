@@ -1,0 +1,283 @@
+database:
+  host: localhost
+  port: 5432
+  database: blockcraft
+  username: blockcraft
+  password: blockcraft
+  # PostgreSQL's sslmode: prefer suits the local database, a hosted one such as Neon needs require.
+  ssl-mode: prefer
+  # Connections this server keeps open, and how long a query waits for a free one before it fails.
+  pool-size: 10
+  connection-timeout-seconds: 5
+  # How long a player waits for each answer of a database check, once it has a connection. A login whose ban checks
+  # run out is refused with the database error screen; a server switch whose freeze check runs out goes ahead. A
+  # hosted database that was asleep wakes while the connection opens, so this only has to cover a slow answer on a
+  # woken one.
+  player-read-timeout-seconds: 5
+
+# Server group players land in; game groups are joined with /play <group>.
+lobby-group: lobby
+
+# Backends announce themselves in bc_servers; the proxy registers them and drops any whose heartbeat is stale. It reads
+# the table again whenever the database announces a server coming, going, changing state or its player count, and
+# every poll-seconds to notice a heartbeat going stale. A quiet backend (README, "Quiet mode") writes no heartbeat, so
+# the proxy pings it every stale-seconds instead and drops it while it does not answer. A player sent to a game holds
+# a seat there until their connection arrives or fails. A seat kept for a party member lasts seat-seconds after their
+# leader arrived.
+discovery:
+  poll-seconds: 5
+  stale-seconds: 20
+  seat-seconds: 15
+  # Stop new routing after this long without a successful discovery read; existing connections stay open.
+  max-snapshot-age-seconds: 30
+
+# Game servers that run only while someone plays (README, "Server discovery and groups"). Off by default; it needs
+# the waker service at url and its token (BLOCKCRAFT_WAKER_TOKEN overrides token). The groups started this way come
+# from BLOCKCRAFT_ON_DEMAND_GROUPS, which docker-compose.yml sets for the proxy and the waker alike. A group stops after
+# idle-stop-minutes with nobody on it or on the way; whoever asked for a sleeping group waits at most
+# start-timeout-seconds for its server. max-awake caps how many of these groups run or start at once, 0 for no cap.
+on-demand:
+  enabled: false
+  url: http://waker:8080
+  token: ""
+  idle-stop-minutes: 10
+  start-timeout-seconds: 120
+  max-awake: 0
+
+# /ranked pairs two players of the group's game whose Elo differs by at most base-range, plus range-per-second for
+# every second both waited, up to max-range, and sends them to an empty server of the group, which plays their series
+# rated with network.yml's elo. A pair that has not met there after match-timeout-seconds is dropped.
+ranked:
+  group: duell
+  base-range: 100
+  range-per-second: 5
+  max-range: 400
+  match-timeout-seconds: 180
+
+# /servers colours a server's TPS below tps-warn and its milliseconds per tick at or above mspt-warn, stronger past
+# the critical values.
+server-health:
+  tps-warn: 19
+  tps-critical: 15
+  mspt-warn: 40
+  mspt-critical: 50
+
+# Incidents: no lobby is joinable any more and one is back, a server's milliseconds per tick stay above lag-mspt and
+# drop back, the waker fails to start or stop a game, a server vanishes without a clean shutdown, the host runs short
+# of memory, and a Grim check flags many players at once. A server lags once (lag-polls - 1) times discovery
+# poll-seconds has passed since its first reading above lag-mspt with no reading below in between. The threshold is
+# that time, so the extra reads database notifications trigger are not extra samples and do not shorten it. Each
+# incident goes to a line in incidents/incidents-<UTC date>.log in this plugin's directory, kept incident-days days,
+# and to the Discord webhook when webhook-url is set, each kind at most once per min-interval-seconds.
+# BLOCKCRAFT_ALERTS_WEBHOOK_URL overrides webhook-url when set. Memory and disk are checked every poll-seconds.
+# Memory is short while the host's MemAvailable is below min-available-mb or it swaps in more than
+# max-swap-in-mb-per-minute (0 ignores swap) for swap-polls polls in a row, so one burst of an idle process paging back
+# in is not recorded, and the spell ends after min-interval-seconds without either. This host pages a few hundred MB a
+# minute back in while other projects build, and the lobby only froze above about 400 MB a minute. The disk runs low
+# below min-free-percent of free space on the disk under this plugin's directory (0 turns it off), and is over 3
+# points above it.
+alerts:
+  webhook-url: ""
+  min-interval-seconds: 300
+  lag-mspt: 50
+  lag-polls: 6
+  incident-days: 14
+  poll-seconds: 30
+  memory:
+    min-available-mb: 1024
+    max-swap-in-mb-per-minute: 300
+    swap-polls: 4
+  disk:
+    min-free-percent: 10
+
+# The network resource pack (README "Resource pack"): every client loads base and the addons its server group lists
+# under groups; a group not listed loads base alone. Each archive is blockcraft-<name>.zip in this plugin's
+# directory, hashed at startup and served at http://<this proxy>:<port>/<file>; base-url is where clients reach those
+# files, or wherever else the same files are hosted, then port 0 serves nothing. BLOCKCRAFT_RESOURCE_PACK_BASE_URL
+# overrides base-url. Every selected archive must finish applying before entry; declining, failing or exceeding
+# wait-seconds disconnects the client, and a missing archive blocks entry. A failed download is offered again up to
+# download-retries times within the same wait.
+resource-pack:
+  base-url: http://localhost:8080/
+  port: 8080
+  wait-seconds: 120
+  download-retries: 1
+  # A replay's empty list takes the addons of the recorded game's group.
+  groups:
+    sternenfront: [starwars]
+    story: [starwars]
+    replay: []
+
+# Edited in-game by /setmax and /motd; MOTD lines use legacy & colour codes.
+max-players: 100
+motd:
+  # Empty uses messages.yml's motd.brand with the uppercase, spaced ip from network.yml; /motd setdefault overrides it.
+  default: ""
+  random:
+    - "&7Heute schon &6QuickSG &7gewonnen?"
+    - "&7Die Smaragde warten. &aEmeraldRush"
+    - "&7Wer zuerst blinzelt, verliert. &bDuell"
+    - "&7Die Lobby hat dich vermisst. Ein bisschen."
+    - "&7Kein Lag, nur Skill. Meistens."
+    - "&7Komm rein, die Kekse sind fast fertig."
+
+# How many /history entries one player's list shows; everything older stays in bc_punishments.
+history:
+  limit: 10
+
+# How many staff actions one /stafflog page lists.
+stafflog:
+  page-size: 10
+
+# The team is told when a player with open reports or a punishment from the last N days logs in.
+watch:
+  recent-days: 30
+
+# Alt detection keeps a keyed hash of each login address (never the address) for retention-days, purged daily at
+# purge-hour. The team is told when a joining account shares an address with a banned one; block-banned-alts refuses
+# that login instead. Proxies sharing the database need the same BLOCKCRAFT_ADDRESS_SECRET (README, "Deploy").
+alts:
+  retention-days: 90
+  purge-hour: 4
+  block-banned-alts: false
+
+# Grim's evidence that /anticheat lists: every hour the proxy deletes rows older than history-days and all but the
+# newest history-max-entries. Keep both equal to the anticheat section of core's config.yml, which the Paper servers
+# trim to while they write.
+anticheat:
+  history-days: 7
+  history-max-entries: 10000
+
+# A player who leaves while frozen and is not back within quit-grace-seconds gets this /strafe number; 0 only tells
+# the team.
+freeze:
+  quit-punishment: 0
+  quit-grace-seconds: 10
+
+max-warns: 8
+max-strikes: 5
+auto-broadcast-minutes: 5
+
+# How often the tab list header and footer are rewritten, so the player count there does not go stale.
+tab:
+  refresh-seconds: 5
+
+
+joinme:
+  daily-limit: 6
+  reset-hour: 0
+
+# Friends (bc_friends): how many a player may have and how long an unanswered request stays valid.
+friends:
+  max: 50
+  request-minutes: 10
+
+duels:
+  setup-seconds: 60
+  invite-seconds: 30
+  transfer-seconds: 15
+  cooldown-seconds: 10
+
+# How many accounts one player may /ignore (bc_ignores).
+ignore:
+  max: 50
+
+# /msg, /r and party chat: one line per cooldown-seconds, and public chat's word and advertisement filter from
+# chat-filter.yml next to this file.
+private-chat:
+  cooldown-seconds: 2
+
+# Commands that only print their info.<name> lines from messages.yml. The list replaces the default as a whole.
+info-commands:
+  - {name: regeln}
+  - {name: teamspeak, aliases: [ts]}
+  - {name: website}
+  - {name: bewerben}
+
+unbannable:
+  - Aquitano
+
+# A player waits cooldown-seconds after a /report before filing the next one.
+report:
+  cooldown-seconds: 10
+
+# A player waits cooldown-seconds after a /bc before sending the next; blockcraft.system.bc.nocooldown skips the wait
+# and the console never waits. The default matches auto-broadcast-minutes, so no sender outpaces the network's own.
+broadcast:
+  cooldown-seconds: 300
+
+# Command names (without the slash) players need blockcraft.system.blockedcommands.bypass to run.
+blocked-commands:
+  - plugins
+  - demote
+  - promote
+  - "permissionsex:"
+  - pex
+  - pl
+  - "?"
+  - bungee
+  - me
+  - "bukkit:plugins"
+  - "bukkit:pl"
+  - "bukkit:?"
+  - "bukkit:help"
+  - "bukkit:me"
+  - version
+  - ver
+  - about
+  - icanhasbukkit
+  - "bukkit:version"
+  - "bukkit:ver"
+  - "bukkit:about"
+  - "bukkit:icanhasbukkit"
+  - velocity
+  - "minecraft:me"
+
+# /strafe catalogue. duration: <n>s|m|h|d|w|mon|y or permanent.
+punishments:
+  1: {type: BAN, reason: "Hacking Anti-Knockback", duration: 16d}
+  2: {type: BAN, reason: "Hacking KillAura", duration: 20d}
+  3: {type: BAN, reason: "Hacking Fly", duration: 14d}
+  4: {type: BAN, reason: "Hacking Autoclicker", duration: 14d}
+  5: {type: BAN, reason: "Hacking Speed", duration: 12d}
+  6: {type: BAN, reason: "Hacking Sonstiges", duration: 21d}
+  7: {type: MUTE, reason: "Beleidigungen Team", duration: 3d}
+  8: {type: MUTE, reason: "Beleidigungen Spieler", duration: 2d}
+  9: {type: MUTE, reason: "Beleidigungen Netzwerk", duration: 1d}
+  10: {type: BAN, reason: "Fehlverhalten Bugusing", duration: 12h}
+  11: {type: BAN, reason: "Fehlverhalten Drohung", duration: permanent}
+  12: {type: BAN, reason: "Fehlverhalten Radikalismus", duration: permanent}
+  13: {type: BAN, reason: "Fehlverhalten Werbung", duration: 20d}
+  14: {type: BAN, reason: "Fehlverhalten Combat-Log", duration: 1h}
+  15: {type: BAN, reason: "Fehlverhalten Teaming", duration: 3601s}
+  16: {type: MUTE, reason: "Oberflächliche Beleidigung", duration: 1801s}
+  17: {type: MUTE, reason: "Respektloses Verhalten", duration: 2701s}
+  18: {type: BAN, reason: "Report-Abuse", duration: 3601s}
+  19: {type: MUTE, reason: "Provokante Ausdrucksweise", duration: 7201s}
+  20: {type: BAN, reason: "Provokation (Allgemein)", duration: 3601s}
+  21: {type: BAN, reason: "Alt-Account", duration: permanent}
+  22: {type: BAN, reason: "Banumgehung", duration: permanent}
+  23: {type: BAN, reason: "Griefing", duration: permanent}
+  24: {type: BAN, reason: "Extrem - Extrem kommt zu stande, indem gegen sehr viele Regeln oft und stark verstoßen wird.", duration: permanent}
+
+# Only a client with the Blockcraft mod, in the protocol version this proxy speaks, may switch to a server of groups.
+# A refused player gets download-url as a link to the mod; while it is empty they are sent to the Discord instead.
+client-mod:
+  groups: [sternenfront]
+  download-url: ""
+
+# A first join is announced to everyone on a server of groups, with the number the player joined the network under,
+# and those servers count a greeting in chat for greeting-seconds. Once that window closes, the newcomer hears who
+# said hello: listed-greeters of them by name, the rest as a count. enabled: false keeps first joins quiet.
+welcome:
+  enabled: true
+  groups: [lobby]
+  greeting-seconds: 60
+  listed-greeters: 2
+
+# The server list greets the account last seen logging in from the pinging address (the alt detection's address
+# hash) by name after that player opts in. Everyone sharing the address can see the greeting.
+# Friend counts require show-friends as well as the player's opt-in.
+server-list:
+  cache-seconds: 30
+  show-friends: false

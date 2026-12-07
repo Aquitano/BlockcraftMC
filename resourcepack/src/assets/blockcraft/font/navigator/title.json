@@ -1,0 +1,19 @@
+{
+  "providers": [
+    {
+      "type": "space",
+      "advances": {
+        " ": 5
+      }
+    },
+    {
+      "type": "bitmap",
+      "file": "blockcraft:font/navigator/title.png",
+      "ascent": 20,
+      "height": 20,
+      "chars": [
+        "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789ÄÖÜ-.:!?…/+&"
+      ]
+    }
+  ]
+}

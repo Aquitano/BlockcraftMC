@@ -1,0 +1,62 @@
+[versions]
+java = "25"
+error-prone = "2.53.0"
+error-prone-gradle = "5.2.0"
+minecraft = "26.3"
+paper-api = "26.3.build.265-stable"
+velocity-api = "4.3.1"
+velocity-build = "45"
+hikaricp = "7.1.0"
+postgresql = "42.7.13"
+run-task = "3.1.0"
+shadow = "9.6.1"
+adventure = "5.2.0"
+snakeyaml = "2.2"
+slf4j = "2.0.18"
+luckperms = "5.5"
+viaversion = "5.12.1"
+grimac = "2.3.75-f319e16"
+nexo = "1.28.0"
+glowingentities = "2.0.2"
+bettermodel = "3.6.0"
+betonquest = "3.3.0"
+fabric-loom = "1.18.4"
+fabric-loader = "0.20.1"
+fabric-api = "0.168.0+26.3"
+
+[libraries]
+junit = { module = "junit:junit", version = "4.13.2" }
+error-prone-core = { module = "com.google.errorprone:error_prone_core", version.ref = "error-prone" }
+paper-api = { module = "io.papermc.paper:paper-api", version.ref = "paper-api" }
+velocity-api = { module = "com.velocitypowered:velocity-api", version.ref = "velocity-api" }
+hikaricp = { module = "com.zaxxer:HikariCP", version.ref = "hikaricp" }
+postgresql = { module = "org.postgresql:postgresql", version.ref = "postgresql" }
+# The annotations on pgjdbc's classes, which its published dependencies leave out; javac warns without them.
+checker-qual = { module = "org.checkerframework:checker-qual", version = "3.55.1" }
+adventure-minimessage = { module = "net.kyori:adventure-text-minimessage", version.ref = "adventure" }
+adventure-nbt = { module = "net.kyori:adventure-nbt", version.ref = "adventure" }
+adventure-legacy = { module = "net.kyori:adventure-text-serializer-legacy", version.ref = "adventure" }
+adventure-plain = { module = "net.kyori:adventure-text-serializer-plain", version.ref = "adventure" }
+snakeyaml = { module = "org.yaml:snakeyaml", version.ref = "snakeyaml" }
+slf4j-api = { module = "org.slf4j:slf4j-api", version.ref = "slf4j" }
+luckperms-api = { module = "net.luckperms:api", version.ref = "luckperms" }
+nexo = { module = "com.nexomc:nexo", version.ref = "nexo" }
+glowingentities = { module = "fr.skytasul:glowingentities", version.ref = "glowingentities" }
+bettermodel-api = { module = "io.github.toxicity188:bettermodel-bukkit-api", version.ref = "bettermodel" }
+betonquest-api = { module = "org.betonquest.betonquest:api", version.ref = "betonquest" }
+betonquest-core = { module = "org.betonquest.betonquest:core", version.ref = "betonquest" }
+betonquest-lib = { module = "org.betonquest.betonquest:lib", version.ref = "betonquest" }
+minecraft = { module = "com.mojang:minecraft", version.ref = "minecraft" }
+fabric-loader = { module = "net.fabricmc:fabric-loader", version.ref = "fabric-loader" }
+fabric-api = { module = "net.fabricmc.fabric-api:fabric-api", version.ref = "fabric-api" }
+
+# Gradle plugins consumed by buildSrc convention plugins
+error-prone-gradle = { module = "net.ltgt.errorprone:net.ltgt.errorprone.gradle.plugin", version.ref = "error-prone-gradle" }
+run-task = { module = "xyz.jpenilla:run-task", version.ref = "run-task" }
+shadow = { module = "com.gradleup.shadow:shadow-gradle-plugin", version.ref = "shadow" }
+
+[plugins]
+fabric-loom = { id = "net.fabricmc.fabric-loom", version.ref = "fabric-loom" }
+
+[bundles]
+betonquest = ["betonquest-api", "betonquest-core", "betonquest-lib"]

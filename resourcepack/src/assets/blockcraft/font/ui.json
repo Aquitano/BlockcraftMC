@@ -1,0 +1,155 @@
+{
+  "providers": [
+    {"type":"bitmap","file":"blockcraft:font/cards_6.png","ascent":13,"height":222,"chars":["\ue126"]},
+    {"type":"bitmap","file":"blockcraft:font/overlay_sternenfront_class.png","ascent":13,"height":222,"chars":["\ue130"]},
+    {"type":"bitmap","file":"blockcraft:font/overlay_sternenfront_factions.png","ascent":13,"height":222,"chars":["\ue132"]},
+    {"type":"bitmap","file":"blockcraft:font/overlay_sternenfront_vote.png","ascent":13,"height":222,"chars":["\ue133"]},
+    {"type":"bitmap","file":"blockcraft:font/no_toolbar_button.png","ascent":-5,"height":16,"chars":["\ue134"]},
+    {
+      "type": "space",
+      "advances": {
+        "\ue800": -1,
+        "\ue801": -2,
+        "\ue802": -4,
+        "\ue803": -8,
+        "\ue804": -16,
+        "\ue805": -32,
+        "\ue806": -64,
+        "\ue807": -128,
+        "\ue810": 1,
+        "\ue811": 2,
+        "\ue812": 4,
+        "\ue813": 8,
+        "\ue814": 16,
+        "\ue815": 32,
+        "\ue816": 64,
+        "\ue817": 128
+      }
+    },
+    {
+      "type": "bitmap",
+      "file": "blockcraft:font/icons.png",
+      "ascent": 7,
+      "height": 8,
+      "chars": [
+        "\ue200\ue201\ue202\ue203\ue204\ue205\ue206\ue207\ue208\ue209\ue20a\ue20b\ue20c\ue20d\ue20e"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "blockcraft:font/error.png",
+      "ascent": 7,
+      "height": 8,
+      "chars": [
+        "\ue20f"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "blockcraft:font/hits.png",
+      "ascent": 7,
+      "height": 8,
+      "chars": [
+        "\ue210\ue211\ue212"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "blockcraft:font/badges.png",
+      "ascent": 7,
+      "height": 7,
+      "chars": [
+        "\ue300\ue301\ue302\ue303\ue304\ue305\ue306\ue307"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "blockcraft:font/combat_icons.png",
+      "ascent": 9,
+      "height": 12,
+      "chars": ["\ue220\ue221\ue222\ue223\ue224"]
+    },
+    {
+      "type": "bitmap",
+      "file": "blockcraft:font/minimap_target.png",
+      "ascent": 10,
+      "height": 13,
+      "chars": ["\ue225"]
+    },
+    {
+      "type": "bitmap",
+      "file": "blockcraft:font/objective_pips.png",
+      "ascent": 9,
+      "height": 11,
+      "chars": [
+        "\ue230\ue231\ue232\ue233\ue234\ue235\ue236\ue237\ue238\ue239"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "blockcraft:font/crosshair_marks.png",
+      "ascent": 28,
+      "height": 32,
+      "chars": [
+        "\ue23a\ue23b\ue23c\ue23d\ue23e\ue23f"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "blockcraft:font/crosshair_marks_half.png",
+      "ascent": 20,
+      "height": 20,
+      "chars": [
+        "\ue270\ue271\ue272\ue273\ue274\ue275"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "blockcraft:font/spread_ticks.png",
+      "ascent": 28,
+      "height": 32,
+      "chars": [
+        "\ue250\ue251\ue252\ue253\ue254"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "blockcraft:font/readiness.png",
+      "ascent": 28,
+      "height": 32,
+      "chars": [
+        "\ue255\ue256"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "blockcraft:font/damage_arcs.png",
+      "ascent": 28,
+      "height": 32,
+      "chars": [
+        "\ue228\ue229\ue22a\ue22b"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "blockcraft:font/combat_bars.png",
+      "ascent": 9,
+      "height": 12,
+      "chars": ["\ue240\ue241\ue242\ue243\ue244\ue245\ue246\ue247\ue248\ue249\ue24a"]
+    },
+    {
+      "type": "bitmap",
+      "file": "blockcraft:font/combat_vent.png",
+      "ascent": 9,
+      "height": 12,
+      "chars": ["\ue260\ue261\ue262\ue263\ue264"]
+    },
+    {
+      "type": "bitmap",
+      "file": "blockcraft:font/backing.png",
+      "ascent": 9,
+      "height": 12,
+      "chars": ["\ue830", "\ue831", "\ue832", "\ue833", "\ue834", "\ue835", "\ue836", "\ue837", "\ue838"]
+    }
+  ]
+}

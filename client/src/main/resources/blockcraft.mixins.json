@@ -1,0 +1,19 @@
+{
+  "required": true,
+  "package": "me.blockcraft.client.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "client": [
+    "AbstractClientPlayerMixin",
+    "CameraMixin",
+    "FirstPersonHandsAndItemsRendererMixin",
+    "ItemModelResolverMixin",
+    "ItemStackRenderStateMixin",
+    "LayerRenderStateAccessor",
+    "LocalPlayerMixin",
+    "MinecraftMixin",
+    "MouseHandlerMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

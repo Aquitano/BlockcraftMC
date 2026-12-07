@@ -1,0 +1,75 @@
+commands:
+  replay:
+    description: "Watch your recorded rounds and control playback."
+menu:
+  title: "<arrow><primary>Recordings"
+  empty: "<muted>You don't have any saved rounds yet."
+  entry: "<primary><game> <dark>· <muted><map><mark>"
+  complete: "<success>Completed round"
+  partial: "<accent>Partial recording"
+  favourite-mark: " <accent>★ Favorite"
+  favourite-add: "<right>Save permanently as a favorite"
+  favourite-remove: "<right>Remove from favorites"
+  lore:
+    - "<muted><date:'dd.MM.yyyy HH:mm'> <dark>· <muted><duration> min"
+    - "<result>"
+    - "<muted><id>"
+    - "<left>Watch recording"
+    - "<favourite>"
+favourite:
+  added: "<prefix><success>Saved as a favorite. This recording will be kept."
+  removed: "<prefix><muted>Removed from favorites. This recording will expire like other rounds."
+  failed: "<prefix><error>Couldn't save the favorite. Try again shortly."
+playback:
+  invalid-speed: "<prefix><error>Choose a speed of 0.5, 1, or 2."
+  loading: "<prefix><muted>Loading recording… Use /replay stop to cancel."
+  connecting: "<prefix><muted>Connecting to the replay server…"
+  started: "<prefix><success>Now playing: <primary><game> <dark>· <muted><map>"
+  stopped: "<prefix><muted>Playback ended. Use /replay to pick another round or /hub to return."
+  returning: "<prefix><muted>Playback ended. Returning you to where you were…"
+  unavailable: "<prefix><error>This recording is unavailable, uses a different Minecraft version, or you don't have permission to watch it."
+  full: "<prefix><accent>The replay server is full. Try again shortly."
+  busy: "<prefix><muted>Use /replay stop to end the current playback first."
+  failed: "<prefix><error>Playback couldn't continue. Your previous state is being restored."
+  invalid-id: "<prefix><error>Invalid replay ID. Pick a round with /replay."
+  not-active: "<prefix><muted>Nothing is playing. Open a round with /replay."
+  seek-failed: "<prefix><muted>The map is still loading. Try jumping again shortly."
+  command-denied: "<prefix><muted>Use /replay stop to end playback first. You can still use /hub."
+  status: "<primary><time> <dark>/ <muted><duration> <dark>· <accent><speed>× <dark>· <state>"
+  restore-failed: "<prefix><error>Your previous location is unavailable. Use /hub to return to the lobby."
+  state:
+    playing: "<success>Playing"
+    paused: "<accent>Paused"
+    preparing: "<muted>Loading map"
+    finished: "<muted>End of recording"
+controls:
+  players:
+    name: "<primary>Players"
+    hint: "<right>Jump to a player in the round"
+  back:
+    name: "<primary>Back 10 seconds"
+    hint: "<right>Jump backward"
+  pause:
+    name: "<primary>Pause"
+    hint: "<right>Pause playback"
+  resume:
+    name: "<primary>Resume"
+    hint: "<right>Resume playback"
+  restart:
+    name: "<primary>Restart"
+    hint: "<right>Play the round again"
+  forward:
+    name: "<primary>Forward 10 seconds"
+    hint: "<right>Jump forward"
+  speed:
+    name: "<primary>Speed <dark>· <accent><speed>×"
+    hint: "<right>Cycle between 0.5×, 1×, and 2×"
+  exit:
+    name: "<error>Exit replay"
+    hint: "<right>Return to where you were"
+players:
+  title: "<arrow><primary>Recording <dark>· <muted>Players"
+  entry: "<primary><player>"
+  hint: "<left>Jump behind <player>"
+  empty: "<muted>No players are visible right now."
+  gone: "<prefix><muted><player> isn't visible right now."

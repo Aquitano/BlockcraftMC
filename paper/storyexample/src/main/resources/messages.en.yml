@@ -1,0 +1,77 @@
+prefix: "<primary>Example <dark>» <reset>"
+game-name: "<primary>Example Mission"
+join:
+  introduction: "<prefix><muted>Try a sample story mission: talk, reach an objective, hold your position, and vote."
+item:
+  compass: "<arrow><primary>Signal tracker"
+npc:
+  mara:
+    name: "<primary>Radio operator Mara"
+    role: "<right>Talk"
+chapter:
+  signal: "The Signal"
+  relief: "The Relief Squad"
+stage:
+  briefing: "<primary>Objective <dark>● <white>Talk to radio operator Mara"
+  signal: "<primary>Objective <dark>● <white>Follow the tracker to the signal site"
+  hold: "<primary>Objective <dark>● <white>Hold the signal site until the signal is established"
+  report: "<primary>Objective <dark>● <white>Return to Mara and vote"
+  ending: "<primary>Mission <dark>● <white>Conclusion"
+  debrief: "<primary>Objective <dark>● <white>Report to radio operator Mara"
+stage-start:
+  briefing: "<prefix><muted>Radio operator Mara is waiting just ahead."
+  signal: "<prefix><muted>New objective: the signal site. Follow your tracker."
+  hold: "<prefix><muted>The signal builds only while someone is at the site."
+  report: "<prefix><success>The signal is established. <muted>Return to Mara."
+  debrief: "<prefix><muted>You've reached the relief squad. Mara is waiting for you."
+choice:
+  stay: "Hold the position"
+  leave: "Move out"
+ending:
+  stay:
+    title: "<primary>The Position Holds"
+    subtitle: "<muted>Ending A: The squad stays"
+    summary: "<prefix><muted>You stay at the signal site until the relief squad arrives."
+  leave:
+    title: "<primary>Moving Out"
+    subtitle: "<muted>Ending B: The squad moves on"
+    summary: "<prefix><muted>The signal keeps transmitting as you head out."
+  relieved:
+    title: "<primary>Relieved"
+    subtitle: "<muted>Ending: The signal site has been handed over"
+    summary: "<prefix><muted>The relief squad takes over the signal site."
+cutscene:
+  speaker:
+    mara: "Radio operator Mara"
+  arrival:
+    "1": "There you are. I've been waiting for you."
+    "2": "Come over here and I'll explain what to do."
+
+conversation:
+  speaker:
+    mara: Radio operator Mara
+  mara:
+    line:
+      greeting: Glad you're here. Our signal site is down, and without it nobody can
+        hear us.
+      task: Go to the signal site and hold it until the signal is established. It
+        only builds while one of you is there.
+      go: Get moving. Your tracker will show you the way.
+      underway: The signal site is east of here. Follow your tracker.
+      holding: What are you doing here? That signal won't build itself!
+      report: The signal is up. Good work. Now you have a choice. Do you hold this
+        position or move out?
+      noted: Your vote is in. We'll move on once the whole squad has voted.
+      waiting: I'm waiting for the whole squad to vote.
+      decidedStay: You're staying, then. I'll let the relief squad know.
+      decidedLeave: You're moving out, then. Safe travels.
+      relievedStay: You held the position until relief arrived. I won't forget that.
+      relievedLeave: You moved out and the signal kept going. The relief squad takes
+        over from here.
+      relieved: The relief squad is here. They'll take over the signal site.
+    answer:
+      askTask: What exactly should we do?
+      ready: We're ready.
+      chooseStay: We'll hold the position.
+      chooseLeave: We're moving out.
+      dismiss: Understood.

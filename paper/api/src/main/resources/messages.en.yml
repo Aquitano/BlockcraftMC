@@ -1,0 +1,819 @@
+commands:
+  presentation:
+    description: "Test dialogs, holograms, text animations and screen effects"
+  coins:
+    description: "Show your coins. Use /coins top to see the ten richest players"
+  level:
+    description: "Open your level progress and rewards"
+  build:
+    description: "Toggle build mode"
+  map:
+    description: "Show map information or save the map with /map save"
+  afk:
+    description: "Mark yourself away or back"
+  language:
+    description: "Opens the language picker"
+language:
+  plaque: "Language"
+  title: "<arrow><primary>Language"
+  de: "Deutsch"
+  en: "English"
+  de-active: "Deutsch <green>✓"
+  en-active: "English <green>✓"
+menu:
+  load:
+    title: "<arrow><primary>Loading"
+    pending: "<muted>One moment…"
+    failed: "<arrow><error>Loading failed"
+    retry: "<accent>Try again"
+  filler: " "
+  cancel: "<error>Cancel"
+  previous: "<primary>Previous page"
+  next: "<primary>Next page"
+  page: "<muted>Page <page> of <pages>"
+  refresh: "<primary>Refresh"
+  empty: "<muted>There's nothing here yet."
+  back: "<arrow><error>Back"
+  close: "<arrow><error>Close"
+settings:
+  duel-invites: "<arrow><primary>Duel invitations"
+  pack-details: "Resource pack"
+  pack-title: "<arrow><primary>Resource pack"
+  pack-retry: "Download again"
+  pack-refresh: "Refresh status"
+  pack-requested: "<prefix><muted>The resource pack was requested again."
+  pack-status:
+    unavailable: "<muted>The resource pack is currently unavailable."
+    offered: "<muted>The resource pack is waiting for your confirmation."
+    downloading: "<muted>The resource pack is downloading."
+    applied: "<success>The resource pack is active."
+    declined: "<muted>You declined the resource pack."
+    failed: "<error>The resource pack could not be loaded."
+  failed: "<prefix><error>Couldn't save your setting. Please try again."
+  effects: "<arrow><primary>Lobby particles and previews"
+  title: "<arrow><primary>Settings"
+  save: "<success>Save"
+  saved: "<prefix><muted>Settings saved."
+  private-messages: "<arrow><primary>Private messages"
+  party-invites: "<arrow><primary>Party invitations"
+  friend-requests: "<arrow><primary>Friend requests"
+  player-visibility: "<arrow><primary>Show other players"
+  sounds: "<arrow><primary>Sounds"
+  mentions: "<arrow><primary>Chat mentions"
+  auto-recap: "<arrow><primary>Open round details automatically in the lobby"
+  server-list-greeting: "<arrow><primary>Show your name in the server list to anyone on your IP address"
+  auto-nick: "<arrow><primary>Use a nickname automatically"
+  keep-nick: "<arrow><primary>Keep your nickname in the lobby"
+  report-notifications: "<arrow><primary>Report notifications"
+arena:
+  next-round-here: "<prefix><muted>Stay here for the next round on this server."
+  next-round-bar: "<muted>Next round in <accent><seconds>s <dark>● <success>Stay here"
+  running-pick: "<primary>[Choose player]"
+  running-pick-hover: "<muted>Choose a player to spectate."
+  running-lobby: "<primary>[Back to lobby]"
+  running-lobby-hover: "<muted>Leave the round and return to the lobby."
+  spectator-chat: "<dark>[<muted>Spectator<dark>]"
+  cancelled: "<prefix><muted>There aren't enough players. The countdown was cancelled."
+  started: "<prefix><muted>The round has started."
+  joined: "<prefix><white><player> <muted>joined the game! <dark>[<accent><online><dark>/<accent><max><dark>]"
+  left: "<prefix><white><player> <muted>left the game! <dark>[<accent><online><dark>/<accent><max><dark>]"
+  stepped-out: "<prefix><white><player> <muted>disconnected and can rejoin for <accent><seconds> <muted>seconds."
+  back: "<prefix><white><player> <muted>is back in the game."
+  gave-up: "<prefix><white><player> <muted>didn't rejoin."
+  starting-in: "<prefix><muted>The round starts in <accent><seconds> <muted><unit:'1#second|1<seconds'>."
+  restart-in: "<prefix><muted>Back to the lobby in <accent><seconds> <muted><unit:'1#second|1<seconds'>."
+  restart-bar: "<muted>Back to the lobby in <accent><seconds>s"
+  saving: "<prefix><muted>Still saving the round's results. Back to the lobby in a moment."
+  next-round-in: "<prefix><muted>The next round starts in <accent><seconds> <muted>seconds."
+  spectating: "<prefix><muted>You're spectating <accent><player><muted>."
+  running: "<prefix><muted>The round is already underway. You're spectating. <pick> <lobby>"
+  eliminated: "<prefix><muted>You're out and spectating now. <pick> <lobby>"
+  watching: "<muted>You're watching <accent><player><muted>."
+  tracker:
+    - " "
+    - "<prefix><muted><minutes> minutes have passed. Every player gets a tracker!"
+    - " "
+  ends-in-minutes: "<prefix><error>The game ends in <minutes> minutes!"
+  ends-in-minute: "<prefix><error>The game ends in 1 minute!"
+start:
+  running: "<prefix><error>The round is already underway."
+  too-few: "<prefix><error>At least two players are needed to start a round."
+  shortened: "<prefix><muted>The round will start in a few seconds."
+  too-late: "<prefix><muted>The round is about to start."
+countdown:
+  seconds: "<primary><display><seconds>"
+  waiting: "<muted>Waiting for players <dark>● <accent>Need <players> more"
+  starting: "<muted>Round starts in <accent><seconds>s"
+  go: "<success><display>GO!"
+sidebar:
+  players-value: "<arrow><white><players> <dark>/<white> <max>"
+  map: "<muted><icon:map> MAP"
+  value: "<arrow><white><value>"
+  players: "<muted><icon:players> PLAYERS"
+  spectators-value: "<arrow><muted><spectators> watching"
+  time: "<muted><icon:time> TIME"
+  winner: "<muted><icon:winner> WINNER"
+  draw: "<arrow><muted>Draw"
+profile:
+  player-rank: "Player"
+  level-label: "Level"
+  level-count: "Level <level:en>"
+  balance: "<value> Coins"
+  language-label: "Language"
+  statistics: "<primary>Statistics"
+  browse-statistics: "<click>Open a game's statistics"
+  total-wins: "<accent>Total wins · <value>"
+  stat-value: "<label> · <value>"
+  no-ratio: "-"
+  metrics:
+    wins: "Wins"
+    losses: "Losses"
+    points: "Points"
+    kills: "Kills"
+    deaths: "Deaths"
+    kdr: "K/D"
+  games:
+    quicksg: <arrow><primary>QuickSG
+    emeraldrush: <arrow><primary>EmeraldRush
+    duell: <arrow><primary>Duel
+    bedwars: <arrow><primary>BedWars
+    mlgrush: <arrow><primary>MLG Rush
+    knockbackffa: <arrow><primary>Knockback FFA
+    zombies: <arrow><primary>Zombies
+    cores: <arrow><primary>Cores
+    sternenfront: <arrow><primary>Clone Wars
+    endergames: <arrow><primary>EnderGames
+    ttt: <arrow><primary>TTT
+    skywars: <arrow><primary>SkyWars
+    story: <arrow><primary>Story
+  advent: "<accent>Your Advent calendar"
+  recap: "<accent>Last round"
+  recap-lore: "<muted>View results and rewards"
+  title: "<arrow><primary>Profile"
+  level: "<arrow><primary>Level <level> <dark>· <muted>Permanent"
+  level-lore:
+    - "<muted><xp:en><dark>/<muted><needed:en> XP to the next level"
+    - "<reward>"
+    - "<muted>Spending coins doesn't change your level."
+    - "<click>View milestones"
+  head: "<arrow><primary><player>"
+  head-lore:
+    - "<bullet><muted>Rank <dark>● <rank>"
+  coins: "<arrow><accent><coins:en> Coins <dark>· <muted>Available to spend"
+  coins-lore:
+    - "<muted>Buy heads, shirts, effects, and Premium."
+    - "<muted>Earn level rewards with XP."
+    - "<click>Open Lobby Shop"
+  coins-hub-lore:
+    - "<muted>Spend coins in the lobby shop."
+    - "<muted>Spending coins doesn't change your level."
+    - "<click>Go to lobby"
+  stats-lore:
+    - "<bullet><muted>Kills <dark>● <accent><kills:en>"
+    - "<bullet><muted>Deaths <dark>● <accent><deaths:en>"
+    - "<bullet><muted>K/D <dark>● <accent><kdr>"
+    - "<bullet><muted>Wins <dark>● <accent><wins:en>"
+  settings: "<arrow><primary>Settings"
+  settings-lore: "<bullet><muted>Messages, sounds, and more"
+  language: "<primary>Language · English"
+  language-lore: "<click>Choose German or English"
+  cosmetics: "<arrow><primary>Cosmetics"
+  cosmetics-lore: "<bullet><muted>Effects, gadgets, and tags"
+  hub: "<arrow><accent>Go to lobby"
+  hub-lore: "<bullet><muted>Return to the lobby"
+  achievements: "<arrow><primary>Achievements"
+  achievements-lore: "<bullet><muted><unlocked:en><dark>/<muted><total:en> unlocked"
+operation:
+  pending: "<prefix><muted>Your last request is still being processed."
+  unconfirmed: "<prefix><error>We couldn't confirm the request. Check the result before trying again."
+  failed: "<prefix><error>Couldn't load or save the data. Please try again later."
+server-menu:
+  title: "<arrow><primary>Blockcraft"
+  settings: "<primary>Settings"
+  profile: "<primary>Profile"
+  hub: "<accent>Go to lobby"
+hotbar:
+  prompt: "<right><white><action>"
+  stats: "Stats"
+  start: "Start game"
+  hub: "Return to the main lobby"
+stats-menu:
+  players: "<accent>All players"
+  players-title: "<arrow><primary>Player Stats"
+  players-lore: "<muted>Stats for everyone on this server."
+  top: "Leaderboard"
+vote:
+  votes: "<bullet><muted>Votes<dark>: <accent><votes>"
+  own: "<bullet><success>Your vote"
+  choose: "<click>Vote"
+  random: "<arrow><primary>Random"
+  random-lore: "<bullet><muted>Leave it to chance."
+  cast: "<prefix><muted>You voted for <accent><option><muted>."
+  changed: "<prefix><muted>You changed your vote to <accent><option><muted>."
+  closed: "<prefix><error>Voting has already ended."
+game-status:
+  available: "<success>Play now"
+  full: "<muted>All seats taken"
+  ingame: "<muted>Round in progress"
+  restart: "<accent>Restarting"
+  sleeping: "<accent>Click to wake"
+  starting: "<accent>Starting…"
+  offline: "<muted>Offline"
+purchase:
+  completed: "<success>Purchase complete."
+  pending: "<muted>Processing purchase…"
+  confirm-price: "<muted>Price <dark>· <accent><coins> coins"
+  confirm-balance: "<muted>Your balance <dark>· <accent><coins> coins"
+  confirm-remaining: "<muted>After purchase <dark>· <success><coins> coins"
+  confirm-missing: "<error>You need <coins> more coins."
+  prompt: "<prefix>Buy <item> <muted>for <accent><coins> coins<muted>? <buy> <cancel>"
+  buy: "<success>[Buy]"
+  cancel: "<error>[Cancel]"
+  cancel-hover: "<muted>Back to the menu"
+  bought: "<prefix><item> <success>unlocked for <accent><coins> coins<success>."
+  balance: "<prefix><muted>Balance <dark>· <accent><coins> coins"
+  too-expensive: "<prefix><error>You need <accent><coins> coins<error> to buy this."
+  unavailable: "<error>You can't buy anything here right now."
+spectator:
+  pick: "<arrow><primary>Choose player"
+  previous: "<arrow><primary>Previous player"
+  next: "<arrow><primary>Next player"
+  leave: "<arrow><primary>Back to lobby"
+  nobody: "<muted>There's nobody to spectate right now."
+  menu:
+    title: "<arrow><primary>Spectate"
+    player: "<accent><player>"
+    player-lore: "<bullet><click>Fly to <player>"
+arrival:
+  title: "<primary><where>"
+  subtitle: "<muted>Map <accent><map>"
+  subtitle-credits: "<muted>Map <accent><map> <muted>by <accent><builders>"
+summary:
+  ending:
+    win: "<success><display>You won!"
+    finished: "<primary><display>Round over!"
+    winner: "<accent><winner> <muted>won!"
+    winners: "<accent><winner> <muted>won!"
+    draw: "<accent><display>Draw!"
+    seconds: "<primary><display><seconds>"
+    lobby: "<muted>Back to lobby"
+    rewards: "<accent>+<coins> coins <dark>· <success>+<xp> XP"
+    coins: "<accent>+<coins> coins"
+    xp: "<success>+<xp> XP"
+  compact: "<arrow><game> <dark>· <result> <dark>· <accent>+<coins> coins <dark>· <success>+<xp> XP <dark>· <details>"
+  compact-xp: "<arrow><game> <dark>· <result> <dark>· <success>+<xp> XP <dark>· <details>"
+  spectator: "<arrow><game> <dark>· <result> <dark>· <details>"
+  result:
+    win: "<success>Win"
+    lose: "<error>Loss <dark>· <muted>Winner<dark>: <white><winner>"
+    draw: "<accent>Draw"
+    winner: "<muted>Winner<dark>: <white><winner>"
+  game: "<arrow><primary><game>"
+  winner: "<arrow><muted>Winner<dark>: <white><winner>"
+  draw: "<arrow><muted>Draw"
+  kills: "<arrow><muted>Kills<dark>: <white><kills>"
+  deaths: "<arrow><muted>Deaths<dark>: <white><deaths>"
+  streak-best: "<arrow><muted>Best streak<dark>: <white><streak> kills"
+  coins: "<arrow><muted>Coins<dark>: <accent>+<coins>"
+  xp: "<arrow><muted>XP<dark>: <success>+<xp>"
+  details: "<primary>[Details]"
+  details-hover: "<muted>View results, stats, and rewards."
+  again: "<arrow><success>Play again"
+  lobby: "<arrow><primary>Back to lobby"
+  streak: "<prefix><accent><player> <muted>is on a streak of <accent><streak> kills<muted>!"
+welcome:
+  title: "<arrow><primary>Welcome to <ip>"
+  intro: "<muted>Glad you're here! Read the rules and you'll be ready to play."
+  pack: "<muted>Our <accent>resource pack <muted>adds custom menus, icons, and sounds."
+  settings: "<primary>Settings"
+  pack-details: "<primary>Resource pack"
+  start: "<success>Let's play"
+defeat:
+  out: "<error>Eliminated"
+  spectating: "<muted>You're spectating now"
+  life: "<accent>Life lost"
+  point: "<accent>Point lost"
+  respawn: "<accent>Killed"
+  subtitle: "<white><killer> <muted>had <error><hearts> ❤ left"
+nemesis:
+  present: "<prefix><muted>Your nemesis <error><nemesis> <muted>is in this round. Record <accent><won>:<lost><muted>."
+  revenge-title: "<success>Revenge!"
+  revenge-subtitle: "<white><nemesis> <muted>defeated <dark>· <muted>Record <accent><won>:<lost>"
+respect:
+  one: "<prefix><white><player> <muted>paid respects to <white><deceased><muted>."
+  many: "<prefix><accent><count> players <muted>paid respects to <white><deceased><muted>."
+hacker:
+  report: "<prefix><error>[Report <killer>]"
+  report-hover: "<muted>Click to report <white><killer> <muted>to the staff."
+death-lines:
+  generic:
+    - "<prefix><white><player> <muted>died."
+    - "<prefix><white><player> <muted>needs another try."
+  fall:
+    - "<prefix><white><player> <muted>underestimated gravity."
+    - "<prefix><white><player> <muted>found the ground too soon."
+  void:
+    - "<prefix><white><player> <muted>fell into the void."
+    - "<prefix><white><player> <muted>looked for a shortcut under the map."
+  lava:
+    - "<prefix><white><player> <muted>went swimming. In lava."
+    - "<prefix><white><player> <muted>misunderstood what a hot spring was."
+  fire:
+    - "<prefix><white><player> <muted>dressed a little too warmly."
+    - "<prefix><white><player> <muted>ended up on the grill."
+  drowning:
+    - "<prefix><white><player> <muted>held their breath. For too long."
+    - "<prefix><white><player> <muted>forgot they don't have gills."
+  explosion:
+    - "<prefix><white><player> <muted>missed the explosion's fine print."
+    - "<prefix><white><player> <muted>was one step too close to the blast."
+  bow:
+    - "<prefix><white><player> <muted>was shot by <white><killer> <muted>from <accent><distance> blocks <muted>away."
+    - "<prefix><white><killer> <muted>delivered an arrow to <white><player> <muted>from <accent><distance> blocks <muted>away."
+  melee:
+    - "<prefix><white><player> <muted>was defeated by <white><killer><muted>."
+    - "<prefix><white><killer> <muted>had the last word against <white><player><muted>."
+  assisted: " <white><killer> <muted>helped."
+  weapon: " <muted>With <weapon><muted>."
+  weapons:
+    wooden_sword: "a wooden sword"
+    wooden_axe: "a wooden axe"
+    fishing_rod: "a fishing rod"
+    stick: "a stick"
+prefix: "<primary><ip> <dark>» <reset>"
+games:
+  quicksg:
+    name: "<quicksg>QuickSG"
+  emeraldrush:
+    name: "<emeraldrush>EmeraldRush"
+  duell:
+    name: "<duell>Duel"
+  bedwars:
+    name: "<bedwars>BedWars"
+  mlgrush:
+    name: "<mlgrush>MLG Rush"
+  zombies:
+    name: "<zombies>Zombies"
+  cores:
+    name: "<cores>Cores"
+  sternenfront:
+    name: "<sternenfront>Clone Wars"
+  endergames:
+    name: "<endergames>EnderGames"
+  ttt:
+    name: "<ttt>TTT"
+  ttt2:
+    name: "<ttt>TTT 2"
+  skywars:
+    name: "<skywars>SkyWars"
+  archive:
+    name: "<archive>Time Capsule"
+  knockbackffa:
+    name: "<knockbackffa>Knockback FFA"
+afk:
+  status: "<muted>You are <accent>AFK<muted>. Move to come back."
+  back:
+    - "<success>Welcome back! <muted>You were away for <accent><minutes> minutes<muted>."
+    - "<success>You're back! <accent><minutes> minutes <muted>away and your spot is still warm."
+    - "<success>Welcome back! <accent><minutes> minutes <muted>away and the blocks are still standing."
+  poked: "<prefix><primary><player> <muted>tried to wake you <count>."
+  poke-count:
+    1: once
+    2: twice
+    3: three times
+    many: "<amount> times"
+login:
+  retry: "<error>Your data could not be loaded. <muted>Please try again in a moment."
+build:
+  enabled: "<prefix><success>Build mode is on. <muted>Use <accent>/map save<muted> to keep your changes after a restart."
+  disabled: "<prefix><error>Build mode is off."
+map:
+  info:
+    - "<arrow><primary>Map <dark>● <accent><map>"
+    - "<arrow><primary>Built by <dark>● <accent><builders>"
+    - "<arrow><primary>Template <dark>● <muted><template>"
+  saved: "<prefix><success>Saved <accent><map><success>. <muted>Future restarts will use this version."
+  no-template: "<prefix><error>This server has no map template configured."
+  failed: "<prefix><error>Could not save the map. Check the console."
+elo:
+  groups:
+    bronze: "<red>Bronze"
+    silber: "<white>Silver"
+    gold: "<gold>Gold"
+    diamant: "<aqua>Diamond"
+    meister: "<light_purple>Master"
+waiting-board:
+  title: "<dark>● <accent><bold>TOP 5</bold> <dark>● <game> <dark>· <muted>Wins <dark>●"
+  first: "<face> <accent><bold>#1 <reset><primary><name> <muted>( <white><value><muted> )"
+  entry: "<face> <muted>#<rank> <primary><name> <muted>( <white><value><muted> )"
+  empty: "<muted>No entries yet"
+stats:
+  not-here: "<prefix><error><accent><player><error> is not on this server."
+forcemap:
+  closed: "<prefix><error>Voting has already ended."
+  done: "<prefix><muted>Playing <accent><option><muted>."
+  unknown: "<prefix><error><option> <muted>is not a voting option. Available: <white><options>"
+setup:
+  help: "<prefix><muted>/setup <white><places>"
+  set: "<prefix><muted>Set <white><place><muted>. Use <white>/map save<muted> to keep it."
+coins:
+  self: "<prefix><muted>You have <accent><coins> <muted>coins!"
+  asides:
+    42: " <dark>The answer to everything. The question is probably in the pond."
+    64: " <dark>A whole stack of coins. Too bad they don't stack."
+    404: " <dark>Coins found. Piggy bank not found."
+    1337: " <dark>Your piggy bank now speaks leetspeak."
+    9001: " <dark>Your balance no longer fits on the scouter."
+  other: "<prefix><accent><player> <muted>has <accent><coins> <muted>coins."
+  usage: '<prefix><muted>Use <error>/coins give|take|set \<player> \<amount> <muted>or <error>/coins top'
+  unknown: "<prefix><error><player> <muted>has never joined the network."
+  given: "<prefix><muted>You gave <accent><player> <accent><amount> <muted>coins. New balance: <accent><coins> <muted>coins."
+  taken: "<prefix><muted>You took <accent><amount> <muted>coins from <accent><player><muted>. New balance: <accent><coins> <muted>coins."
+  not-enough: "<prefix><error><player> <muted>only has <accent><coins> <muted>coins. No coins were taken."
+  set: "<prefix><accent><player> <muted>now has <accent><coins> <muted>coins."
+  top:
+    separator: "<muted><strikethrough>---------------------------------"
+    title: "<arrow><primary>Top 10 <muted>by coins"
+    empty: "<muted>No one has earned coins yet."
+    first: "<accent><bold>#1 <reset><primary><name><muted> ( <white><coins><muted> coins )"
+    entry: "<reset>#<rank> <primary><name> <muted>( <white><coins><muted> coins )"
+xp:
+  gained: "<success>+<amount> XP"
+  level-up: "<prefix><muted>You reached <accent>level <level><muted>!"
+level:
+  next-reward: "<muted>Up next<dark>: <reward> <muted>at level <accent><level>"
+  cosmetics-complete: "<success>All level rewards unlocked."
+  other: "<prefix><accent><player> <muted>is <accent>level <level> <muted>with <accent><xp> <muted>XP."
+  rewards:
+    confetti: "<accent>Confetti Champion"
+    stardust: "<primary>Stardust"
+    aurora: "<success>Northern Lights"
+  menu:
+    title: "<arrow><primary>Level <dark>· <muted>Your Progress"
+    level: "<primary>Level <level>"
+    level-lore:
+      - "<muted>Earn XP and keep every level."
+      - "<dark>There's no reverse gear."
+    xp: "<accent><xp><dark>/<accent><needed> XP"
+    xp-lore:
+      - "<muted><accent><missing> XP <muted>to level <accent><next>"
+      - "<muted>Spending coins won't affect your level."
+    next: "<primary>Next Reward"
+    next-lore:
+      - "<reward> <dark>· <muted>Level <accent><level>"
+      - "<muted>Earned automatically. No coins needed."
+    reward-lore:
+      - "<kind> <dark>· <muted>Level <accent><level>"
+    kind:
+      chat-tag: "<muted>Chat Tag"
+      kill-effect: "<muted>Kill Effect"
+      win-effect: "<muted>Win Effect"
+    equipped: "<success>Equipped"
+    owned: "<success>Earned <dark>· <left>Equip for free"
+    next-locked: "<accent>Up Next <dark>· <muted>Still locked"
+    locked: "<muted>Locked <dark>· <muted>Earn with XP"
+    pending: "<muted>Level reached. Saving your reward."
+    selected: "<success><reward> <muted>equipped."
+tags:
+  aufsteiger: "<dark>[<success>RISING STAR<dark>]"
+  veteran: "<dark>[<primary>VETERAN<dark>]"
+  elite: "<dark>[<accent>ELITE<dark>]"
+  pro: "<dark>[<gold>PRO<dark>]"
+  legend: "<dark>[<light_purple>LEGEND<dark>]"
+  gg: "<dark>[<success>GG<dark>]"
+  og: "<dark>[<accent>OG<dark>]"
+  king: "<dark>[<gold>KING<dark>]"
+  noob: "<dark>[<muted>NOOB<dark>]"
+  sweat: "<dark>[<aqua>SWEAT<dark>]"
+  chill: "<dark>[<primary>CHILL<dark>]"
+  1up: "<dark>[<success>1UP<dark>]"
+  entdecker: "<dark>[<dark_aqua>EXPLORER<dark>]"
+  spiegel: "<dark>[<primary>MIRROR<dark>]"
+  osterhase: "<dark>[<light_purple>EASTER BUNNY<dark>]"
+  kuerbis: "<dark>[<gold>PUMPKIN<dark>]"
+  neujahr: "<dark>[<accent><year><dark>]"
+achievements:
+  tag-unlocked: '<prefix><muted>Chat tag unlocked<dark>: <tag><muted>. Equip it in your cosmetics settings.'
+  cosmetic-unlocked: '<prefix><muted>Level reward unlocked<dark>: <reward><muted>. Equip it with <accent>/level<muted>.'
+  unlocked: '<prefix><muted>Achievement unlocked<dark>: <accent><name> <dark>(<success>+<xp> XP<dark>)'
+  title: <accent>Achievement Unlocked
+  subtitle: <white><name>
+  menu-title: <arrow><primary>Achievements
+  groups:
+    quicksg: <arrow><primary>QuickSG
+    emeraldrush: <arrow><primary>EmeraldRush
+    duell: <arrow><primary>Duel
+    bedwars: <arrow><primary>BedWars
+    mlgrush: <arrow><primary>MLG Rush
+    zombies: <arrow><primary>Zombies
+    network: <arrow><primary>Network
+  group-lore: <bullet><muted><unlocked><dark>/<muted><total> unlocked
+  unlocked-name: <arrow><success><name>
+  unlocked-lore:
+  - <bullet><muted><description>
+  - <bullet><success>Unlocked
+  locked-name: <arrow><muted><name>
+  locked-lore:
+  - <bullet><muted><description>
+  - <bullet><muted>Progress <dark>● <accent><current><dark>/<accent><threshold>
+  - <bullet><muted>Reward <dark>● <success>+<xp> XP
+  moment-lore:
+  - <bullet><muted><description>
+  - <bullet><muted>Reward <dark>● <success>+<xp> XP
+  quicksg:
+    first-win:
+      name: First Win
+      description: Win your first round of QuickSG.
+    kills-10:
+      name: Fighter
+      description: Get 10 kills in QuickSG.
+    kills-100:
+      name: Warrior
+      description: Get 100 kills in QuickSG.
+    kills-1000:
+      name: Legend
+      description: Get 1,000 kills in QuickSG.
+    wins-10:
+      name: Champion
+      description: Win 10 rounds of QuickSG.
+    wins-100:
+      name: Master
+      description: Win 100 rounds of QuickSG.
+    nackt:
+      name: Unarmored
+      description: Win a round of QuickSG without wearing armor.
+    david-gegen-goliath:
+      name: David and Goliath
+      description: Use the Starter kit to defeat a player with the Diamond kit.
+    pazifist:
+      name: Pacifist
+      description: Win a round of QuickSG without getting a kill.
+  emeraldrush:
+    first-win:
+      name: First Win
+      description: Win your first round of EmeraldRush.
+    kills-10:
+      name: Fighter
+      description: Get 10 kills in EmeraldRush.
+    kills-100:
+      name: Warrior
+      description: Get 100 kills in EmeraldRush.
+    kills-1000:
+      name: Legend
+      description: Get 1,000 kills in EmeraldRush.
+    wins-10:
+      name: Champion
+      description: Win 10 rounds of EmeraldRush.
+    wins-100:
+      name: Master
+      description: Win 100 rounds of EmeraldRush.
+    dagobert:
+      name: Scrooge McDuck
+      description: Win EmeraldRush with at least 100 emeralds without spending any.
+    minimalist:
+      name: Minimalist
+      description: Win EmeraldRush without buying anything in the round shop.
+  duell:
+    first-win:
+      name: First Win
+      description: Win your first duel.
+    kills-10:
+      name: Fighter
+      description: Get 10 kills in Duel.
+    kills-100:
+      name: Warrior
+      description: Get 100 kills in Duel.
+    kills-1000:
+      name: Legend
+      description: Get 1,000 kills in Duel.
+    wins-10:
+      name: Champion
+      description: Win 10 duels.
+    wins-100:
+      name: Master
+      description: Win 100 duels.
+    makellos:
+      name: Flawless
+      description: Win a combat duel without taking damage.
+    trittsicher:
+      name: Sure-Footed
+      description: Finish SuperJump without falling into water or lava.
+  bedwars:
+    first-win:
+      name: First Win
+      description: Win your first round of BedWars.
+    kills-10:
+      name: Fighter
+      description: Get 10 kills in BedWars.
+    kills-100:
+      name: Warrior
+      description: Get 100 kills in BedWars.
+    kills-1000:
+      name: Legend
+      description: Get 1,000 kills in BedWars.
+    wins-10:
+      name: Champion
+      description: Win 10 rounds of BedWars.
+    wins-100:
+      name: Master
+      description: Win 100 rounds of BedWars.
+  network:
+    level-3:
+      name: Confetti Champion
+      description: Reach network level <level> to earn the <reward> win effect.
+    level-5:
+      name: Rising Star
+      description: Reach network level <level> to earn the <tag> chat tag.
+    level-10:
+      name: Veteran
+      description: Reach network level <level> to earn the <tag> chat tag.
+    level-15:
+      name: Stardust
+      description: Reach network level <level> to earn the <reward> kill effect.
+    level-25:
+      name: Elite
+      description: Reach network level <level> to earn the <tag> chat tag.
+    level-40:
+      name: Northern Lights
+      description: Reach network level <level> to earn the <reward> win effect.
+    willkommenskomitee:
+      name: Welcome Committee
+      description: Welcome ten players on their first visit.
+    rache:
+      name: Sweet Revenge
+      description: Defeat your nemesis.
+    haarscharf:
+      name: Close Call
+      description: Win a round with half a heart left.
+    ausdauer:
+      name: Perseverance
+      description: Fall 100 times in JumpAndRun and keep going.
+    parkour-finish:
+      name: Across the Line
+      description: Finish the lobby parkour course with all checkpoints.
+    nachteule:
+      name: Night Owl
+      description: Finish a round between three and four in the morning.
+icons:
+  profile: ☻
+  coins: ◎
+  level: ★
+  chat: ✉
+  server: ▤
+  players: ☻
+  map: ◈
+  kit: ⚒
+  spectator: ◉
+  time: ⌛
+  emerald: ◆
+  winner: ♛
+  mode: ⚑
+  opponent: ⚔
+  kills: ☠
+  error: <error>✖
+  hit: ✕
+  headshot: <error>✕
+  kill: <error>☠
+tab:
+  default-prefix: <muted>
+  vanished-suffix: ' <dark>[<muted>V<dark>]'
+  afk-suffix: ' <dark>[<muted>AFK<dark>]'
+tiles:
+  quicksg: QuickSG
+  emeraldrush: EmeraldRush
+  duell: Duel
+  bedwars: BedWars
+  skywars: SkyWars
+  ttt: TTT
+  mlgrush: MLG Rush
+  cores: Cores
+  endergames: EnderGames
+  zombies: Zombies
+  heads: Heads
+  hats: Hats
+  shirts: Shirts
+  kill_effects: Kill Effects
+  win_effects: Win Effects
+  premium: Premium
+  level: Level
+  coins: Coins
+  recap: Recap
+  achievements: Achievements
+  gadgets: Gadgets
+  trails: Trails
+  tags: Chat Tags
+  lobbies: Lobbies
+  sternenfront_kolonien_soldier: Trooper
+  sternenfront_kolonien_heavy: Heavy
+  sternenfront_kolonien_scout: Scout
+  sternenfront_kolonien_medic: Medic
+  sternenfront_hegemonie_soldier: B1 Droid
+  sternenfront_hegemonie_heavy: B2 Droid
+  sternenfront_hegemonie_scout: Sniper
+  sternenfront_hegemonie_medic: Repair
+  sternenfront_bots_easy: Easy
+  sternenfront_bots_normal: Normal
+  sternenfront_bots_veteran: Veteran
+  sternenfront_map_chance: Random
+  sternenfront_map_tessar: Tessar
+  sternenfront_map_sturmwerft: Sturmwerft
+  sternenfront_map_unknown: Map
+audit:
+  notice: <prefix><accent><issuer> <dark>» <primary><action><target><detail> <dark>[<muted><server><dark>]
+  notice-target: ' <muted>on <accent><target>'
+  notice-detail: ' <dark>(<muted><detail><dark>)'
+  buttons:
+    goto: <dark>[<primary>Goto<dark>]
+    goto-hover: <muted>Join <accent><player><muted>'s server
+    whois: <dark>[<accent>Whois<dark>]
+    whois-hover: <muted>Show <primary>/whois <player>
+  labels:
+    back: Teleported back
+    build.on: Build mode on
+    build.off: Build mode off
+    clear: Cleared inventory
+    coins.give: Gave coins
+    coins.take: Took coins
+    coins.set: Set coins
+    fly.on: Flight on
+    fly.off: Flight off
+    food: Restored hunger
+    freeze.on: Froze player
+    freeze.off: Unfroze player
+    gamemode.survival: Survival mode
+    gamemode.creative: Creative mode
+    gamemode.adventure: Adventure mode
+    gamemode.spectator: Spectator mode
+    heal: Healed
+    invsee.read: Viewed inventory
+    invsee.edit: Edited inventory
+    kill: Killed player
+    kill.entities: Removed entities
+    nick.on: Nickname on
+    nick.off: Nickname off
+    speed: Set speed
+    staff.on: Staff mode on
+    staff.off: Staff mode off
+    staff.spectate.start: Started spectating
+    staff.spectate.stop: Stopped spectating
+    sudo: Ran as player
+    tp: Teleported player
+    tp.to: Teleported self
+    tpall: Brought everyone here
+    tphere: Brought player here
+    vanish.on: Vanish on
+    vanish.off: Vanish off
+moments:
+  rache: "<arrow><success>Revenge <dark>· <muted>Defeated your nemesis <white><nemesis><muted>. Score <accent><won>:<lost>"
+  haarscharf: "<arrow><success>Close Call <dark>· <muted>Won with half a heart left"
+  nackt: "<arrow><success>Unarmored <dark>· <muted>Won without any armor"
+  david-gegen-goliath: "<arrow><success>David and Goliath <dark>· <muted>Used the Starter kit to beat <white><player> <muted>in the Diamond kit"
+  dagobert: "<arrow><success>Scrooge McDuck <dark>· <muted>Saved <emeralds> emeralds without spending any"
+  minimalist: "<arrow><success>Minimalist <dark>· <muted>Won without buying anything in the round shop"
+  pazifist: "<arrow><success>Pacifist <dark>· <muted>Won without getting a kill"
+  makellos: "<arrow><success>Flawless <dark>· <muted>Won without taking damage"
+  trittsicher: "<arrow><success>Sure-Footed <dark>· <muted>Finished SuperJump without falling"
+  nachteule: "<arrow><success>Night Owl <dark>· <muted>Finished a round between three and four in the morning"
+curiosity:
+  bow-blocks: "<arrow><accent>Fun Fact <dark>· <white><player> <muted>landed a shot from <accent><value> blocks<muted>. That's quite a delivery."
+  jumps: "<arrow><accent>Fun Fact <dark>· <white><player> <muted>jumped <accent><value> times<muted>. Nobody knows why."
+  half-heart-seconds: "<arrow><accent>Fun Fact <dark>· <white><player> <muted>survived <accent><value> seconds <muted>with half a heart."
+  rod-hits: "<arrow><accent>Fun Fact <dark>· <white><player> <muted>landed <accent><value> hits <muted>with a fishing rod. The pond has filed a complaint."
+  emeralds-mined: "<arrow><accent>Fun Fact <dark>· <white><player> <muted>mined <accent><value> emeralds<muted>. The villager is ordering a safe."
+
+team-roster:
+  title: "<arrow><primary>Choose team"
+  team: "Team"
+  seats: "Seats"
+  status: "Status"
+  own: "Yours"
+  full: "Full"
+  open: "Open"
+  row: "<team> <dark>· <white><count> <dark>· <status>"
+  count: "<gray>Seats  <count>"
+  you: "<white><player> (you)"
+  unknown: "<gray>Unknown player"
+  no-players: "<gray>No players yet"
+  hint-own: "Your team"
+  hint-full: "Every seat is taken."
+  hint-open: "<click>Join team"
+  page: "Page <page>"
+  inventory: "Inventory"
+  seat-taken: "Last seat taken"
+  empty: "No teams available"
+
+compact-kits:
+  confirm-title: "<arrow><primary>Buy kit <dark>· <white><kit>"
+  count: "<muted><count> Kits"
+  buy: "<success>Buy and equip"
+  art:
+    inventory: "Inventory"
+    equipped: "Equipped"
+    owned: "Owned"
+    confirm: "Buy this kit?"
+    price: "Price"
+    remaining: "Balance after purchase"
+    missing: "Coins needed"
+    cancel: "Cancel"
+    buy: "Buy & equip"
+    blocked: "Need more coins"
