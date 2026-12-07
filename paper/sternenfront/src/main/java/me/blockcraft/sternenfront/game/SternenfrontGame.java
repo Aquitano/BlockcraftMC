@@ -2100,6 +2100,11 @@ public final class SternenfrontGame implements RoundHost.Game {
             return;
         }
         winner = won;
+        var sides = new LinkedHashMap<String, CombatAnalytics.Side>();
+        for (var faction : Faction.values()) {
+            sides.put(faction.key(), new CombatAnalytics.Side(humans(faction), bots.fielded(faction), reinforcements.left(faction)));
+        }
+        analytics.roundEnded(map.name(), botDifficulty.key(), won, sides);
         hold.close(tick).ifPresentOrElse(this::closeRound, () -> holdField(end, holdTicks));
     }
 
@@ -2137,11 +2142,6 @@ public final class SternenfrontGame implements RoundHost.Game {
     private void closeRound(FieldHold.Decision decision) {
         var end = decision.end();
         var won = end.winner();
-        var sides = new LinkedHashMap<String, CombatAnalytics.Side>();
-        for (var faction : Faction.values()) {
-            sides.put(faction.key(), new CombatAnalytics.Side(humans(faction), bots.fielded(faction), reinforcements.left(faction)));
-        }
-        analytics.roundEnded(map.name(), botDifficulty.key(), won, sides);
         fighters.forEach((id, fighter) -> Optional.ofNullable(Bukkit.getPlayer(id)).ifPresent(player -> link.forget(player, fighter)));
         cleanUp();
         music.finish(won);

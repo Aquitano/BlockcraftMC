@@ -156,8 +156,8 @@ A profile with `smart: true`, the veteran by default, uses the game as a practis
 
 ## Combat analytics
 
-With `analytics.enabled`, a round that ends appends one JSON line to `analytics/rounds.jsonl` in the plugin's data
-folder and logs a summary. Nothing reads the file back; it is there to judge balance and bot changes by numbers.
+With `analytics.enabled`, a round appends one JSON line to `analytics/rounds.jsonl` in the plugin's data folder and logs
+a summary in the tick it is decided, so the hold after it counts for nothing. Nothing reads the file back; it is there to judge balance and bot changes by numbers.
 Times are seconds, damage is health actually lost, and only fights between players and bots count.
 
 - `endedAt`, `map`, `durationSeconds`, `botDifficulty`, `winner` (a faction's key or `draw`), and per faction under
