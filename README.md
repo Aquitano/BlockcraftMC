@@ -222,7 +222,7 @@ For a hosted database:
   its pool that waits on LISTEN for changes, and so does LuckPerms' `postgresql` messaging service; a transaction-mode
   pooler passes neither on.
 - Size the compute for the connections. With every service up the pools hold at most 150, as `docker-compose.yml`
-  counts them, and about 54 while idle. Neon keeps 7 for itself, so 0.25 CU (105 left) fits an idle network and
+  counts them, and about 72 while idle. Neon keeps 7 for itself, so 0.25 CU (105 left) fits an idle network and
   0.5 CU (218) every pool at its maximum.
 - Leave the database's time zone alone. pgjdbc starts every session in the JVM's zone, Europe/Berlin from `TZ` in
   `docker-compose.yml`, so calendar days such as the daily greeting cap count in Berlin either way.

@@ -62,6 +62,13 @@ front of the password, and psql accepts the same URL.
    SQL
    ```
 
+   `vcoins` refuses a negative balance now, so this must print nothing as well:
+
+   ```sh
+   docker exec blockcraftmc-mariadb-1 sh -c \
+     'mariadb -uroot -p"$MARIADB_ROOT_PASSWORD" -t blockcraft -e "SELECT UUID, NAME, COINS FROM VCOINS WHERE COINS < 0"'
+   ```
+
    Then copy the rows. pgloader reaches MariaDB on the project's network, with the password its container has:
 
    ```sh
