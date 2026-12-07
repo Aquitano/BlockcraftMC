@@ -2,6 +2,7 @@ package me.blockcraft.api.network;
 
 import me.blockcraft.common.db.DatabaseConfig;
 import me.blockcraft.common.db.DatabaseException;
+import me.blockcraft.common.db.QuietMode;
 import me.blockcraft.common.network.ServerIdentity;
 import me.blockcraft.common.network.ServerRepository;
 import org.bukkit.event.EventHandler;
@@ -20,9 +21,10 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
- * Announces this server in {@code bc_servers} while it runs so the proxy can register it without configuration. Every
- * beat runs on one thread, so a beat that read an older state can never commit after a newer one, and none lands
- * after {@link #stop()} removed the row.
+ * Announces this server in {@code bc_servers} while it runs so the proxy can register it without configuration. A
+ * quiet server beats once to mark its row quiet and then only when its presence changes, until a player arrives.
+ * Every beat runs on one thread, so a beat that read an older state can never commit after a newer one, and none
+ * lands after {@link #stop()} removed the row.
  */
 public final class ServerHeartbeat implements Listener {
 
@@ -32,6 +34,7 @@ public final class ServerHeartbeat implements Listener {
     private final ServerRepository servers;
     private final ServerIdentity self;
     private final ServerPresence presence;
+    private final QuietMode quiet;
     private final AtomicBoolean failing = new AtomicBoolean();
     private final AtomicBoolean loaded = new AtomicBoolean();
     private volatile Duration interval;
@@ -39,16 +42,15 @@ public final class ServerHeartbeat implements Listener {
     private final ScheduledExecutorService beats = Executors.newSingleThreadScheduledExecutor(
             Thread.ofPlatform().name("BlockcraftAPI heartbeat").daemon().factory());
 
-    public ServerHeartbeat(Plugin plugin, ServerRepository servers, ServerIdentity self, ServerPresence presence) {
+    public ServerHeartbeat(Plugin plugin, ServerRepository servers, ServerIdentity self, ServerPresence presence,
+                           QuietMode quiet) {
         this.plugin = plugin;
         this.servers = servers;
         this.self = self;
         this.presence = presence;
-        presence.onChange(() -> {
-            if (!beats.isShutdown()) {
-                beats.execute(this::beat);
-            }
-        });
+        this.quiet = quiet;
+        presence.onChange(this::beatNow);
+        quiet.subscribe(state -> beatNow());
     }
 
     /**
@@ -79,7 +81,11 @@ public final class ServerHeartbeat implements Listener {
     @EventHandler
     public void onServerLoad(ServerLoadEvent event) {
         if (interval != null && loaded.compareAndSet(false, true)) {
-            beats.scheduleWithFixedDelay(this::beat, 0L, interval.toMillis(), TimeUnit.MILLISECONDS);
+            beats.scheduleWithFixedDelay(() -> {
+                if (!quiet.quiet()) {
+                    beat();
+                }
+            }, 0L, interval.toMillis(), TimeUnit.MILLISECONDS);
         }
     }
 
@@ -103,12 +109,18 @@ public final class ServerHeartbeat implements Listener {
         }
     }
 
+    private void beatNow() {
+        if (!beats.isShutdown()) {
+            beats.execute(this::beat);
+        }
+    }
+
     private void beat() {
         if (stopped || !loaded.get()) {
             return;
         }
         try {
-            servers.heartbeat(self, presence.status());
+            servers.heartbeat(self, presence.status(), quiet.quiet());
             if (failing.getAndSet(false)) {
                 plugin.getSLF4JLogger().info("Heartbeat recovered");
             }

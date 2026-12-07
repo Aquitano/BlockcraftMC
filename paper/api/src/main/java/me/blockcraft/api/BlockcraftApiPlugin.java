@@ -133,7 +133,8 @@ public final class BlockcraftApiPlugin extends JavaPlugin {
 
         var servers = new ServerRepository(database);
         var presence = new ServerPresence();
-        heartbeat = new ServerHeartbeat(this, servers, ServerHeartbeat.local(databaseConfig, getServer().getPort()), presence);
+        heartbeat = new ServerHeartbeat(this, servers, ServerHeartbeat.local(databaseConfig, getServer().getPort()),
+                presence, quiet);
         var self = heartbeat.self();
         getSLF4JLogger().info("Announcing as {} (group {}) at {}:{}", self.name(), self.group(), self.host(), self.port());
         var groupStatus = config.section("group-status");

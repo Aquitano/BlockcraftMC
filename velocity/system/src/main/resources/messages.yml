@@ -576,6 +576,7 @@ servers:
   header: "<prefix><muted>Es sind <accent><count> <muted>Server eingetragen."
   entry: "<prefix><accent><server> <dark>| <muted><group> <dark>| <accent><state> <dark>| <success><online><dark>/<success><max> <dark>| <tps> <muted>TPS <dark>| <mspt> <muted>ms <dark>| <muted>Heartbeat vor <age>"
   entry-stale: "<prefix><error><server> <dark>| <error><group> <dark>| <error><state> <dark>| <error><online><dark>/<error><max> <dark>| <error>Heartbeat vor <age>"
+  entry-quiet: "<prefix><accent><server> <dark>| <muted><group> <dark>| <accent><state> <dark>| <success><online><dark>/<success><max> <dark>| <muted>ruht seit <age>"
   health:
     good: "<success><value>"
     warn: "<accent><value>"

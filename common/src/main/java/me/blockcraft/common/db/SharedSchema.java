@@ -416,7 +416,8 @@ final class SharedSchema {
                 EXECUTE FUNCTION bc_notify('uuid')"""
         ), Stream.of("qsg_stats", "em_stats", "duell_stats", "bw_stats", "mlgrush_stats", "knockbackffa_stats", "bc_zombies_stats",
                 "bc_cores_stats", "bc_sternenfront_stats", "bc_endergames_stats", "bc_ttt_stats", "bc_skywars_stats", "bc_story_stats")
-                .map(SharedSchema::statsTable)).toList())
+                .map(SharedSchema::statsTable)).toList()),
+        new Migration(2, List.of("ALTER TABLE bc_servers ADD COLUMN quiet BOOLEAN NOT NULL DEFAULT FALSE"))
     );
 
     /** Tells the listeners of the channel named after the table which row changed, by its {@code column}, once committed. */
