@@ -745,7 +745,8 @@ public final class SternenfrontGame implements RoundHost.Game {
         killFeed.forget(player.getUniqueId());
         speeders.forget(player.getUniqueId());
         if (holding()) {
-            shownName(player).ifPresent(name -> shownOnLeaving.put(player.getUniqueId(), name));
+            shownName(player).ifPresentOrElse(name -> shownOnLeaving.put(player.getUniqueId(), name),
+                    () -> shownOnLeaving.remove(player.getUniqueId()));
             if (round.isPlaying(player)) {
                 leaveDecided(player);
                 return;
@@ -2230,7 +2231,6 @@ public final class SternenfrontGame implements RoundHost.Game {
     }
 
     private void cleanUp() {
-        shownOnLeaving.clear();
         fieldObjectives.clear();
         Bukkit.getOnlinePlayers().forEach(BlockcraftApi.get().visuals()::clearAccent);
         intro.clear();
@@ -2271,6 +2271,7 @@ public final class SternenfrontGame implements RoundHost.Game {
     public void close() {
         countdown.cancel();
         cleanUp();
+        shownOnLeaving.clear();
         intro.close();
         round.stop();
         Bukkit.getOnlinePlayers().forEach(SternenfrontGame::endCooldowns);
