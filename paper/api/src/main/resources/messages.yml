@@ -147,6 +147,7 @@ arena:
   gave-up: "<prefix><white><player> <muted>ist nicht zurückgekommen."
   starting-in: "<prefix><muted>Die Runde startet in <accent><seconds> <muted><unit:'1#Sekunde|1<Sekunden'>."
   restart-in: "<prefix><muted>Der Server startet in <error><seconds> <muted><unit:'1#Sekunde|1<Sekunden'> neu!"
+  saving: "<prefix><muted>Die Ergebnisse der Runde werden noch gespeichert, gleich geht es zurück zur Lobby."
   next-round-in: "<prefix><muted>Die nächste Runde beginnt in <accent><seconds> <muted>Sekunden."
   next-round-here: "<prefix><muted>Bleib einfach hier, die nächste Runde beginnt auf diesem Server."
   next-round-bar: "<muted>Nächste Runde in <accent><seconds>s <dark>● <success>Bleib einfach hier"

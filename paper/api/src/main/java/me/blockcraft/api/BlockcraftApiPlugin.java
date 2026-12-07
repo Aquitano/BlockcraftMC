@@ -43,6 +43,7 @@ import me.blockcraft.api.rank.TabTeams;
 import me.blockcraft.api.settings.PlayerSettings;
 import me.blockcraft.api.menu.LanguageMenu;
 import me.blockcraft.api.shop.Unlocks;
+import me.blockcraft.api.task.DurableWrites;
 import me.blockcraft.api.task.PlayerTasks;
 import me.blockcraft.api.vanish.VanishedPlayers;
 import me.blockcraft.api.world.BuildMode;
@@ -141,8 +142,9 @@ public final class BlockcraftApiPlugin extends JavaPlugin {
         var realNames = new RealNames();
         var nickRanks = new NickRanks();
         var xpRepository = new XpRepository(database);
+        var writes = new DurableWrites(this);
         var xp = new Xp(this, xpRepository, new Levels(config.integer("xp.level-step")),
-                xpRewards(config.section("xp.rewards")), notifications);
+                xpRewards(config.section("xp.rewards")), notifications, writes);
         var map = MapBundle.load(getServer().getWorlds().getFirst(), WorldTemplate.rotation(config));
         // The locator bar would take the level bar's place and point at hidden or hunted players. No server lets mobs
         // spawn by themselves (the games' ArenaProtection, the lobby's ProtectionListener), so none spends ticks trying.
@@ -182,7 +184,7 @@ public final class BlockcraftApiPlugin extends JavaPlugin {
                 .filter(value -> !value.isBlank()).orElse(config.text("waiting-lobby.template"));
         var waiting = !waitingPath.isBlank()
                 ? waitingLobby(Path.of(waitingPath)) : Optional.<WaitingLobby>empty();
-        var api = new BlockcraftApi(notifications, new NetworkOperations(this, messages), playerTasks, database, coins,
+        var api = new BlockcraftApi(notifications, new NetworkOperations(this, messages), playerTasks, writes, database, coins,
                 unlocks, totals, new Shop(database), new RoundRecapRepository(database), streaks(config.section("streaks")),
                 settings, resourcePack, profiles, weapons, messages,
                 servers, self, groups, config.text("lobby-group"), presence, resources.tags(), List.copyOf(resources.network().addresses().values()), xp, map,

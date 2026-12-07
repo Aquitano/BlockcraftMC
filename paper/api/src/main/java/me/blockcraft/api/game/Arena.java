@@ -101,6 +101,10 @@ public final class Arena {
         broadcast("arena.restart-in", Formatter.number("seconds", seconds), Formatter.choice("unit", seconds));
     }
 
+    void announceSaving() {
+        broadcast("arena.saving");
+    }
+
     void announceNextRound(int seconds) {
         broadcast("arena.next-round-in", Formatter.number("seconds", seconds));
     }

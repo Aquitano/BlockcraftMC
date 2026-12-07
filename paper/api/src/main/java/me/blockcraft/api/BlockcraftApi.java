@@ -24,6 +24,7 @@ import me.blockcraft.api.rank.TabTeams;
 import me.blockcraft.api.proxy.NetworkOperations;
 import me.blockcraft.api.settings.PlayerSettings;
 import me.blockcraft.api.shop.Unlocks;
+import me.blockcraft.api.task.DurableWrites;
 import me.blockcraft.api.task.PlayerTasks;
 import me.blockcraft.api.vanish.VanishedPlayers;
 import me.blockcraft.api.world.BuildMode;
@@ -50,6 +51,7 @@ import java.util.Optional;
  *
  * @param operations   typed requests to the proxy: reports and punishments, answered with a result
  * @param playerTasks  database work behind menus, delivered only to a player who is still there for it
+ * @param writes       writes that outlast a short outage of the database, which a restart waits for
  * @param unlocks      network-wide unlocks of cosmetics, kits, perks and secrets
  * @param totals       a player's coins, stats and unlocks together, read in one query
  * @param shop         buys an unlock with coins, once, however many lobbies the player hops between
@@ -82,6 +84,7 @@ public record BlockcraftApi(
         Notifications notifications,
         NetworkOperations operations,
         PlayerTasks playerTasks,
+        DurableWrites writes,
         Database database,
         CoinsRepository coins,
         Unlocks unlocks,

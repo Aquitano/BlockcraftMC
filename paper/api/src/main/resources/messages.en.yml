@@ -82,6 +82,7 @@ arena:
   gave-up: "<prefix><white><player> <muted>didn't rejoin."
   starting-in: "<prefix><muted>The round starts in <accent><seconds> <muted><unit:'1#second|1<seconds'>."
   restart-in: "<prefix><muted>The server restarts in <error><seconds> <muted><unit:'1#second|1<seconds'>!"
+  saving: "<prefix><muted>Still saving the round's results. Back to the lobby in a moment."
   next-round-in: "<prefix><muted>The next round starts in <accent><seconds> <muted>seconds."
   spectating: "<prefix><muted>You're spectating <accent><player><muted>."
   running: "<prefix><muted>The round is already underway. You're spectating. <pick> <lobby>"
