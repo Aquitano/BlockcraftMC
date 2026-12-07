@@ -417,7 +417,19 @@ final class SharedSchema {
         ), Stream.of("qsg_stats", "em_stats", "duell_stats", "bw_stats", "mlgrush_stats", "knockbackffa_stats", "bc_zombies_stats",
                 "bc_cores_stats", "bc_sternenfront_stats", "bc_endergames_stats", "bc_ttt_stats", "bc_skywars_stats", "bc_story_stats")
                 .map(SharedSchema::statsTable)).toList()),
-        new Migration(2, List.of("ALTER TABLE bc_servers ADD COLUMN quiet BOOLEAN NOT NULL DEFAULT FALSE"))
+        new Migration(2, List.of("ALTER TABLE bc_servers ADD COLUMN quiet BOOLEAN NOT NULL DEFAULT FALSE")),
+        new Migration(3, Stream.concat(Stream.of(
+            "CREATE INDEX idx_bc_elo_top ON bc_elo (season, rating DESC, wins DESC)",
+            "CREATE INDEX idx_bc_elo_name ON bc_elo (season, name)",
+            "CREATE INDEX idx_vcoins_top ON vcoins (coins DESC) WHERE name IS NOT NULL",
+            "CREATE INDEX idx_vcoins_name ON vcoins (name)",
+            "CREATE INDEX idx_bc_friends_pending ON bc_friends (created_at) WHERE status = 'PENDING'",
+            "CREATE INDEX idx_qsg_stats_kills ON qsg_stats (kills DESC)",
+            "CREATE INDEX idx_em_stats_kills ON em_stats (kills DESC)",
+            "CREATE INDEX idx_duell_stats_kills ON duell_stats (kills DESC)"
+        ), Stream.of("qsg_stats", "em_stats", "duell_stats", "bw_stats", "mlgrush_stats", "bc_zombies_stats", "bc_cores_stats",
+                "bc_sternenfront_stats", "bc_endergames_stats", "bc_ttt_stats", "bc_skywars_stats", "bc_story_stats")
+                .map(table -> "CREATE INDEX idx_" + table + "_win ON " + table + " (win DESC)")).toList())
     );
 
     /** Tells the listeners of the channel named after the table which row changed, by its {@code column}, once committed. */

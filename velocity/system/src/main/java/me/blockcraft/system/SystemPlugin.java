@@ -14,6 +14,7 @@ import com.velocitypowered.api.plugin.Plugin;
 import com.velocitypowered.api.plugin.annotation.DataDirectory;
 import com.velocitypowered.api.proxy.ProxyServer;
 import me.blockcraft.build.BuildConstants;
+import me.blockcraft.common.anticheat.AnticheatEvidenceRepository;
 import me.blockcraft.common.calendar.ForcedOccasions;
 import me.blockcraft.common.chat.ChatFilter;
 import me.blockcraft.common.coins.CoinsRepository;
@@ -396,6 +397,11 @@ public final class SystemPlugin {
                         logger))
                 .repeat(config.alerts().pollSeconds(), TimeUnit.SECONDS)
                 .schedule();
+        var anticheatEvidence = new AnticheatEvidenceRepository(database);
+        proxy.getScheduler().buildTask(this,
+                        quiet.whileActive(() -> pruneAnticheatEvidence(anticheatEvidence, config.anticheatHistory())))
+                .repeat(1, TimeUnit.HOURS)
+                .schedule();
         proxy.getScheduler().buildTask(this, tabHeader)
                 .repeat(config.tabRefreshSeconds(), TimeUnit.SECONDS)
                 .schedule();
@@ -461,6 +467,14 @@ public final class SystemPlugin {
             logger.info("Purged {} address hashes older than {} days", removed, retention.toDays());
         } catch (DatabaseException e) {
             logger.warn("Could not purge expired address hashes", e);
+        }
+    }
+
+    private void pruneAnticheatEvidence(AnticheatEvidenceRepository evidence, SystemConfig.AnticheatHistory history) {
+        try {
+            evidence.prune(history.days(), history.maxEntries());
+        } catch (DatabaseException e) {
+            logger.warn("Could not prune the anticheat evidence", e);
         }
     }
 

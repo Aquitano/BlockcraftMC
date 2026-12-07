@@ -7,18 +7,22 @@ import me.blockcraft.api.task.Tasks;
 import org.bukkit.Bukkit;
 import org.bukkit.plugin.Plugin;
 
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Consumer;
 import java.util.function.IntConsumer;
 
 /**
  * The end of a round: announces the way back to the lobby once and counts it down in a boss bar, sends everyone back
  * to a lobby, then stops the server a second later, so nobody is kicked, for the orchestrator to bring it back fresh.
+ * The transfer waits, a minute at most, for the {@link me.blockcraft.api.task.DurableWrites} still trying to reach the
+ * database.
  */
 public final class ServerRestart {
 
     private static final int RETURN_COUNTDOWN_SECONDS = 3;
     private static final int MINIMUM_SECONDS = 7;
     private static final int SHUTDOWN_GRACE_SECONDS = 1;
+    private static final int MOST_SAVING_SECONDS = 60;
 
     private ServerRestart() {
     }
@@ -41,7 +45,19 @@ public final class ServerRestart {
         var bar = new TimerBar(BlockcraftApi.get().messages(), "arena.restart-bar", lobbyIn);
         owner.accept(bar);
         bar.update(lobbyIn);
-        return Countdown.start(plugin, duration, remaining -> {
+        var writes = BlockcraftApi.get().writes();
+        var saving = new AtomicInteger();
+        var countdown = new Countdown(plugin);
+        countdown.start(duration, remaining -> {
+            if (remaining == SHUTDOWN_GRACE_SECONDS && writes.pending()
+                    && saving.getAndIncrement() < MOST_SAVING_SECONDS) {
+                if (saving.get() == 1) {
+                    arena.announceSaving();
+                }
+                untilLobby.run();
+                countdown.remaining(SHUTDOWN_GRACE_SECONDS + 1);
+                return;
+            }
             int secondsLeft = remaining - SHUTDOWN_GRACE_SECONDS;
             if (secondsLeft >= 1) {
                 bar.update(secondsLeft);
@@ -56,6 +72,7 @@ public final class ServerRestart {
                 Bukkit.getOnlinePlayers().forEach(player -> ProxyMessaging.hub(plugin, player));
             }
         }, Bukkit::shutdown);
+        return countdown;
     }
 
     /** Stops an empty server after {@code idle-restart-minutes}; with players online it looks again as long after. */

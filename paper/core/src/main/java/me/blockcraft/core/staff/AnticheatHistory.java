@@ -9,7 +9,6 @@ import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
-import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.Consumer;
 
@@ -27,7 +26,6 @@ public final class AnticheatHistory implements AutoCloseable {
     private final Consumer<AnticheatEvidence> append;
     private final Runnable prune;
     private final Logger logger;
-    private final AtomicBoolean maintenancePending = new AtomicBoolean();
     private final AtomicLong lastWarning = new AtomicLong();
     private int sincePrune;
     private boolean retentionReady;
@@ -55,21 +53,6 @@ public final class AnticheatHistory implements AutoCloseable {
             append.accept(evidence);
             sincePrune++;
         });
-    }
-
-    public void maintain() {
-        if (!maintenancePending.compareAndSet(false, true)) {
-            return;
-        }
-        if (!submit(() -> {
-            try {
-                trim();
-            } finally {
-                maintenancePending.set(false);
-            }
-        })) {
-            maintenancePending.set(false);
-        }
     }
 
     private void trim() {

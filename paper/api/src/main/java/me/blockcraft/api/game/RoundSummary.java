@@ -538,7 +538,7 @@ public final class RoundSummary {
         var recaps = new LinkedHashMap<UUID, RoundRecap>();
         scores.forEach((id, score) -> recaps.put(id, new RoundRecap(api.server().group(), winners.containsKey(id), names,
                 score.kills, score.deaths, score.bestStreak, score.coins, score.xp)));
-        recapWrites.run(List.copyOf(recaps.keySet()), () -> api.recaps().save(recaps));
+        recapWrites.run(List.copyOf(recaps.keySet()), api.writes().retrying(() -> api.recaps().save(recaps)));
     }
 
     private void book(List<? extends Player> participants) {
@@ -549,9 +549,10 @@ public final class RoundSummary {
                 rows.add(new StatsRepository.Row(id, score.name, delta));
             }
         });
+        var write = api.writes().retrying(() -> stats.add(rows));
         Tasks.async(durable, () -> {
             try {
-                stats.add(rows);
+                write.run();
             } catch (DatabaseException e) {
                 plugin.getSLF4JLogger().warn("Could not book the round's stats", e);
             }

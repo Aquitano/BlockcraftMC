@@ -191,7 +191,7 @@ public class DatabaseIntegrationTest {
         db.update("INSERT INTO bc_unlocks (player_uuid, item) VALUES (?, 'tag.og')", player);
 
         var profile = logins.profile(player, "Veteran");
-        assertEquals(Map.of(PlayerSetting.LANGUAGE, "en"), profile.settings());
+        assertEquals(Map.of(PlayerSetting.LANGUAGE, "en", PlayerSetting.WELCOME, "pending"), profile.settings());
         assertEquals(java.util.Set.of(ignored), profile.ignored());
         assertTrue(profile.vanished());
         assertEquals(Optional.of("Felix_HD"), profile.nick().map(Nick::name));
@@ -223,6 +223,21 @@ public class DatabaseIntegrationTest {
         assertEquals(Map.of(PlayerSetting.LANGUAGE, "en"), arrival.settings());
         assertTrue(arrival.staffInventory().isEmpty());
         assertEquals(1, new ArrivalRepository(db, "game-1").arrive(player, "Staffer", 50).staffInventory().orElseThrow().length);
+    }
+
+    @Test
+    public void anArrivalUnderTheSameNameLeavesTheCoinRowAloneButKeepsACaseOnlyRename() {
+        db.migrate();
+        var arrivals = new ArrivalRepository(db, "lobby-1");
+        var player = UUID.randomUUID();
+        arrivals.arrive(player, "Staffer", 50);
+        String version = db.queryOne("SELECT xmin::text FROM vcoins WHERE uuid = ?", row -> row.getString(1), player).orElseThrow();
+
+        arrivals.arrive(player, "Staffer", 50);
+        assertEquals(version, db.queryOne("SELECT xmin::text FROM vcoins WHERE uuid = ?", row -> row.getString(1), player).orElseThrow());
+
+        arrivals.arrive(player, "STAFFER", 50);
+        assertEquals("STAFFER", db.queryOne("SELECT name::text FROM vcoins WHERE uuid = ?", row -> row.getString(1), player).orElseThrow());
     }
 
     @Test

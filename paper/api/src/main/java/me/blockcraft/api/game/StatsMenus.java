@@ -7,6 +7,7 @@ import me.blockcraft.api.menu.Menu;
 import me.blockcraft.api.pack.MenuIcon;
 import me.blockcraft.api.pack.UiFont;
 import me.blockcraft.common.elo.EloRating;
+import me.blockcraft.common.elo.Season;
 import me.blockcraft.api.settings.PaperLanguage;
 import me.blockcraft.common.message.Messages;
 import net.kyori.adventure.text.Component;
@@ -100,9 +101,13 @@ public final class StatsMenus {
                 .map(Player.class::cast)
                 .toList();
         var elo = BlockcraftApi.get().elo();
+        var season = ranked ? Optional.of(elo.season()) : Optional.<Season>empty();
         BlockcraftApi.get().playerTasks().latest(viewer,
-                () -> shown.stream().map(player -> new Loaded(stats.get(player.getUniqueId()),
-                        ranked ? Optional.of(elo.rating(player.getUniqueId())) : Optional.empty())).toList(),
+                () -> {
+                    var read = stats.get(shown.stream().map(Player::getUniqueId).toList(), season);
+                    return shown.stream().map(player -> read.get(player.getUniqueId())).map(numbers -> new Loaded(numbers.stats(),
+                            ranked ? Optional.of(numbers.rating().orElseGet(elo::fresh)) : Optional.empty())).toList();
+                },
                 loaded -> {
                     var entries = new ArrayList<Entry>();
                     for (int index = 0; index < shown.size(); index++) {

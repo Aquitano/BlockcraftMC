@@ -81,6 +81,11 @@ public final class LoginRepository {
                 WHERE EXISTS (SELECT 1 FROM bc_unlocks WHERE player_uuid = login.player AND item = ?)
                 ON CONFLICT DO NOTHING
                 RETURNING 1
+            ),
+            welcome AS (
+                INSERT INTO bc_player_settings (player_uuid, setting, value)
+                SELECT player, ?, 'pending' FROM login WHERE EXISTS (SELECT 1 FROM upserted WHERE inserted)
+                ON CONFLICT DO NOTHING
             )
             SELECT upserted.*, EXISTS (SELECT 1 FROM og) AS og_thanked,
                 ARRAY(SELECT setting FROM bc_player_settings WHERE player_uuid = login.player ORDER BY setting) AS setting_keys,
@@ -118,6 +123,6 @@ public final class LoginRepository {
                     Set.of((UUID[]) row.getArray("ignored").getArray()), row.getBoolean("vanished"),
                     NickRepository.worn(row),
                     Optional.ofNullable(row.getString("rejoin_server")));
-        }, player, name, OG_TAG).orElseThrow();
+        }, player, name, OG_TAG, PlayerSetting.WELCOME.key()).orElseThrow();
     }
 }

@@ -1,6 +1,7 @@
 package me.blockcraft.api.xp;
 
 import me.blockcraft.api.notification.Notifications;
+import me.blockcraft.api.task.DurableWrites;
 import me.blockcraft.api.task.SerialTasks;
 import me.blockcraft.api.task.Tasks;
 import me.blockcraft.common.xp.XpRepository;
@@ -31,15 +32,17 @@ public final class Xp implements Listener {
     private final Map<UUID, Object> sessions = new java.util.HashMap<>();
     private final Map<UUID, Long> totals = new ConcurrentHashMap<>();
     private final SerialTasks<UUID> awards;
+    private final DurableWrites writes;
 
     public Xp(Plugin plugin, XpRepository repository, Levels levels, Map<XpReward, Integer> rewards,
-              Notifications notifications) {
+              Notifications notifications, DurableWrites writes) {
         this.plugin = plugin;
         this.repository = repository;
         this.levels = levels;
         this.rewards = rewards;
         this.notifications = notifications;
         this.awards = new SerialTasks<>(plugin);
+        this.writes = writes;
     }
 
     public Levels levels() {
@@ -66,7 +69,7 @@ public final class Xp implements Listener {
     public int award(UUID uuid, XpReward reward) {
         int amount = rewards.getOrDefault(reward, 0);
         if (amount > 0) {
-            awards.submit(uuid, () -> repository.add(uuid, amount), total -> { }, () -> { });
+            awards.submit(uuid, writes.retrying(() -> repository.add(uuid, amount)), total -> { }, () -> { });
         }
         return amount;
     }
@@ -80,7 +83,7 @@ public final class Xp implements Listener {
         var started = new HashMap<Player, Object>();
         players.forEach(player -> started.put(player, sessions.get(player.getUniqueId())));
         var ids = players.stream().map(Player::getUniqueId).distinct().toList();
-        awards.submit(ids, () -> repository.add(ids, amount),
+        awards.submit(ids, writes.retrying(() -> repository.add(ids, amount)),
                 stored -> started.forEach((player, session) -> awarded(player, session, amount, stored.get(player.getUniqueId()))),
                 () -> { });
         return amount;
@@ -92,7 +95,7 @@ public final class Xp implements Listener {
         }
         var uuid = player.getUniqueId();
         var session = sessions.get(uuid);
-        awards.submit(uuid, () -> repository.add(uuid, amount), total -> awarded(player, session, amount, total), () -> { });
+        awards.submit(uuid, writes.retrying(() -> repository.add(uuid, amount)), total -> awarded(player, session, amount, total), () -> { });
     }
 
     private void awarded(Player player, Object session, int amount, long total) {

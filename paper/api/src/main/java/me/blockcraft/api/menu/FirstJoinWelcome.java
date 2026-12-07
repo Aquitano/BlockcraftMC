@@ -6,6 +6,7 @@ import me.blockcraft.api.dialog.WelcomeDialog;
 import me.blockcraft.api.pack.ResourcePacks;
 import me.blockcraft.api.task.Tasks;
 import me.blockcraft.common.network.ProxyMessage;
+import me.blockcraft.common.settings.PlayerSetting;
 import net.kyori.adventure.text.serializer.gson.GsonComponentSerializer;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -111,6 +112,7 @@ public final class FirstJoinWelcome implements Listener {
                 if (pickerOpen) player.closeInventory();
                 player.showDialog(dialog);
                 arrival.picker = null;
+                BlockcraftApi.get().settings().clear(player, PlayerSetting.WELCOME);
             }
         });
     }

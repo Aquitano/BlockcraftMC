@@ -16,13 +16,15 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.stream.Collectors;
 
 /**
  * Availability and population of every server group, read from {@code bc_servers} and {@code bc_server_groups} once
  * for all plugins on this server. Each table is read again when the database announces a change to it, player counts
  * included, and on a timer besides while this server is active: a crashed server announces nothing, so the servers are
- * re-read often enough to drop it once its heartbeat goes stale.
+ * re-read often enough to drop it once its heartbeat goes stale. An announcement only asks for a read off the listener's
+ * thread, and those that arrive before it starts ask for nothing more.
  */
 public final class ServerGroups {
 
@@ -38,6 +40,8 @@ public final class ServerGroups {
     private Map<String, GroupState> onDemand = Map.of();
     private volatile Map<String, GroupStatus> groups = Map.of();
     private final List<BukkitTask> tasks = new CopyOnWriteArrayList<>();
+    private final AtomicBoolean serversRequested = new AtomicBoolean();
+    private final AtomicBoolean statesRequested = new AtomicBoolean();
 
     /** {@code states} tells a game whose server sleeps on demand, or is starting, from one that is down. */
     public ServerGroups(Plugin plugin, ServerRepository servers, GroupStateRepository states, int staleSeconds) {
@@ -62,8 +66,10 @@ public final class ServerGroups {
     }
 
     public void start(Database database, long serverTicks, long stateTicks) {
-        database.listen("bc_servers", server -> refreshServers(), this::refreshServers);
-        database.listen("bc_server_groups", group -> refreshStates(), this::refreshStates);
+        Runnable readServers = () -> request(serversRequested, this::refreshServers);
+        Runnable readStates = () -> request(statesRequested, this::refreshStates);
+        database.listen("bc_servers", server -> readServers.run(), readServers);
+        database.listen("bc_server_groups", group -> readStates.run(), readStates);
         var quiet = database.quiet();
         tasks.add(Bukkit.getScheduler().runTaskTimerAsynchronously(plugin, quiet.whileActive(this::refreshServers),
                 0L, serverTicks));
@@ -73,6 +79,21 @@ public final class ServerGroups {
 
     public void stop() {
         tasks.forEach(BukkitTask::cancel);
+    }
+
+    /**
+     * The request is cleared once the read holds the lock, so a change announced while a read runs queues one more
+     * read, and those announced after it queue nothing.
+     */
+    private void request(AtomicBoolean requested, Runnable refresh) {
+        if (plugin.isEnabled() && requested.compareAndSet(false, true)) {
+            Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
+                synchronized (this) {
+                    requested.set(false);
+                    refresh.run();
+                }
+            });
+        }
     }
 
     /** Synchronized, so a read that started earlier never replaces one that started later. */

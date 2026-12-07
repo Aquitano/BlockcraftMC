@@ -16,6 +16,7 @@ import org.slf4j.Logger;
 import java.net.InetSocketAddress;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.InstantSource;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -34,7 +35,8 @@ import java.util.stream.Collectors;
  * from an address it left does not count for the server that replaced it. Servers listed in velocity.toml are left
  * alone. A server that stops cleanly, as after every round and when the waker puts it to sleep, deletes its row on the
  * way down, so one that vanishes with its row still there crashed, was killed or lost the database, and is recorded as
- * an incident.
+ * an incident. After a failed read, {@link OutageHold} keeps servers whose heartbeat could not be written in the
+ * meantime.
  */
 public final class ServerDiscovery implements Runnable {
 
@@ -51,6 +53,7 @@ public final class ServerDiscovery implements Runnable {
     private final int staleSeconds;
     private final Runnable afterPoll;
     private final Logger logger;
+    private final OutageHold hold;
     private final Map<String, ServerInfo> registered = new HashMap<>();
     private final Set<String> warnedUnreadable = new HashSet<>();
     private final Map<ServerInfo, Instant> pinged = new HashMap<>();
@@ -72,6 +75,7 @@ public final class ServerDiscovery implements Runnable {
         this.staleSeconds = staleSeconds;
         this.afterPoll = afterPoll;
         this.logger = logger;
+        this.hold = new OutageHold(Duration.ofSeconds(staleSeconds), InstantSource.system());
     }
 
     @Override
@@ -82,18 +86,22 @@ public final class ServerDiscovery implements Runnable {
     private synchronized void discover(boolean awaitFreshPings) {
         boolean await = awaitFreshPings || wakePending;
         List<ServerRecord> alive;
+        List<ServerRecord> listing;
         var unreadable = new HashSet<String>();
         try {
             alive = answering(servers.alive(staleSeconds, unreadable::add), await);
             warnUnreadable(unreadable);
+            listing = hold.list(alive, unreadable, () -> servers.all().stream()
+                    .map(entry -> entry.server().name()).collect(Collectors.toSet()));
         } catch (DatabaseException e) {
+            hold.readFailed();
             logger.warn("Could not read bc_servers, keeping the current server list", e);
             return;
         }
-        var aliveNames = alive.stream().map(ServerRecord::name).toList();
+        var listed = listing.stream().map(ServerRecord::name).collect(Collectors.toSet());
         var gone = new ArrayList<String>();
         registered.keySet().removeIf(name -> {
-            if (aliveNames.contains(name) || unreadable.contains(name)) {
+            if (listed.contains(name) || unreadable.contains(name)) {
                 return false;
             }
             proxy.unregisterServer(registered.get(name));
@@ -103,7 +111,7 @@ public final class ServerDiscovery implements Runnable {
         });
         recordUnclean(gone);
         alive.forEach(server -> register(server.identity()));
-        directory.update(alive);
+        directory.update(listing);
         if (await) {
             wakePending = false;
         }

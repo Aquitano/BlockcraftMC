@@ -16,6 +16,7 @@ import me.blockcraft.common.message.Language;
 import me.blockcraft.common.message.Messages;
 import me.blockcraft.common.moderation.LoginRepository;
 import me.blockcraft.common.network.ProxyMessage;
+import me.blockcraft.common.settings.PlayerSetting;
 import me.blockcraft.system.LobbyConnector;
 import me.blockcraft.system.PlayerVisibility;
 import me.blockcraft.system.ProxySettings;
@@ -110,8 +111,9 @@ public final class LoginListener {
             Optional<LoginRepository.Gate> gate;
             try {
                 gate = Optional.of(logins.gate(player.getUniqueId(), address, config.alts().retention(), config.playerReadLimit()));
-            } catch (DatabaseException e) {
-                // Velocity would log the exception and let the login through, ban check included.
+            } catch (RuntimeException e) {
+                // Velocity would log the exception and let the login through, ban check included. A row the database
+                // returns but the mapping cannot read fails here as well.
                 logger.error("Could not check {} against the database, refusing the login", player.getUsername(), e);
                 gate = Optional.empty();
             }
@@ -150,12 +152,13 @@ public final class LoginListener {
                 var profile = logins.profile(player.getUniqueId(), player.getUsername());
                 profiles.put(player, profile);
                 firstJoins.put(player, new Newcomers.Arrival(profile.joinNumber(), profile.ogThanked()));
-                if (profile.firstJoin()) {
+                if (profile.firstJoin() || profile.settings().containsKey(PlayerSetting.WELCOME)) {
                     awaitingWelcome.add(player);
-                } else if (profile.firstSeenVerified()) {
+                }
+                if (!profile.firstJoin() && profile.firstSeenVerified()) {
                     anniversaries.arrive(player.getUniqueId(), profile.firstSeen());
                 }
-            } catch (DatabaseException e) {
+            } catch (RuntimeException e) {
                 logger.error("Could not record the login of {}, refusing it", player.getUsername(), e);
                 event.setResult(ComponentResult.denied(loginScreen("login.error")));
             }

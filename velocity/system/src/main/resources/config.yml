@@ -141,6 +141,13 @@ alts:
   purge-hour: 4
   block-banned-alts: false
 
+# Grim's evidence that /anticheat lists: every hour the proxy deletes rows older than history-days and all but the
+# newest history-max-entries. Keep both equal to the anticheat section of core's config.yml, which the Paper servers
+# trim to while they write.
+anticheat:
+  history-days: 7
+  history-max-entries: 10000
+
 # A player who leaves while frozen and is not back within quit-grace-seconds gets this /strafe number; 0 only tells
 # the team.
 freeze:

@@ -23,7 +23,7 @@ public final class ArrivalRepository {
             WITH login AS (SELECT ?::uuid AS player, ?::citext AS name, ?::int AS starting_coins, ?::varchar AS server),
             account AS (
                 INSERT INTO vcoins (uuid, name, coins) SELECT player, name, starting_coins FROM login
-                ON CONFLICT (uuid) DO UPDATE SET name = EXCLUDED.name
+                ON CONFLICT (uuid) DO UPDATE SET name = EXCLUDED.name WHERE vcoins.name::text IS DISTINCT FROM EXCLUDED.name::text
             )
             SELECT EXISTS (SELECT 1 FROM bc_vanished WHERE player_uuid = login.player) AS vanished,
                 EXISTS (SELECT 1 FROM bc_frozen WHERE player_uuid = login.player) AS frozen,

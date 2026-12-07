@@ -3,6 +3,7 @@ package me.blockcraft.common.db;
 import com.zaxxer.hikari.HikariConfig;
 import com.zaxxer.hikari.HikariDataSource;
 import org.postgresql.Driver;
+import org.postgresql.ssl.DefaultJavaSSLFactory;
 import org.slf4j.LoggerFactory;
 
 import java.sql.Connection;
@@ -30,6 +31,8 @@ public final class Database implements Sql, AutoCloseable {
     private static final Duration IDLE_TIMEOUT = Duration.ofSeconds(60);
     /** A query on a connection that died without a word fails after this, instead of waiting for TCP to give up. */
     private static final Duration QUERY_DEADLINE = Duration.ofSeconds(60);
+    /** How long a starting server keeps trying to reach the database before it gives up and shuts down. */
+    private static final Duration FIRST_CONNECTION = Duration.ofSeconds(60);
 
     private final HikariDataSource dataSource;
     private final QuietMode quiet;
@@ -57,7 +60,13 @@ public final class Database implements Sql, AutoCloseable {
         hikari.setIdleTimeout(IDLE_TIMEOUT.toMillis());
         hikari.setKeepaliveTime(0);
         hikari.setConnectionTimeout(config.connectionTimeout().toMillis());
+        hikari.setInitializationFailTimeout(FIRST_CONNECTION.toMillis());
         hikari.addDataSourceProperty("sslmode", config.sslMode());
+        if (config.sslMode().startsWith("verify-")) {
+            // pgjdbc's own factory wants a root.crt file, while a hosted database's certificate chains to a root the
+            // JVM already trusts.
+            hikari.addDataSourceProperty("sslfactory", DefaultJavaSSLFactory.class.getName());
+        }
         hikari.addDataSourceProperty("reWriteBatchedInserts", "true");
         hikari.addDataSourceProperty("socketTimeout", Long.toString(QUERY_DEADLINE.toSeconds()));
         hikari.addDataSourceProperty("ApplicationName", poolName);

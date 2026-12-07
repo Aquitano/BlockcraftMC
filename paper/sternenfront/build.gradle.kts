@@ -7,6 +7,7 @@ dependencies {
     implementation(project(":client-protocol"))
     compileOnly(libs.bettermodel.api)
     implementation(libs.glowingentities)
+    testImplementation(testFixtures(project(":common")))
 }
 
 tasks.shadowJar {

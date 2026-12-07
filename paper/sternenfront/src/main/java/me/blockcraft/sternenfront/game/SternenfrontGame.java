@@ -235,6 +235,7 @@ public final class SternenfrontGame implements RoundHost.Game {
     private final Map<UUID, Integer> fieldKills = new HashMap<>();
     private Relic relic;
     private BukkitTask loop;
+    private final Set<String> loggedFailures = new HashSet<>();
     private long tick;
     private int secondsLeft;
     private boolean dirty;
@@ -1122,6 +1123,7 @@ public final class SternenfrontGame implements RoundHost.Game {
     private void beginBattle() {
         if (phase() != GamePhase.INGAME) return;
         tick = 0;
+        loggedFailures.clear();
         fieldKills.clear();
         reinforcements = new Reinforcements(config.tickets());
         ticketsBefore.clear();
@@ -1169,48 +1171,67 @@ public final class SternenfrontGame implements RoundHost.Game {
             hold.close(tick).ifPresent(this::closeRound);
             return;
         }
-        effects.tick(tick);
-        distantBattle.tick(tick);
-        spectacle.tick(tick);
-        posts.tick(tick);
-        playMusic();
-        radio.tick(tick, round.players().stream()
+        guarded("effects", () -> effects.tick(tick));
+        guarded("distant battle", () -> distantBattle.tick(tick));
+        guarded("spectacle", () -> spectacle.tick(tick));
+        guarded("posts", () -> posts.tick(tick));
+        guarded("music", this::playMusic);
+        guarded("radio", () -> radio.tick(tick, round.players().stream()
                 .filter(player -> player.isOnline() && player.getWorld().equals(map.world()) && !intro.running()
                         && !Scenes.isViewing(player))
                 .flatMap(player -> factionOf(player).stream().map(faction -> new BattleRadio.Listener(player, faction,
-                        BlockcraftApi.get().resourcePack().applied(player)))).toList());
-        bots.tick(tick);
-        bolts.tick();
-        glint.tick(tick);
-        gadgets.tick(tick);
-        fieldObjectives.tick(tick);
-        relic.tick(tick);
-        heroes.tick(tick);
-        speeders.tick(tick);
-        battlefield.tick(tick);
+                        BlockcraftApi.get().resourcePack().applied(player)))).toList()));
+        guarded("bots", () -> bots.tick(tick));
+        guarded("bolts", bolts::tick);
+        guarded("glint", () -> glint.tick(tick));
+        guarded("gadgets", () -> gadgets.tick(tick));
+        guarded("field objectives", () -> fieldObjectives.tick(tick));
+        guarded("relic", () -> relic.tick(tick));
+        guarded("heroes", () -> heroes.tick(tick));
+        guarded("speeders", () -> speeders.tick(tick));
+        guarded("battlefield", () -> battlefield.tick(tick));
         for (var player : round.players()) {
             var fighter = fighters.get(player.getUniqueId());
             if (fighter == null) {
                 continue;
             }
             if (fighter.onField()) {
-                if (player.isSprinting()) {
-                    fighter.sprinted(tick);
-                }
-                fighter.heat().tick(tick);
-                player.setExp(fighter.heat().level());
-                aim(player, fighter);
-                combat.tick(player);
-                feedback.aim(player);
-                feedback.screen(player);
+                guarded("heat", () -> {
+                    if (player.isSprinting()) {
+                        fighter.sprinted(tick);
+                    }
+                    fighter.heat().tick(tick);
+                    float heat = fighter.heat().level();
+                    // Every call resends the experience bar, so a cold gun would cost a packet a tick.
+                    if (player.getExp() != heat) {
+                        player.setExp(heat);
+                    }
+                });
+                guarded("aim", () -> aim(player, fighter));
+                guarded("combat", () -> combat.tick(player));
+                guarded("feedback", () -> {
+                    feedback.aim(player);
+                    feedback.screen(player);
+                });
             } else {
-                deployment.deployWhenDue(player, fighter);
+                guarded("deployment", () -> deployment.deployWhenDue(player, fighter));
             }
-            link.tick(player, fighter, tick);
+            guarded("client link", () -> link.tick(player, fighter, tick));
         }
-        minimap.tick(tick);
+        guarded("minimap", () -> minimap.tick(tick));
         if (tick % TICKS_PER_SECOND == 0) {
-            second();
+            guarded("second", this::second);
+        }
+    }
+
+    /** Runs one subsystem's tick so that its failure skips only itself, and logs that failure once a round. */
+    private void guarded(String subsystem, Runnable work) {
+        try {
+            work.run();
+        } catch (RuntimeException e) {
+            if (loggedFailures.add(subsystem)) {
+                plugin.getSLF4JLogger().error("Sternenfront's {} failed this tick; later failures this round go unlogged", subsystem, e);
+            }
         }
     }
 
@@ -1226,36 +1247,39 @@ public final class SternenfrontGame implements RoundHost.Game {
         var field = new LinkedHashMap<LivingEntity, Faction>();
         combatants().forEach(entity -> factionOf(entity).ifPresent(faction -> field.put(entity, faction)));
         int alertCooldown = config.radioCooldownSeconds() * 20;
-        var update = posts.second(field, tick, alertCooldown);
-        for (var defender : Faction.values()) {
-            Posts.Alert.heard(update.alerts(), defender, posts::priority).ifPresent(alert -> playersOf(defender).forEach(player -> {
-                Sounds.CORE_ALARM.play(player);
-                notice(player, "post.alert-banner", posts.name(alert.index(), messages(player)));
-            }));
-        }
-        update.changes().forEach(this::postChanged);
-        if (callouts.notchVolume() > 0) {
-            update.notches().forEach(notch -> notch.movers().stream().filter(this::onField).forEach(player -> player.playSound(player, Sound.BLOCK_NOTE_BLOCK_HAT,
-                    SoundCategory.PLAYERS, callouts.notchVolume(), (float) (0.8 + notch.share()))));
-        }
+        guarded("post captures", () -> {
+            var update = posts.second(field, tick, alertCooldown);
+            for (var defender : Faction.values()) {
+                Posts.Alert.heard(update.alerts(), defender, posts::priority).ifPresent(alert -> playersOf(defender).forEach(player -> {
+                    Sounds.CORE_ALARM.play(player);
+                    notice(player, "post.alert-banner", posts.name(alert.index(), messages(player)));
+                }));
+            }
+            update.changes().forEach(this::postChanged);
+            if (callouts.notchVolume() > 0) {
+                update.notches().forEach(notch -> notch.movers().stream().filter(this::onField).forEach(player -> player.playSound(player, Sound.BLOCK_NOTE_BLOCK_HAT,
+                        SoundCategory.PLAYERS, callouts.notchVolume(), (float) (0.8 + notch.share()))));
+            }
+        });
         if ((tick / TICKS_PER_SECOND) % config.bleedSeconds() == 0) {
-            reinforcements.bleed(posts.owners(), this::bleedWeight);
+            guarded("bleed", () -> reinforcements.bleed(posts.owners(), this::bleedWeight));
             dirty = true;
         }
-        field.forEach(this::guardHeadquarters);
-        field.keySet().stream().filter(Player.class::isInstance).map(Player.class::cast).forEach(this::regenerate);
-        round.players().forEach(deployment::showChoosing);
+        guarded("headquarters", () -> field.forEach(this::guardHeadquarters));
+        guarded("regeneration", () -> field.keySet().stream().filter(Player.class::isInstance).map(Player.class::cast)
+                .forEach(this::regenerate));
+        guarded("deploy screens", () -> round.players().forEach(deployment::showChoosing));
         if (phase() == GamePhase.INGAME && reinforcements.exhausted()) {
             endRound(reinforcements.leader(), RoundEnd.Cause.TICKETS);
             return;
         }
-        warnTickets();
-        acts.second(lowestTickets(), tick / TICKS_PER_SECOND).ifPresent(this::actBegins);
-        objective.update(reinforcements, Reinforcements.drain(posts.owners(), this::bleedWeight), config.bleedSeconds(), secondsLeft,
-                secondsLeft <= callouts.finalSeconds(), tick);
+        guarded("ticket warnings", this::warnTickets);
+        guarded("acts", () -> acts.second(lowestTickets(), tick / TICKS_PER_SECOND).ifPresent(this::actBegins));
+        guarded("objective", () -> objective.update(reinforcements, Reinforcements.drain(posts.owners(), this::bleedWeight),
+                config.bleedSeconds(), secondsLeft, secondsLeft <= callouts.finalSeconds(), tick));
         if (dirty) {
             dirty = false;
-            refreshAll();
+            guarded("scoreboards", this::refreshAll);
         }
     }
 

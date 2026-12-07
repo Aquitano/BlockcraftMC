@@ -71,7 +71,8 @@ public final class DuelRatings {
         var winnerName = api.realName(winner);
         var loserId = loser.getUniqueId();
         var loserName = api.realName(loser);
-        Tasks.async(plugin, () -> elo.settle(winnerId, winnerName, loserId, loserName), match -> {
+        var settlement = api.writes().retrying(() -> elo.settle(winnerId, winnerName, loserId, loserName));
+        Tasks.async(plugin, settlement, match -> {
             tell(winner, match.winner(), match.delta(), match.winnerBefore());
             tell(loser, match.loser(), -match.delta(), match.loserBefore());
             then.run();

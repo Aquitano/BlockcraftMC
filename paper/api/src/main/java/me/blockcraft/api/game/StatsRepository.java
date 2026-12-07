@@ -2,18 +2,29 @@ package me.blockcraft.api.game;
 
 import me.blockcraft.common.db.Database;
 import me.blockcraft.common.db.Sql;
+import me.blockcraft.common.elo.EloRating;
+import me.blockcraft.common.elo.Season;
 
+import java.sql.ResultSet;
+import java.sql.SQLException;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 /** One game's legacy stats table; they share a layout. */
 public final class StatsRepository {
 
     /** One player's numbers from a round, to add to their row. */
     public record Row(UUID player, String name, Stats delta) {
+    }
+
+    /** A player's numbers and their rating of a season, empty before their first rated round of it. */
+    public record Numbers(Stats stats, Optional<EloRating> rating) {
     }
 
     private final Database db;
@@ -26,8 +37,23 @@ public final class StatsRepository {
 
     public Stats get(UUID player) {
         return db.queryOne("SELECT KILLS, DEATHS, WIN, LOSE, COINS FROM " + table + " WHERE UUID = ?",
-                row -> new Stats(row.getInt("KILLS"), row.getInt("DEATHS"), row.getInt("WIN"), row.getInt("LOSE"), row.getInt("COINS")),
-                player).orElse(Stats.EMPTY);
+                StatsRepository::stats, player).orElse(Stats.EMPTY);
+    }
+
+    /**
+     * Every player's numbers in one statement, with their rating of {@code season} when one is given; a player without
+     * a row reads as {@link Stats#EMPTY}.
+     */
+    public Map<UUID, Numbers> get(Collection<UUID> players, Optional<Season> season) {
+        var ids = new Sql.UuidArray(Set.copyOf(players));
+        var select = "SELECT p.id, s.KILLS, s.DEATHS, s.WIN, s.LOSE, s.COINS";
+        var from = " FROM unnest(?) AS p(id) LEFT JOIN " + table + " s ON s.UUID = p.id";
+        var read = season.isEmpty()
+                ? db.queryList(select + from, row -> Map.entry(id(row), new Numbers(stats(row), Optional.empty())), ids)
+                : db.queryList(select + ", e.rating, e.wins, e.losses" + from
+                                + " LEFT JOIN bc_elo e ON e.player_uuid = p.id AND e.season = ?",
+                        row -> Map.entry(id(row), new Numbers(stats(row), rating(row))), ids, season.get().key());
+        return read.stream().collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue));
     }
 
     public void add(UUID player, String name, Stat stat, int delta) {
@@ -60,5 +86,18 @@ public final class StatsRepository {
         return db.queryOne("SELECT " + column + " AS value, (SELECT COUNT(*) FROM " + table + " other WHERE other." + column
                         + " > own." + column + ") + 1 AS place FROM " + table + " own WHERE own.UUID = ?",
                 row -> new Placing(row.getInt("place"), row.getInt("value")), player);
+    }
+
+    private static UUID id(ResultSet row) throws SQLException {
+        return row.getObject("id", UUID.class);
+    }
+
+    private static Stats stats(ResultSet row) throws SQLException {
+        return new Stats(row.getInt("KILLS"), row.getInt("DEATHS"), row.getInt("WIN"), row.getInt("LOSE"), row.getInt("COINS"));
+    }
+
+    private static Optional<EloRating> rating(ResultSet row) throws SQLException {
+        int rating = row.getInt("rating");
+        return row.wasNull() ? Optional.empty() : Optional.of(new EloRating(rating, row.getInt("wins"), row.getInt("losses")));
     }
 }
