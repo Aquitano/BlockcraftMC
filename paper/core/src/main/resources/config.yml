@@ -17,9 +17,13 @@ chat:
   # every network-refresh-seconds in case a change went unheard.
   network-refresh-seconds: 60
 
-# GrimAC's staff notices (README, "Anticheat"): at most one per player and check within this many seconds.
+# GrimAC's staff notices (README, "Anticheat"): at most one per player and check within notice-cooldown-seconds. A
+# check that flags burst-players distinct players on this server within burst-minutes more likely misfires than catches
+# that many cheaters. The proxy's incident log records it, at most once per burst-minutes.
 anticheat:
   notice-cooldown-seconds: 30
+  burst-players: 3
+  burst-minutes: 10
   history-days: 7
   history-max-entries: 10000
   history-pending-capacity: 256

@@ -37,7 +37,7 @@ public final class Incidents implements AutoCloseable {
         log.append(kind, server, detail);
     }
 
-    void report(Kind kind, String server, String detail) {
+    public void report(Kind kind, String server, String detail) {
         record(kind, server, detail);
         webhook(kind).send(messages.raw("alerts.incident")
                 .replace("<ip>", config.network().ip())

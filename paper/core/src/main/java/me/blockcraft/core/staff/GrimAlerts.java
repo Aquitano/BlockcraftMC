@@ -4,6 +4,7 @@ import ac.grim.grimac.api.AbstractCheck;
 import ac.grim.grimac.api.GrimAPIProvider;
 import ac.grim.grimac.api.GrimUser;
 import ac.grim.grimac.api.event.events.CommandExecuteEvent;
+import ac.grim.grimac.api.event.events.FlagEvent;
 import com.google.common.cache.Cache;
 import com.google.common.cache.CacheBuilder;
 import me.blockcraft.api.BlockcraftApi;
@@ -11,6 +12,7 @@ import me.blockcraft.api.proxy.ProxyMessaging;
 import me.blockcraft.api.replay.ReplayRecording;
 import me.blockcraft.common.anticheat.AnticheatEvidence;
 import me.blockcraft.common.message.Messages;
+import me.blockcraft.common.network.ProxyMessage;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.event.ClickEvent;
 import net.kyori.adventure.text.event.HoverEvent;
@@ -50,9 +52,10 @@ public final class GrimAlerts {
     private final Cache<Flag, Long> lastNotice = CacheBuilder.newBuilder().maximumSize(4096)
             .expireAfterWrite(Duration.ofHours(1)).build();
     private final ArrayBlockingQueue<AnticheatEvidence> pending;
+    private final FlagBursts bursts;
 
     private GrimAlerts(Plugin plugin, Messages messages, String serverName, Duration cooldown,
-                       AnticheatHistory history, int capacity) {
+                       AnticheatHistory history, int capacity, FlagBursts bursts) {
         this.plugin = plugin;
         this.messages = messages;
         this.serverName = serverName;
@@ -60,14 +63,30 @@ public final class GrimAlerts {
         this.services = plugin.getServer().getServicesManager();
         this.cooldownNanos = cooldown.toNanos();
         this.pending = new ArrayBlockingQueue<>(capacity);
+        this.bursts = bursts;
     }
 
     public static void register(Plugin plugin, Messages messages, String serverName, Duration cooldown,
-                                AnticheatHistory history, int capacity) {
-        var alerts = new GrimAlerts(plugin, messages, serverName, cooldown, history, capacity);
+                                AnticheatHistory history, int capacity, FlagBursts bursts) {
+        var alerts = new GrimAlerts(plugin, messages, serverName, cooldown, history, capacity, bursts);
         var grim = GrimAPIProvider.get();
         grim.getEventBus().get(CommandExecuteEvent.class).onCommandExecuteSupplier(grim.getGrimPlugin(plugin), alerts::onCommand);
+        grim.getEventBus().get(FlagEvent.class).onFlagSupplier(grim.getGrimPlugin(plugin), alerts::onFlag);
         Bukkit.getScheduler().runTaskTimer(plugin, alerts::drain, 1L, 1L);
+    }
+
+    private boolean onFlag(GrimUser user, AbstractCheck check, Supplier<String> verbose, boolean cancelled) {
+        if (!cancelled) {
+            String checkName = check.getCheckName();
+            bursts.flag(checkName, user.getUniqueId(), Instant.now()).ifPresent(players ->
+                    Bukkit.getScheduler().runTask(plugin, () -> reportBurst(checkName, players)));
+        }
+        return cancelled;
+    }
+
+    private void reportBurst(String check, int players) {
+        Bukkit.getOnlinePlayers().stream().findFirst().ifPresent(carrier ->
+                ProxyMessaging.send(plugin, carrier, new ProxyMessage.AnticheatBurst(check, players)));
     }
 
     private boolean onCommand(GrimUser user, AbstractCheck check, Supplier<String> verbose, String command, boolean cancelled) {

@@ -53,6 +53,7 @@ public final class ProxyMessageCodec {
     private static final int PROFILE_READY = 27;
     private static final int DUEL_REQUEST = 28;
     private static final int WAKE = 29;
+    private static final int ANTICHEAT_BURST = 30;
 
     private ProxyMessageCodec() {
     }
@@ -209,6 +210,11 @@ public final class ProxyMessageCodec {
                     out.writeByte(RANKED_MATCH);
                     uuid(out, match.opponent());
                 }
+                case ProxyMessage.AnticheatBurst burst -> {
+                    out.writeByte(ANTICHEAT_BURST);
+                    out.writeUTF(burst.check());
+                    out.writeInt(burst.players());
+                }
             }
         });
         if (bytes.length > MAX_BYTES) {
@@ -283,6 +289,7 @@ public final class ProxyMessageCodec {
             case REMATCH -> new ProxyMessage.Rematch(uuid(in));
             case NEWCOMER -> new ProxyMessage.Newcomer(uuid(in), in.readUTF(), in.readInt());
             case RANKED_MATCH -> new ProxyMessage.RankedMatch(uuid(in));
+            case ANTICHEAT_BURST -> new ProxyMessage.AnticheatBurst(in.readUTF(), in.readInt());
             default -> throw new IOException("Unknown message type");
         };
     }

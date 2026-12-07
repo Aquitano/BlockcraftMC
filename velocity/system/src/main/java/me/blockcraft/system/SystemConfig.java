@@ -59,13 +59,10 @@ public final class SystemConfig {
     }
 
     public record Alerts(String webhookUrl, int minIntervalSeconds, int lagMspt, int lagPolls, int incidentDays,
-                         int pollSeconds, Memory memory, int minFreeDiskPercent, AnticheatBurst anticheatBurst) {
+                         int pollSeconds, Memory memory, int minFreeDiskPercent) {
 
         /** 0 for {@code maxSwapInMbPerMinute} watches MemAvailable alone. */
         public record Memory(int minAvailableMb, int maxSwapInMbPerMinute, int swapPolls) {
-        }
-
-        public record AnticheatBurst(int players, Duration window) {
         }
     }
 
@@ -188,9 +185,7 @@ public final class SystemConfig {
                 new Alerts.Memory(Math.max(0, alerts.section("memory").integer("min-available-mb")),
                         Math.max(0, alerts.section("memory").integer("max-swap-in-mb-per-minute")),
                         Math.max(1, alerts.section("memory").integer("swap-polls"))),
-                Math.clamp(alerts.section("disk").integer("min-free-percent"), 0, 50),
-                new Alerts.AnticheatBurst(Math.max(2, alerts.section("anticheat-burst").integer("players")),
-                        Duration.ofMinutes(Math.max(1, alerts.section("anticheat-burst").integer("minutes")))));
+                Math.clamp(alerts.section("disk").integer("min-free-percent"), 0, 50));
         var serverHealth = root.section("server-health");
         this.serverHealth = new ServerHealth(serverHealth.integer("tps-warn"), serverHealth.integer("tps-critical"),
                 serverHealth.integer("mspt-warn"), serverHealth.integer("mspt-critical"));

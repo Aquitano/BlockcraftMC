@@ -83,6 +83,10 @@ public sealed interface ProxyMessage {
     record Rematch(UUID opponent) implements ToProxy {
     }
 
+    /** A Grim check flagged this many distinct players on the sending server within its window. */
+    record AnticheatBurst(String check, int players) implements ToProxy {
+    }
+
     record Setting(PlayerSetting setting, String value) implements ToProxy, ToBackend {
     }
 
