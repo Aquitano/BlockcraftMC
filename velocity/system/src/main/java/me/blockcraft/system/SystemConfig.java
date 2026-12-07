@@ -25,6 +25,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.function.Supplier;
 import java.util.function.UnaryOperator;
@@ -93,6 +94,10 @@ public final class SystemConfig {
                                Map<String, List<String>> groups) {
     }
 
+    /** {@code groups} need the client mod; {@code downloadUrl} is where players get it, empty while it is hosted nowhere. */
+    public record ClientMod(Set<String> groups, Optional<String> downloadUrl) {
+    }
+
     /** {@code groups} are the server groups that see a first join announced and count greetings for it. */
     public record Welcome(boolean enabled, Set<String> groups, int greetingSeconds, int listedGreeters) {
     }
@@ -129,7 +134,7 @@ public final class SystemConfig {
     private volatile String defaultMotd;
     private final List<String> randomMotds;
     private final Welcome welcome;
-    private final Set<String> clientModGroups;
+    private final ClientMod clientMod;
     private final boolean serverListFriends;
     private final Duration serverListCache;
     private final NetworkCalendar calendar;
@@ -217,7 +222,9 @@ public final class SystemConfig {
         var motd = root.section("motd");
         this.defaultMotd = motd.text("default");
         this.randomMotds = new ArrayList<>(motd.texts("random"));
-        this.clientModGroups = Set.copyOf(root.section("client-mod").texts("groups"));
+        var clientMod = root.section("client-mod");
+        this.clientMod = new ClientMod(Set.copyOf(clientMod.texts("groups")),
+                Optional.of(clientMod.text("download-url")).filter(url -> !url.isBlank()));
         var welcome = root.section("welcome");
         this.welcome = new Welcome(welcome.flag("enabled"), Set.copyOf(welcome.texts("groups")),
                 Math.max(1, welcome.integer("greeting-seconds")), Math.max(1, welcome.integer("listed-greeters")));
@@ -364,9 +371,8 @@ public final class SystemConfig {
         return welcome;
     }
 
-    /** The groups only a client with the mod may join. */
-    public Set<String> clientModGroups() {
-        return clientModGroups;
+    public ClientMod clientMod() {
+        return clientMod;
     }
 
     public boolean serverListFriends() {

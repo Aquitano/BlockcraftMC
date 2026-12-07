@@ -46,10 +46,13 @@ public final class EloCommand {
                         }))
                 .then(Commands.argument("player", StringArgumentType.word())
                         .suggests((context, builder) -> {
-                            Bukkit.getOnlinePlayers().stream()
-                                    .map(Player::getName)
-                                    .filter(name -> name.toLowerCase().startsWith(builder.getRemainingLowerCase()))
-                                    .forEach(builder::suggest);
+                            if (context.getSource().getSender() instanceof Player viewer) {
+                                Bukkit.getOnlinePlayers().stream()
+                                        .filter(viewer::canSee)
+                                        .map(Player::getName)
+                                        .filter(name -> name.toLowerCase().startsWith(builder.getRemainingLowerCase()))
+                                        .forEach(builder::suggest);
+                            }
                             return builder.buildFuture();
                         })
                         .executes(context -> {
@@ -74,6 +77,8 @@ public final class EloCommand {
         return TagResolver.resolver(elo.placeholders(rating, PaperLanguage.of(player)),
                 Formatter.number("wins", rating.wins()),
                 Formatter.number("losses", rating.losses()),
+                Formatter.choice("wins-unit", rating.wins()),
+                Formatter.choice("losses-unit", rating.losses()),
                 Placeholder.unparsed("season", elo.season().key()));
     }
 

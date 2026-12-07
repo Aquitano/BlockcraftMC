@@ -67,7 +67,7 @@ public final class Relic {
             display.setTeleportDuration(1);
         }));
         home.getWorld().playSound(home, Sound.BLOCK_BEACON_ACTIVATE, 2f, 0.6f);
-        game.relicAppeared();
+        game.relicAppeared(home);
     }
 
     private void take(Player player) {

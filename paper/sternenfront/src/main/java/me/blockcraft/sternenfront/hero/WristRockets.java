@@ -1,5 +1,6 @@
 package me.blockcraft.sternenfront.hero;
 
+import me.blockcraft.api.scenery.FurnitureSolids;
 import me.blockcraft.sternenfront.appearance.Displays;
 import me.blockcraft.sternenfront.game.Blast;
 import me.blockcraft.sternenfront.game.Faction;
@@ -83,8 +84,13 @@ final class WristRockets {
         }
         var world = rocket.position.getWorld();
         double distance = Math.min(rules.speed(), rocket.left);
-        var hit = world.rayTrace(rocket.position, rocket.direction, distance, FluidCollisionMode.NEVER, true, HIT_SIZE,
+        var solid = FurnitureSolids.trace(rocket.position, rocket.direction, distance);
+        double reach = solid == null ? distance : solid.result().getHitPosition().distance(rocket.position.toVector());
+        var hit = reach <= 0 ? null : world.rayTrace(rocket.position, rocket.direction, reach, FluidCollisionMode.NEVER, true, HIT_SIZE,
                 entity -> entity instanceof LivingEntity target && game.hittable(rocket.faction, target));
+        if (hit == null && solid != null) {
+            hit = solid.result();
+        }
         var next = hit == null ? rocket.position.clone().add(rocket.direction.clone().multiply(distance))
                 : hit.getHitPosition().toLocation(world);
         game.effects().rocketTrail(rocket.position, next, rocket.owner);

@@ -1,6 +1,7 @@
 package me.blockcraft.common.chat;
 
 import me.blockcraft.common.config.YamlFile;
+import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 
 import java.nio.file.Path;
 import java.util.Collection;
@@ -9,13 +10,16 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.regex.Pattern;
+import java.util.stream.Stream;
 
 /**
  * Whether a chat line holds a blocked word or advertises another server, before anyone's bypass is considered. Public
  * chat on the backends and private chat on the proxy check the same lists, each from its plugin's
  * {@code chat-filter.yml}; the network's own addresses never count. The advertisement terms are loose on purpose to catch obfuscated addresses, so a term that
  * starts or ends with a letter only counts where no further letter is glued to that end: {@code .de} flags
- * "blockcraft.de" but not "ok.denke".
+ * "blockcraft.de" but not "ok.denke". A line is checked as typed and, when its chat renders the sender's colour codes,
+ * also as {@link ChatColourCodes} renders it, since players allowed to colour chat would otherwise hide a word from the
+ * filter but not from its readers. A line whose codes stay literal is read only as typed, so "L&F2P" is no "l2p".
  */
 public final class ChatFilter {
 
@@ -52,15 +56,18 @@ public final class ChatFilter {
         return new ChatFilter(ownAddresses, strings(root, "blocked-words"), strings(root, "advertisement-terms"));
     }
 
-    public boolean hasBlockedWord(String text) {
-        String lowercase = text.toLowerCase(Locale.ROOT);
-        return blockedWords.stream().anyMatch(lowercase::contains);
+    public boolean hasBlockedWord(String text, boolean colourCodesRendered) {
+        return readings(text, colourCodesRendered).anyMatch(lowercase -> blockedWords.stream().anyMatch(lowercase::contains));
     }
 
-    public boolean isAdvertisement(String text) {
-        String checked = withoutOwnAddresses(text.toLowerCase(Locale.ROOT));
-        return URL.matcher(checked).find() || IP.matcher(checked).find()
-                || advertisementTerms.stream().anyMatch(term -> term.matcher(checked).find());
+    public boolean isAdvertisement(String text, boolean colourCodesRendered) {
+        return readings(text, colourCodesRendered).map(this::withoutOwnAddresses).anyMatch(checked -> URL.matcher(checked).find()
+                || IP.matcher(checked).find() || advertisementTerms.stream().anyMatch(term -> term.matcher(checked).find()));
+    }
+
+    private static Stream<String> readings(String text, boolean colourCodesRendered) {
+        String shown = colourCodesRendered ? PlainTextComponentSerializer.plainText().serialize(ChatColourCodes.render(text)) : text;
+        return Stream.of(text, shown).distinct().map(reading -> reading.toLowerCase(Locale.ROOT));
     }
 
     private String withoutOwnAddresses(String text) {

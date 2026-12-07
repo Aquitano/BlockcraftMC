@@ -292,7 +292,7 @@ enchant:
   no-item: "<prefix><error><player> <muted>hält kein Item in der Hand."
   unsupported: "<prefix><error>Das Item von <player> <muted>kann diese Verzauberung nicht tragen."
   conflict: "<prefix><error>Das Item von <player> <muted>trägt schon eine Verzauberung, die sich damit nicht verträgt."
-  done: "<prefix><muted>Verzaubert mit <accent><enchantment><muted>: <accent><count> <muted>Item(s)."
+  done: "<prefix><muted>Verzaubert mit <accent><enchantment><muted>: <accent><count> <muted><unit:'0#Items|1#Item|1<Items'>."
 vanish:
   enabled: "<prefix><muted>Du bist nun unsichtbar!"
   disabled: "<prefix><muted>Du bist nun wieder sichtbar!"
@@ -389,7 +389,7 @@ duration:
   year: Jahr
   years: Jahre
   remaining: "<time>"
-  permanent: "<dark_red>Permanent"
+  permanent: "<error>Permanent"
 mute:
   blocked:
     - "<prefix><muted>Derzeit ist der Chat für dich deaktiviert!"
@@ -479,8 +479,8 @@ report:
 
 # Ranked 1vs1; <group> is the skill group's name from BlockcraftAPI's elo.groups, <season> the key like 2026-3.
 elo:
-  self: "<prefix><muted>Saison <accent><season><dark>: <muted>Du bist <group> <muted>mit <accent><rating> <muted>Elo <dark>(<success><wins> <muted>Siege, <error><losses> <muted>Niederlagen<dark>)"
-  other: "<prefix><muted>Saison <accent><season><dark>: <accent><player> <muted>ist <group> <muted>mit <accent><rating> <muted>Elo <dark>(<success><wins> <muted>Siege, <error><losses> <muted>Niederlagen<dark>)"
+  self: "<prefix><muted>Saison <accent><season><dark>: <muted>Du bist <group> <muted>mit <accent><rating> <muted>Elo <dark>(<success><wins> <muted><wins-unit:'0#Siege|1#Sieg|1<Siege'>, <error><losses> <muted><losses-unit:'0#Niederlagen|1#Niederlage|1<Niederlagen'><dark>)"
+  other: "<prefix><muted>Saison <accent><season><dark>: <accent><player> <muted>ist <group> <muted>mit <accent><rating> <muted>Elo <dark>(<success><wins> <muted><wins-unit:'0#Siege|1#Sieg|1<Siege'>, <error><losses> <muted><losses-unit:'0#Niederlagen|1#Niederlage|1<Niederlagen'><dark>)"
   unknown: "<prefix><error><player> <muted>hat in dieser Saison noch kein Duell gespielt."
   top:
     separator: "<muted><strikethrough>---------------------------------"

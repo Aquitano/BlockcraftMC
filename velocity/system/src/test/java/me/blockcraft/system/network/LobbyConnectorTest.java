@@ -63,6 +63,7 @@ public class LobbyConnectorTest {
     private final Player player = (Player) Proxy.newProxyInstance(Player.class.getClassLoader(), new Class<?>[]{Player.class},
             (fake, method, args) -> switch (method.getName()) {
                 case "getUniqueId" -> playerId;
+                case "isActive" -> true;
                 case "getUsername" -> "Steve";
                 case "getEffectiveLocale" -> null;
                 case "getCurrentServer" -> connection();
@@ -212,7 +213,7 @@ public class LobbyConnectorTest {
                 """));
         var parties = new PartyManager(proxy, null, null, null, directory, messages);
         var choices = new PlayerChoices(null);
-        var gate = new ClientModGate(config.clientModGroups(), directory, messages, choices, NOPLogger.NOP_LOGGER);
+        var gate = new ClientModGate(config.clientMod(), directory, messages, choices, NOPLogger.NOP_LOGGER);
         return new Fixture(new LobbyConnector(directory, parties, config, messages, Optional.empty(), choices, gate), directory, messages, gate);
     }
 

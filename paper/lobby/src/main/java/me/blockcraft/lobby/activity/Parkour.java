@@ -40,8 +40,10 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Stream;
 
 public final class Parkour implements Listener, AutoCloseable {
 
@@ -78,7 +80,7 @@ public final class Parkour implements Listener, AutoCloseable {
         }
         var run = runs.get(id);
         if (run != null) {
-            var checkpoint = locations.get(run.checkpoint() == 0 ? "parkour-start" : "checkpoint-" + run.checkpoint());
+            var checkpoint = locations.get(reachedKey(run));
             if (checkpoint.filter(point -> point.getWorld().equals(event.getTo().getWorld())
                     && event.getTo().getY() < point.getY() - config.fallBelow()).isPresent()) {
                 run.fall();
@@ -175,7 +177,7 @@ public final class Parkour implements Listener, AutoCloseable {
             player.sendMessage(PaperLanguage.messages(messages, player).get("parkour.not-running"));
             return;
         }
-        var checkpoint = locations.get(run.checkpoint() == 0 ? "parkour-start" : "checkpoint-" + run.checkpoint());
+        var checkpoint = locations.get(reachedKey(run));
         if (checkpoint.isEmpty()) {
             player.sendMessage(PaperLanguage.messages(messages, player).get("parkour.unavailable"));
             return;
@@ -211,15 +213,30 @@ public final class Parkour implements Listener, AutoCloseable {
                 runs.remove(id);
                 continue;
             }
-            if (player.isFlying() || player.isGliding() || player.isInsideVehicle()) {
+            var run = runs.get(id);
+            if (player.isFlying() || player.isGliding() || player.isInsideVehicle()
+                    || strayed(player.getLocation(), locations.get(reachedKey(run)), locations.get(nextKey(run)), config.leaveDistance())) {
                 cancel(player);
                 continue;
             }
-            var run = runs.get(id);
             BlockcraftApi.get().notifications().status(player, PaperLanguage.messages(messages, player).get("parkour.status",
                     Formatter.number("checkpoint", run.checkpoint()), Formatter.number("total", config.checkpoints()),
                     Placeholder.unparsed("time", ParkourRun.time(run.millis(System.nanoTime())))));
         }
+    }
+
+    private static String reachedKey(ParkourRun run) {
+        return run.checkpoint() == 0 ? "parkour-start" : "checkpoint-" + run.checkpoint();
+    }
+
+    private String nextKey(ParkourRun run) {
+        return run.checkpoint() < config.checkpoints() ? "checkpoint-" + (run.checkpoint() + 1) : "parkour-finish";
+    }
+
+    /** A player who walked off the course, rather than one still jumping between two checkpoints. */
+    static boolean strayed(Location here, Optional<Location> reached, Optional<Location> next, double distance) {
+        return Stream.of(reached, next).flatMap(Optional::stream).noneMatch(point -> point.getWorld().equals(here.getWorld())
+                && point.distanceSquared(here) <= distance * distance);
     }
 
     @EventHandler(ignoreCancelled = true)

@@ -18,6 +18,8 @@ dependencies {
     compileOnly(libs.findLibrary("checker-qual").get())
     // Both Paper and Velocity ship these on the plugin classpath.
     compileOnly(libs.findLibrary("adventure-minimessage").get())
+    compileOnly(libs.findLibrary("adventure-legacy").get())
+    compileOnly(libs.findLibrary("adventure-plain").get())
     compileOnly(libs.findLibrary("snakeyaml").get())
     compileOnly(libs.findLibrary("slf4j-api").get())
 }

@@ -90,7 +90,8 @@ public final class ReportService {
         var now = Instant.now();
         var secondsLeft = reserveCooldown(reporter.getUniqueId(), now);
         if (secondsLeft.isPresent()) {
-            reporter.sendMessage(choices.messages(messages, reporter).get("report.cooldown", Formatter.number("seconds", secondsLeft.getAsLong())));
+            reporter.sendMessage(choices.messages(messages, reporter).get("report.cooldown", Formatter.number("seconds", secondsLeft.getAsLong()),
+                    Formatter.choice("unit", secondsLeft.getAsLong())));
             return OperationResult.REJECTED;
         }
         var server = target.flatMap(Player::getCurrentServer).map(ServerConnection::getServerInfo).map(ServerInfo::getName);
@@ -149,7 +150,7 @@ public final class ReportService {
         var reporter = claimed.reporterId().isPresent()
                 ? proxy.getPlayer(claimed.reporterId().get())
                 : proxy.getPlayer(claimed.reporter());
-        reporter.ifPresent(player -> player.sendMessage(choices.messages(messages, player).get("report.claimed", Formatter.number("id", reportId))));
+        reporter.ifPresent(player -> player.sendMessage(choices.messages(messages, player).get("report.claimed")));
         staff.sendMessage(choices.messages(messages, staff).get("report.claim.taken", Formatter.number("id", reportId)));
         return OperationResult.APPLIED;
     }

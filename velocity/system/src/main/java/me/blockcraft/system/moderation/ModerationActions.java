@@ -2,6 +2,7 @@ package me.blockcraft.system.moderation;
 
 import com.velocitypowered.api.command.CommandSource;
 import me.blockcraft.common.db.DatabaseException;
+import me.blockcraft.common.moderation.Punishment;
 import me.blockcraft.common.moderation.PunishmentType;
 import me.blockcraft.common.network.operation.NetworkRequest;
 import me.blockcraft.common.network.operation.OperationResult;
@@ -109,6 +110,11 @@ public final class ModerationActions {
         String reason = preset.reason() + " #" + banId();
         synchronized (punishmentLock) {
             var existing = preset.type() == PunishmentType.BAN ? punishments.activeBan(target.get()) : punishments.activeMute(target.get());
+            if (preset.type() == PunishmentType.BAN && preset.duration().isPresent()
+                    && existing.filter(Punishment::isPermanent).isPresent()) {
+                source.sendMessage(support.messages(source).get("strafe.permanent-active"));
+                return OperationResult.REJECTED;
+            }
             if (existing.isPresent() && !support.mayOverrule(source, existing.get().issuer())) {
                 return OperationResult.REJECTED;
             }

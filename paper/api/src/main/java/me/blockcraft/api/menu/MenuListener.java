@@ -94,8 +94,11 @@ public final class MenuListener implements Listener {
             return;
         }
         menu.giveBack();
-        if (event.getReason() == InventoryCloseEvent.Reason.PLAYER && event.getPlayer() instanceof Player player) {
-            playerTasks.invalidate(player);
+        if (event.getPlayer() instanceof Player player) {
+            if (event.getReason() == InventoryCloseEvent.Reason.PLAYER) {
+                playerTasks.invalidate(player);
+            }
+            menu.onClosed(player, event.getReason());
         }
     }
 

@@ -207,7 +207,7 @@ public final class CombatFeedback {
      */
     private static final int AIM_HOLD_TICKS = 40;
     /** Wide enough for the longest popup, so the line does not slide when one appears. */
-    private static final int REWARD_WIDTH = 104;
+    static final int REWARD_WIDTH = 104;
     private static final double LOW_HEALTH = 0.4;
     private static final double LOW_HEALTH_REDNESS = 0.8;
     private static final double HIT_FLASH_TICKS = 10;
@@ -364,9 +364,15 @@ public final class CombatFeedback {
 
     /**
      * A line where a reward pops up, for a key that did nothing, such as an ability still recharging. It joins the combat
-     * HUD, whereas a notice of its own would take the action bar and with it the meter and the ability tiles.
+     * HUD, whereas a notice of its own would take the action bar and with it the meter and the ability tiles. A rider's
+     * bar shows the vehicle instead of that HUD, and a client without the pack cannot draw the HUD's font, so for them
+     * the notice takes the bar for a moment in plain text.
      */
     public void notice(Player player, Component message) {
+        if (player.isInsideVehicle() || !BlockcraftApi.get().resourcePack().applied(player)) {
+            BlockcraftApi.get().notifications().feedbackNow(player, message, noticeTicks);
+            return;
+        }
         var state = state(player);
         state.notice = message;
         state.noticeUntil = game.tick() + noticeTicks;

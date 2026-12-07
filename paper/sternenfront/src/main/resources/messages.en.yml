@@ -16,8 +16,17 @@ round:
   faction: "<arrow><faction><dark>: <accent><players>"
   start:
     - "<prefix><muted>Capture the command posts and hold them!"
-  winner: "<prefix><primary><faction> <primary>wins with <accent><tickets> <primary>reinforcements left!"
-  draw: "<prefix><muted>Time's up. Both factions have the same number of reinforcements."
+  end:
+    tickets: "<prefix><primary><faction> <primary>wins! <loser> <muted>is out of reinforcements."
+    time: "<prefix><primary><faction> <primary>wins! <muted>Time's up, and <faction> <muted>has more reinforcements."
+    deserted: "<prefix><primary><faction> <primary>wins! <loser> <muted>has no fighters left."
+    draw-tickets: "<prefix><muted>Draw. Both factions ran out of reinforcements at once."
+    draw-time: "<prefix><muted>Draw. Time's up, and both factions have the same number of reinforcements."
+  totals: "<prefix><muted>Reinforcements left <dark>· <kolonien> <accent><kolonien-left> <dark>· <hegemonie> <accent><hegemonie-left>"
+  ends-banner: "<accent><minutes> min left <dark>· <standing>"
+  ahead: "<success>We lead <accent><own>:<enemy>"
+  behind: "<error>We trail <accent><own>:<enemy>"
+  level: "<muted>Level <accent><own>:<enemy>"
 
 timer:
   round: "<sternenfront>Time remaining <dark>● <white><time>"
@@ -67,6 +76,10 @@ scoreboard:
 # A card's tooltip opens over the cards' lowest row, so it stays at three lines: the name, the price and the click. The
 recap:
   battle: "<muted>Battle points <white><points> <dark>· <muted>Posts <white><captures>"
+  deed:
+    defence: "<muted>Defence kills <white><count>"
+    assist: "<muted>Assists <white><count>"
+    headshot: "<muted>Headshots <white><count>"
 
 feedback:
   kill: "<error>Elimination <success>+<points> BP"
@@ -107,7 +120,8 @@ career:
     "9": "General"
 
 hud:
-  objective: "<muted>Us <own> <dark>‹ <posts><dark>› <enemy> <dark>│ <white><time>"
+  objective: "<muted>Us <own><own-drain> <dark>‹ <posts><dark>› <enemy><enemy-drain> <dark>│ <white><time>"
+  drain: " <error>-<amount><dark>/<muted><seconds>s"
 
 # The squad list under the minimap and a bot in it, drawn in the menu tiles' capitals.
 minimap:
@@ -127,7 +141,11 @@ minimap:
 # The key's name is the client's own, so the server can only assume how wide it draws: the default binding's name in
 # German, or in English for any other client.
 killcam:
-  watching: "<muted>Eliminated by <white><killer> <dark>· <muted>Open deploy menu: <accent><key>"
+  watching: "<muted>Eliminated by <white><killer> <accent><health> <muted>HP <dark>· <wait> <dark>· <muted>Menu: <accent><key>"
+  wait:
+    waiting: "<muted>Ready in <accent><seconds> <muted>s"
+    ready: "<muted>Autostart <accent><seconds> <muted>s"
+    queued: "<success>Deploying in <accent><seconds> <success>s"
   sneak-key:
     german: "Linke Umschalttaste"
     other: "Left Shift"
@@ -154,6 +172,8 @@ combat:
 speeder:
   name: "<faction> <dark>· <white>Speeder <dark>· <right>Mount"
   controls: "<prefix><muted>Speeder: <accent>W <muted>accelerate, <accent>S <muted>brake and reverse, <accent>A/D <muted>steer, <accent>Sprint <muted>Boost, <accent>Click <muted>fire, <accent>Shift <muted>dismount. Ram enemies at high speed."
+  enemy: "<error>Enemy speeder"
+  occupied: "<error>Speeder taken"
   driving: "<accent>Speeder <dark>│ <white><health> HP <dark>│ <white><speed> m/s <dark>│ <muted>Boost <white><boost>%"
 
 support:
@@ -207,6 +227,7 @@ commands:
     description: "Show the top 10 in a category"
 join:
   introduction: "<prefix><muted>Republic versus Separatists. Hold more posts than the enemy and drain their reinforcements to zero. Choose your unit when you deploy."
+  lobby: "<prefix><muted>Faction and vote are optional; without a choice you are assigned. <accent>Browse units <muted>already shows every class."
 item:
   faction: Choose faction
   units: Browse units
@@ -351,6 +372,9 @@ vote:
       sternenfront: Tessar
   map: "<arrow><primary><map>"
   builders: "<bullet><muted>Built by <accent><builders>"
+  about:
+    sternenfront: "<bullet><muted>A ship's wreck in the desert sand, with a refinery and a bazaar"
+    sturmwerft: "<bullet><muted>A shipyard by the sea: dry dock, crane bridge and turbine hall"
   chance: a random map
   choose: "<click>Vote"
   preparing: "<prefix><muted>Preparing the map. The round will start shortly."
@@ -426,7 +450,7 @@ deploy:
   rerouted: "<prefix><error>Deployment point closed. <white>New target: <target><white>. <accent>Confirm the cost for <unit> <accent>again."
   lost-paid: "<prefix><error>Your deployment is unsafe. You won't be charged for <unit><error>. You'll deploy as <accent><class> <error>at a safe fallback point."
   status-waiting: "<white>Ready in <accent><seconds> <white>s <dark>· <white>Choose a spawn"
-  status-ready: "<white>Deploy in <accent><seconds> <white>s: <unit> <dark>· <white><target>"
+  status-ready: "<white>Autostart <accent><seconds> <white>s: <unit> <dark>· <white><target>"
   status-closed: "<status> <dark>· <accent>Right-click the planner <dark>· <white>Open menu"
   status-queued: "<success>Deployment queued <dark>· <success><accent><seconds> <success>s left"
   landing: "<white>Approaching <dark>· <muted>Doors open shortly"
@@ -540,6 +564,14 @@ deploy:
     hint: Click a card to switch units
     fallback: "Without confirmation: free <class>"
     retargeted: "New target · confirm cost again"
+    tips:
+      - "Hold right click to aim and tighten spread"
+      - "Overheated? Fire in the mark to cool"
+      - "After a sprint the gun needs a moment"
+      - "Holding posts drains enemy reinforcements"
+      - "Battle points buy heroes when you deploy"
+      - "Enemies nearby lock a post as a spawn"
+      - "Medics and med stations heal you"
     recommended: "<target> recommended"
     help:
       ready:
@@ -646,9 +678,9 @@ blaster:
   - <bullet><muted>Damage <accent><damage> <icon:damage> <muted>per shot
   - <bullet><muted>Range <accent><range> m <icon:range>
   venting: <error>Blaster cooling…
-  overheated: <error>Overheated! <muted>Pull the trigger in the marked zone to cool instantly.
-  vent-hit: <success>Emergency cooling! <muted>Your blaster is ready.
-  vent-miss: <error>Missed! <muted>Cooling will take longer.
+  overheated: "<error>Fire in mark to cool"
+  vent-hit: "<success>Vented! <muted>Ready"
+  vent-miss: "<error>Missed! <muted>Cools slower"
 ability:
   cooldown: <error><ability> <muted>will be ready in <accent><seconds> s<muted>.
   no-room: <error>There is no room here.
@@ -723,11 +755,14 @@ relic:
     - "<right>Hold to block <dark>· <muted>Double-jump to Force leap"
     - "<muted>F grabs an enemy with the Force. Q pulls you along a grappling line."
   appeared: "<accent>Darksaber <muted>on the battlefield"
+  appeared-near: "<accent>Darksaber <muted>appeared <dark>· <muted>near <accent><letter> <white><post>"
   taken: "<prefix><white><player> <muted>now wields the <accent>Darksaber <muted>for <faction><muted>!"
   slain: "<prefix><white><killer> <muted>defeated <white><player> <muted>and sent the <accent>Darksaber <muted>back to the ruins!"
   lost: "<prefix><muted>The <accent>Darksaber <muted>returns to its resting place."
 post:
   capture-banner: "<accent>Post <letter> <muted>secured"
+  lost-banner: "<error>Post <letter> <muted>lost"
+  alert-banner: "<error>Post <letter> <white><post> <muted>under attack"
   raffinerie: Refinery
   wrack: Wreck
   basar: Bazaar
@@ -740,6 +775,10 @@ post:
   label: "<tint><bold><letter></bold> <white><post>\n<state>\n<progress>"
   bar: "<tint><letter> <dark>· <white><post> <dark>· <state>"
   bar-priority: "<tint><letter> <dark>· <white><post> <dark>· <state> <dark>· <accent>Priority"
+tickets:
+  low-own: "<error>Only <accent><tickets> <error>reinforcements left!"
+  low-enemy: "<success>The enemy has only <accent><tickets> <success>reinforcements left"
+  low-both: "<error>Both sides low on reinforcements <accent><own>:<enemy>"
 act:
   assault:
     banner: "<accent>LANDING <dark>· <muted>Priority post <accent><letter> <muted>counts ×<accent><weight>"
@@ -844,6 +883,7 @@ hero:
   missed: "<prefix><error><hero> <error>has already been taken. You'll deploy as your class."
   no-target: "<error>No target in sight."
   entered: "<prefix><faction> <muted>deploys <hero><muted>: <white><player><muted>!"
+  entered-banner: "<hero> <muted>enters the battlefield <dark>· <faction>"
   slain: "<prefix><white><killer> <muted>defeated <hero> <white><player><muted>!"
   fallen: "<prefix><hero> <white><player> <muted>left the battlefield."
 secret:

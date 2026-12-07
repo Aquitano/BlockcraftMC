@@ -7,7 +7,6 @@ import me.blockcraft.api.pack.MenuIcon;
 import me.blockcraft.api.pack.MenuTile;
 import me.blockcraft.api.pack.MenuState;
 import me.blockcraft.lobby.LobbyPermissions;
-import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.inventory.ItemStack;
@@ -45,7 +44,7 @@ final class ExtrasMenu extends Menu {
         tile(TAGS_SLOT, MenuTile.TAGS, MenuTile.Shape.LARGE, MenuIcon.CHAT_TAGS.item().name(messages.get("extras.tags")).lore(messages.get("extras.tags-lore")).build());
         tile(LOBBIES_SLOT, MenuTile.LOBBIES, MenuTile.Shape.WIDE, MenuIcon.LOBBIES.item()
                 .name(messages.get("extras.lobbies")).lore(messages.get("extras.lobbies-lore")).build());
-        set(WEAPONS_SLOT, Items.of(Material.STICK).name(messages.get("extras.weapons"))
+        set(WEAPONS_SLOT, MenuIcon.MLGRUSH.item().name(messages.get("extras.weapons"))
                 .lore(messages.get("extras.weapons-lore")).build());
     }
 
@@ -60,8 +59,7 @@ final class ExtrasMenu extends Menu {
                 if (player.hasPermission(LobbyPermissions.PREMIUM)) {
                     menus.openPremium(player);
                 } else {
-                    close(player);
-                    menus.messages(player).getLines("premium.required").forEach(player::sendMessage);
+                    menus.openShop(player);
                 }
             }
             case TAGS_SLOT -> menus.openChatTags(player);

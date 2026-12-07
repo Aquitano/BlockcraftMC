@@ -313,12 +313,13 @@ cosmetics:
   equipped: <success>Equipped
   owned: <left>Equip for free
   locked: <left>Unlock for <accent><coins> coins <muted>
+  premium-locked: <left><muted>Unlock with <premium>Premium
   remove: <error>Unequip
   removed: <muted>Cosmetic unequipped.
   selected: <success>Cosmetic equipped.
 shop:
   premium-activating: <muted>Activating Premium…
-  title: <arrow><primary>Coin Shop
+  title: <arrow><primary>Lobby Shop
   profile: <arrow><primary>Profile
   profile-lore: <click>Level, coins and stats
   cosmetics: <arrow><primary>Your Cosmetics
@@ -350,7 +351,7 @@ shop:
   price-lore: <left>Unlock for <accent><coins> coins <muted>
 heads:
   title: <arrow><primary>Heads
-  equipped: <prefix><muted>You put on a head!
+  equipped: <muted>You put on a head!
   name:
     capam: <primary>Captain America Head
     crump: <primary>Grumpy Cat Head
@@ -372,15 +373,15 @@ heads:
     iron: <primary>Iron Man Head
 hats:
   title: <arrow><primary>Hats
-  equipped: <prefix><muted>You put on a hat!
-  lore: <muted>Displayed in 3D with the resource pack
+  equipped: <muted>You put on a hat!
+  lore: <bullet><muted>Displayed in 3D with the resource pack
   name:
     crown: <primary>Crown
     top-hat: <primary>Top Hat
     witch-hat: <primary>Witch Hat
 shirts:
   title: <arrow><primary>Shirts
-  equipped: <prefix><muted>You put on a shirt!
+  equipped: <muted>You put on a shirt!
   name:
     red: <primary>Red Shirt
     green: <primary>Green Shirt
@@ -410,10 +411,10 @@ pets:
     pig: <bullet><muted>Spawn your pig
     rabbit: <bullet><muted>Spawn your rabbit
   chosen:
-    wolf: <prefix><muted>You chose the <white>wolf <muted>as your pet.
-    chicken: <prefix><muted>You chose the <white>chicken <muted>as your pet.
-    pig: <prefix><muted>You chose the <white>pig <muted>as your pet.
-    rabbit: <prefix><muted>You chose the <white>rabbit <muted>as your pet.
+    wolf: <muted>You chose the <white>wolf <muted>as your pet.
+    chicken: <muted>You chose the <white>chicken <muted>as your pet.
+    pig: <muted>You chose the <white>pig <muted>as your pet.
+    rabbit: <muted>You chose the <white>rabbit <muted>as your pet.
   removed:
     wolf: <prefix><muted>Your pet <white>wolf <muted>was removed.
     chicken: <prefix><muted>Your pet <white>chicken <muted>was removed.
@@ -457,15 +458,15 @@ extras:
   lobbies: <arrow><primary>Switch Lobby
   lobbies-lore: <bullet><muted>Switch to another lobby!
   weapons: <arrow><primary>Knockback Stick Skin
-  weapons-lore: <bullet><click>One skin for BedWars, MLG Rush and Knockback FFA
+  weapons-lore: <bullet><muted>One skin for BedWars, MLG Rush and Knockback FFA
 weapons:
   title: <arrow><primary>Knockback Stick Skin
   lore:
   - <muted>For BedWars, MLG Rush and Knockback FFA.
   - <muted>Damage and knockback stay the same.
   - <muted>The default stick appears without the resource pack.
-  selected: <prefix><success>Your knockback stick skin now applies in all supported games.
-  reset: <prefix><muted>Your knockback stick is back to its default appearance.
+  selected: <success>Your knockback stick skin now applies in all supported games.
+  reset: <muted>Your knockback stick is back to its default appearance.
   name:
     stick: <primary>Knockback Stick
     bone: <primary>Bone
@@ -476,8 +477,8 @@ weapons:
     austrian-flag: <primary>Austrian Flag
 effects:
   preview-lore: <right>Particle preview
-  reset-done: <prefix><muted>Your effect was removed.
-  chosen: <prefix><muted>You selected <white><effect><muted>.
+  reset-done: <muted>Your effect was removed.
+  chosen: <muted>You selected <white><effect><muted>.
   kill:
     title: <arrow><primary>Kill Effects
     name:
@@ -501,8 +502,9 @@ effects:
 tags:
   title: <arrow><primary>Chat Tags
   earned-lore: <bullet><accent>Earned through play
-  removed: <prefix><muted>Your chat tag was removed.
-  chosen: <prefix><muted>Your chat tag is now <tag><muted>.
+  none: <muted>No tags yet. Earn them with achievements or get <premium>Premium<muted>.
+  removed: <muted>Your chat tag was removed.
+  chosen: <muted>Your chat tag is now <tag><muted>.
 gadgets:
   title: <arrow><primary>Gadgets
   held-lore: <bullet><right>Use
@@ -511,10 +513,10 @@ gadgets:
   name:
     grappling-hook: <arrow><primary>Grappling Hook
     tnt-jump: <arrow><primary>TNT Jump
-    birthday-cake: <accent>Birthday Cake
+    birthday-cake: <arrow><accent>Birthday Cake
     paint-gun: <arrow><primary>Paint Gun
   lore:
-    birthday-cake: <muted>A gift for your first anniversary. Right-click to celebrate.
+    birthday-cake: <bullet><muted>A gift for your first anniversary. Right-click to celebrate.
     grappling-hook: <bullet><muted>Cast the hook and pull yourself toward it!
     tnt-jump: <bullet><right>Jump into the air
     paint-gun: <bullet><muted>Give the lobby a splash of color!
@@ -522,22 +524,22 @@ trails:
   title: <arrow><primary>Trails
   name:
     snow: <primary>Snow Trail
-    witch: <arrow><primary>Magic
-    note: <arrow><primary>Music
-    flame: <arrow><primary>Fire
-    firework: <arrow><primary>Fireworks
+    witch: <primary>Magic
+    note: <primary>Music
+    flame: <primary>Fire
+    firework: <primary>Fireworks
   lore:
-    snow: <muted>The gift behind door 24.
+    snow: <bullet><muted>The gift behind door 24.
     witch: <bullet><muted>Leave a trail of magic!
     note: <bullet><muted>Leave music in your wake!
     flame: <bullet><muted>Walk on fire!
     firework: <bullet><muted>Party!
   selected:
     snow: <muted>You now leave a trail of snowflakes.
-    witch: <prefix><muted>You selected the <white>magic <muted>trail.
-    note: <prefix><muted>You selected the <white>music <muted>trail.
-    flame: <prefix><muted>You selected the <white>fire <muted>trail.
-    firework: <prefix><muted>You selected the <white>firework <muted>trail.
+    witch: <muted>You selected the <white>magic <muted>trail.
+    note: <muted>You selected the <white>music <muted>trail.
+    flame: <muted>You selected the <white>fire <muted>trail.
+    firework: <muted>You selected the <white>firework <muted>trail.
 premium:
   required:
   - <prefix><muted>You need <premium>Premium<muted> for that!
@@ -615,6 +617,7 @@ shooting-star:
 friends:
   since: "<bullet><muted>Friends for <accent><days> <muted>days"
   since-one: "<bullet><muted>Friends for <accent>one day"
+  since-today: "<bullet><muted>Friends since <accent>today"
   title: "<arrow><primary>Friends"
   online: "<arrow><success><player>"
   online-lore:
@@ -860,6 +863,7 @@ secrets:
     tag: <muted>[SECRET]
     name: <primary><name>
   already-found: <prefix><error>You've already found this secret!
+  save-retry: <prefix><muted>Your find couldn't be saved just now. <accent>It will be recorded again shortly.
   cake:
   - <prefix><muted>The cake is a lie.
   - <prefix><muted>You reach for the cake. It is made of cardboard.

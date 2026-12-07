@@ -56,7 +56,7 @@ public final class Grenades {
 
     public void toss(Player player) {
         var survivor = game.survivor(player);
-        if (!game.inWave()) {
+        if (!game.combat()) {
             return;
         }
         var hold = game.enemies().abilities().hold(player);

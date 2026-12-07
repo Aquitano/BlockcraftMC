@@ -103,6 +103,8 @@ throw:
 
 mlgrush:
   point: "<prefix><accent><player> <muted>broke the bed! <accent><score><muted>/<accent><target> <muted>Points."
+  point-title: "<accent><player> broke the bed!"
+  point-subtitle: "<accent><score><muted>/<accent><target> <muted>Points"
   started: "<prefix><muted>Build toward your opponent and break their bed. First to <accent><target> points <muted>wins."
   result: "<muted>Your Rush score: <accent><score><muted>/<accent><target> <muted>Points."
   item-stick: "<primary>Knockback stick"
@@ -242,6 +244,7 @@ scoreboard:
   mode: "<muted><icon:mode> MODE"
   mode-rating: "<mode> <dark>· <muted><rating>"
   tour: "<muted><icon:mode> TOUR"
+  best-of-three: "<muted><icon:mode> BEST OF 3"
   tour-progress: "<muted>Game <accent><game><muted>/<accent><total>"
   tour-score: "<accent><wins> <dark>: <accent><opponent-wins>"
   mode-voting: "<muted>Voting in progress"
@@ -275,3 +278,6 @@ ready:
 challenge:
   unplayable: "<prefix><muted>There's no playable map here for that mode, so you'll play a different mode."
   locked: "<prefix><muted>The rules for this challenge are set. Use /hub to leave the duel."
+  best-of-three: "Up to three games"
+  game-draw: "<prefix><accent><mode> <muted>ends in a draw. It still counts as one of the three games."
+  result-note: "<muted>Your best-of-3 record: <accent><score><muted>/<accent><games> <muted>games won."

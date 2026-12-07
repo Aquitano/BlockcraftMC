@@ -5,12 +5,14 @@ import me.blockcraft.common.message.Language;
 import me.blockcraft.common.message.Messages;
 import me.blockcraft.common.settings.PlayerSetting;
 import me.blockcraft.system.listener.TabHeaderListener;
+import me.blockcraft.system.network.ServerDirectory;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.JoinConfiguration;
 import net.kyori.adventure.text.minimessage.tag.resolver.Formatter;
 import org.junit.Test;
 
 import java.nio.file.Files;
+import java.time.Duration;
 
 import static org.junit.Assert.assertEquals;
 
@@ -26,7 +28,7 @@ public class TabHeaderListenerTest {
         var config = SystemConfig.load(directory.resolve("config.yml"), () -> getClass().getResourceAsStream("/config.yml"));
         var messages = Messages.load(directory, () -> getClass().getResourceAsStream("/messages.yml"));
         var listener = new TabHeaderListener(proxy.server, visibility, config, messages,
-                new PlayerChoices(null));
+                new PlayerChoices(null), directory(proxy));
 
         listener.refreshAll();
         listener.refreshAll();
@@ -56,7 +58,7 @@ public class TabHeaderListenerTest {
         var config = SystemConfig.load(directory.resolve("config.yml"), () -> getClass().getResourceAsStream("/config.yml"));
         var messages = Messages.load(directory, () -> getClass().getResourceAsStream("/messages.yml"));
         var listener = new TabHeaderListener(proxy.server, visibility, config, messages,
-                new PlayerChoices(null));
+                new PlayerChoices(null), directory(proxy));
 
         listener.refreshAll();
         listener.onServerPostConnect(new ServerPostConnectEvent(viewer, connection.getServer()));
@@ -80,7 +82,7 @@ public class TabHeaderListenerTest {
         var choices = new PlayerChoices(null);
         choices.set(german, PlayerSetting.LANGUAGE, "de");
         choices.set(english, PlayerSetting.LANGUAGE, "en");
-        var listener = new TabHeaderListener(proxy.server, visibility, config, messages, choices);
+        var listener = new TabHeaderListener(proxy.server, visibility, config, messages, choices, directory(proxy));
 
         listener.refreshAll();
 
@@ -93,6 +95,10 @@ public class TabHeaderListenerTest {
         assertEquals(1, proxy.received(german).size());
         assertEquals(2, proxy.received(english).size());
         assertEquals(proxy.received(german).getLast(), proxy.received(english).getLast());
+    }
+
+    private static ServerDirectory directory(FakeProxy proxy) {
+        return new ServerDirectory(proxy.server, "lobby", Duration.ofSeconds(15), counts -> { });
     }
 
     private Component header(Messages messages, SystemConfig config, int online) {

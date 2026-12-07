@@ -74,6 +74,21 @@ public class ReinforcementLoadoutTest {
     }
 
     @Test
+    public void switchingTheRepublicCardCarriesThePickWithoutItsConfirmation() {
+        var fighter = new Fighter(new Heat.Rules(10, 5, 40, 0.2, 0.25), ability -> new Charges(1, 20));
+        fighter.choosing(Optional.of(Fighter.Choosing.begin(100, 300).pick(ARC_TROOPER).choose(new Spawn.Headquarters())));
+        fighter.cycleReinforcement(Faction.KOLONIEN);
+        var choosing = fighter.choosing().orElseThrow();
+        assertEquals(Optional.of(Reinforcement.CLONE_COMMANDO), choosing.reinforcement());
+        assertTrue(choosing.confirmedReinforcement().isEmpty());
+
+        var free = new Fighter(new Heat.Rules(10, 5, 40, 0.2, 0.25), ability -> new Charges(1, 20));
+        free.choosing(Optional.of(Fighter.Choosing.begin(100, 300)));
+        free.cycleReinforcement(Faction.KOLONIEN);
+        assertTrue(free.choosing().orElseThrow().reinforcement().isEmpty());
+    }
+
+    @Test
     public void overridesCanDisableAUnitClampItsBodyAndNotMakeItInfinite() {
         bundled.set("reinforcement-units.arc-trooper.cost", -10);
         bundled.set("reinforcement-units.arc-trooper.limit", -1);

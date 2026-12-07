@@ -1,5 +1,6 @@
 package me.blockcraft.lobby.listener;
 
+import io.papermc.paper.event.player.PlayerItemCooldownEvent;
 import me.blockcraft.api.sound.Sounds;
 import me.blockcraft.api.world.MapSaveEvent;
 import me.blockcraft.lobby.ParticleViewers;
@@ -101,6 +102,17 @@ public final class GadgetListener implements Listener {
             }
             case FISHING, BITE, FAILED_ATTEMPT, CAUGHT_FISH, LURED -> {
             }
+        }
+    }
+
+    /**
+     * A fishing rod's use succeeds even when its fish event is cancelled, so vanilla would follow a grappling pull with
+     * the item's own cooldown and replace the one tryUse set. Gadgets.tryUse goes through the group event, not this one.
+     */
+    @EventHandler
+    public void onItemCooldown(PlayerItemCooldownEvent event) {
+        if (event.getCooldownGroup().equals(gadgets.cooldownGroup())) {
+            event.setCancelled(true);
         }
     }
 

@@ -8,6 +8,7 @@ import me.blockcraft.common.message.Messages;
 import net.kyori.adventure.bossbar.BossBar;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
+import net.kyori.adventure.text.minimessage.tag.resolver.Formatter;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
@@ -42,16 +43,19 @@ final class ObjectiveHud {
         }
     }
 
-    void update(Reinforcements reinforcements, int secondsLeft, long tick) {
+    void update(Reinforcements reinforcements, Optional<Reinforcements.Drain> drain, int bleedSeconds, int secondsLeft,
+                boolean finalSeconds, long tick) {
         var badges = Component.text();
         for (int index : game.posts().indices()) {
             badges.append(badge(game.posts(), index, tick)).append(Component.space());
         }
         bars.forEach((faction, bar) -> bar.update(0, language -> messages.forLanguage(language).get("hud.objective",
                 Placeholder.component("own", Component.text(reinforcements.left(faction), faction.text())),
+                Placeholder.component("own-drain", drained(drain, faction, bleedSeconds, messages.forLanguage(language))),
                 Placeholder.component("posts", badges.build()),
                 Placeholder.component("enemy", Component.text(reinforcements.left(faction.enemy()), faction.enemy().text())),
-                Placeholder.unparsed("time", TimerBar.clock(secondsLeft)))));
+                Placeholder.component("enemy-drain", drained(drain, faction.enemy(), bleedSeconds, messages.forLanguage(language))),
+                Placeholder.component("time", Component.text(TimerBar.clock(secondsLeft), finalSeconds ? NamedTextColor.RED : NamedTextColor.WHITE)))));
         Bukkit.getOnlinePlayers().forEach(this::show);
     }
 
@@ -70,6 +74,11 @@ final class ObjectiveHud {
                 game.minimap().restack(viewer);
             }
         });
+    }
+
+    private static Component drained(Optional<Reinforcements.Drain> drain, Faction faction, int bleedSeconds, Messages localized) {
+        return drain.filter(taken -> taken.faction() == faction).map(taken -> localized.get("hud.drain",
+                Formatter.number("amount", taken.amount()), Formatter.number("seconds", bleedSeconds))).orElse(Component.empty());
     }
 
     /** The post's badge in its holder's colour, framed in yellow corners that take no room while it is the priority. */

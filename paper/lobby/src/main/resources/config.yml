@@ -118,6 +118,9 @@ activities:
   golden-carp-odds: 500
   parkour-checkpoints: 7
   parkour-fall-below: 4
+  # A run ends once the player is this many blocks from both the last checkpoint and the next one. It has to exceed
+  # the longest gap between two checkpoints on the course.
+  parkour-leave-distance: 64
   perseverance-falls: 100
   easter-spots: 20
   easter-eggs: 10

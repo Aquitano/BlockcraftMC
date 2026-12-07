@@ -10,12 +10,16 @@ import me.blockcraft.client.protocol.Channels;
 import me.blockcraft.common.message.Messages;
 import me.blockcraft.system.LobbyConnector;
 import me.blockcraft.system.PlayerChoices;
+import me.blockcraft.system.SystemConfig;
 import me.blockcraft.system.network.ServerDirectory;
+import net.kyori.adventure.text.event.ClickEvent;
+import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import org.slf4j.Logger;
 
+import java.util.Collections;
+import java.util.IdentityHashMap;
+import java.util.Optional;
 import java.util.Set;
-import java.util.UUID;
-import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Keeps players without the client mod out of the groups that need it. A modded client registers the mod's channel
@@ -28,14 +32,16 @@ public final class ClientModGate {
     private static final MinecraftChannelIdentifier MOD = MinecraftChannelIdentifier.from(Channels.STATE);
 
     private final Set<String> groups;
+    private final Optional<String> downloadUrl;
     private final ServerDirectory directory;
     private final Messages messages;
     private final PlayerChoices choices;
-    private final Set<UUID> modded = ConcurrentHashMap.newKeySet();
+    private final Set<Player> modded = Collections.synchronizedSet(Collections.newSetFromMap(new IdentityHashMap<>()));
     private final Logger logger;
 
-    public ClientModGate(Set<String> groups, ServerDirectory directory, Messages messages, PlayerChoices choices, Logger logger) {
-        this.groups = Set.copyOf(groups);
+    public ClientModGate(SystemConfig.ClientMod mod, ServerDirectory directory, Messages messages, PlayerChoices choices, Logger logger) {
+        this.groups = mod.groups();
+        this.downloadUrl = mod.downloadUrl();
         this.directory = directory;
         this.messages = messages;
         this.choices = choices;
@@ -44,14 +50,20 @@ public final class ClientModGate {
 
     @Subscribe
     public void onRegister(PlayerChannelRegisterEvent event) {
-        if (event.getChannels().contains(MOD) && modded.add(event.getPlayer().getUniqueId())) {
-            logger.info("{} plays with the Blockcraft mod", event.getPlayer().getUsername());
+        var player = event.getPlayer();
+        if (!event.getChannels().contains(MOD) || !modded.add(player)) {
+            return;
+        }
+        if (player.isActive()) {
+            logger.info("{} plays with the Blockcraft mod", player.getUsername());
+        } else {
+            modded.remove(player);
         }
     }
 
     @Subscribe
     public void onDisconnect(DisconnectEvent event) {
-        modded.remove(event.getPlayer().getUniqueId());
+        modded.remove(event.getPlayer());
     }
 
     @Subscribe
@@ -67,11 +79,15 @@ public final class ClientModGate {
 
     /** Whether {@code player} may join {@code group}: it needs no mod, or they have it. */
     public boolean admits(Player player, String group) {
-        return !groups.contains(group) || modded.contains(player.getUniqueId());
+        return !groups.contains(group) || modded.contains(player);
     }
 
     public void refuse(Player player, String group) {
         var localized = choices.messages(messages, player);
-        player.sendMessage(localized.get("client-mod.required", LobbyConnector.gameName(group, localized)));
+        var download = downloadUrl
+                .map(url -> localized.get("client-mod.download").clickEvent(ClickEvent.openUrl(url)))
+                .orElseGet(() -> localized.get("client-mod.no-download"));
+        player.sendMessage(localized.getJoined("client-mod.required", LobbyConnector.gameName(group, localized),
+                Placeholder.component("download", download)));
     }
 }

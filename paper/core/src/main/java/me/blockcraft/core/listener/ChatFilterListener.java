@@ -6,6 +6,7 @@ import me.blockcraft.common.chat.ChatFilter;
 import me.blockcraft.api.settings.PaperLanguage;
 import me.blockcraft.common.message.Messages;
 import me.blockcraft.common.moderation.AdLogRepository;
+import me.blockcraft.core.nick.Nicks;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.event.ClickEvent;
 import net.kyori.adventure.text.event.HoverEvent;
@@ -29,25 +30,28 @@ public final class ChatFilterListener implements Listener {
     private final String serverName;
     private final AdLogRepository adLog;
     private final Messages messages;
+    private final Nicks nicks;
 
-    public ChatFilterListener(Plugin plugin, ChatFilter filter, String serverName, AdLogRepository adLog, Messages messages) {
+    public ChatFilterListener(Plugin plugin, ChatFilter filter, String serverName, AdLogRepository adLog, Messages messages, Nicks nicks) {
         this.plugin = plugin;
         this.filter = filter;
         this.serverName = serverName;
         this.adLog = adLog;
         this.messages = messages;
+        this.nicks = nicks;
     }
 
     @EventHandler(ignoreCancelled = true)
     public void onChat(AsyncChatEvent event) {
         var player = event.getPlayer();
         String text = PlainTextComponentSerializer.plainText().serialize(event.message());
-        if (!player.hasPermission(ChatPermissions.WORDS_BYPASS) && filter.hasBlockedWord(text)) {
+        boolean coloured = ChatFormatListener.rendersColourCodes(player, nicks);
+        if (!player.hasPermission(ChatPermissions.WORDS_BYPASS) && filter.hasBlockedWord(text, coloured)) {
             ChatRefusal.refuse(plugin, event, PaperLanguage.messages(messages, event.getPlayer()).get("chat.word-filtered"));
             notifyStaff(player, text);
             return;
         }
-        if (!player.hasPermission(ChatPermissions.ADS_BYPASS) && filter.isAdvertisement(text)) {
+        if (!player.hasPermission(ChatPermissions.ADS_BYPASS) && filter.isAdvertisement(text, coloured)) {
             ChatRefusal.refuse(plugin, event, PaperLanguage.messages(messages, event.getPlayer()).getLines("chat.ad-filtered"));
             notifyStaff(player, text);
             adLog.add(player.getUniqueId(), serverName, text);

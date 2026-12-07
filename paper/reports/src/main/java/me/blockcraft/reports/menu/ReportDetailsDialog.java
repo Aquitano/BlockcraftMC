@@ -41,7 +41,10 @@ final class ReportDetailsDialog {
         if (ReportMenus.canPunish(staff, PunishmentType.BAN) || ReportMenus.canPunish(staff, PunishmentType.MUTE)) {
             buttons.add(button(messages, "menu.punish", placeholders, viewer -> menus.openPunish(viewer, report, reported)));
         }
-        buttons.add(button(messages, "menu.resolve", placeholders, viewer -> menus.resolve(viewer, report, reported)));
+        buttons.add(button(messages, "menu.resolve", placeholders, viewer -> menus.confirm(viewer,
+                messages.get("menu.title-report", placeholders), messages.get("menu.resolve-confirm", placeholders),
+                messages.get("menu.resolve", placeholders), confirmed -> menus.resolve(confirmed, report, reported),
+                back -> menus.openReport(back, report, reported))));
         dialog = Dialogs.create(messages.get("menu.title-report", placeholders),
                 List.of(
                         DialogBody.item(Items.head(report.reported()).build())

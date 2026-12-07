@@ -146,12 +146,14 @@ arena:
   back: "<prefix><white><player> <muted>ist zurück im Spiel."
   gave-up: "<prefix><white><player> <muted>ist nicht zurückgekommen."
   starting-in: "<prefix><muted>Die Runde startet in <accent><seconds> <muted><unit:'1#Sekunde|1<Sekunden'>."
-  restart-in: "<prefix><muted>Der Server startet in <error><seconds> <muted><unit:'1#Sekunde|1<Sekunden'> neu!"
+  restart-in: "<prefix><muted>Zurück zur Lobby in <accent><seconds> <muted><unit:'1#Sekunde|1<Sekunden'>."
+  restart-bar: "<muted>Zurück zur Lobby in <accent><seconds>s"
   next-round-in: "<prefix><muted>Die nächste Runde beginnt in <accent><seconds> <muted>Sekunden."
   next-round-here: "<prefix><muted>Bleib einfach hier, die nächste Runde beginnt auf diesem Server."
   next-round-bar: "<muted>Nächste Runde in <accent><seconds>s <dark>● <success>Bleib einfach hier"
   spectating: "<prefix><muted>Du schaust <accent><player> <muted>beim Spielen zu."
   running: "<prefix><muted>Die Runde läuft schon, du schaust zu. <pick> <lobby>"
+  eliminated: "<prefix><muted>Du bist ausgeschieden und schaust zu. <pick> <lobby>"
   running-pick: "<primary>[Spieler wählen]"
   running-pick-hover: "<muted>Wähle, wem du zuschauen willst."
   running-lobby: "<primary>[Zur Lobby]"
@@ -260,10 +262,11 @@ summary:
     coins: "<accent>+<coins> Coins"
     xp: "<success>+<xp> XP"
   compact: "<arrow><game> <dark>· <result> <dark>· <accent>+<coins> Coins <dark>· <success>+<xp> XP <dark>· <details>"
+  compact-xp: "<arrow><game> <dark>· <result> <dark>· <success>+<xp> XP <dark>· <details>"
   spectator: "<arrow><game> <dark>· <result> <dark>· <details>"
   result:
     win: "<success>Sieg"
-    lose: "<error>Niederlage"
+    lose: "<error>Niederlage <dark>· <muted>Gewinner<dark>: <white><winner>"
     draw: "<accent>Unentschieden"
     winner: "<muted>Gewinner<dark>: <white><winner>"
   game: "<arrow><primary><game>"
@@ -289,7 +292,7 @@ language:
   en-active: "English <green>✓"
 
 settings:
-  duel-invites: "Duelleinladungen erhalten"
+  duel-invites: "<arrow><primary>Duelleinladungen"
   pack-details: "Ressourcenpaket"
   pack-title: "<arrow><primary>Ressourcenpaket"
   pack-retry: "Erneut laden"
@@ -303,7 +306,7 @@ settings:
     declined: "<muted>Du hast das Ressourcenpaket abgelehnt."
     failed: "<error>Das Ressourcenpaket konnte nicht geladen werden."
   failed: "<prefix><error>Deine Einstellung konnte nicht gespeichert werden. Bitte versuche es erneut."
-  effects: "Lobby-Partikel und Vorschauen"
+  effects: "<arrow><primary>Lobby-Partikel und Vorschauen"
   title: "<arrow><primary>Einstellungen"
   save: "<success>Speichern"
   saved: "<prefix><muted>Einstellungen gespeichert."
@@ -411,7 +414,7 @@ profile:
   coins-lore:
     - "<muted>Köpfe, Hemden, Effekte und Premium kaufen."
     - "<muted>Level-Belohnungen verdienst du mit XP."
-    - "<click>Coin-Shop öffnen"
+    - "<click>Lobby-Shop öffnen"
   coins-hub-lore:
     - "<muted>Coins gibst du im Lobby-Shop aus."
     - "<muted>Dein Level bleibt dabei erhalten."
@@ -704,6 +707,7 @@ elo:
 # The title a killed player sees: what the kill cost them, then who beat them and the health that one had left.
 defeat:
   out: "<error>Ausgeschieden"
+  spectating: "<muted>Du schaust jetzt zu"
   life: "<accent>Ein Leben weniger"
   point: "<accent>Punkt verloren"
   respawn: "<accent>Getötet"

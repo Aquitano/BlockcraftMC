@@ -8,6 +8,7 @@ import com.velocitypowered.api.util.Favicon;
 import me.blockcraft.common.calendar.NetworkCalendar;
 import me.blockcraft.common.calendar.NetworkCalendar.Occasion;
 import me.blockcraft.common.message.Language;
+import me.blockcraft.build.BuildConstants;
 import me.blockcraft.common.message.Messages;
 import me.blockcraft.system.PlayerVisibility;
 import me.blockcraft.system.ProxySettings;
@@ -89,7 +90,8 @@ public final class MotdListener {
                     Formatter.number("online", online), Formatter.number("max", max)))));
             ping.description(firstLine.append(Component.newline()).append(messages.bilingual("motd.maintenance-line", Component.text(" / "))));
         } else {
-            ping.version(new ServerPing.Version(original.getVersion().getProtocol(), legacy(messages.bilingual("motd.wrong-version", Component.text(" / ")))));
+            ping.version(new ServerPing.Version(original.getVersion().getProtocol(), legacy(messages.bilingual("motd.wrong-version", Component.text(" / "),
+                    Placeholder.unparsed("version", BuildConstants.MINECRAFT)))));
             ping.description(firstLine.append(Component.newline()).append(secondLine(address)));
         }
         return ping.build();

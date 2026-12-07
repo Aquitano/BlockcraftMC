@@ -8,6 +8,7 @@ import me.blockcraft.system.PlayerVisibility;
 import me.blockcraft.system.SystemConfig;
 import me.blockcraft.system.SystemPermissions;
 import me.blockcraft.system.command.CommandSupport;
+import me.blockcraft.system.ignore.IgnoreList;
 import me.blockcraft.system.network.ServerDirectory;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.event.ClickEvent;
@@ -26,17 +27,19 @@ public final class JoinMeCommand {
     private final CommandSupport support;
     private final ProxyServer proxy;
     private final PlayerVisibility visibility;
+    private final IgnoreList ignores;
     private final SystemConfig config;
     private final ServerDirectory directory;
     private final Messages messages;
     private final Map<UUID, Integer> usesToday = new ConcurrentHashMap<>();
     private final Map<String, UUID> announcers = new ConcurrentHashMap<>();
 
-    public JoinMeCommand(CommandSupport support, ProxyServer proxy, PlayerVisibility visibility, SystemConfig config,
-                         ServerDirectory directory, Messages messages) {
+    public JoinMeCommand(CommandSupport support, ProxyServer proxy, PlayerVisibility visibility, IgnoreList ignores,
+                         SystemConfig config, ServerDirectory directory, Messages messages) {
         this.support = support;
         this.proxy = proxy;
         this.visibility = visibility;
+        this.ignores = ignores;
         this.config = config;
         this.directory = directory;
         this.messages = messages;
@@ -75,7 +78,9 @@ public final class JoinMeCommand {
         String server = CommandSupport.currentServer(player);
         announcers.put(server, player.getUniqueId());
         for (Player viewer : proxy.getAllPlayers()) {
-            announceTo(player, viewer, server);
+            if (!ignores.ignores(viewer, player)) {
+                announceTo(player, viewer, server);
+            }
         }
     }
 

@@ -22,6 +22,7 @@ import org.bukkit.util.BoundingBox;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -63,6 +64,7 @@ public final class Round implements Listener {
     private final List<Countdown> timers = new ArrayList<>();
     private final List<TimerBar> bars = new ArrayList<>();
     private final Map<UUID, Away> away = new HashMap<>();
+    private final Set<UUID> newlyOut = new HashSet<>();
     private final RejoinRepository rejoins;
     /** One queue for every hold and release, so a late write of one round never lands after the next round's. */
     private final SerialTasks<String> rejoinWrites;
@@ -70,6 +72,7 @@ public final class Round implements Listener {
     private boolean playsOn;
     private PlayArea playArea;
     private String map;
+    private UUID quitting;
     private Supplier<GameSidebar.Headcount> headcount = () -> new GameSidebar.Headcount(playerCount(), spectatorCount());
 
     public record PlayArea(World world, BoundingBox box) { }
@@ -168,12 +171,25 @@ public final class Round implements Listener {
 
     /**
      * A player who quits a running round mid-fight dies first, so that the game's own death handling credits the last
-     * hit and drops what they carried.
+     * hit and drops what they carried. While that death is handled, {@link #quitting} tells it apart from a fair one.
      */
     public void dieOnQuit(Player player) {
         if (phase == GamePhase.INGAME && players.contains(player.getUniqueId()) && !player.isDead()) {
-            player.setHealth(0.0);
+            quitting = player.getUniqueId();
+            try {
+                player.setHealth(0.0);
+            } finally {
+                quitting = null;
+            }
         }
+    }
+
+    /**
+     * Whether the player is dying because they quit: a win handed over this way, and what the quitter's death would
+     * otherwise earn, are not fair play, so that two accounts cannot farm them.
+     */
+    public boolean quitting(Player player) {
+        return player.getUniqueId().equals(quitting);
     }
 
     /** Returns whether the player was playing; leaving a running round counts as a loss, and as a death unless they left dead. */
@@ -185,6 +201,7 @@ public final class Round implements Listener {
     public boolean leave(Player player, boolean dies) {
         var id = player.getUniqueId();
         spectators.forget(id);
+        newlyOut.remove(id);
         bars.forEach(bar -> bar.hide(player));
         if (!players.remove(id)) {
             return false;
@@ -284,6 +301,7 @@ public final class Round implements Listener {
         players.remove(player.getUniqueId());
         spectators.add(player);
         summary.eliminate(player);
+        newlyOut.add(player.getUniqueId());
     }
 
     /**
@@ -295,14 +313,21 @@ public final class Round implements Listener {
             return false;
         }
         spectators.release(player);
+        newlyOut.remove(player.getUniqueId());
         players.add(player.getUniqueId());
         summary.revive(player);
         return true;
     }
 
-    /** Puts a spectator into the state they watch in; see {@link Spectators#watch}. */
+    /**
+     * Puts a spectator into the state they watch in; see {@link Spectators#watch}. Whoever is out of the running
+     * round is told so once, with the ways to watch or leave, unless the game keeps its kills secret.
+     */
     public void watch(Player player) {
         spectators.watch(player);
+        if (!player.isDead() && newlyOut.remove(player.getUniqueId()) && phase == GamePhase.INGAME && summary.tellOut(player)) {
+            spectators.eliminated(player);
+        }
     }
 
     /** For a game whose players leave the arena when the round ends: whoever respawns after the end goes there too. */
@@ -317,6 +342,7 @@ public final class Round implements Listener {
     @EventHandler(priority = EventPriority.MONITOR)
     public void onRespawn(PlayerRespawnEvent event) {
         var player = event.getPlayer();
+        summary.respawned(player);
         var respawnedIn = phase;
         if (respawnedIn != GamePhase.INGAME && respawnedIn != GamePhase.ENDING) {
             return;
@@ -480,7 +506,7 @@ public final class Round implements Listener {
         if (!endInPlace(player -> ProxyMessaging.play(plugin, player, api.server().group()))) {
             return false;
         }
-        timer(ServerRestart.start(plugin, arena, restartSeconds, summary::closeRespects, summary::offerReturn, summary::returningIn));
+        timer(ServerRestart.start(plugin, arena, restartSeconds, bars::add, summary::closeRespects, summary::offerReturn, summary::returningIn));
         return true;
     }
 
@@ -508,6 +534,7 @@ public final class Round implements Listener {
         }
         stop();
         summary.close();
+        newlyOut.clear();
         summary = nextSummary;
         players().forEach(summary::join);
         spectators.clearTargets();

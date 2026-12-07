@@ -20,6 +20,9 @@ import me.blockcraft.system.moderation.PrivateChatGate;
 import me.blockcraft.system.rank.ProxyRanks;
 import me.blockcraft.common.sound.FeedbackSound;
 import me.blockcraft.system.pack.NetworkPack;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.event.ClickEvent;
+import net.kyori.adventure.text.event.HoverEvent;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
 
@@ -103,19 +106,31 @@ public final class MessageCommand {
         if (!gate.allows(sender, text)) {
             return;
         }
-        var resolvers = TagResolver.resolver(
-                Placeholder.component("sender", ProxyRanks.displayName(sender, visibility.nick(sender))),
-                Placeholder.component("target", ProxyRanks.displayName(target, visibility.nick(target))),
-                Placeholder.component("message", CommandSupport.typedText(sender, text)));
-        target.sendMessage(choices.messages(messages, target).get("msg.to-target", resolvers));
+        var message = Placeholder.component("message", CommandSupport.typedText(sender, visibility, text));
+        target.sendMessage(choices.messages(messages, target).get("msg.to-target", message,
+                visibility.canSee(target, sender) ? Placeholder.component("sender", answerable(target, sender)) : name("sender", sender),
+                name("target", target)));
         if (choices.enabled(target, PlayerSetting.SOUNDS)) {
             target.playSound(FeedbackSound.NOTIFY.sound(NetworkPack.applied(target)));
         }
-        sender.sendMessage(choices.messages(messages, sender).get("msg.to-sender", resolvers));
+        sender.sendMessage(choices.messages(messages, sender).get("msg.to-sender", message,
+                name("sender", sender), Placeholder.component("target", answerable(sender, target))));
         if (afk.isAfk(target) && !visibility.isVanished(target)) {
             sender.sendMessage(choices.messages(messages, sender).get("msg.afk", Placeholder.unparsed("player", visibility.shownName(target))));
         }
         lastPartner.put(sender.getUniqueId(), target.getUniqueId());
         lastPartner.put(target.getUniqueId(), sender.getUniqueId());
+    }
+
+    private TagResolver name(String tag, Player player) {
+        return Placeholder.component(tag, ProxyRanks.displayName(player, visibility.nick(player)));
+    }
+
+    private Component answerable(Player viewer, Player partner) {
+        String shown = visibility.shownName(partner);
+        return ProxyRanks.displayName(partner, visibility.nick(partner))
+                .clickEvent(ClickEvent.suggestCommand("/msg " + shown + " "))
+                .hoverEvent(HoverEvent.showText(choices.messages(messages, viewer).get("msg.answer-hover",
+                        Placeholder.unparsed("player", shown))));
     }
 }

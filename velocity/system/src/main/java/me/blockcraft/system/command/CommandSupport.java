@@ -10,18 +10,20 @@ import com.velocitypowered.api.command.BrigadierCommand;
 import com.velocitypowered.api.command.CommandSource;
 import com.velocitypowered.api.proxy.Player;
 import com.velocitypowered.api.proxy.ProxyServer;
+import me.blockcraft.common.chat.ChatColourCodes;
 import me.blockcraft.common.message.Language;
 import me.blockcraft.common.message.Messages;
 import me.blockcraft.common.player.PlayerReference;
 import me.blockcraft.system.PlayerVisibility;
 import me.blockcraft.system.SystemPermissions;
 import me.blockcraft.system.rank.ProxyRanks;
+import net.kyori.adventure.audience.Audience;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
-import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
 
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
+import java.util.function.BiFunction;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Predicate;
@@ -66,11 +68,15 @@ public final class CommandSupport {
     }
 
     public void broadcast(ProxyServer proxy, Function<Messages, Component> render) {
+        broadcast(proxy, (viewer, catalog) -> render.apply(catalog));
+    }
+
+    public void broadcast(ProxyServer proxy, BiFunction<Audience, Messages, Component> render) {
         proxy.forEachAudience(audience -> {
             if (audience == proxy) {
-                proxy.getAllPlayers().forEach(player -> player.sendMessage(render.apply(messages(player))));
+                proxy.getAllPlayers().forEach(player -> player.sendMessage(render.apply(player, messages(player))));
             } else {
-                audience.sendMessage(render.apply(audience instanceof CommandSource source ? messages(source) : messages));
+                audience.sendMessage(render.apply(audience, audience instanceof CommandSource source ? messages(source) : messages));
             }
         });
     }
@@ -156,11 +162,18 @@ public final class CommandSupport {
         return source instanceof Player player ? PlayerReference.known(player.getUniqueId(), player.getUsername()) : PlayerReference.named("Console");
     }
 
-    /** What a player typed, with legacy {@code &} codes only for those who may colour public chat. */
-    public static Component typedText(Player sender, String text) {
-        return sender.hasPermission(SystemPermissions.CHAT_COLOR)
-                ? LegacyComponentSerializer.legacyAmpersand().deserialize(text)
-                : Component.text(text);
+    /** What a player typed, with legacy {@code &} codes only for those whose public chat is coloured too. */
+    public static Component typedText(Player sender, PlayerVisibility visibility, String text) {
+        return rendersColourCodes(sender, visibility) ? ChatColourCodes.render(text) : Component.text(text);
+    }
+
+    /** As on Paper: a worn nick turns the colours off, so they cannot give the wearer away. */
+    public static boolean rendersColourCodes(Player sender, PlayerVisibility visibility) {
+        return sender.hasPermission(SystemPermissions.CHAT_COLOR) && visibility.nick(sender).isEmpty();
+    }
+
+    public boolean rendersColourCodes(Player sender) {
+        return rendersColourCodes(sender, visibility);
     }
 
     public static String currentServer(Player player) {

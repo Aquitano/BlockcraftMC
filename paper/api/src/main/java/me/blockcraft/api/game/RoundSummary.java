@@ -86,6 +86,7 @@ public final class RoundSummary {
     private final Map<UUID, String> winners = new LinkedHashMap<>();
     private String opponentWinner;
     private final Set<UUID> resultViewers = new HashSet<>();
+    private final OutTitles outTitles = new OutTitles();
     private final Rivalries rivalries;
     private final Respects respects;
     private final Accusations accusations;
@@ -182,11 +183,32 @@ public final class RoundSummary {
     /** Out of the round for good, which books a loss whoever wins. */
     public void eliminate(Player player) {
         score(player).eliminated = true;
+        outTitles.eliminated(player.getUniqueId());
+    }
+
+    void respawned(Player player) {
+        outTitles.respawned(player.getUniqueId());
     }
 
     /** Back in the round after an elimination, so the loss it booked no longer stands. */
     void revive(Player player) {
         score(player).eliminated = false;
+        outTitles.revived(player.getUniqueId());
+    }
+
+    /**
+     * Heads an elimination that no defeat title named, as a fall with nobody to blame. False when kills are secret,
+     * for a game that tells its players they are out its own way.
+     */
+    boolean tellOut(Player player) {
+        if (secretKills) {
+            return false;
+        }
+        if (outTitles.takeUntitled(player.getUniqueId()) && defeatTitles) {
+            var localized = PaperLanguage.messages(messages, player);
+            moment(player, localized.get("defeat.out"), localized.get("defeat.spectating"));
+        }
+        return true;
     }
 
     /** A player who stepped out and never came back: a death and a loss, as a quit, unless they quit dead. */
@@ -245,6 +267,9 @@ public final class RoundSummary {
             case RESPAWN -> "defeat.respawn";
         }), localized.get("defeat.subtitle", Placeholder.component("killer", killer),
                 Placeholder.unparsed("hearts", hearts(health))));
+        if (defeat != Defeat.POINT) {
+            outTitles.killerNamed(victim.getUniqueId());
+        }
     }
 
     /** A line of the player's own recap, shown after their numbers. */
@@ -368,7 +393,7 @@ public final class RoundSummary {
                     : localized.get("summary.result.winner", Placeholder.unparsed("winner", names));
             var score = scores.get(player.getUniqueId());
             var result = localized.get(winners.containsKey(player.getUniqueId()) ? "summary.result.win"
-                    : winnerNames().isEmpty() ? "summary.result.draw" : "summary.result.lose");
+                    : winnerNames().isEmpty() ? "summary.result.draw" : "summary.result.lose", Placeholder.unparsed("winner", names));
             var lines = details(localized, score, winnerLine, curiosity.map(fact -> localized.get("curiosity." + fact.kind().key(),
                     Placeholder.unparsed("player", Bukkit.getPlayer(fact.player()).getName()), Formatter.number("value", fact.value()))));
             var details = detailsButton(player, lines);
@@ -552,7 +577,7 @@ public final class RoundSummary {
         }
 
         Component compact(Messages messages, Component game, Component result, Component details) {
-            return messages.get("summary.compact", Placeholder.component("game", game),
+            return messages.get(coins > 0 ? "summary.compact" : "summary.compact-xp", Placeholder.component("game", game),
                     Placeholder.component("result", result), Formatter.number("coins", coins), Formatter.number("xp", xp),
                     Placeholder.component("details", details));
         }

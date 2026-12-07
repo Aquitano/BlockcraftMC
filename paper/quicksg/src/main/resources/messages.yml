@@ -21,7 +21,7 @@ protection:
   fight: "<error>Schutzzeit vorbei <dark>● <primary>Kampf frei"
 
 game:
-  draw: "<prefix><error>Unentschieden, die Runde wird neu gestartet!"
+  draw: "<prefix><accent>Unentschieden! <muted>Niemand hat die Runde gewonnen."
 
 
 timer:

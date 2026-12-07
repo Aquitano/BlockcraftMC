@@ -89,7 +89,7 @@ public final class ClassMenu extends Menu {
         closeButton(ToolbarButton.LEFT);
         var name = Placeholder.component("faction", messages.get("faction." + faction.key() + ".name").colorIfAbsent(faction.text()));
         toolbar(ToolbarButton.MIDDLE, unseen(Items.of(Material.valueOf(faction.blocks().name() + "_BANNER")).name(messages.get("class.faction", name))
-                .lore(messages.getLines(factionChosen ? "class.faction-chosen" : "class.faction-likely")).hideAttributes().build()), ignored -> { });
+                .lore(messages.getLines(factionChosen ? "class.faction-chosen" : "class.faction-likely")).hideAttributes().build()));
         var role = Placeholder.component("class", messages.get(shown.messageKey(faction) + ".name"));
         toolbar(ToolbarButton.RIGHT, unseen(Items.of(Material.NAME_TAG).name(messages.get(isStart() ? "class.start.set" : "class.start.make", role))
                 .lore(messages.getLines(isStart() ? "class.start.set-lore" : "class.start.make-lore", role)).build()), player -> {
@@ -195,11 +195,6 @@ public final class ClassMenu extends Menu {
 
     private String plain(String key, TagResolver... resolvers) {
         return PlainTextComponentSerializer.plainText().serialize(messages.get(key, resolvers));
-    }
-
-    @Override
-    protected boolean isEnabled(Player player, int slot, InventoryClickEvent event) {
-        return !ToolbarButton.MIDDLE.covers(slot);
     }
 
     @Override

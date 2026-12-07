@@ -1,14 +1,17 @@
 package me.blockcraft.duell.game;
 
+import me.blockcraft.api.BlockcraftApi;
 import me.blockcraft.api.game.RoundSummary;
 import me.blockcraft.api.game.rush.RushArena;
 import me.blockcraft.api.game.rush.RushConfig;
 import me.blockcraft.api.game.rush.RushKit;
 import me.blockcraft.api.game.rush.RushSession;
 import me.blockcraft.api.settings.PaperLanguage;
+import me.blockcraft.api.sound.Sounds;
 import me.blockcraft.common.message.Messages;
 import net.kyori.adventure.text.minimessage.tag.resolver.Formatter;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
+import net.kyori.adventure.title.Title;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.event.player.PlayerRespawnEvent;
@@ -52,6 +55,9 @@ final class MlgRushDuelGame implements DuelGame {
                                 if (scorer != null) {
                                     PaperLanguage.broadcast(language -> messages.forLanguage(language).get("mlgrush.point", Placeholder.unparsed("player", scorer.getName()),
                                             Formatter.number("score", score), Formatter.number("target", config.scoreTarget())));
+                                    if (score < config.scoreTarget()) {
+                                        showPoint(scorer, score);
+                                    }
                                 }
                             }
                             scores[slot] = score;
@@ -65,6 +71,19 @@ final class MlgRushDuelGame implements DuelGame {
                     }
                 });
         PaperLanguage.broadcast(language -> messages.forLanguage(language).get("mlgrush.started", Formatter.number("target", config.scoreTarget())));
+    }
+
+    private void showPoint(Player scorer, int score) {
+        for (var id : participants) {
+            var viewer = Bukkit.getPlayer(id);
+            if (viewer == null) {
+                continue;
+            }
+            var localized = PaperLanguage.messages(messages, viewer);
+            var title = Title.title(localized.get("mlgrush.point-title", Placeholder.unparsed("player", scorer.getName())),
+                    localized.get("mlgrush.point-subtitle", Formatter.number("score", score), Formatter.number("target", config.scoreTarget())));
+            BlockcraftApi.get().notifications().important(viewer, title, viewer.equals(scorer) ? Sounds.NOTIFY : Sounds.LOSE);
+        }
     }
 
     @Override

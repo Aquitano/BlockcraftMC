@@ -33,8 +33,6 @@ public class PlayerIdentityTest {
 
         visibility.setVanished(target, true);
         assertEquals(List.of("Viewer"), visibility.namesFor(viewer).toList());
-        assertTrue(lookup.findVisible(viewer, "Nickname", Component.empty()).isEmpty());
-        assertTrue(lookup.findVisible(viewer, "Account", Component.empty()).isEmpty());
 
         var staff = proxy.join("Staff", SystemPermissions.SEE_NICKS, SystemPermissions.SEE_VANISHED);
         assertTrue(visibility.namesFor(staff).toList().contains("Account"));

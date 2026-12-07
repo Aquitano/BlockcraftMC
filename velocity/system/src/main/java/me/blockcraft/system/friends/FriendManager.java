@@ -6,6 +6,7 @@ import me.blockcraft.common.message.Messages;
 import me.blockcraft.common.network.ProxyMessage.FriendsReply;
 import me.blockcraft.common.settings.PlayerSetting;
 import me.blockcraft.common.sound.FeedbackSound;
+import me.blockcraft.system.LobbyConnector;
 import me.blockcraft.system.RequestButtons;
 import me.blockcraft.system.pack.NetworkPack;
 import me.blockcraft.system.PlayerChoices;
@@ -28,12 +29,15 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.stream.Collectors;
 
 /**
  * Friendships across the network. A friend is an account, not a session, so the list works for players who are
  * offline; a vanished friend counts as offline and a nicked one goes by their nick, like everywhere else.
  */
 public final class FriendManager {
+
+    private static final int LISTED_OFFLINE = 10;
 
     private record Notice(UUID player, UUID friend, LocalDate day) {
     }
@@ -79,6 +83,15 @@ public final class FriendManager {
                 sender.sendMessage(choices.messages(messages, sender).get("friends.already", named(target)));
                 return;
             }
+            if (repository.requestsTo(sender.getUniqueId(), config.friends().requestMinutes()).stream()
+                    .anyMatch(request -> request.uuid().equals(target.uuid()))) {
+                if (ignoresSender(target, sender)) {
+                    sender.sendMessage(choices.messages(messages, sender).get("friends.requests-disabled", named(target)));
+                } else {
+                    accept(sender, target);
+                }
+                return;
+            }
             int max = config.friends().max();
             if (repository.countFriends(sender.getUniqueId()) >= max) {
                 sender.sendMessage(choices.messages(messages, sender).get("friends.full", Formatter.number("max", max)));
@@ -88,8 +101,7 @@ public final class FriendManager {
                 sender.sendMessage(choices.messages(messages, sender).get("friends.target-full", named(target)));
                 return;
             }
-            if (!choices.enabled(target.uuid(), PlayerSetting.FRIEND_REQUESTS)
-                    || ignores.ignores(target.uuid(), sender.getUniqueId())) {
+            if (!takesRequests(target) || ignoresSender(target, sender)) {
                 sender.sendMessage(choices.messages(messages, sender).get("friends.requests-disabled", named(target)));
                 return;
             }
@@ -104,26 +116,40 @@ public final class FriendManager {
         });
     }
 
+    private boolean takesRequests(PlayerLookup.Target target) {
+        return target.online().isPresent()
+                ? choices.enabled(target.uuid(), PlayerSetting.FRIEND_REQUESTS)
+                : choices.storedEnabled(target.uuid(), PlayerSetting.FRIEND_REQUESTS);
+    }
+
+    private boolean ignoresSender(PlayerLookup.Target target, Player sender) {
+        return target.online().isPresent()
+                ? ignores.ignores(target.uuid(), sender.getUniqueId())
+                : ignores.storedIgnores(target.uuid(), sender.getUniqueId());
+    }
+
     public void accept(Player player, String name) {
         var requests = repository.requestsTo(player.getUniqueId(), config.friends().requestMinutes());
-        findRelated(player, name, requests, "friends.no-request").ifPresent(requester -> {
-            int max = config.friends().max();
-            if (repository.countFriends(player.getUniqueId()) >= max) {
-                player.sendMessage(choices.messages(messages, player).get("friends.full", Formatter.number("max", max)));
-                return;
-            }
-            if (repository.countFriends(requester.uuid()) >= max) {
-                player.sendMessage(choices.messages(messages, player).get("friends.target-full", named(requester)));
-                return;
-            }
-            if (!repository.accept(requester.uuid(), player.getUniqueId(), config.friends().requestMinutes())) {
-                player.sendMessage(choices.messages(messages, player).get("friends.no-request", named(requester)));
-                return;
-            }
-            player.sendMessage(choices.messages(messages, player).get("friends.accepted", named(requester)));
-            requester.online().ifPresent(online ->
-                    online.sendMessage(choices.messages(messages, online).get("friends.accepted-by", Placeholder.unparsed("player", shownName(player)))));
-        });
+        findRelated(player, name, requests, "friends.no-request").ifPresent(requester -> accept(player, requester));
+    }
+
+    private void accept(Player player, PlayerLookup.Target requester) {
+        int max = config.friends().max();
+        if (repository.countFriends(player.getUniqueId()) >= max) {
+            player.sendMessage(choices.messages(messages, player).get("friends.full", Formatter.number("max", max)));
+            return;
+        }
+        if (repository.countFriends(requester.uuid()) >= max) {
+            player.sendMessage(choices.messages(messages, player).get("friends.target-full", named(requester)));
+            return;
+        }
+        if (!repository.accept(requester.uuid(), player.getUniqueId(), config.friends().requestMinutes())) {
+            player.sendMessage(choices.messages(messages, player).get("friends.no-request", named(requester)));
+            return;
+        }
+        player.sendMessage(choices.messages(messages, player).get("friends.accepted", named(requester)));
+        requester.online().ifPresent(online ->
+                online.sendMessage(choices.messages(messages, online).get("friends.accepted-by", Placeholder.unparsed("player", shownName(player)))));
     }
 
     public void deny(Player player, String name) {
@@ -155,15 +181,26 @@ public final class FriendManager {
                 .clickEvent(ClickEvent.suggestCommand("/friend accept " + name))
                 .hoverEvent(HoverEvent.showText(choices.messages(messages, player).get("friends.list-request-hover", Placeholder.unparsed("player", name))))));
         var friends = entriesFor(player);
+        var localized = choices.messages(messages, player);
         if (friends.isEmpty()) {
-            player.sendMessage(choices.messages(messages, player).get("friends.list-empty"));
+            player.sendMessage(localized.get("friends.list-empty"));
             return;
         }
-        player.sendMessage(choices.messages(messages, player).get("friends.list-header", Formatter.number("count", friends.size()),
+        player.sendMessage(localized.get("friends.list-header", Formatter.number("count", friends.size()),
                 Formatter.number("max", config.friends().max())));
-        for (var friend : friends) {
-            player.sendMessage(choices.messages(messages, player).get(friend.online() ? "friends.list-online" : "friends.list-offline",
-                    Placeholder.unparsed("player", friend.name()), Placeholder.unparsed("server", friend.server())));
+        var byPresence = friends.stream().collect(Collectors.partitioningBy(FriendsReply.Entry::online));
+        for (var friend : byPresence.get(true)) {
+            var name = Placeholder.unparsed("player", friend.name());
+            player.sendMessage(localized.get("friends.list-online", name,
+                            Placeholder.component("server", LobbyConnector.titleOn(directory, friend.server(), localized)))
+                    .clickEvent(ClickEvent.runCommand("/friend jump " + friend.name()))
+                    .hoverEvent(HoverEvent.showText(localized.get("friends.list-online-hover", name))));
+        }
+        var offline = byPresence.get(false);
+        offline.stream().limit(LISTED_OFFLINE).forEach(friend ->
+                player.sendMessage(localized.get("friends.list-offline", Placeholder.unparsed("player", friend.name()))));
+        if (offline.size() > LISTED_OFFLINE) {
+            player.sendMessage(localized.get("friends.list-more-offline", Formatter.number("count", offline.size() - LISTED_OFFLINE)));
         }
     }
 
@@ -179,7 +216,7 @@ public final class FriendManager {
                 return;
             }
             String target = server.get().getServerInfo().getName();
-            var where = Placeholder.unparsed("server", target);
+            var where = Placeholder.component("server", LobbyConnector.titleOn(directory, target, choices.messages(messages, player)));
             switch (directory.enter(player.getUniqueId(), target)) {
                 case SEATED -> player.sendMessage(choices.messages(messages, player).get("friends.jumping", named(friend), where));
                 case WATCHING -> {

@@ -51,12 +51,15 @@ public final class PlayerLookup {
                 () -> players.byName(name).map(known -> new Target(known.uuid(), known.name(), Optional.empty())), unknown);
     }
 
-    /** Visibility applies before offline fallback, so hidden online accounts cannot be recovered by name. */
+    /**
+     * A player the asker may not see answers like an offline account, so vanish gives nothing away, while the account
+     * name behind a nick the asker sees stays unknown.
+     */
     public Optional<Target> findVisible(CommandSource asker, String name, Component unknown) {
-        return resolve(asker, name, visibility.matches(asker, name), () -> visibility.named(name).findAny().isPresent()
+        return resolve(asker, name, visibility.matches(asker, name), () -> visibility.named(name)
+                .anyMatch(player -> visibility.nick(player).isPresent() && visibility.canSee(asker, player))
                 ? Optional.empty()
-                : players.byName(name).filter(known -> proxy.getPlayer(known.uuid()).isEmpty())
-                        .map(known -> new Target(known.uuid(), known.name(), Optional.empty())), unknown);
+                : players.byName(name).map(known -> new Target(known.uuid(), known.name(), Optional.empty())), unknown);
     }
 
     /** The online player the asker means, as far as they may see them. */

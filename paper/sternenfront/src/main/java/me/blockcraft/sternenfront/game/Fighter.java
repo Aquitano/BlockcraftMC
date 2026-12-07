@@ -197,6 +197,7 @@ public final class Fighter {
         this.charges.clear();
         this.hero = hero;
         this.reinforcement = Optional.empty();
+        this.shots.deployed();
     }
 
     /** The uses of a class ability left in this life, full on each deployment. */
@@ -303,11 +304,15 @@ public final class Fighter {
         return faction == Faction.KOLONIEN ? republicReinforcement : Reinforcement.COMMANDO_DROID;
     }
 
-    public void cycleReinforcement(Faction faction) {
-        if (faction == Faction.KOLONIEN) {
-            republicReinforcement = republicReinforcement == Reinforcement.ARC_TROOPER
-                    ? Reinforcement.CLONE_COMMANDO : Reinforcement.ARC_TROOPER;
+    /** Switches the Republic card to its other unit; false for the Separatists, whose card has only one. */
+    public boolean cycleReinforcement(Faction faction) {
+        if (faction != Faction.KOLONIEN) {
+            return false;
         }
+        republicReinforcement = republicReinforcement == Reinforcement.ARC_TROOPER
+                ? Reinforcement.CLONE_COMMANDO : Reinforcement.ARC_TROOPER;
+        choosing = choosing.map(current -> current.reinforcement().isPresent() ? current.pick(republicReinforcement) : current);
+        return true;
     }
 
     public List<Ability> abilities(Faction faction) {

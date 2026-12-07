@@ -11,9 +11,11 @@ import me.blockcraft.common.moderation.WarnRepository;
 import me.blockcraft.common.player.PlayerReference;
 import me.blockcraft.system.PlayerLookup;
 import me.blockcraft.system.PlayerLookup.Target;
+import me.blockcraft.system.PlayerVisibility;
 import me.blockcraft.system.SystemConfig;
 import me.blockcraft.system.SystemPermissions;
 import me.blockcraft.system.command.CommandSupport;
+import net.kyori.adventure.audience.Audience;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.event.ClickEvent;
 import net.kyori.adventure.text.event.HoverEvent;
@@ -26,7 +28,9 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Function;
 
 /**
  * {@code /warn} warns an online player, or an offline one after confirming with the trailing "*" the click action
@@ -42,20 +46,30 @@ public final class WarnCommands {
     private record PendingClear(String players, Instant askedAt) {
     }
 
+    private record ForcedWarn(UUID target, Optional<String> reason, Instant at) {
+
+        boolean repeats(ForcedWarn earlier) {
+            return target.equals(earlier.target) && reason.equals(earlier.reason)
+                    && Duration.between(earlier.at, at).compareTo(CONFIRM_TTL) <= 0;
+        }
+    }
+
     private final CommandSupport support;
     private final ProxyServer proxy;
     private final PlayerLookup lookup;
+    private final PlayerVisibility visibility;
     private final WarnRepository warns;
     private final SystemConfig config;
     private final Messages messages;
-    private final Map<PlayerReference, String> lastForcedWarn = new ConcurrentHashMap<>();
+    private final Map<PlayerReference, ForcedWarn> lastForcedWarn = new ConcurrentHashMap<>();
     private final Map<PlayerReference, PendingClear> pendingClears = new ConcurrentHashMap<>();
 
-    public WarnCommands(CommandSupport support, ProxyServer proxy, PlayerLookup lookup, WarnRepository warns, SystemConfig config,
-                        Messages messages) {
+    public WarnCommands(CommandSupport support, ProxyServer proxy, PlayerLookup lookup, PlayerVisibility visibility,
+                        WarnRepository warns, SystemConfig config, Messages messages) {
         this.support = support;
         this.proxy = proxy;
         this.lookup = lookup;
+        this.visibility = visibility;
         this.warns = warns;
         this.config = config;
         this.messages = messages;
@@ -122,38 +136,51 @@ public final class WarnCommands {
             source.sendMessage(support.messages(source).get("warn.offline"));
             var placeholders = Placeholder.unparsed("player", target.get().name());
             source.sendMessage(support.messages(source).get("warn.offline-click", placeholders)
-                    .clickEvent(ClickEvent.runCommand("/warn " + target.get().name() + FORCE_SUFFIX))
+                    .clickEvent(ClickEvent.runCommand("/warn " + target.get().name() + FORCE_SUFFIX + reason.map(text -> " " + text).orElse("")))
                     .hoverEvent(HoverEvent.showText(messages.get("warn.offline-hover", placeholders))));
             return;
         }
-        String forcedWarn = argument.toLowerCase();
-        if (forcedWarn.equals(lastForcedWarn.put(issuer, forcedWarn))) {
+        var attempt = new ForcedWarn(target.get().uuid(), reason, Instant.now());
+        if (lastForcedWarn.merge(issuer, attempt, (earlier, next) -> next.repeats(earlier) ? earlier : next) != attempt) {
             return;
         }
-        apply(source, target.get(), reason);
+        try {
+            apply(source, target.get(), reason);
+        } catch (RuntimeException failure) {
+            lastForcedWarn.remove(issuer, attempt);
+            throw failure;
+        }
     }
 
     private void apply(CommandSource source, Target target, Optional<String> reason) {
+        String publicName = target.online().map(visibility::shownName).orElse(target.name());
         int count = warns.add(target.uuid(), reason, CommandSupport.sender(source));
-        var placeholders = TagResolver.resolver(
-                Placeholder.unparsed("player", target.name()),
+        Function<Audience, TagResolver> placeholders = viewer -> TagResolver.resolver(
+                Placeholder.unparsed("player", nameFor(viewer, target, publicName)),
                 Formatter.number("count", count),
                 Formatter.number("max", config.maxWarns()),
                 Placeholder.unparsed("reason", reason.orElse("")));
-        support.broadcast(proxy, catalog -> catalog.get(reason.isPresent() ? "warn.broadcast-reason" : "warn.broadcast", placeholders));
+        support.broadcast(proxy, (viewer, catalog) ->
+                catalog.get(reason.isPresent() ? "warn.broadcast-reason" : "warn.broadcast", placeholders.apply(viewer)));
         boolean limitReached = count >= config.maxWarns();
         target.online().ifPresent(player -> {
-            player.sendMessage(support.messages(player).get("warn.you-have", placeholders));
+            player.sendMessage(support.messages(player).get("warn.you-have", placeholders.apply(player)));
             if (limitReached) {
-                player.disconnect(support.messages(player).getJoined("warn.kick-screen", placeholders));
+                player.disconnect(support.messages(player).getJoined("warn.kick-screen", placeholders.apply(player)));
             }
         });
         if (limitReached) {
-            support.messages(source).getLines("warn.ban-hint", placeholders).forEach(source::sendMessage);
-            source.sendMessage(support.messages(source).get("warn.ban-click", placeholders)
-                    .clickEvent(ClickEvent.runCommand("/strafe " + target.name()))
-                    .hoverEvent(HoverEvent.showText(messages.get("warn.ban-hover", placeholders))));
+            var issuerPlaceholders = placeholders.apply(source);
+            support.messages(source).getLines("warn.ban-hint", issuerPlaceholders).forEach(source::sendMessage);
+            source.sendMessage(support.messages(source).get("warn.ban-click", issuerPlaceholders)
+                    .clickEvent(ClickEvent.runCommand("/strafe " + nameFor(source, target, publicName)))
+                    .hoverEvent(HoverEvent.showText(messages.get("warn.ban-hover", issuerPlaceholders))));
         }
+    }
+
+    /** Players read the nick, so a warn never unmasks it; the console and staff who see real names read the account. */
+    private String nameFor(Audience viewer, Target target, String publicName) {
+        return viewer instanceof CommandSource source && visibility.seesRealNames(source) ? target.name() : publicName;
     }
 
     private LiteralArgumentBuilder<CommandSource> confirmClear(String literal) {
@@ -224,14 +251,13 @@ public final class WarnCommands {
 
     private void list(CommandSource source) {
         var counts = warns.counts();
-        if (counts.size() > MAX_LISTED) {
-            source.sendMessage(support.messages(source).get("warns.too-many"));
-            return;
-        }
         source.sendMessage(support.messages(source).get("warns.list-header", Formatter.number("count", counts.size())));
-        for (var entry : counts) {
+        for (var entry : counts.subList(0, Math.min(counts.size(), MAX_LISTED))) {
             source.sendMessage(support.messages(source).get("warns.list-entry",
                     Placeholder.unparsed("player", entry.name()), Formatter.number("count", entry.count())));
+        }
+        if (counts.size() > MAX_LISTED) {
+            source.sendMessage(support.messages(source).get("warns.most", Formatter.number("shown", MAX_LISTED)));
         }
     }
 }

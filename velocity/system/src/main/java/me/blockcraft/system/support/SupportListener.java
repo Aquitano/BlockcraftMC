@@ -38,7 +38,7 @@ public final class SupportListener {
         }
         long waiting = sessions.waitingCount();
         if (waiting > 0) {
-            staff.sendMessage(support.messages(staff).get("support.waiting-on-join", Formatter.number("count", waiting))
+            staff.sendMessage(support.messages(staff).get("support.waiting-on-join", Formatter.number("count", waiting), Formatter.choice("unit", waiting))
                     .clickEvent(ClickEvent.runCommand(LIST_COMMAND)));
         }
     }

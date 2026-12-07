@@ -43,6 +43,7 @@ public final class ClientLink {
     private final SternenfrontGame game;
     private final ClientShots.Rules shotRules;
     private final Set<UUID> sieging = new HashSet<>();
+    private final ArsenalSends arsenalSends = new ArsenalSends();
 
     ClientLink(SternenfrontGame game, ClientShots.Rules shotRules) {
         this.game = game;
@@ -57,7 +58,11 @@ public final class ClientLink {
     public void receive(Player player, byte[] bytes) {
         Codec.decodeToServer(bytes).ifPresent(message -> {
             switch (message) {
-                case ToServer.Hello() -> game.clientHello(player);
+                case ToServer.Hello() -> {
+                    if (arsenalSends.answers(player.getUniqueId(), System.nanoTime())) {
+                        game.clientHello(player);
+                    }
+                }
                 case ToServer.Aim(boolean raised) -> game.clientAim(player, raised);
                 case ToServer.Trigger(boolean down) -> game.clientTrigger(player, down);
                 case ToServer.Shot shot -> game.clientShot(player, shot);
@@ -159,6 +164,11 @@ public final class ClientLink {
     void forget(Player player, Fighter fighter) {
         sieging.remove(player.getUniqueId());
         logTally(player, fighter);
+    }
+
+    /** The player's next connection brings a fresh mod, whose first {@code Hello} is answered. */
+    void quit(Player player) {
+        arsenalSends.forget(player.getUniqueId());
     }
 
     /** While the mod is tested, the log says how many of a life's shots the server refused, and why. */

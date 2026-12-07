@@ -36,7 +36,7 @@ menu:
   back: "<arrow><error>Back"
   close: "<arrow><error>Close"
 settings:
-  duel-invites: "Receive duel invitations"
+  duel-invites: "<arrow><primary>Duel invitations"
   pack-details: "Resource pack"
   pack-title: "<arrow><primary>Resource pack"
   pack-retry: "Download again"
@@ -50,7 +50,7 @@ settings:
     declined: "<muted>You declined the resource pack."
     failed: "<error>The resource pack could not be loaded."
   failed: "<prefix><error>Couldn't save your setting. Please try again."
-  effects: "Lobby particles and previews"
+  effects: "<arrow><primary>Lobby particles and previews"
   title: "<arrow><primary>Settings"
   save: "<success>Save"
   saved: "<prefix><muted>Settings saved."
@@ -81,10 +81,12 @@ arena:
   back: "<prefix><white><player> <muted>is back in the game."
   gave-up: "<prefix><white><player> <muted>didn't rejoin."
   starting-in: "<prefix><muted>The round starts in <accent><seconds> <muted><unit:'1#second|1<seconds'>."
-  restart-in: "<prefix><muted>The server restarts in <error><seconds> <muted><unit:'1#second|1<seconds'>!"
+  restart-in: "<prefix><muted>Back to the lobby in <accent><seconds> <muted><unit:'1#second|1<seconds'>."
+  restart-bar: "<muted>Back to the lobby in <accent><seconds>s"
   next-round-in: "<prefix><muted>The next round starts in <accent><seconds> <muted>seconds."
   spectating: "<prefix><muted>You're spectating <accent><player><muted>."
   running: "<prefix><muted>The round is already underway. You're spectating. <pick> <lobby>"
+  eliminated: "<prefix><muted>You're out and spectating now. <pick> <lobby>"
   watching: "<muted>You're watching <accent><player><muted>."
   tracker:
     - " "
@@ -160,7 +162,7 @@ profile:
   coins-lore:
     - "<muted>Buy heads, shirts, effects, and Premium."
     - "<muted>Earn level rewards with XP."
-    - "<click>Open coin shop"
+    - "<click>Open Lobby Shop"
   coins-hub-lore:
     - "<muted>Spend coins in the lobby shop."
     - "<muted>Spending coins doesn't change your level."
@@ -258,10 +260,11 @@ summary:
     coins: "<accent>+<coins> coins"
     xp: "<success>+<xp> XP"
   compact: "<arrow><game> <dark>· <result> <dark>· <accent>+<coins> coins <dark>· <success>+<xp> XP <dark>· <details>"
+  compact-xp: "<arrow><game> <dark>· <result> <dark>· <success>+<xp> XP <dark>· <details>"
   spectator: "<arrow><game> <dark>· <result> <dark>· <details>"
   result:
     win: "<success>Win"
-    lose: "<error>Loss"
+    lose: "<error>Loss <dark>· <muted>Winner<dark>: <white><winner>"
     draw: "<accent>Draw"
     winner: "<muted>Winner<dark>: <white><winner>"
   game: "<arrow><primary><game>"
@@ -286,6 +289,7 @@ welcome:
   start: "<success>Let's play"
 defeat:
   out: "<error>Eliminated"
+  spectating: "<muted>You're spectating now"
   life: "<accent>Life lost"
   point: "<accent>Point lost"
   respawn: "<accent>Killed"

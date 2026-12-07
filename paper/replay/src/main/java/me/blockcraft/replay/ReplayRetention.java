@@ -6,10 +6,12 @@ import org.slf4j.Logger;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.LinkOption;
+import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.Set;
 import java.util.UUID;
 
@@ -23,6 +25,28 @@ final class ReplayRetention {
                       Set<UUID> active, Instant now, Logger logger) {
         if (!Files.isDirectory(config.directory(), LinkOption.NOFOLLOW_LINKS)) {
             return;
+        }
+        var recordings = new HashMap<UUID, Long>();
+        try (var files = Files.newDirectoryStream(config.directory(), "*.part")) {
+            var expired = now.minusSeconds(config.limits().maxDurationTicks() / 20L + 3600);
+            for (Path path : files) {
+                var name = path.getFileName().toString();
+                if (!name.matches("[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\\.part")
+                        || !Files.isRegularFile(path, LinkOption.NOFOLLOW_LINKS)) {
+                    continue;
+                }
+                try {
+                    if (Files.getLastModifiedTime(path, LinkOption.NOFOLLOW_LINKS).toInstant().isBefore(expired)) {
+                        Files.deleteIfExists(path);
+                    } else {
+                        recordings.put(UUID.fromString(name.substring(0, 36)), Files.size(path));
+                    }
+                } catch (NoSuchFileException finished) {
+                    continue;
+                }
+            }
+        } catch (IOException error) {
+            logger.warn("Could not remove expired incomplete replays", error);
         }
         var archives = new ArrayList<Archive>();
         try (var files = Files.newDirectoryStream(config.directory(), "*.bcr")) {
@@ -46,8 +70,11 @@ final class ReplayRetention {
             logger.warn("Could not read replay favourites; retention waits for the next run", error);
             return;
         }
+        archives.forEach(archive -> recordings.remove(archive.id()));
         archives.sort(Comparator.comparing(Archive::modified));
-        long total = archives.stream().filter(archive -> !favourites.contains(archive.id())).mapToLong(Archive::bytes).sum();
+        long recording = recordings.values().stream().mapToLong(Long::longValue).sum();
+        long total = recording + archives.stream().filter(archive -> !favourites.contains(archive.id())).mapToLong(Archive::bytes).sum();
+        long budget = config.maxStoredBytes() - config.limits().maxArchiveBytes();
         int recoveries = 0;
         for (var archive : archives) {
             if (Thread.currentThread().isInterrupted()) {
@@ -62,7 +89,7 @@ final class ReplayRetention {
                     continue;
                 }
                 if (!active.contains(archive.id()) && (archive.modified().isBefore(now.minus(config.retention()))
-                        || total > config.maxStoredBytes())) {
+                        || total > budget)) {
                     repository.remove(archive.id());
                     if (Files.deleteIfExists(archive.path())) {
                         total -= archive.bytes();
@@ -77,18 +104,6 @@ final class ReplayRetention {
             } catch (IOException | RuntimeException error) {
                 logger.warn("Could not maintain replay {}", archive.id(), error);
             }
-        }
-        try (var files = Files.newDirectoryStream(config.directory(), "*.part")) {
-            var expired = now.minusSeconds(config.limits().maxDurationTicks() / 20L + 3600);
-            for (Path path : files) {
-                if (path.getFileName().toString().matches("[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\\.part")
-                        && Files.isRegularFile(path, LinkOption.NOFOLLOW_LINKS)
-                        && Files.getLastModifiedTime(path, LinkOption.NOFOLLOW_LINKS).toInstant().isBefore(expired)) {
-                    Files.deleteIfExists(path);
-                }
-            }
-        } catch (IOException error) {
-            logger.warn("Could not remove expired incomplete replays", error);
         }
     }
 }

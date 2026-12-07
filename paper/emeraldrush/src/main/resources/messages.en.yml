@@ -34,7 +34,7 @@ shopping:
   ends: "<prefix><muted>The <white>shopping phase <muted>ends in <accent><seconds><muted> seconds!"
 deathmatch:
   started: "<prefix><muted>The deathmatch has started!"
-  draw: "<prefix><error>It's a draw. The round will restart!"
+  draw: "<prefix><accent>It's a draw! <muted>Nobody won the round."
 timer:
   search: "<emeraldrush>Mining phase <dark>● <white><time>"
   shopping: "<emeraldrush>Shopping phase <dark>● <white><seconds>s"

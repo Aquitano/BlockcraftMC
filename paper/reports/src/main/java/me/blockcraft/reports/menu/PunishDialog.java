@@ -56,14 +56,21 @@ final class PunishDialog {
             if (!ReportMenus.canPunish(staff, entry.type())) {
                 continue;
             }
+            // The later placeholder of a name wins, so the entry's reason has to follow the report's.
             var entryPlaceholders = TagResolver.resolver(
+                    placeholders,
                     Formatter.number("number", entry.number()),
                     Placeholder.unparsed("reason", entry.reason()),
-                    Placeholder.component("type", messages.get("menu.punish-type." + entry.type().name().toLowerCase())),
-                    placeholders);
+                    Placeholder.component("type", messages.get("menu.punish-type." + entry.type().name().toLowerCase())));
             buttons.add(ActionButton.builder(messages.get("menu.punish-entry", entryPlaceholders))
                     .tooltip(Component.join(JoinConfiguration.newlines(), messages.getLines("menu.punish-entry-lore", entryPlaceholders)))
-                    .action(Dialogs.action(viewer -> menus.punish(viewer, report, entry)))
+                    .action(Dialogs.action((viewer, view) -> {
+                        var typed = custom(view);
+                        menus.confirm(viewer, messages.get("menu.title-punish", placeholders),
+                                messages.get("punish.confirm", entryPlaceholders), messages.get("menu.punish"),
+                                confirmed -> menus.punish(confirmed, report, entry),
+                                back -> menus.openPunish(back, report, reported, typed));
+                    }))
                     .build());
         }
         buttons.add(Dialogs.button(messages.get("punish.custom"), (viewer, view) -> menus.punish(viewer, report, reported, custom(view))));

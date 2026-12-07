@@ -397,6 +397,7 @@ public final class BattleEffects {
 
     /** Flash, shockwave, thrown ground and smoke that stays a moment, for anything that blows up. */
     public void explosion(Location at, Faction faction, double radius) {
+        game.distantBattle().blast(at);
         var world = at.getWorld();
         world.spawnParticle(Particle.EXPLOSION, at, 3, radius * 0.2, radius * 0.1, radius * 0.2, 0, null, true);
         if (!enabled) {

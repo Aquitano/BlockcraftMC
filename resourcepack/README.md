@@ -85,7 +85,16 @@ client. [AGENTS.md](AGENTS.md) gives the completion rules.
   marks at twice the resolution, centred between the middle texels, with a nearly clear texel in each cell's last
   column; `UiFontTest` checks that each still takes no room. The hit marks (`HitMarker`: hit, headshot and kill at
   `U+E23A` to `U+E23C`, then weak point, break and riposte at `U+E23D` to `U+E23F`) live in the base pack, since
-  Zombies draws them too; the arcs, spread ticks and readiness marks stay with Sternenfront.
+  Zombies draws them too; the arcs, spread ticks and readiness marks stay with Sternenfront. Zombies draws them at half
+  size (`HitMarker.Size.HALF`, `U+E270` to `U+E275` from `crosshair_marks_half.png`), four texels to a font pixel, so
+  one pixel of the art fills one GUI pixel and must sit on the GUI's pixel grid. The title's origin is a corner of the
+  crosshair's middle pixel, its lower right on an even GUI size and its upper left on an odd one, which the server
+  cannot know. `HudArt` therefore draws the half-size marks pixel by pixel round the corner where each cell's middle
+  columns and rows meet, mirrored across it, so they sit half a GUI pixel off the crosshair's middle on any GUI size,
+  as the full marks do; `UiFontTest` checks the mirror. A subtitle's line lies 5 font pixels below the origin and the
+  client draws a glyph's top 7 minus its ascent below the line, so the 16-pixel art needs an ascent of 20; the client
+  rejects an ascent above a glyph's height, so the half-size cells are 80 texels tall, 20 font pixels, with the art at
+  the top. Each advances 17, which `UiFont.centredBehindHalf` expects.
 - **Sounds.** World sounds must be mono, because the client places only mono sounds in the world. Each script replaces
   only its own entries in `sounds.json`.
 - **Portraits.** `SternenfrontArt.java` renders the role cards into `resourcepack/art/sternenfront` from the class
@@ -222,8 +231,9 @@ the same corners and tints in the same order.
 - The story dialogue panel uses the bottom-centre space, which ends `HudPanel.BOTTOM_CENTRE_BOTTOM` above the screen's
   bottom, just over the hearts.
 - Zombies' weapon panel uses the bottom-right corner with the base pack's `blockcraft:zombies/weapon` font.
-  `BOTTOM_RIGHT_DOUBLED` draws it twice as large where the GUI leaves room beside the hotbar, which a 16:9 screen at its
-  automatic scale does at 1080 rows but not at 720, 1440 or 2160. `HudArt` draws each gun's icon from its pack model, so
+  `BOTTOM_RIGHT_DOUBLED` draws it twice as large where the doubled panel clears the hotbar and takes at most 15% of
+  the GUI's width, on a GUI at least 854 wide: a 16:9 screen up to GUI scale 2 at 1080 rows and up to scale 3 at 1440,
+  never at its automatic scale. `HudArt` draws each gun's icon from its pack model, so
   a changed gun model needs `assets.py generate hud`.
 - Zombies' station screens come from `StationArt` (family `stations`), a chest screen per layout with a line font for
   each height a card writes at. `StationScreen` lays the cards out from the same numbers, which `StationScreenTest`

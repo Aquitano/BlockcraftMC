@@ -412,7 +412,8 @@ public final class EnderGamesGame implements KitPlayers, RoundHost.Game {
         summary.death(victim);
         round.eliminate(victim);
         abilities.forget(victim);
-        Tasks.later(plugin, 1L, () -> checkWinner(false));
+        boolean quit = round.quitting(victim);
+        Tasks.later(plugin, 1L, () -> checkWinner(quit));
         round.respawn(victim, 1L);
         refreshAll();
     }

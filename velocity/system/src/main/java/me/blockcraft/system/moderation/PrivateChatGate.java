@@ -64,12 +64,13 @@ public final class PrivateChatGate {
         if (!mutes.allows(sender)) {
             return false;
         }
-        if (!sender.hasPermission(SystemPermissions.CHAT_WORDS_BYPASS) && filter.hasBlockedWord(text)) {
+        boolean coloured = support.rendersColourCodes(sender);
+        if (!sender.hasPermission(SystemPermissions.CHAT_WORDS_BYPASS) && filter.hasBlockedWord(text, coloured)) {
             sender.sendMessage(messages.get("private-chat.word-filtered"));
             notifyStaff(sender, text);
             return false;
         }
-        if (!sender.hasPermission(SystemPermissions.CHAT_ADS_BYPASS) && filter.isAdvertisement(text)) {
+        if (!sender.hasPermission(SystemPermissions.CHAT_ADS_BYPASS) && filter.isAdvertisement(text, coloured)) {
             messages.getLines("private-chat.ad-filtered").forEach(sender::sendMessage);
             notifyStaff(sender, text);
             logAdvertisement(sender, text);

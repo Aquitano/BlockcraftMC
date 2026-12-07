@@ -15,7 +15,13 @@ hub:
   already: "<prefix><error>You're already in the lobby."
   connecting: "<prefix><success>Connecting you to the <accent>lobby<success>."
 client-mod:
-  required: <prefix><error><game> <error>needs the current Blockcraft mod. Install Fabric Loader, Fabric API and the latest Blockcraft mod for Minecraft 26.3, then reconnect.
+  required:
+    - "<prefix><error><game> <error>needs the current Blockcraft mod."
+    - "<bullet><muted>Minecraft 26.3 with Fabric Loader and Fabric API"
+    - "<bullet><muted>Blockcraft mod: <download>"
+    - "<muted>Install everything and reconnect."
+  download: "<hover:show_text:'<muted>Opens the download page in your browser'><accent><u>Download</u></hover>"
+  no-download: "<muted>ask on Discord <accent><discord>"
 play:
   games:
     quicksg: <quicksg>QuickSG
@@ -32,10 +38,14 @@ play:
     ttt2: <ttt>TTT 2
     skywars: <skywars>SkyWars
     archive: <archive>Time Capsule
+    lobby: Lobby
+    story: <primary>Mission
+    replay: Replay
   usage: '<prefix><error>Usage: /play \<game>'
   starting: "<prefix><muted>The server for <game> <muted>is starting. You'll connect when it's ready, in about a minute."
   waiting: "<prefix><muted>The server for <game> <muted>is starting. You'll connect when it's ready."
   start-failed: "<prefix><error>Could not start the server for <game><error>. Try again shortly."
+  busy: "<prefix><muted>Too many games are running right now, so <game> <muted>can't start yet. Try again in a few minutes."
   unavailable: "<prefix><muted>No round of <game> <muted>is open right now. Try again shortly."
   no-room-for-party: "<prefix><muted>No round of <game> <muted>has room for your whole party of <accent><count> players<muted>."
   already: "<prefix><error>You're already on this server."
@@ -47,11 +57,12 @@ login:
   maintenance:
     - "<prefix><muted>You can't join <error><ip> <muted>right now."
     - " <muted>The network is undergoing <error>maintenance<muted>."
+    - " <muted>News on Discord: <accent><discord>"
   full:
     - "<prefix><muted>The server has reached its <error>player limit <muted>of <error><max><muted>."
-    - "<error>"
-    - "<muted>Only <error>players <muted>with the <error>Premium rank <muted>can still <error>join."
-    - "<muted>Discord: <error><discord>"
+    - ""
+    - "<muted>With the <premium>Premium rank <muted>you can still join:"
+    - "<accent><shop>"
   error:
     - "<prefix><muted>The database for <error><ip> <muted>is currently unavailable."
     - " <muted>Try again in a few minutes."
@@ -68,6 +79,7 @@ msg:
   nobody-to-answer: "<prefix><error>You haven't messaged anyone yet."
   to-target: "<white><sender> <success>» <target><muted>: <white><message>"
   to-sender: "<white><sender> <error>« <target><muted>: <white><message>"
+  answer-hover: "<muted>Click to answer <accent><player><muted>."
   afk: "<prefix><accent><player> <muted>is AFK and can read your message later."
 ignore:
   usage:
@@ -133,7 +145,7 @@ party:
   member-left: "<primary>Party <arrow><reset><accent><player> <error>left the party."
   full: "<primary>Party <arrow><reset><error>The party is full."
   invited: "<primary>Party <arrow><reset><success>You invited <accent><player><success> to the party."
-  invite-received: "<primary>Party <arrow><reset><accent><player><success> invited you to their party."
+  invite-received: "<primary>Party <arrow><reset><accent><player><success> invited you to their party. <muted>The invite lasts <seconds> seconds."
   invite-buttons: "<primary>Party <arrow><reset><buttons>"
   invite-accept-hover: "<accent>Click to accept the invitation."
   invite-deny-hover: "<muted>Click to decline the invitation."
@@ -157,8 +169,8 @@ party:
   chat-usage: "<primary>Party <arrow><reset><muted>Enter a message to send to your party."
   chat-empty: "<primary>Party <arrow><reset><muted>The message can't be empty."
   leader-moved: "<primary>Party <arrow><reset><success>The party joined <accent><server><success>."
-  following: "<primary>Party <arrow><reset><success>The party is joining <accent><server><success>."
-  no-room: "<primary>Party <arrow><reset><error>There is no room for you on <accent><server><error>, so you are staying here."
+  following: "<primary>Party <arrow><reset><success>You follow the party to <accent><server><success>."
+  no-room: "<primary>Party <arrow><reset><accent><server> <error>has no room left for you, so you are staying here."
 
 prefix: "<primary><ip> <dark>» <reset>"
 player-only: "<error>Only players can use this command!"
@@ -180,10 +192,10 @@ kicked-to-lobby: "<prefix><muted>You were <error>disconnected <muted>from <game>
 kicked-to-lobby-no-reason: "<prefix><muted>You were <error>disconnected <muted>from <game><muted>."
 resource-pack:
   retrying: "<muted>The download failed. Retrying."
-  unsupported-profile: "<error>No resource pack profile is available for this destination yet.<newline><muted>Please reconnect."
+  unsupported-profile: "<error>This game mode is not reachable right now.<newline><muted>Try again later or tell us on Discord:<newline><accent><discord>"
   prompt: "<primary><ip> <muted>requires our resource pack for <white>custom menus and icons<muted>."
   unavailable: "<error>Our resource pack is currently unavailable.<newline><muted>Please try again later."
-  declined: "<error>Blockcraft requires the resource pack.<newline><muted>Enable server resource packs for Blockcraft and reconnect."
+  declined: "<error>Blockcraft requires the resource pack.<newline><muted>Multiplayer, select the server, Edit,<newline><muted>Server Resource Packs: <white>Enabled<muted>.<newline><muted>Then reconnect."
   failed: "<error>The resource pack could not load.<newline><muted>Check your connection and reconnect."
   timeout: "<error>The resource pack took too long to load.<newline><muted>Check your connection and reconnect."
 broadcast:
@@ -225,6 +237,8 @@ help:
 - ''
 - ' <accent>Server'
 - '  <click:suggest_command:''/report ''><hover:show_text:''<muted>Staff will review your report.''><primary>/report <Player> <muted>- <white>Report a player.</hover></click>'
+- '  <click:suggest_command:''/support''><hover:show_text:''<muted>A staff member helps you in chat.''><primary>/support <muted>- <white>Ask staff for help.</hover></click>'
+- '  <click:suggest_command:''/regeln''><hover:show_text:''<muted>What is allowed on the network and what is not.''><primary>/regeln <muted>- <white>Read the rules.</hover></click>'
 - '  <click:suggest_command:''/discord''><hover:show_text:''<muted>Find help and news on Discord.''><primary>/discord <muted>- <white>Open Discord or link your account.</hover></click>'
 - '  <click:suggest_command:''/premium''><hover:show_text:''<muted>Use /premium for shop ranks and /yt for the YouTuber rank.''><primary>/premium /yt <muted>- <white>Learn about ranks.</hover></click>'
 - '  <click:suggest_command:''/ping''><hover:show_text:''<muted>Your connection latency in milliseconds.''><primary>/ping <muted>- <white>View your ping.</hover></click>'
@@ -251,11 +265,11 @@ ping:
   - "<prefix><muted>Your ping is <success><ping> ms<muted>. The ender pearl came by mail."
   - "<prefix><muted>Your ping is <success><ping> ms<muted>. Measured without a redstone repeater."
   - "<prefix><muted>Your ping is <success><ping> ms<muted>. The villager calls that delivery time."
-online: "<prefix><muted>There are <accent><count> <muted>players online."
-mod: "<prefix><muted>There are <accent><count> <muted>staff members online."
+online: "<prefix><muted>There <unit:'0#are|1#is|1<are'> <accent><count> <muted><unit:'0#players|1#player|1<players'> online."
+mod: "<prefix><muted>There <unit:'0#are|1#is|1<are'> <accent><count> <muted><unit:'0#staff members|1#staff member|1<staff members'> online."
 seen:
   usage: '<prefix><muted>Usage: <error>/seen \<player>'
-  online: "<prefix><accent><player> <muted>is online on <accent><server><muted>."
+  online: "<prefix><accent><player> <muted>is online <dark>● <accent><server>"
   offline: "<prefix><accent><player> <muted>was last online <accent><time> <muted>ago."
 playtime:
   total: "<prefix><accent><player> <muted>has played for <accent><time><muted>."
@@ -317,12 +331,14 @@ friends:
   list-empty: '<primary>Friends <arrow><reset><muted>No friends yet. <accent>/friend add \<player>'
   list-online: "<bullet><success><player> <dark>● <muted><server>"
   list-offline: "<bullet><muted><player> <dark>● <muted>Offline"
+  list-online-hover: "<muted>Click to join <accent><player><muted>."
+  list-more-offline: "<bullet><muted>and <accent><count> <muted>more offline"
   list-request: "<bullet><accent><player> <muted>wants to be your friend."
   list-request-hover: "<accent>Click to accept <player>."
   offline: "<primary>Friends <arrow><reset><muted><player> <muted>is not online."
   already-there: "<primary>Friends <arrow><reset><muted>You're already on the same server as <accent><player><muted>."
   unavailable: "<primary>Friends <arrow><reset><error>The server <accent><player> <error>is on isn't accepting players."
-  jumping: "<primary>Friends <arrow><reset><success>Joining <accent><player> <success>on <accent><server><success>."
+  jumping: "<primary>Friends <arrow><reset><success>Joining <accent><player> <dark>● <accent><server>"
   watching: "<primary>Friends <arrow><reset><success>The round for <accent><player> <success>has already started <dark>● <success>spectating on <accent><server><success>."
   joined: "<primary>Friends <arrow><reset><success><player> <success>is now online."
   joined-anniversary: "<primary>Friends <arrow><reset><success><player> <success>is online and celebrating <accent><years> years <ip><success>."
@@ -338,7 +354,7 @@ duel:
     in-queue: "<prefix><error>You're waiting for a ranked duel. <muted>Use /ranked leave to stop."
     vanished: "<prefix><error>You cannot challenge anyone while vanished."
   pending: "<prefix><error>You already have a pending challenge. <muted>Use /duel cancel to withdraw it."
-  cooldown: "<prefix><error>Wait <accent><seconds> seconds<error> before challenging again."
+  cooldown: "<prefix><error>Wait <accent><seconds> <unit:'0#seconds|1#second|1<seconds'><error> before challenging again."
   target-busy: "<prefix><accent><player> <error>cannot be challenged right now. <muted>Both players must be in a lobby with no party or queue."
   expired: "<prefix><error>This duel invitation has expired."
   invitation: "<prefix><accent><player> <muted>challenges you: <mode> <dark>· <combat> <dark>· <muted>Best of <games>. Click to accept or hit back in the Duel Zone. This invitation expires in <seconds> seconds."
@@ -363,25 +379,25 @@ duel:
     mlgrush: "<duell>MLG Rush"
     throw: "<duell>Throw Fight"
 report:
-  usage: "<error>Reports <arrow><reset>Usage: <error>/report [player] [reason] [details]"
+  usage: "<error>Reports <arrow><reset><muted>Usage: <error>/report [player] [reason] [details]"
   notify:
-    status-on: "<error>Reports <arrow><reset>Notifications: <success>ON"
-    status-off: "<error>Reports <arrow><reset>Notifications: <error>OFF"
-    disabled: "<error>Reports <arrow><reset>Report notifications are now <error>OFF<reset>."
-    already-disabled: "<error>Reports <arrow><reset>Report notifications are already <error>OFF<reset>."
-    enabled: "<error>Reports <arrow><reset>Report notifications are now <success>ON<reset>."
-    already-enabled: "<error>Reports <arrow><reset>Report notifications are already <success>ON<reset>."
-    usage: "<error>Reports <arrow><reset>Toggle notifications with <error>/report notify [on|off]"
+    status-on: "<error>Reports <arrow><reset><muted>Notifications: <success>ON"
+    status-off: "<error>Reports <arrow><reset><muted>Notifications: <error>OFF"
+    disabled: "<error>Reports <arrow><reset><muted>Report notifications are now <error>OFF<reset>."
+    already-disabled: "<error>Reports <arrow><reset><muted>Report notifications are already <error>OFF<reset>."
+    enabled: "<error>Reports <arrow><reset><muted>Report notifications are now <success>ON<reset>."
+    already-enabled: "<error>Reports <arrow><reset><muted>Report notifications are already <success>ON<reset>."
+    usage: "<error>Reports <arrow><reset><muted>Toggle notifications with <error>/report notify [on|off]"
     failed: "<error>Reports <arrow><reset><error>Could not save your setting. Try again."
   unknown-player: "<error>Reports <arrow><reset><error>This player is unknown or not visible."
-  self: "<error>Reports <arrow><reset>You cannot report yourself!"
-  exists: "<error>Reports <arrow><reset>You've already reported this player!"
-  invalid-player: "<error>Reports <arrow><reset>That isn't a valid player name."
-  reason-too-long: "<error>Reports <arrow><reset>Your reason must be at most <error><bold><max> <reset><muted>characters."
-  error: "<error>Reports <arrow><reset>Could not save your report. Try again later."
-  cooldown: "<error>Reports <arrow><reset>You can use this command again in <error><bold><seconds> <reset><muted>seconds."
-  success: "<error>Reports <arrow><reset><muted>You reported <error><bold><player><reset><muted> successfully."
-  claimed: "<error>Reports <arrow><reset><muted>A staff member is reviewing your report <accent>#<id><muted>. Thank you for your help!"
+  self: "<error>Reports <arrow><reset><muted>You cannot report yourself!"
+  exists: "<error>Reports <arrow><reset><muted>You've already reported this player!"
+  invalid-player: "<error>Reports <arrow><reset><muted>That isn't a valid player name."
+  reason-too-long: "<error>Reports <arrow><reset><muted>Your reason must be at most <error><bold><max> <reset><muted>characters."
+  error: "<error>Reports <arrow><reset><muted>Could not save your report. Try again later."
+  cooldown: "<error>Reports <arrow><reset><muted>You can use this command again in <error><bold><seconds> <reset><muted><unit:'0#seconds|1#second|1<seconds'>."
+  success: "<error>Reports <arrow><reset><muted>You reported <error><bold><player><reset><muted>. The team will look into it."
+  claimed: "<error>Reports <arrow><reset><muted>A staff member is now looking into your report. Thank you for your help!"
   offline-server: Offline
   claim:
     taken: "<error>Reports <arrow><reset><muted>You're now handling report <accent>#<id><muted>."
@@ -411,7 +427,7 @@ moderation:
   issuer-outranks: <prefix><error>This was issued by someone who outranks you.
   error: <prefix><error>Could not save this punishment. Try again.
 ban:
-  use-strafe: <prefix><error>Use <accent>/strafe
+  use-strafe: <prefix><muted>Use <accent>/strafe \<player> \<number>
   notify:
   - <error><bold>Punishment <arrow><reset><error><player><muted> was banned from the <error>network <muted>.
   - '<error><bold>Punishment <arrow><reset><muted>Reason: <error><reason>'
@@ -440,7 +456,7 @@ ban:
   - ' <muted>or on TeamSpeak:'
   - ' <accent><teamspeak>'
 mute:
-  use-strafe: <prefix><muted>Use <error>/strafe \<name> \<reason>
+  use-strafe: <prefix><muted>Use <accent>/strafe \<player> \<number>
   notify:
   - <prefix><muted>Player <error><player> <muted>was muted.
   - '<prefix><muted>Reason: <error><reason>'
@@ -611,10 +627,12 @@ stafflog:
 strafe:
   unknown-number: <error><bold>Punishment <arrow><reset><error>Unknown number.
   unbannable: <error><bold>Punishment <arrow><reset><error>You cannot ban this player!
+  permanent-active: <error><bold>Punishment <arrow><reset><error>This player is already banned permanently. A shorter punishment does not replace the ban.
   overwrite: <error><bold>Punishment <arrow><reset><error>This player already has a punishment. It will be replaced…
   done: <error><bold>Punishment <arrow><reset><success>Punishment issued.
   list-header: <error><bold>Punishments <dark>| <muted>/strafe \<player> \<number>
   list-entry: ' <accent><number> <dark>| <type> <dark>| <white><reason> <dark>| <muted><duration>'
+  list-entry-hover: <muted>Picks punishment <accent><number> <muted>for <accent><player>
 strike:
   usage: <prefix><error>Incorrect usage. <muted>Use <accent>/strike \<player> \<reason>
   offline: <prefix><error>This player isn't online!
@@ -666,11 +684,11 @@ warns:
   entry: <prefix><muted>#<number> <dark>| <white><reason> <dark>| <muted>by <accent><issuer>
   no-reason: <muted>no reason
   unknown-issuer: <muted>unknown
-  too-many: <prefix><error>There are too many players to display.<accent>
+  most: <prefix><muted>Showing only the <accent><shown> <muted>players with the most warnings.
   list-header: <dark>----------<primary>Warnings (<count>)<dark>----------
   list-entry: '<prefix><accent>  <player>: <error><count>'
 werbung:
-  too-many: <prefix><error>There are too many messages to display.<accent>
+  newest: <prefix><muted>Showing the latest <accent><shown> <muted>entries.
   header: <prefix><dark>---------<primary><count> filtered messages saved.<dark>----------
   entry: '<prefix><error><player> <muted>(<server>): <error><message>'
   cleared: <prefix><muted><count>Deleted <count> entries.
@@ -738,7 +756,7 @@ chatslow:
   disabled: <prefix><muted>Chat is no longer <accent>slowed<muted>.
 bc:
   usage: <prefix><muted>Use <error>/bc \<message>
-  cooldown: <prefix><muted>You can use this command again in <error><bold><seconds> <reset><muted>seconds.
+  cooldown: "<prefix><muted>You can use this command again in <error><bold><seconds> <reset><muted><unit:'0#seconds|1#second|1<seconds'>."
   format:
   - ''
   - <error>BlockCast <dark><bold>•» <reset><muted><message>
@@ -747,7 +765,7 @@ motd:
   brand: '         <dark><strikethrough>   </strikethrough> <primary><bold><ip></bold> <dark><strikethrough>   </strikethrough>'
   maintenance-version: <error>Maintenance <muted><online><dark>/<muted><max>
   maintenance-line: <muted>The network is in <error>maintenance<muted>!
-  wrong-version: <error><bold>Wrong version!
+  wrong-version: <error>Only <version>
   sample:
   - <accent><ip>
   - '<muted>Online: <accent><online><dark>/<muted><max>'
@@ -797,12 +815,13 @@ wartungen:
   kick-screen:
   - <prefix><muted>The <error><ip> network <muted>is now in maintenance<error>.
   - ' <muted>You cannot <error>join <muted>the <error>network <muted>right now.'
+  - ' <muted>News on Discord: <accent><discord>'
 restart:
   countdown-60: <prefix><muted>The <error><ip> network <muted>restarts in <error>one minute<muted>.
   countdown-30: <prefix><muted>The <error><ip> network <muted>restarts in <error>30 seconds<muted>.
   countdown-10: <prefix><muted>The <error><ip> network <muted>restarts in <error>10 seconds<muted>.
   countdown-5: <prefix><muted>The <error><ip> network <muted>restarts in <error>5 seconds<muted>.
-  kick-screen: <prefix><muted>The server is restarting.
+  kick-screen: <prefix><muted>The network is restarting and will be back shortly.
   already-pending: <prefix><error>A restart is already underway.
 rank:
   usage: '<prefix><muted>Usage: <error>/rank \<player> [rank] [duration]'
@@ -994,7 +1013,7 @@ support:
   supporter-offline: "<primary>Support <arrow><reset><error>The staff member who accepted your request is offline."
   empty-message: "<primary>Support <arrow><reset><error>Enter a valid message."
   chat: "<error><player>: <muted><message>"
-  waiting-on-join: "<primary>Support <arrow><reset><accent><count> <muted>requests are waiting. <accent>Click <muted>to see the list."
+  waiting-on-join: "<primary>Support <arrow><reset><accent><count> <muted><unit:'0#requests are|1#request is|1<requests are'> waiting. <accent>Click <muted>to see the list."
   list-empty: "<primary>Support <arrow><reset><muted>There are no open support requests right now."
   list-header: "<primary>Support <arrow><reset><muted>Open support requests: <accent><count>"
   list-waiting: "<primary>Support <arrow><reset><error>Waiting <muted>for <accent><waited><muted>: <accent><player> <dark>(<accent>Click to take<dark>)"

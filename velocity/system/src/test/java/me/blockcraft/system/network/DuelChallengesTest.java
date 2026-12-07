@@ -72,8 +72,8 @@ public class DuelChallengesTest {
         var ignores = new IgnoreList(null);
         var parties = new PartyManager(proxy.server, visibility, choices, ignores, directory, messages);
         var lobby = new LobbyConnector(directory, parties, config, messages, Optional.empty(), choices,
-                new ClientModGate(Set.of(), directory, messages, choices, NOPLogger.NOP_LOGGER));
-        var ranked = new RankedQueue(proxy.server, directory, lobby, parties, Optional.empty(), null,
+                new ClientModGate(new SystemConfig.ClientMod(Set.of(), Optional.empty()), directory, messages, choices, NOPLogger.NOP_LOGGER));
+        var ranked = new RankedQueue(proxy.server, directory, lobby, parties, visibility, Optional.empty(), null,
                 config.ranked().queue(), messages, null, clock, choices);
         challenges = new DuelChallenges(proxy.server, directory, lobby, parties, ranked, visibility, choices,
                 ignores, Optional.empty(), messages, clock, config);
@@ -200,7 +200,7 @@ public class DuelChallengesTest {
         proxy.connect(sender, "lobby-1");
         clock.now = clock.now.plusSeconds(4);
         challenges.request(sender, "Target");
-        assertEquals(messages.get("duel.cooldown", Formatter.number("seconds", 6)), proxy.received(sender).getLast());
+        assertEquals(messages.get("duel.cooldown", Formatter.number("seconds", 6), Formatter.choice("unit", 6)), proxy.received(sender).getLast());
     }
 
     @Test

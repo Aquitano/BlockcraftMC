@@ -560,7 +560,8 @@ public final class Duel {
 
     private GameScoreboard.Board board(Messages messages) {
         return new GameScoreboard.Board(modeLine(messages), mapLine(messages),
-                roundTimer == null ? config.countdowns().round() : roundTimer.remaining(), tourProgress(messages));
+                roundTimer == null ? config.countdowns().round() : roundTimer.remaining(), tourProgress(messages),
+                series != null ? series.challenged() : challenge != null);
     }
 
     private Component modeLine(Messages messages) {
@@ -730,7 +731,7 @@ public final class Duel {
                     Formatter.number("total", series.schedule().size())));
         }
         return isLobby() && selectedFormat() == DuelSeries.Format.TOUR
-                ? List.of(messages.get("tour.format-tour")) : List.of();
+                ? List.of(messages.get(challenge != null ? "challenge.best-of-three" : "tour.format-tour")) : List.of();
     }
 
     private Optional<Component> tourScore(Player player) {
@@ -742,7 +743,7 @@ public final class Duel {
     private Component tourResult(Messages messages, Optional<Player> winner) {
         var mode = Placeholder.component("mode", modeName(messages, this.mode));
         return winner.map(player -> messages.get("tour.game-win", Placeholder.unparsed("player", player.getName()), mode))
-                .orElseGet(() -> messages.get("tour.game-draw", mode));
+                .orElseGet(() -> messages.get(series.challenged() ? "challenge.game-draw" : "tour.game-draw", mode));
     }
 
     private void finishGame(DuelSeries completed, int index, Optional<UUID> winner) {
@@ -765,8 +766,9 @@ public final class Duel {
                 PaperLanguage.broadcast(language -> messages.forLanguage(language).pick("round.draw"));
             }
             if (isTour()) {
-                round.players().forEach(player -> summary.note(player, PaperLanguage.messages(messages, player).get("tour.result-note",
-                        Formatter.number("score", series.wins(player.getUniqueId())), Formatter.number("games", series.schedule().size()))));
+                var note = series.challenged() ? "challenge.result-note" : "tour.result-note";
+                round.players().forEach(player -> summary.note(player, PaperLanguage.messages(messages, player).get(note,
+                        Formatter.number("score", series.wins(player.getUniqueId())), Formatter.number("games", series.gameIndex()))));
             }
             endRound();
             return;

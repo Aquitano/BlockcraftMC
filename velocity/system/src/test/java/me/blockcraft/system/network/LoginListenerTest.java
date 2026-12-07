@@ -45,9 +45,9 @@ public class LoginListenerTest {
         var messages = Messages.load(folder.getRoot().toPath(), () -> getClass().getResourceAsStream("/messages.yml"));
         var choices = new PlayerChoices(null);
         var lobby = new LobbyConnector(directory, null, config, messages, Optional.empty(), choices,
-                new ClientModGate(Set.of(), directory, messages, choices, NOPLogger.NOP_LOGGER));
+                new ClientModGate(new SystemConfig.ClientMod(Set.of(), Optional.empty()), directory, messages, choices, NOPLogger.NOP_LOGGER));
         var listener = new LoginListener(this, proxy.server, config, null, null, null, null, lobby, null,
-                null, new Anniversaries(config.calendar(), null), messages, LoggerFactory.getLogger(LoginListenerTest.class), choices,
+                null, new Anniversaries(proxy.server, config.calendar(), null), messages, LoggerFactory.getLogger(LoginListenerTest.class), choices,
                 null, null);
 
         for (var game : List.of("bedwars", "knockbackffa")) {

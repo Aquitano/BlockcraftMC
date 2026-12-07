@@ -11,7 +11,7 @@ menu:
   favourite-add: "<right>Save permanently as a favorite"
   favourite-remove: "<right>Remove from favorites"
   lore:
-    - "<muted><date:'dd.MM.yyyy HH:mm'> <dark>· <muted><seconds> seconds"
+    - "<muted><date:'dd.MM.yyyy HH:mm'> <dark>· <muted><duration> min"
     - "<result>"
     - "<muted><id>"
     - "<left>Watch recording"

@@ -9,9 +9,9 @@ import org.bukkit.inventory.ItemStack;
 
 final class PremiumMenu extends Menu {
 
-    private static final int TRAILS_SLOT = 1;
-    private static final int AREA_SLOT = 6;
-    private static final int PETS_SLOT = 7;
+    private static final int TRAILS_SLOT = 2;
+    private static final int AREA_SLOT = 4;
+    private static final int PETS_SLOT = 6;
 
     private final Menus menus;
 
@@ -28,7 +28,7 @@ final class PremiumMenu extends Menu {
     @Override
     protected void onClick(Player player, int slot, ItemStack clicked, InventoryClickEvent event) {
         switch (slot) {
-            case TRAILS_SLOT -> menus.openTrails(player);
+            case TRAILS_SLOT -> menus.openTrails(player, menus::openPremium);
             case AREA_SLOT -> menus.warp(player, LobbyLocation.PREMIUM);
             case PETS_SLOT -> menus.openPets(player);
             default -> close(player);

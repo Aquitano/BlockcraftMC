@@ -37,16 +37,15 @@ public final class WerbungCommand {
 
     private void list(CommandSource source) {
         var entries = adLog.list();
-        if (entries.size() > MAX_LISTED) {
-            source.sendMessage(support.messages(source).get("werbung.too-many"));
-            return;
-        }
         source.sendMessage(support.messages(source).get("werbung.header", Formatter.number("count", entries.size())));
-        for (var entry : entries) {
+        for (var entry : entries.subList(Math.max(0, entries.size() - MAX_LISTED), entries.size())) {
             source.sendMessage(support.messages(source).get("werbung.entry",
                     Placeholder.unparsed("player", lookup.nameOf(entry.player()).orElse(entry.player().toString())),
                     Placeholder.unparsed("server", entry.server()),
                     Placeholder.unparsed("message", entry.message())));
+        }
+        if (entries.size() > MAX_LISTED) {
+            source.sendMessage(support.messages(source).get("werbung.newest", Formatter.number("shown", MAX_LISTED)));
         }
     }
 

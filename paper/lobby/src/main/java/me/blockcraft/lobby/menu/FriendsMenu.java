@@ -1,6 +1,7 @@
 package me.blockcraft.lobby.menu;
 
 import me.blockcraft.api.item.Items;
+import me.blockcraft.api.pack.MenuState;
 import me.blockcraft.api.menu.ListMenu;
 import me.blockcraft.api.pack.MenuIcon;
 import me.blockcraft.api.proxy.ProxyMessaging;
@@ -134,11 +135,12 @@ final class FriendsMenu extends ListMenu<FriendsMenu.Row> {
                 var lore = new ArrayList<>(messages.getLines(friend.online()
                                 ? friend.watching() ? "friends.watching-lore" : "friends.online-lore" : "friends.offline-lore",
                         Placeholder.unparsed("server", friend.server()), Placeholder.unparsed("player", friend.name())));
-                lore.add(messages.get(friend.days() == 1 ? "friends.since-one" : "friends.since",
+                lore.add(messages.get(friend.days() == 0 ? "friends.since-today" : friend.days() == 1 ? "friends.since-one" : "friends.since",
                         Formatter.number("days", friend.days())));
                 yield Items.head(friend.name())
                         .name(messages.get(friend.online() ? "friends.online" : "friends.offline",
                                 Placeholder.unparsed("player", friend.name())))
+                        .state(friend.online() ? MenuState.AVAILABLE : MenuState.OFFLINE)
                         .lore(lore)
                         .build();
             }

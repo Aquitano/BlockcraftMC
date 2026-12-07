@@ -224,8 +224,14 @@ public final class Powers {
         return true;
     }
 
+    /** Whether the ability can start at all, targets aside: a saber throw needs a lit blade that is not already flying. */
+    public boolean ready(Player player, HeroAbility ability) {
+        return ability != HeroAbility.SABER_THROW
+                || Sabers.isLit(player.getInventory().getItem(0)) && flights.stream().noneMatch(flight -> flight.thrower().equals(player));
+    }
+
     private boolean throwSaber(Player player, Faction faction, Hero hero, long tick) {
-        if (!Sabers.isLit(player.getInventory().getItem(0)) || flights.stream().anyMatch(flight -> flight.thrower().equals(player))) {
+        if (!ready(player, HeroAbility.SABER_THROW)) {
             return false;
         }
         var eye = player.getEyeLocation();

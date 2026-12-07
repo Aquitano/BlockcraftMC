@@ -324,7 +324,7 @@ public final class DeployMenu extends Menu {
      * Why the last click was refused, unless the game rerouted a paid unit since; else that a paid unit lost its
      * confirmation to another spawn; else nothing once
      * the deployment is queued; else, while a paid pick waits for its confirmation, whom the player lands as without
-     * one; else over the cards how they choose.
+     * one; else over the cards how they choose, and over the map after a fall a tip from the field manual.
      */
     private DeployScreen.Hint hint(Fighter.Choosing.Step open, DeployScreen.Status.State state, Optional<DeployScreen.Special> pick) {
         var deployment = game.deployment();
@@ -341,8 +341,8 @@ public final class DeployMenu extends Menu {
         if (pick.isPresent()) {
             return new DeployScreen.Hint(Optional.of(plain("deploy.screen.fallback", deployment.fallback(viewer))), DeployScreen.Hint.Tone.COST);
         }
-        return new DeployScreen.Hint(Optional.of(plain("deploy.screen.hint")).filter(ignored -> open == Fighter.Choosing.Step.UNIT),
-                DeployScreen.Hint.Tone.HELP);
+        return new DeployScreen.Hint(open == Fighter.Choosing.Step.UNIT ? Optional.of(plain("deploy.screen.hint"))
+                : deployment.tip(viewer).map(PlainTextComponentSerializer.plainText()::serialize), DeployScreen.Hint.Tone.HELP);
     }
 
     /** Why a spawn is the recommended one, in a few words. */

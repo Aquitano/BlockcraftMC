@@ -5,7 +5,6 @@ import me.blockcraft.api.BlockcraftApi;
 import me.blockcraft.api.cosmetic.ChatTag;
 import me.blockcraft.api.cosmetic.ChatTagChoice;
 import me.blockcraft.api.proxy.ProxyMessaging;
-import me.blockcraft.api.shop.Unlocks;
 import me.blockcraft.api.sound.Sounds;
 import me.blockcraft.api.task.Tasks;
 import me.blockcraft.common.coins.CoinsRepository;
@@ -32,6 +31,7 @@ import java.util.UUID;
  */
 public final class Secrets {
 
+    private static final long RETRY_TICKS = 200L;
     private static final Title.Times TITLE_TIMES = Title.Times.times(Duration.ofMillis(500), Duration.ofSeconds(1), Duration.ofMillis(500));
 
     private record Found(int balance, int found, boolean first, boolean explorer) {
@@ -39,20 +39,15 @@ public final class Secrets {
 
     private final Plugin plugin;
     private final Messages messages;
-    private final Unlocks unlocks;
-    private final CoinsRepository coins;
     private final int reward;
-    private final UnlockRewards rewards;
     private final Map<UUID, Set<Secret>> alreadyFound = new HashMap<>();
+    /** One set per session: a write still pending from before a rejoin finds its set replaced and stops. */
     private final Map<UUID, Set<Secret>> searching = new HashMap<>();
 
-    public Secrets(Plugin plugin, Messages messages, Unlocks unlocks, CoinsRepository coins, int reward) {
+    public Secrets(Plugin plugin, Messages messages, int reward) {
         this.plugin = plugin;
         this.messages = messages;
-        this.unlocks = unlocks;
-        this.coins = coins;
         this.reward = reward;
-        this.rewards = new UnlockRewards(BlockcraftApi.get().database());
     }
 
     /** A secret the player has found since joining is answered from memory: a sign can be clicked as fast as they like. */
@@ -66,7 +61,6 @@ public final class Secrets {
     }
 
     private void find(Player player, Secret secret, boolean quiet) {
-        var api = BlockcraftApi.get();
         var uuid = player.getUniqueId();
         if (alreadyFound.getOrDefault(uuid, Set.of()).contains(secret)) {
             if (!quiet) {
@@ -74,23 +68,35 @@ public final class Secrets {
             }
             return;
         }
-        if (!searching.computeIfAbsent(uuid, ignored -> EnumSet.noneOf(Secret.class)).add(secret)) {
+        var pending = searching.computeIfAbsent(uuid, ignored -> EnumSet.noneOf(Secret.class));
+        if (!pending.add(secret)) {
             return;
         }
+        record(player, secret, quiet, pending, true);
+    }
+
+    /**
+     * A find cannot be repeated on purpose, so a failed write is tried again for as long as the player stays. Every row
+     * of a find commits together, so a retry never meets half of an earlier attempt.
+     */
+    private void record(Player player, Secret secret, boolean quiet, Set<Secret> pending, boolean firstAttempt) {
+        var api = BlockcraftApi.get();
+        var uuid = player.getUniqueId();
         var name = api.realName(player);
-        Tasks.async(plugin, () -> {
-            if (!rewards.grant(uuid, name, secret.item(), reward)) {
+        Tasks.async(plugin, () -> api.database().transaction(sql -> {
+            if (!UnlockRewards.grant(sql, uuid, name, secret.item(), reward)) {
                 return Optional.<Found>empty();
             }
-            var owned = unlocks.owned(uuid, Secret.ITEM_PREFIX);
+            var owned = Set.copyOf(sql.queryList("SELECT item FROM bc_unlocks WHERE player_uuid = ? AND item ^@ ?",
+                    row -> row.getString("item"), uuid, Secret.ITEM_PREFIX));
             boolean explorer = Secret.forExplorer().allMatch(each -> owned.contains(each.item()))
-                    && unlocks.unlock(uuid, ChatTagChoice.of(ChatTag.EXPLORER).item());
-            boolean first = api.database().update("INSERT INTO bc_secret_firsts (item, player_uuid) VALUES (?, ?) ON CONFLICT DO NOTHING",
+                    && UnlockRewards.grant(sql, uuid, name, ChatTagChoice.of(ChatTag.EXPLORER).item(), 0);
+            boolean first = sql.update("INSERT INTO bc_secret_firsts (item, player_uuid) VALUES (?, ?) ON CONFLICT DO NOTHING",
                     secret.item(), uuid) > 0;
-            return Optional.of(new Found(coins.get(uuid), owned.size(), first, explorer));
-        }, found -> {
-            searching.getOrDefault(uuid, EnumSet.noneOf(Secret.class)).remove(secret);
-            if (!player.isOnline()) {
+            return Optional.of(new Found(CoinsRepository.get(sql, uuid), owned.size(), first, explorer));
+        }), found -> {
+            pending.remove(secret);
+            if (searching.get(uuid) != pending) {
                 return;
             }
             alreadyFound.computeIfAbsent(uuid, ignored -> EnumSet.noneOf(Secret.class)).add(secret);
@@ -99,7 +105,19 @@ public final class Secrets {
                     player.sendMessage(PaperLanguage.messages(messages, player).get("secrets.already-found"));
                 }
             });
-        }, () -> searching.getOrDefault(uuid, EnumSet.noneOf(Secret.class)).remove(secret));
+        }, () -> {
+            if (searching.get(uuid) != pending) {
+                return;
+            }
+            if (firstAttempt) {
+                player.sendMessage(PaperLanguage.messages(messages, player).get("secrets.save-retry"));
+            }
+            Tasks.later(plugin, RETRY_TICKS, () -> {
+                if (searching.get(uuid) == pending) {
+                    record(player, secret, quiet, pending, false);
+                }
+            });
+        });
     }
 
     public void forget(Player player) {

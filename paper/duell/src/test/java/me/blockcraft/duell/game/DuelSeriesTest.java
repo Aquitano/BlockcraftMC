@@ -29,6 +29,9 @@ public class DuelSeriesTest {
         assertTrue(series.complete(1, Optional.of(FIRST)));
         assertTrue(series.finished());
         assertEquals(Optional.of(FIRST), series.winner());
+        assertEquals(2, series.gameIndex());
+        assertTrue(series.challenged());
+        assertFalse(new DuelSeries(List.of(FIRST, SECOND), TOUR).challenged());
         assertFalse(series.complete(2, Optional.of(SECOND)));
         var single = DuelSeries.challenge(List.of(FIRST, SECOND), game, 1);
         single.complete(0, Optional.of(SECOND));

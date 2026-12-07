@@ -21,10 +21,10 @@ kicked-to-lobby: "<prefix><muted>Deine <error>Verbindung <muted>zu <game> <muted
 kicked-to-lobby-no-reason: "<prefix><muted>Deine <error>Verbindung <muted>zu <game> <muted>wurde getrennt."
 resource-pack:
   retrying: "<muted>Der Download ist fehlgeschlagen. Wir versuchen es erneut."
-  unsupported-profile: "<error>Für dieses Ziel ist noch kein Texturenpaket-Profil verfügbar.<newline><muted>Bitte verbinde dich erneut."
+  unsupported-profile: "<error>Dieser Spielmodus ist gerade nicht erreichbar.<newline><muted>Versuche es später erneut oder melde es im Discord:<newline><accent><discord>"
   prompt: "<primary><ip> <muted>braucht unser Texturenpaket für <white>eigene Menüs und Symbole<muted>."
   unavailable: "<error>Unser Texturenpaket ist gerade nicht verfügbar.<newline><muted>Bitte versuche es später erneut."
-  declined: "<error>Blockcraft benötigt das Texturenpaket.<newline><muted>Aktiviere Server-Ressourcenpakete für Blockcraft und verbinde dich erneut."
+  declined: "<error>Blockcraft benötigt das Texturenpaket.<newline><muted>Mehrspieler, Server auswählen, Bearbeiten,<newline><muted>Server-Ressourcenpakete: <white>Aktiviert<muted>.<newline><muted>Dann verbinde dich erneut."
   failed: "<error>Das Texturenpaket konnte nicht geladen werden.<newline><muted>Prüfe deine Verbindung und verbinde dich erneut."
   timeout: "<error>Das Laden des Texturenpakets hat zu lange gedauert.<newline><muted>Prüfe deine Verbindung und verbinde dich erneut."
 help:
@@ -55,6 +55,8 @@ help:
   - ""
   - " <accent>Server"
   - "  <click:suggest_command:'/report '><hover:show_text:'<muted>Das Team sieht sich deine Meldung an.'><primary>/report <Spieler> <muted>- <white>Melde einen verdächtigen Spieler.</hover></click>"
+  - "  <click:suggest_command:'/support'><hover:show_text:'<muted>Ein Teammitglied hilft dir im Chat weiter.'><primary>/support <muted>- <white>Bitte das Team um Hilfe.</hover></click>"
+  - "  <click:suggest_command:'/regeln'><hover:show_text:'<muted>Was auf dem Netzwerk erlaubt ist und was nicht.'><primary>/regeln <muted>- <white>Lies die Regeln.</hover></click>"
   - "  <click:suggest_command:'/discord'><hover:show_text:'<muted>Auf dem Discord findest du Hilfe und Neuigkeiten.'><primary>/discord <muted>- <white>Öffne den Discord-Link oder verknüpfe deinen Account.</hover></click>"
   - "  <click:suggest_command:'/premium'><hover:show_text:'<muted>/premium zeigt die Ränge im Shop, /yt den YouTuber-Rang.'><primary>/premium /yt <muted>- <white>Erhalte Infos zu den Rängen.</hover></click>"
   - "  <click:suggest_command:'/ping'><hover:show_text:'<muted>Deine Verbindungszeit zum Server in Millisekunden.'><primary>/ping <muted>- <white>Zeige deinen Ping.</hover></click>"
@@ -81,13 +83,14 @@ duration:
 login:
   version: "<prefix><error>Diese Minecraft-Version ist zu alt. <muted>Bitte verwende Minecraft Java <accent><version><muted> oder eine unterstützte neuere Version."
   maintenance:
-    - "<prefix><muted>Du kannst <error><ip> <muted>derzeit nicht betreten."
-    - " <muted>Derzeit sind <error>Wartungsarbeiten<muted>."
+    - "<prefix><muted>Du kannst <error><ip> <muted>gerade nicht betreten."
+    - " <muted>Gerade laufen <error>Wartungsarbeiten<muted>."
+    - " <muted>Neuigkeiten im Discord: <accent><discord>"
   full:
-    - "<prefix><muted>Das maximale <error>Spielerlimit <muted>von <error><max> <muted>ist erreicht."
-    - "<error>"
-    - "<muted>Nur noch <error>Spieler <muted>mit dem <error>Premium-Rang <muted>können noch <error>beitreten."
-    - "<muted>Discord: <error><discord>"
+    - "<prefix><muted>Das <error>Spielerlimit <muted>von <error><max> <muted>ist erreicht."
+    - ""
+    - "<muted>Mit dem <premium>Premium-Rang <muted>kommst du trotzdem rein:"
+    - "<accent><shop>"
   error:
     - "<prefix><muted>Die Datenbank von <error><ip> <muted>ist derzeit nicht erreichbar."
     - " <muted>Bitte versuche es in ein paar Minuten erneut."
@@ -121,7 +124,7 @@ motd:
   brand: "         <dark><strikethrough>   </strikethrough> <primary><bold><ip></bold> <dark><strikethrough>   </strikethrough>"
   maintenance-version: "<error>Wartungsmodus <muted><online><dark>/<muted><max>"
   maintenance-line: "<muted>Der <error>Wartungsmodus<muted> ist derzeit aktiviert!"
-  wrong-version: "<error><bold>Falsche Version!"
+  wrong-version: "<error>Nur <version>"
   # Shown where the client would list who is online.
   sample:
     - "<accent><ip>"
@@ -175,7 +178,7 @@ moderation:
   error: "<prefix><error>Die Strafe konnte nicht gespeichert werden. Bitte versuche es erneut."
 
 ban:
-  use-strafe: "<prefix><error>Nutze Folgendes: <accent>/strafe"
+  use-strafe: "<prefix><muted>Nutze <accent>/strafe \\<Spieler> \\<Nummer>"
   notify:
     - "<error><bold>Strafe <arrow><reset><error><player><muted> wurde vom <error>Netzwerk <muted>gesperrt."
     - "<error><bold>Strafe <arrow><reset><muted>Grund: <error><reason>"
@@ -220,9 +223,9 @@ tempban:
   done: "<prefix><muted>Der Spieler <error><player><muted> wurde erfolgreich gebannt."
 
 mute:
-  use-strafe: "<prefix><muted>Nutze <error>/strafe \\<Name> \\<Grund>"
+  use-strafe: "<prefix><muted>Nutze <accent>/strafe \\<Spieler> \\<Nummer>"
   notify:
-    - "<prefix><muted>Der Spieler <error><player> <muted>wurde <muted>gemutet."
+    - "<prefix><muted>Der Spieler <error><player> <muted>wurde gemutet."
     - "<prefix><muted>Grund: <error><reason>"
     - "<prefix><muted>Von: <error><issuer>"
     - "<prefix><muted>Verbleibende Zeit: <error><remaining>"
@@ -307,7 +310,7 @@ check:
     - "<prefix><dark><strikethrough>---------------------------------"
     - ""
     - "<prefix><muted>Spieler: <accent><player>"
-    - "<prefix><muted>Gemuted von: <accent><issuer>"
+    - "<prefix><muted>Gemutet von: <accent><issuer>"
     - "<prefix><muted>Grund: <accent><reason>"
     - "<prefix><muted>Verbleibende Zeit: <accent><remaining>"
     - ""
@@ -387,10 +390,12 @@ stafflog:
 strafe:
   unknown-number: "<error><bold>Strafe <arrow><reset><error>Diese Nummer ist unbekannt."
   unbannable: "<error><bold>Strafe <arrow><reset><error>Du kannst diesen Spieler nicht bannen!"
+  permanent-active: "<error><bold>Strafe <arrow><reset><error>Dieser Spieler ist bereits dauerhaft gebannt. Eine kürzere Strafe ersetzt den Bann nicht."
   overwrite: "<error><bold>Strafe <arrow><reset><error>Dieser Spieler wurde bereits bestraft. Seine Strafe wird nun überschrieben…"
   done: "<error><bold>Strafe <arrow><reset><success>Du hast den Spieler erfolgreich bestraft."
   list-header: "<error><bold>Strafen <dark>| <muted>/strafe \\<Spieler> \\<Nummer>"
   list-entry: " <accent><number> <dark>| <type> <dark>| <white><reason> <dark>| <muted><duration>"
+  list-entry-hover: "<muted>Wählt Strafe <accent><number> <muted>für <accent><player>"
 
 strike:
   usage: "<prefix><error>Falsche Benutzung! <muted>Nutze: <accent>/strike \\<Spieler> \\<Grund>"
@@ -439,16 +444,16 @@ warns:
   clear-confirm: "<success>Hier klicken<error>, um das Zurücksetzen der Warns von \"<accent><player><error>\" zu bestätigen."
   clear-hover: "<success>Alle Warns zurücksetzen…"
   cleared-all: "<prefix><success>Alle Warns wurden erfolgreich zurückgesetzt."
-  cleared: "<prefix><success>Die <accent>Warns (<count> Warns) <success>von \"<accent><player><success>\", wurden erfolgreich zurückgesetzt."
+  cleared: "<prefix><success>Die <accent>Warns (<count> Warns) <success>von \"<accent><player><success>\" wurden erfolgreich zurückgesetzt."
   get: "<prefix><success>Verwarnungen von <accent><player><success>: <accent><count><success>."
   entry: "<prefix><muted>#<number> <dark>| <white><reason> <dark>| <muted>von <accent><issuer>"
   no-reason: "<muted>ohne Grund"
   unknown-issuer: "<muted>unbekannt"
-  too-many: "<prefix><error>Die Spieler können nicht angezeigt werden. Grund:<accent> Zu viele Spieler."
+  most: "<prefix><muted>Es werden nur die <accent><shown> <muted>Spieler mit den meisten Verwarnungen gezeigt."
   list-header: "<dark>----------<primary>Verwarnungen (<count>)<dark>----------"
   list-entry: "<prefix><accent>  <player>: <error><count>"
 werbung:
-  too-many: "<prefix><error>Die Nachrichten können nicht angezeigt werden. Grund:<accent> Zu viele Einträge."
+  newest: "<prefix><muted>Es werden nur die neuesten <accent><shown> <muted>gezeigt."
   header: "<prefix><dark>---------<primary>Es sind <count> gefilterte Nachrichten gespeichert.<dark>----------"
   entry: "<prefix><error><player> <muted>(<server>): <error><message>"
   cleared: "<prefix><muted><count> Einträge wurden gelöscht."
@@ -456,7 +461,7 @@ werbung:
 tc:
   online-header: "<error>TeamChat <arrow><reset><muted>Im TeamChat sind gerade diese Spieler:"
   online-entry: "<muted>   - <error><player><muted> -<error> <server>"
-  usage: "<error>TeamChat <arrow><reset><muted>Verwende bitte <accent>/tc \\<message> <muted>um eine Nachricht an alle Team-Mitglieder zu senden."
+  usage: "<error>TeamChat <arrow><reset><muted>Verwende bitte <accent>/tc \\<Nachricht> <muted>um eine Nachricht an alle Team-Mitglieder zu senden."
   format: "<error>TeamChat <arrow><reset><accent><player><reset> (<server>): <primary><message>"
 watch:
   joined: "<prefix><error><player> <muted>ist online: <accent><reports> <muted>offene Reports, <accent><punishments> <muted>Strafen in den letzten <accent><days> <muted>Tagen."
@@ -518,7 +523,7 @@ chatslow:
   disabled: "<prefix><muted>Der Chat ist nicht mehr <accent>verlangsamt<muted>."
 bc:
   usage: "<prefix><muted>Verwende <error>/bc \\<Nachricht>"
-  cooldown: "<prefix><muted>Du kannst diesen Befehl erst wieder in <error><bold><seconds> <reset><muted>Sekunden nutzen!"
+  cooldown: "<prefix><muted>Du kannst diesen Befehl erst wieder in <error><bold><seconds> <reset><muted><unit:'0#Sekunden|1#Sekunde|1<Sekunden'> nutzen!"
   format:
     - ""
     - "<error>BlockCast <dark><bold>•» <reset><muted><message>"
@@ -535,12 +540,13 @@ wartungen:
   kick-screen:
     - "<prefix><muted>Das <error><ip> Netzwerk <muted>befindet sich nun im <error>Wartungsmodus. "
     - " <muted>Das <error>Betreten <muted>des <error>Netzwerkes<muted> ist derzeit nicht möglich."
+    - " <muted>Neuigkeiten im Discord: <accent><discord>"
 restart:
   countdown-60: "<prefix><muted>Das <error><ip> Netzwerk <muted>startet in <error>einer Minute <muted>neu."
   countdown-30: "<prefix><muted>Das <error><ip> Netzwerk <muted>startet in <error>30 Sekunden <muted>neu."
   countdown-10: "<prefix><muted>Das <error><ip> Netzwerk <muted>startet in <error>10 Sekunden <muted>neu."
   countdown-5: "<prefix><muted>Das <error><ip> Netzwerk <muted>startet in <error>5 Sekunden <muted>neu."
-  kick-screen: "<prefix><muted>Der Server startet neu."
+  kick-screen: "<prefix><muted>Das Netzwerk startet neu und ist gleich wieder da."
   already-pending: "<prefix><error>Ein Neustart läuft bereits."
 rank:
   usage: "<prefix><muted>Ausführung: <error>/rank \\<Spieler> [Rang] [Dauer]"
@@ -615,7 +621,7 @@ whois:
 
 hub:
   unavailable: "<prefix><error>Derzeit sind keine Lobby-Server verfügbar."
-  already: "<prefix><error>Du bist bereits auf der Lobby."
+  already: "<prefix><error>Du bist bereits in der Lobby."
   connecting: "<prefix><success>Du wirst zur <accent>Lobby <success>verbunden."
 # /ranked: the queue for rated Duell series against a player of similar Elo.
 ranked:
@@ -639,7 +645,13 @@ rejoin:
   none: "<prefix><muted>Keine laufende Runde hält gerade einen Platz für dich frei."
 
 client-mod:
-  required: "<prefix><error>Für <game> <error>brauchst du die aktuelle Blockcraft-Mod. Installiere für Minecraft 26.3 den Fabric Loader, die Fabric API und die neueste Blockcraft-Mod und verbinde dich neu."
+  required:
+    - "<prefix><error>Für <game> <error>brauchst du die aktuelle Blockcraft-Mod."
+    - "<bullet><muted>Minecraft 26.3 mit Fabric Loader und Fabric API"
+    - "<bullet><muted>Blockcraft-Mod: <download>"
+    - "<muted>Installiere alles und verbinde dich neu."
+  download: "<hover:show_text:'<muted>Öffnet die Download-Seite im Browser'><accent><u>Herunterladen</u></hover>"
+  no-download: "<muted>frag im Discord nach <accent><discord>"
 play:
   usage: "<prefix><error>Benutze /play \\<Spiel>"
   unavailable: "<prefix><muted>Für <game> <muted>ist gerade keine Runde frei. Versuch es gleich noch einmal."
@@ -651,6 +663,7 @@ play:
   starting: "<prefix><muted>Der Server für <game> <muted>startet für dich. Du wirst verbunden, sobald er bereit ist, das dauert etwa eine Minute."
   waiting: "<prefix><muted>Der Server für <game> <muted>startet gerade. Du wirst verbunden, sobald er bereit ist."
   start-failed: "<prefix><error>Der Server für <game> <error>konnte gerade nicht gestartet werden. Versuch es gleich noch einmal."
+  busy: "<prefix><muted>Gerade laufen zu viele Spiele gleichzeitig, deshalb kann <game> <muted>noch nicht starten. Versuch es in ein paar Minuten noch einmal."
   games:
     quicksg: "<quicksg>QuickSG"
     emeraldrush: "<emeraldrush>EmeraldRush"
@@ -666,6 +679,9 @@ play:
     ttt2: "<ttt>TTT 2"
     skywars: "<skywars>SkyWars"
     archive: "<archive>Zeitkapsel"
+    lobby: "Lobby"
+    story: "<primary>Einsatz"
+    replay: "Replay"
 msg:
   usage: "<prefix><error>Benutze /msg \\<Name> \\<Nachricht>"
   reply-usage: "<prefix><error>Benutze /r \\<Nachricht>"
@@ -678,6 +694,7 @@ msg:
   nobody-to-answer: "<prefix><error>Du hast noch niemandem geschrieben."
   to-target: "<white><sender> <success>» <target><muted>: <white><message>"
   to-sender: "<white><sender> <error>« <target><muted>: <white><message>"
+  answer-hover: "<muted>Klicke, um <accent><player> <muted>zu antworten."
   afk: "<prefix><accent><player> <muted>ist gerade AFK und liest deine Nachricht später."
 ignore:
   usage:
@@ -700,11 +717,11 @@ ping:
   - "<prefix><muted>Dein Ping beträgt <success><ping> ms<muted>. Die Enderperle kam mit der Post."
   - "<prefix><muted>Dein Ping beträgt <success><ping> ms<muted>. Gemessen ohne Redstone-Verstärker."
   - "<prefix><muted>Dein Ping beträgt <success><ping> ms<muted>. Der Villager nennt das Lieferzeit."
-online: "<prefix><muted>Es sind momentan <accent><count> <muted>Spieler online."
-mod: "<prefix><muted>Es sind <accent><count> <muted>Teammitglieder online."
+online: "<prefix><muted>Es <unit:'0#sind|1#ist|1<sind'> momentan <accent><count> <muted>Spieler online."
+mod: "<prefix><muted>Es <unit:'0#sind|1#ist|1<sind'> <accent><count> <muted><unit:'0#Teammitglieder|1#Teammitglied|1<Teammitglieder'> online."
 seen:
   usage: "<prefix><muted>Ausführung: <error>/seen \\<Spieler>"
-  online: "<prefix><accent><player> <muted>ist gerade auf dem Server <accent><server><muted> online."
+  online: "<prefix><accent><player> <muted>ist gerade online <dark>● <accent><server>"
   offline: "<prefix><accent><player> <muted>war zuletzt vor <accent><time> <muted>online."
 playtime:
   total: "<prefix><accent><player> <muted>war bereits <accent><time> <muted>online."
@@ -806,7 +823,7 @@ support:
   supporter-offline: "<primary>Support <arrow><reset><error>Der Supporter, der deinen Antrag angenommen hat, ist nicht mehr online."
   empty-message: "<primary>Support <arrow><reset><error>Bitte gib eine gültige Nachricht ein."
   chat: "<error><player>: <muted><message>"
-  waiting-on-join: "<primary>Support <arrow><reset><accent><count> <muted>Supportanfragen warten noch. <accent>Klicke <muted>für die Liste."
+  waiting-on-join: "<primary>Support <arrow><reset><accent><count> <muted><unit:'0#Supportanfragen warten|1#Supportanfrage wartet|1<Supportanfragen warten'> noch. <accent>Klicke <muted>für die Liste."
   list-empty: "<primary>Support <arrow><reset><muted>Es gibt gerade keine offenen Supportanfragen."
   list-header: "<primary>Support <arrow><reset><muted>Offene Supportanfragen: <accent><count>"
   list-waiting: "<primary>Support <arrow><reset><error>Wartet <muted>seit <accent><waited><muted>: <accent><player> <dark>(<accent>Klicken zum Übernehmen<dark>)"
@@ -853,13 +870,15 @@ friends:
   list-empty: "<primary>Freunde <arrow><reset><muted>Du hast noch keine Freunde. <accent>/friend add \\<Spieler>"
   list-online: "<bullet><success><player> <dark>● <muted><server>"
   list-offline: "<bullet><muted><player> <dark>● <muted>Offline"
+  list-online-hover: "<muted>Klicke, um zu <accent><player> <muted>zu springen."
+  list-more-offline: "<bullet><muted>und <accent><count> <muted>weitere offline"
   list-request: "<bullet><accent><player> <muted>möchte dein Freund werden."
   list-request-hover: "<accent>Klicke, um <player> anzunehmen."
   offline: "<primary>Freunde <arrow><reset><muted><player> <muted>ist gerade nicht online."
   already-there: "<primary>Freunde <arrow><reset><muted>Du bist bereits auf dem Server von <accent><player><muted>."
   unavailable: "<primary>Freunde <arrow><reset><error>Der Server von <accent><player> <error>nimmt gerade keine Spieler auf."
-  jumping: "<primary>Freunde <arrow><reset><success>Du springst zu <accent><player> <success>auf <accent><server><success>."
-  watching: "<primary>Freunde <arrow><reset><success>Die Runde von <accent><player> <success>läuft schon <dark>● <success>du schaust auf <accent><server> <success>zu."
+  jumping: "<primary>Freunde <arrow><reset><success>Du springst zu <accent><player> <dark>● <accent><server>"
+  watching: "<primary>Freunde <arrow><reset><success>Die Runde von <accent><player> <success>läuft schon <dark>● <success>du schaust bei <accent><server> <success>zu."
   joined: "<primary>Freunde <arrow><reset><success><player> <success>ist jetzt online."
   joined-anniversary: "<primary>Freunde <arrow><reset><success><player> <success>ist jetzt online und feiert heute <accent><years> Jahre <ip><success>."
   joined-anniversary-one: "<primary>Freunde <arrow><reset><success><player> <success>ist jetzt online und feiert heute <accent>ein Jahr <ip><success>."
@@ -913,7 +932,7 @@ party:
   member-left: "<primary>Party <arrow><reset><accent><player> <error>hat die Party verlassen."
   full: "<primary>Party <arrow><reset><error>Die Party ist voll."
   invited: "<primary>Party <arrow><reset><success>Du hast <accent><player><success> zur Party eingeladen."
-  invite-received: "<primary>Party <arrow><reset><accent><player><success> hat dich zur Party eingeladen."
+  invite-received: "<primary>Party <arrow><reset><accent><player><success> hat dich zur Party eingeladen. <muted>Die Einladung gilt <seconds> Sekunden."
   invite-buttons: "<primary>Party <arrow><reset><buttons>"
   invite-accept-hover: "<accent>Klicke, um die Einladung anzunehmen."
   invite-deny-hover: "<muted>Klicke, um die Einladung abzulehnen."
@@ -936,9 +955,9 @@ party:
   chat: "<primary>Party <arrow><reset><error><player><white>: <accent><message>"
   chat-usage: "<primary>Party <arrow><reset><muted>Bitte gib eine Nachricht ein, um sie an deine Party zu senden."
   chat-empty: "<primary>Party <arrow><reset><muted>Die Nachricht darf nicht leer sein."
-  leader-moved: "<primary>Party <arrow><reset><success>Die Party hat den Server <accent><server><success> betreten."
-  following: "<primary>Party <arrow><reset><success>Die Party betritt den Server <accent><server><success>."
-  no-room: "<primary>Party <arrow><reset><error>Auf <accent><server> <error>ist kein Platz mehr für dich, du bleibst hier."
+  leader-moved: "<primary>Party <arrow><reset><success>Die Party wechselt zu <accent><server><success>."
+  following: "<primary>Party <arrow><reset><success>Du folgst der Party zu <accent><server><success>."
+  no-room: "<primary>Party <arrow><reset><accent><server> <error>hat keinen Platz mehr für dich, du bleibst hier."
 
 discord:
   invite: "<prefix><muted>Unser Discord: <accent><discord>"
@@ -982,7 +1001,7 @@ duel:
     in-queue: "<prefix><error>Du wartest gerade auf ein gewertetes Duell. <muted>Mit /ranked leave hörst du auf zu suchen."
     vanished: "<prefix><error>Im Vanish kannst du niemanden herausfordern."
   pending: "<prefix><error>Du hast schon eine offene Herausforderung. <muted>Mit /duel cancel brichst du sie ab."
-  cooldown: "<prefix><error>Warte noch <accent><seconds> Sekunden<error>, bevor du erneut herausforderst."
+  cooldown: "<prefix><error>Warte noch <accent><seconds> <unit:'0#Sekunden|1#Sekunde|1<Sekunden'><error>, bevor du erneut herausforderst."
   target-busy: "<prefix><accent><player> <error>kann gerade nicht herausgefordert werden. <muted>Es geht nur ohne Party und Warteschlange in einer Lobby."
   expired: "<prefix><error>Diese Duelleinladung ist nicht mehr gültig."
   invitation: "<prefix><accent><player> <muted>fordert dich heraus: <mode> <dark>· <combat> <dark>· <muted>Best of <games>. Klicke zum Annehmen oder schlag im Duellbereich zurück, die Einladung gilt <seconds> Sekunden."
@@ -1007,25 +1026,25 @@ duel:
     mlgrush: "<duell>MLG Rush"
     throw: "<duell>Wurfschlacht"
 report:
-  usage: "<error>Reports <arrow><reset>Nutze <error>/report [Spieler] [Grund] [Details]"
+  usage: "<error>Reports <arrow><reset><muted>Nutze <error>/report [Spieler] [Grund] [Details]"
   notify:
-    status-on: "<error>Reports <arrow><reset>Notifies: <success>ON"
-    status-off: "<error>Reports <arrow><reset>Notifies: <error>OFF"
-    disabled: "<error>Reports <arrow><reset>Du erhältst nun keine Report Notifies! (Notifies: <error>OFF<reset>)"
-    already-disabled: "<error>Reports <arrow><reset>Du erhältst bereits keine Report Notifies! (Notifies: <error>OFF<reset>)"
-    enabled: "<error>Reports <arrow><reset>Du erhältst nun wieder Report Notifies! (Notifies: <success>ON<reset>)"
-    already-enabled: "<error>Reports <arrow><reset>Du erhältst bereits Report Notifies! (Notifies: <success>ON<reset>)"
-    usage: "<error>Reports <arrow><reset>Um die Notifies an oder aus zu schalten <error>/report notify [on|off]"
+    status-on: "<error>Reports <arrow><reset><muted>Notifies: <success>ON"
+    status-off: "<error>Reports <arrow><reset><muted>Notifies: <error>OFF"
+    disabled: "<error>Reports <arrow><reset><muted>Du erhältst nun keine Report Notifies! (Notifies: <error>OFF<muted>)"
+    already-disabled: "<error>Reports <arrow><reset><muted>Du erhältst bereits keine Report Notifies! (Notifies: <error>OFF<muted>)"
+    enabled: "<error>Reports <arrow><reset><muted>Du erhältst nun wieder Report Notifies! (Notifies: <success>ON<muted>)"
+    already-enabled: "<error>Reports <arrow><reset><muted>Du erhältst bereits Report Notifies! (Notifies: <success>ON<muted>)"
+    usage: "<error>Reports <arrow><reset><muted>Um die Notifies an oder aus zu schalten <error>/report notify [on|off]"
     failed: "<error>Reports <arrow><reset><error>Die Einstellung konnte nicht gespeichert werden. Bitte versuche es erneut."
   unknown-player: "<error>Reports <arrow><reset><error>Dieser Spieler ist nicht bekannt oder nicht sichtbar."
-  self: "<error>Reports <arrow><reset>Du kannst dich nicht selber reporten!"
-  exists: "<error>Reports <arrow><reset>Du hast diesen Spieler bereits gemeldet!"
-  invalid-player: "<error>Reports <arrow><reset>Das ist kein gültiger Spielername!"
-  reason-too-long: "<error>Reports <arrow><reset>Dein Grund darf höchstens <error><bold><max> <reset><muted>Zeichen lang sein!"
-  error: "<error>Reports <arrow><reset>Dein Report konnte nicht gespeichert werden, bitte versuche es später erneut!"
-  cooldown: "<error>Reports <arrow><reset>Du kannst diesen Befehl erst wieder in <error><bold><seconds> <reset><muted>Sekunden nutzen!"
-  success: "<error>Reports <arrow><reset><muted>Du hast den Spieler <error><bold><player><reset><muted> erfolgreich gemeldet!"
-  claimed: "<error>Reports <arrow><reset><muted>Ein Teammitglied bearbeitet jetzt deinen Report <accent>#<id><muted>. Danke für deine Unterstützung!"
+  self: "<error>Reports <arrow><reset><muted>Du kannst dich nicht selber reporten!"
+  exists: "<error>Reports <arrow><reset><muted>Du hast diesen Spieler bereits gemeldet!"
+  invalid-player: "<error>Reports <arrow><reset><muted>Das ist kein gültiger Spielername!"
+  reason-too-long: "<error>Reports <arrow><reset><muted>Dein Grund darf höchstens <error><bold><max> <reset><muted>Zeichen lang sein!"
+  error: "<error>Reports <arrow><reset><muted>Dein Report konnte nicht gespeichert werden, bitte versuche es später erneut!"
+  cooldown: "<error>Reports <arrow><reset><muted>Du kannst diesen Befehl erst wieder in <error><bold><seconds> <reset><muted><unit:'0#Sekunden|1#Sekunde|1<Sekunden'> nutzen!"
+  success: "<error>Reports <arrow><reset><muted>Du hast <error><bold><player><reset><muted> gemeldet. Das Team schaut sich das an."
+  claimed: "<error>Reports <arrow><reset><muted>Ein Teammitglied kümmert sich jetzt um deine Meldung. Danke für deine Unterstützung!"
   offline-server: "Offline"
   claim:
     taken: "<error>Reports <arrow><reset><muted>Du bearbeitest jetzt Report <accent>#<id><muted>."

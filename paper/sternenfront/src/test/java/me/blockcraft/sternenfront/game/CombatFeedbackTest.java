@@ -95,6 +95,18 @@ public class CombatFeedbackTest {
     }
 
     @Test
+    public void noticesBesideTheMeterFitWithoutMovingIt() {
+        for (var file : List.of("/messages.yml", "/messages.en.yml")) {
+            var messages = Messages.load(Path.of("/nonexistent-combat-feedback-test"), () -> getClass().getResourceAsStream(file),
+                    Placeholder.parsed("error", ""), Placeholder.parsed("success", ""), Placeholder.parsed("muted", ""));
+            for (var key : List.of("blaster.overheated", "blaster.vent-hit", "blaster.vent-miss",
+                    "speeder.enemy", "speeder.occupied")) {
+                assertTrue(file + " " + key, UiFont.width(messages.get(key)) <= CombatFeedback.REWARD_WIDTH);
+            }
+        }
+    }
+
+    @Test
     public void killNotificationResolvesPaletteTagsWithoutDisplayingMarkup() {
         var messages = Messages.load(Path.of("/nonexistent-combat-feedback-test"),
                 () -> getClass().getResourceAsStream("/messages.yml"),

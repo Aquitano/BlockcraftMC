@@ -59,7 +59,7 @@ public final class DuellPlugin extends JavaPlugin {
                 new ConnectionListener(duel),
                 new ProtectionListener(duel, api.buildMode()),
                 WorldProtection.during(() -> !duel.isIngame(), api.buildMode()).rescue(duel::lobbySpawn),
-                new ArenaProtection(duel::frozen),
+                new ArenaProtection(player -> duel.frozen() && duel.isParticipant(player)),
                 duel.lobbyHotbar());
 
         services.commands(commands -> {

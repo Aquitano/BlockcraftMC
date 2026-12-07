@@ -96,6 +96,15 @@
     },
     {
       "type": "bitmap",
+      "file": "blockcraft:font/crosshair_marks_half.png",
+      "ascent": 20,
+      "height": 20,
+      "chars": [
+        "\ue270\ue271\ue272\ue273\ue274\ue275"
+      ]
+    },
+    {
+      "type": "bitmap",
       "file": "blockcraft:font/spread_ticks.png",
       "ascent": 28,
       "height": 32,

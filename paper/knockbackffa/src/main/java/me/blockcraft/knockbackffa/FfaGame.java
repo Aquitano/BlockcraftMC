@@ -222,7 +222,10 @@ final class FfaGame implements Listener, AutoCloseable {
             }
             var killerName = api.realName(killer);
             Tasks.async(plugin, () -> stats.add(kill.killer(), killerName, Stat.KILLS, 1));
-            killer.sendMessage(PaperLanguage.messages(messages, killer).get("death.kill", Placeholder.unparsed("player", victim.getName())));
+            boolean paid = kill.rewarded() && config.killCoins() > 0;
+            var killLine = config.killCoins() <= 0 ? "death.kill" : paid ? "death.kill-paid" : "death.kill-unpaid";
+            killer.sendMessage(PaperLanguage.messages(messages, killer).get(killLine,
+                    Placeholder.unparsed("player", victim.getName()), Formatter.number("coins", config.killCoins())));
             victim.sendMessage(PaperLanguage.messages(messages, victim).get("death.killed", Placeholder.unparsed("player", killer.getName())));
             Sounds.NOTIFY.play(killer);
             int streak = scores.score(kill.killer()).streak();
@@ -230,7 +233,7 @@ final class FfaGame implements Listener, AutoCloseable {
                 PaperLanguage.broadcast(language -> messages.forLanguage(language).get("death.streak", Placeholder.unparsed("player", killer.getName()), Formatter.number("streak", streak)));
                 Sounds.STREAK.play(killer);
             }
-            if (kill.rewarded() && config.killCoins() > 0) {
+            if (paid) {
                 Coins.award(plugin, killer, config.killCoins());
                 Tasks.async(plugin, () -> stats.add(kill.killer(), killerName, Stat.POINTS, config.killCoins()));
             }

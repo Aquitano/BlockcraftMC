@@ -3,6 +3,7 @@ package me.blockcraft.lobby.menu;
 import me.blockcraft.api.settings.PaperLanguage;
 import me.blockcraft.api.BlockcraftApi;
 import me.blockcraft.api.item.Items;
+import me.blockcraft.api.pack.MenuState;
 import me.blockcraft.api.menu.ListMenu;
 import me.blockcraft.api.proxy.ProxyMessaging;
 import me.blockcraft.api.sound.Sounds;
@@ -50,6 +51,7 @@ final class LobbySelectorMenu extends ListMenu<ServerRecord> {
         String lore = current ? "lobbies.current-lore" : joinable ? "lobbies.join-lore" : "lobbies.unavailable-lore";
         var icon = Items.of(current ? Material.EMERALD_BLOCK : joinable ? Material.EMERALD : Material.REDSTONE)
                 .name(messages.get("lobbies.entry", Placeholder.unparsed("server", lobby.name())))
+                .state(current ? MenuState.ACTIVE : joinable ? MenuState.AVAILABLE : MenuState.OFFLINE)
                 .lore(messages.getLines(lore,
                         Formatter.number("online", lobby.online()),
                         Formatter.number("max", lobby.status().maxPlayers()),
