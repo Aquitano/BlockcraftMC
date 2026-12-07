@@ -36,6 +36,7 @@ public final class FakeProxy {
     private final Map<UUID, CompletableFuture<Boolean>> nextConnections = new LinkedHashMap<>();
     private final Map<UUID, CompletableFuture<Boolean>> flights = new LinkedHashMap<>();
     private final Map<UUID, RuntimeException> brokenRequests = new LinkedHashMap<>();
+    private final Map<UUID, Runnable> duringRequests = new LinkedHashMap<>();
     private boolean holding;
     private final List<Runnable> scheduled = new ArrayList<>();
     private final List<Consumer<Player>> disconnectListeners = new ArrayList<>();
@@ -192,6 +193,11 @@ public final class FakeProxy {
         brokenRequests.put(player.getUniqueId(), failure);
     }
 
+    /** Runs inside the player's next connection request, as Velocity may land them before the caller hears back. */
+    public void duringNextRequest(Player player, Runnable action) {
+        duringRequests.put(player.getUniqueId(), action);
+    }
+
     /** As Velocity does, a player with a request in flight gets every further request refused. */
     private synchronized ConnectionRequestBuilder request(UUID player, RegisteredServer target) {
         var broken = brokenRequests.remove(player);
@@ -208,6 +214,7 @@ public final class FakeProxy {
                     .orElseGet(() -> holding ? new CompletableFuture<>() : CompletableFuture.completedFuture(true));
             flights.put(player, flight);
         }
+        Optional.ofNullable(duringRequests.remove(player)).ifPresent(Runnable::run);
         return (ConnectionRequestBuilder) Proxy.newProxyInstance(ConnectionRequestBuilder.class.getClassLoader(),
                 new Class<?>[]{ConnectionRequestBuilder.class}, (proxy, method, args) -> switch (method.getName()) {
                     case "connectWithIndication" -> flight;

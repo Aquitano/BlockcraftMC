@@ -218,7 +218,7 @@ public final class SystemPlugin {
         var challenges = new DuelChallenges(proxy, directory, lobby, parties, ranked,
                 visibility, choices, ignores, onDemand, messages, Clock.systemUTC(), config);
         var muteGate = new MuteGate(repositories.punishments(), punishments, player -> choices.messages(messages, player), logger);
-        var spectating = new SpectateRequests();
+        var spectating = new SpectateRequests(directory);
         var anniversaries = new Anniversaries(proxy, config.calendar(), database);
         var support = new CommandSupport(visibility, messages, choices::language);
         var networkPack = NetworkPack.start(proxy, config.resourcePack(), dataDirectory, logger, directory::groupOf,
