@@ -562,6 +562,24 @@ public class DatabaseIntegrationTest {
     }
 
     @Test
+    public void simultaneousWarnsOfOnePlayerEachCountTheOthers() throws Exception {
+        db.migrate();
+        var warns = new WarnRepository(db);
+        var player = UUID.randomUUID();
+        var staff = PlayerReference.known(UUID.randomUUID(), "Staff");
+        warns.add(player, Optional.empty(), staff);
+        var counts = new ArrayList<Integer>();
+        try (var pool = Executors.newVirtualThreadPerTaskExecutor()) {
+            var adds = java.util.stream.IntStream.range(0, 8)
+                    .<Callable<Integer>>mapToObj(index -> () -> warns.add(player, Optional.of("Spam"), staff)).toList();
+            for (var add : pool.invokeAll(adds)) {
+                counts.add(add.get());
+            }
+        }
+        assertEquals(java.util.stream.IntStream.rangeClosed(2, 9).boxed().toList(), counts.stream().sorted().toList());
+    }
+
+    @Test
     public void warnsKeepTheirIssuerAndLegacyWarnsHaveNone() {
         db.migrate();
         var warns = new WarnRepository(db);
