@@ -47,7 +47,7 @@ public final class LocalizedText {
         return german;
     }
 
-    /** A label above {@code anchor} for everyone who can see the anchor; a match recording keeps it. */
+    /** A label above {@code anchor} for everyone who can see the anchor; a match recording keeps it while all can. */
     public static TextDisplay follow(Entity anchor, Function<Language, Component> title) {
         return follow(anchor, title, viewer -> true, true);
     }
@@ -76,14 +76,15 @@ public final class LocalizedText {
     }
 
     /**
-     * Whether a match recording keeps {@code entity}: the German half of a label every player is shown, unless it
-     * follows a mob, which would move it in every sample, or an anchor some players cannot see.
+     * Whether a match recording keeps {@code entity} now: the German half of a label every player is shown, unless it
+     * follows a mob, which would move it in every sample, or an anchor that a player in its world cannot see.
      */
     public static boolean recordable(Entity entity) {
         var pair = displays.get(entity);
         if (pair == null || !pair.shared()) return false;
         var anchor = anchors.get(entity);
-        return anchor == null || !(anchor instanceof Mob) && anchor.isVisibleByDefault();
+        return anchor == null || !(anchor instanceof Mob) && anchor.isVisibleByDefault()
+                && anchor.getWorld().getPlayers().stream().allMatch(player -> player.canSee(anchor));
     }
 
     private static Location above(Entity entity) {

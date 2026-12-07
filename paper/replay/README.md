@@ -36,10 +36,11 @@ camera input, private inventories, or block-entity contents. A mob's appearance 
 it was first seen. Block changes by other plugins appear only if the plugin fires `BlocksChangedEvent`, and hitscan
 shots only if the game fires `ShotEvent`. Eliminated players disappear from the actor roster.
 
-Vanished players and their projectiles are left out. A label the game shows in each player's language plays in German.
-A label created with its own audience is left out, even when that audience is everyone, and so is one that follows a
-mob or an entity hidden by default. Equipment keeps its look, but custom data, container contents, book text, names and
-lore are dropped.
+Vanished players and their projectiles are left out. A label the game shows in each player's language plays in German. A
+label created with its own audience is left out, even when that audience is everyone, and so is one that follows a mob
+or an entity hidden by default. A label that follows an entity hidden from a player in its world is left out for as long
+as that entity stays hidden. Equipment keeps its look, but custom data, container contents, book text, names and lore
+are dropped.
 
 ## When a recording hits a limit
 

@@ -91,26 +91,7 @@ public class LocalizedTextTest {
     @Test
     public void aRecordingKeepsTheGermanHalfOfPublicLabelsThatDoNotFollowAMobOrAHiddenAnchor() {
         var spawned = new ArrayList<TextDisplay>();
-        var world = World.class.cast(Proxy.newProxyInstance(World.class.getClassLoader(), new Class<?>[]{World.class},
-                (self, method, args) -> switch (method.getName()) {
-                    case "spawn" -> {
-                        var display = TextDisplay.class.cast(Proxy.newProxyInstance(TextDisplay.class.getClassLoader(),
-                                new Class<?>[]{TextDisplay.class}, (entity, accessor, values) -> switch (accessor.getName()) {
-                                    case "hashCode" -> System.identityHashCode(entity);
-                                    case "equals" -> entity == values[0];
-                                    default -> null;
-                                }));
-                        @SuppressWarnings("unchecked")
-                        var setup = (Consumer<TextDisplay>) args[2];
-                        setup.accept(display);
-                        spawned.add(display);
-                        yield display;
-                    }
-                    case "hashCode" -> System.identityHashCode(self);
-                    case "equals" -> self == args[0];
-                    default -> throw new AssertionError(method);
-                }));
-        var at = new Location(world, 0, 0, 0);
+        var at = new Location(labelWorld(List.of(), spawned), 0, 0, 0);
         var item = anchor(Item.class, at, true);
         var hiddenItem = anchor(Item.class, at, false);
         var zombie = anchor(Zombie.class, at, true);
@@ -140,10 +121,56 @@ public class LocalizedTextTest {
         }
     }
 
+    @Test
+    public void aRecordingLeavesOutAPublicFollowerWhileItsAnchorIsHiddenFromAPlayer() {
+        var seesAnchor = new AtomicBoolean(true);
+        var player = Player.class.cast(Proxy.newProxyInstance(Player.class.getClassLoader(), new Class<?>[]{Player.class},
+                (self, method, args) -> switch (method.getName()) {
+                    case "canSee" -> seesAnchor.get();
+                    default -> throw new AssertionError(method);
+                }));
+        var at = new Location(labelWorld(List.of(player), new ArrayList<>()), 0, 0, 0);
+
+        try {
+            var label = LocalizedText.follow(anchor(Item.class, at, true), language -> Component.text(language.key()));
+            assertTrue(LocalizedText.recordable(label));
+            seesAnchor.set(false);
+            assertFalse(LocalizedText.recordable(label));
+            seesAnchor.set(true);
+            assertTrue(LocalizedText.recordable(label));
+        } finally {
+            LocalizedText.close();
+        }
+    }
+
+    private static World labelWorld(List<Player> players, List<TextDisplay> spawned) {
+        return World.class.cast(Proxy.newProxyInstance(World.class.getClassLoader(), new Class<?>[]{World.class},
+                (self, method, args) -> switch (method.getName()) {
+                    case "spawn" -> {
+                        var display = TextDisplay.class.cast(Proxy.newProxyInstance(TextDisplay.class.getClassLoader(),
+                                new Class<?>[]{TextDisplay.class}, (entity, accessor, values) -> switch (accessor.getName()) {
+                                    case "hashCode" -> System.identityHashCode(entity);
+                                    case "equals" -> entity == values[0];
+                                    default -> null;
+                                }));
+                        @SuppressWarnings("unchecked")
+                        var setup = (Consumer<TextDisplay>) args[2];
+                        setup.accept(display);
+                        spawned.add(display);
+                        yield display;
+                    }
+                    case "getPlayers" -> players;
+                    case "hashCode" -> System.identityHashCode(self);
+                    case "equals" -> self == args[0];
+                    default -> throw new AssertionError(method);
+                }));
+    }
+
     private static <T extends Entity> T anchor(Class<T> type, Location at, boolean visibleByDefault) {
         return type.cast(Proxy.newProxyInstance(type.getClassLoader(), new Class<?>[]{type},
                 (self, method, args) -> switch (method.getName()) {
                     case "getLocation" -> at.clone();
+                    case "getWorld" -> at.getWorld();
                     case "getHeight" -> 1.0;
                     case "isVisibleByDefault" -> visibleByDefault;
                     case "hashCode" -> System.identityHashCode(self);
