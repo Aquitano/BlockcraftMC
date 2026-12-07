@@ -14,7 +14,7 @@ import static org.junit.Assert.assertEquals;
 
 public class ClientShotsTest {
 
-    private static final ClientShots.Rules RULES = new ClientShots.Rules(2, 25, 6);
+    private static final ClientShots.Rules RULES = new ClientShots.Rules(2, 25, 6, 10);
     private static final Blaster.Stats CARBINE = new Blaster.Stats(4, 1.5, 10, 4, 1, 0, 0.01, 4.5, 90, FireMode.AUTOMATIC, 0.5);
     private static final Blaster.Stats REPEATER = new Blaster.Stats(2.5, 1.25, 10, 8, 3, 2, 0.05, 7, 60, FireMode.AUTOMATIC, 0.7);
     private static final Handling.Factors HANDLING = new Handling.Factors(1.4, 0.5, 1.8, 0.5, 12, 5);
@@ -106,5 +106,14 @@ public class ClientShotsTest {
         assertEquals(ClientShots.Verdict.FOLLOWED, fire(standing(101), REPEATER, 0, true));
         assertEquals(ClientShots.Verdict.FOLLOWED, fire(standing(104), REPEATER, 0, true));
         assertEquals(ClientShots.Verdict.NO_BURST, fire(standing(106), REPEATER, 0, true));
+    }
+
+    @Test
+    public void aFollowUpHeldBackOrCarriedIntoANewLifeIsRefused() {
+        assertEquals(ClientShots.Verdict.FIRED, fire(standing(100), REPEATER, 0, false));
+        assertEquals(ClientShots.Verdict.NO_BURST, fire(standing(113), REPEATER, 0, true));
+        assertEquals(ClientShots.Verdict.FIRED, fire(standing(200), REPEATER, 0, false));
+        shots.endBurst();
+        assertEquals(ClientShots.Verdict.NO_BURST, fire(standing(202), REPEATER, 0, true));
     }
 }

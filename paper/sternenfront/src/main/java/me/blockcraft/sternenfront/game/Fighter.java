@@ -194,6 +194,7 @@ public final class Fighter {
         this.aimRaised = false;
         this.scopedSince = LONG_AGO;
         this.spreadSeed = ThreadLocalRandom.current().nextLong();
+        this.shots.endBurst();
         this.charges.clear();
         this.hero = hero;
         this.reinforcement = Optional.empty();
