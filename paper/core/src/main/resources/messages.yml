@@ -363,6 +363,8 @@ reflash:
 team:
   help-title: "<arrow><primary>Team-Befehle"
   help-body: "<muted>Fahre über einen Befehl für seine Beschreibung. Ein Klick trägt ihn in die Chatzeile ein. Du kannst die Angaben vor dem Absenden ergänzen."
+  help-network: "<primary>Netzwerk-Befehle"
+  help-network-hover: "<muted>Zeigt im Chat die Befehle, die im ganzen Netzwerk gelten, etwa <primary>/strafe <muted>und <primary>/whois"
   help-header:
     - ""
     - "<bullet><primary>DEINE BEFEHLE AUF DIESEM SERVER <dark>●"

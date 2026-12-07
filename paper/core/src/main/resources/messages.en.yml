@@ -274,6 +274,8 @@ reflash:
 team:
   help-title: "<arrow><primary>Staff Commands"
   help-body: "<muted>Hover over a command for its description. Click to fill in the chat box, then add any details before sending."
+  help-network: "<primary>Network commands"
+  help-network-hover: "<muted>Shows the commands that work across the network in chat, such as <primary>/strafe <muted>and <primary>/whois"
   help-header:
     - ""
     - "<bullet><primary>YOUR COMMANDS ON THIS SERVER <dark>●"

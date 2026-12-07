@@ -101,6 +101,7 @@ import me.blockcraft.system.listener.LoginListener;
 import me.blockcraft.system.listener.OperationListener;
 import me.blockcraft.system.listener.ProxyMessageListener;
 import me.blockcraft.system.listener.TabHeaderListener;
+import me.blockcraft.system.listener.TeamNetworkListener;
 import me.blockcraft.system.listener.VanishSwitchListener;
 import me.blockcraft.system.listener.WatchListener;
 import me.blockcraft.system.moderation.ModerationActions;
@@ -264,6 +265,7 @@ public final class SystemPlugin {
         events.register(this, afk);
         events.register(this, tabHeader);
         events.register(this, new CommandListener(config, support::messages));
+        events.register(this, new TeamNetworkListener(proxy.getCommandManager(), support::messages));
         events.register(this, new KickListener(lobby, support::messages));
         events.register(this, rejoins);
         events.register(this, ranked);

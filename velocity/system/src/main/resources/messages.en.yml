@@ -717,6 +717,48 @@ staff-buttons:
   whois-hover: <muted>Show <primary>/whois <player>
   alts: <dark>[<error>Alts<dark>]
   alts-hover: <muted>Show <primary>/alts <player>
+team-network:
+  header:
+    - ""
+    - "<bullet><primary>YOUR COMMANDS ACROSS THE NETWORK <dark>●"
+  entry: "  <primary>/<command> <dark>- <muted><description>"
+  entry-hover: "<muted>Click to fill in the chat box"
+  commands:
+    alts: "Shows accounts that share a connection"
+    ban: "Points to /strafe, which issues bans"
+    banlist: "Lists the active bans"
+    bc: "Broadcasts a message to the whole network"
+    cc: "Clears the chat"
+    chatslow: "Sets a wait between two chat messages"
+    check: "Shows whether a player is banned or muted"
+    delstrike: "Removes a strike"
+    event: "Turns network events such as Christmas on or off"
+    find: "Shows which server a player is on"
+    globalmute: "Mutes the chat for every player"
+    goto: "Takes you to a player's server"
+    history: "Shows every punishment of a player"
+    kick: "Kicks a player from the network"
+    motd: "Edits the server list MOTD"
+    mute: "Points to /strafe, which issues mutes"
+    mutelist: "Lists the active mutes"
+    rank: "Shows or sets a player's rank"
+    restart: "Restarts the network after a countdown"
+    servers: "Lists the servers with players and TPS"
+    showstrikes: "Shows a player's strikes"
+    setmax: "Shows or sets the player limit"
+    stafflog: "Shows the staff actions by and on a player"
+    strafe: "Punishes a player by the punishment catalogue"
+    strike: "Gives a player a strike"
+    tc: "Writes in the staff chat"
+    tempban: "Bans a player for a duration"
+    tempmute: "Mutes a player for a duration"
+    unban: "Lifts a ban"
+    unmute: "Lifts a mute"
+    warn: "Warns a player"
+    warns: "Shows or clears warnings"
+    wartungen: "Turns maintenance mode on or off"
+    werbung: "Shows the messages the ad filter blocked"
+    whois: "Shows the key facts about a player"
 freeze:
   quit-punished: <prefix><error><player> <muted>left the network while frozen and was automatically punished.
   switch-denied: <prefix><error>You are frozen and cannot switch servers.

@@ -65,6 +65,9 @@ public final class SystemPermissions {
     public static final String CHAT_FILTER_NOTIFY = "blockcraft.core.chatfilter.notify";
     public static final String CHAT_COLOR = "blockcraft.chat.color";
 
+    /** Paper's /team help; the proxy answers its network page for the same holders. */
+    public static final String TEAM_HELP = "blockcraft.core.team";
+
     public static final String SEEN = ROOT + "seen";
     public static final String PLAYTIME = ROOT + "playtime";
     public static final String PLAYTIME_OTHERS = PLAYTIME + ".others";
