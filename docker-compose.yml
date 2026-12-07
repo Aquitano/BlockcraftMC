@@ -15,7 +15,8 @@ x-german-formats: &german-formats "-Duser.language.format=de -Duser.country.form
 
 # The database of every plugin and LuckPerms: the postgres service, or the hosted one that .env names for
 # docker-compose.hosted-db.yml (README, "Database"). That overlay switches the service off, which is why nothing
-# requires it.
+# requires it. LuckPerms sends its updates through the players' connections, and its pools do not replace an idle
+# connection with a new login, so a hosted database can suspend while nobody is online (README, "Quiet mode").
 x-database: &database
   BLOCKCRAFT_DB_HOST: ${DB_HOST:-postgres}
   BLOCKCRAFT_DB_NAME: ${DB_NAME:-blockcraft}
@@ -27,9 +28,9 @@ x-database: &database
   LUCKPERMS_DATA_USERNAME: ${DB_USER:-blockcraft}
   LUCKPERMS_DATA_PASSWORD: blockcraft
   LUCKPERMS_DATA_POOL_SETTINGS_PROPERTIES: sslmode=${DB_SSL_MODE:-prefer}
-  LUCKPERMS_MESSAGING_SERVICE: postgresql
+  LUCKPERMS_MESSAGING_SERVICE: pluginmsg
   LUCKPERMS_DATA_POOL_SETTINGS_MAXIMUM_POOL_SIZE: 3
-  LUCKPERMS_DATA_POOL_SETTINGS_MINIMUM_IDLE: 1
+  LUCKPERMS_DATA_POOL_SETTINGS_MINIMUM_IDLE: 0
 
 # Docker keeps a container's console in json-file logs without a limit unless told, on a disk that was 86% full on
 # 2026-11-29. Five files of 20 MB hold over a week of the lobby's console at its usual rate and cap the 21 services at

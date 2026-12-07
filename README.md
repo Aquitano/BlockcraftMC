@@ -219,15 +219,44 @@ start, from the migrations in `SharedSchema`. Production runs it in one of two p
 For a hosted database:
 
 - Give the plugins and LuckPerms the direct host, not Neon's `-pooler` one. Each plugin keeps one connection outside
-  its pool that waits on LISTEN for changes, and so does LuckPerms' `postgresql` messaging service; a transaction-mode
-  pooler passes neither on.
+  its pool that waits on LISTEN for changes, which a transaction-mode pooler does not pass on.
 - Size the compute for the connections. With every service up the pools hold at most 150, as `docker-compose.yml`
-  counts them, and about 54 while idle. Neon keeps 7 for itself, so 0.25 CU (105 left) fits an idle network and
-  0.5 CU (218) every pool at its maximum.
+  counts them. A pool closes a connection after a minute unused, so an idle network holds few and a quiet one none.
+  Neon keeps 7 for itself, so 0.25 CU (105 left) fits an idle network and 0.5 CU (218) every pool at its maximum.
 - Leave the database's time zone alone. pgjdbc starts every session in the JVM's zone, Europe/Berlin from `TZ` in
   `docker-compose.yml`, so calendar days such as the daily greeting cap count in Berlin either way.
 
 [dev/postgres](dev/postgres/README.md) copies a MariaDB database from before the switch into either of them.
+
+### Quiet mode
+
+Neon suspends its compute after five minutes without a statement or a new login, and bills no compute time while it
+is suspended. So that it can suspend while nobody plays, a process with no players for `quiet-after-seconds` (60, in
+`network.yml`) goes quiet until the next player arrives. `0` keeps every process active.
+
+- Its timers skip their database work, and its notification listener closes its connection and stops reconnecting.
+- A Paper server writes one last heartbeat marked quiet and no more. The proxy keeps routing to it and confirms it with
+  a status ping every `discovery.stale-seconds`, dropping it while it does not answer.
+- The plugins' pools close a connection after a minute unused. LuckPerms sends its updates as plugin messages instead
+  of over a LISTEN connection, and its pools no longer replace an idle connection with a new login every 30 minutes.
+- The proxy stays active while a [game on demand](#game-servers-on-demand) is awake, so it can put it to sleep.
+- A quiet proxy shows a random line in the server list instead of greeting a returning player by name, since server
+  lists ping it around the clock.
+
+The first login wakes the proxy. It reads `bc_servers` before it picks the player's server, which waits for Neon to
+resume the compute, and each Paper server wakes as a player arrives. Only the proxy's daily purge of old address hashes
+still wakes the database, once a day.
+
+Each process logs `Nobody online, leaving the database alone` when it goes quiet and `Someone joined` when it wakes.
+On Neon, the compute shows as Idle in the console about six minutes after the last player left, or after the last game
+on demand went to sleep. While the compute is awake, this lists the open connections:
+
+```sql
+SELECT application_name, state, state_change FROM pg_stat_activity WHERE datname = current_database();
+```
+
+A plugin's connections carry its pool's name, `BlockcraftAPI` on a Paper server and `BlockcraftSystem` on the proxy,
+with ` listener` added for the notification connection. Once the network is quiet, only your own session remains.
 
 ### Alt detection secret
 
@@ -340,6 +369,10 @@ Without containers, run `gzip -k luckperms/ranks.json`, copy the `.gz` into Luck
 
 - The import does not notify the other servers. Without `networksync`, the proxy keeps the groups it loaded at startup.
   On a fresh database those are empty, so every permission check there fails, which also hides all tab completion.
+- LuckPerms passes `networksync` and other group or track changes on as plugin messages through online players, so
+  with nobody online they reach no other server. Each server then reads the groups at its next start, or at once with
+  `lp sync` (`lpv sync` on the proxy). A player's own rank, as `/rank` sets it, still applies, because LuckPerms reads
+  a player's data when they join.
 - A player who is online while their rank changes has to rejoin before the client shows completions again.
 - `--replace` makes each group's permissions the file's and leaves players' groups alone. A permission set by hand in
   game is gone after the next import unless it is in the file. Without `--replace`, LuckPerms only adds, so a node
@@ -352,15 +385,15 @@ either to its data folder. A file of the same name there holds only the keys an 
 follows the bundled default of the running version, so an update brings its new texts and settings along.
 
 What the proxy and the Paper servers must agree on lives in `common`'s `network.yml`, which both jars bundle: the
-`network` addresses, the colour `palette`, the `calendar` and the ranked `elo`. Change it there. A `network.yml` in
-BlockcraftSystem's or BlockcraftAPI's data folder overrides keys for that plugin only, so on its own it splits the
-network.
+`network` addresses, the colour `palette`, the `calendar`, the ranked `elo` and `quiet-after-seconds`. Change it
+there. A `network.yml` in BlockcraftSystem's or BlockcraftAPI's data folder overrides keys for that plugin only, so on
+its own it splits the network.
 
 ## Server discovery and groups
 
 The proxy keeps no server list. Every Paper server writes a heartbeat row to `bc_servers`, and BlockcraftSystem registers
-each server with a fresh heartbeat and drops those that went stale (`discovery` in its `config.yml`). `[servers]` in
-`velocity.toml` stays empty, and servers listed there anyway keep their static address.
+each server with a fresh heartbeat or a [quiet](#quiet-mode) one and drops those that went stale (`discovery` in its
+`config.yml`). `[servers]` in `velocity.toml` stays empty, and servers listed there anyway keep their static address.
 
 A server announces itself as `BLOCKCRAFT_SERVER_NAME`, falling back to `HOSTNAME` (the container name), in group
 `BLOCKCRAFT_SERVER_GROUP`, falling back to its name, at `BLOCKCRAFT_SERVER_HOST`, falling back to the address of the
