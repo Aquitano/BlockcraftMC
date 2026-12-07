@@ -11,6 +11,7 @@ import me.blockcraft.common.moderation.PunishmentType;
 import me.blockcraft.common.player.PlayerReference;
 import me.blockcraft.system.PlayerChoices;
 import me.blockcraft.system.PlayerLookup.Target;
+import me.blockcraft.system.PlayerVisibility;
 import me.blockcraft.system.SystemPermissions;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
@@ -21,7 +22,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
-import java.util.function.Function;
+import java.util.function.BiFunction;
 import java.util.stream.Stream;
 
 /** Applies punishments the way the old proxy did: store, kick the target if online, tell the staff. */
@@ -34,12 +35,15 @@ public final class PunishmentService {
     private final PunishmentRepository punishments;
     private final Messages messages;
     private final PlayerChoices choices;
+    private final PlayerVisibility visibility;
 
-    public PunishmentService(ProxyServer proxy, PunishmentRepository punishments, Messages messages, PlayerChoices choices) {
+    public PunishmentService(ProxyServer proxy, PunishmentRepository punishments, Messages messages, PlayerChoices choices,
+                             PlayerVisibility visibility) {
         this.proxy = proxy;
         this.punishments = punishments;
         this.messages = messages;
         this.choices = choices;
+        this.visibility = visibility;
     }
 
     public Optional<Punishment> activeBan(Target target) {
@@ -67,20 +71,25 @@ public final class PunishmentService {
 
     public void ban(Target target, String reason, PlayerReference issuer, Optional<Duration> duration) {
         punishments.ban(target.uuid(), reason, issuer, duration);
-        announceBan(target);
+        announceBan(target, target.name());
     }
 
     public void mute(Target target, String reason, PlayerReference issuer, Optional<Duration> duration) {
         punishments.mute(target.uuid(), reason, issuer, duration);
-        announceMute(target);
+        announceMute(target, target.name());
     }
 
-    /** Stores the punishment in place of the active one of its type, for a /strafe over an earlier punishment. */
-    public void replace(Target target, PunishmentType type, String reason, PlayerReference issuer, Optional<Duration> duration) {
+    /**
+     * Stores the punishment in place of the active one of its type, for a /strafe over an earlier punishment.
+     * {@code label} is the name the issuer chose the target by, which staff who may not see real names read for an
+     * offline target.
+     */
+    public void replace(Target target, String label, PunishmentType type, String reason, PlayerReference issuer,
+                        Optional<Duration> duration) {
         punishments.replace(target.uuid(), type, reason, issuer, duration);
         switch (type) {
-            case BAN -> announceBan(target);
-            case MUTE -> announceMute(target);
+            case BAN -> announceBan(target, label);
+            case MUTE -> announceMute(target, label);
         }
     }
 
@@ -88,8 +97,8 @@ public final class PunishmentService {
         punishments.revoke(target.uuid(), type, issuer);
         var placeholders = TagResolver.resolver(Placeholder.unparsed("player", target.name()), Placeholder.unparsed("issuer", issuer.name()));
         switch (type) {
-            case BAN -> notify(SystemPermissions.KICK, "unban.notify", ignored -> placeholders);
-            case MUTE -> notify(SystemPermissions.TEAM, "unmute.notify", ignored -> placeholders);
+            case BAN -> notify(SystemPermissions.KICK, "unban.notify", (staff, localized) -> placeholders);
+            case MUTE -> notify(SystemPermissions.TEAM, "unmute.notify", (staff, localized) -> placeholders);
         }
     }
 
@@ -122,29 +131,34 @@ public final class PunishmentService {
                 Placeholder.component("remaining", remaining(messages, punishment)));
     }
 
-    private void announceBan(Target target) {
+    private void announceBan(Target target, String label) {
         punishments.activeBan(target.uuid()).ifPresent(ban -> {
             proxy.getPlayer(target.uuid()).ifPresent(player -> player.disconnect(banScreen(player, ban)));
-            notify(SystemPermissions.KICK, "ban.notify", localized -> placeholders(localized, target.name(), ban));
+            notify(SystemPermissions.KICK, "ban.notify", (staff, localized) -> placeholders(localized, nameFor(staff, target, label), ban));
         });
     }
 
-    private void announceMute(Target target) {
+    private void announceMute(Target target, String label) {
         punishments.activeMute(target.uuid()).ifPresent(mute -> {
             proxy.getPlayer(target.uuid()).ifPresent(player -> player.sendMessage(muteScreen(player, mute)));
-            notify(SystemPermissions.TEAM, "mute.notify", localized -> placeholders(localized, target.name(), mute));
+            notify(SystemPermissions.TEAM, "mute.notify", (staff, localized) -> placeholders(localized, nameFor(staff, target, label), mute));
         });
+    }
+
+    /** Staff who may not see real names read an online target's nick, or the name the issuer chose an offline one by. */
+    private String nameFor(Player staff, Target target, String label) {
+        return visibility.seesRealNames(staff) ? target.name() : target.online().map(visibility::shownName).orElse(label);
     }
 
     private static Component screen(Messages messages, String key, Punishment punishment) {
         return messages.getJoined(key, placeholders(messages, "", punishment));
     }
 
-    private void notify(String permission, String key, Function<Messages, TagResolver> placeholders) {
+    private void notify(String permission, String key, BiFunction<Player, Messages, TagResolver> placeholders) {
         for (Player staff : proxy.getAllPlayers()) {
             if (staff.hasPermission(permission)) {
                 var localized = choices.messages(messages, staff);
-                localized.getLines(key, placeholders.apply(localized)).forEach(staff::sendMessage);
+                localized.getLines(key, placeholders.apply(staff, localized)).forEach(staff::sendMessage);
             }
         }
     }

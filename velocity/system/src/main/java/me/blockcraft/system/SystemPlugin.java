@@ -214,7 +214,7 @@ public final class SystemPlugin {
         onDemand.ifPresent(sleeping -> sleeping.connect(lobby));
         var ranked = new RankedQueue(proxy, directory, lobby, parties, visibility, onDemand,
                 new EloRepository(database, config.ranked().elo()), config.ranked().queue(), messages, logger, Clock.systemUTC(), choices);
-        var punishments = new PunishmentService(proxy, repositories.punishments(), messages, choices);
+        var punishments = new PunishmentService(proxy, repositories.punishments(), messages, choices, visibility);
         var challenges = new DuelChallenges(proxy, directory, lobby, parties, ranked,
                 visibility, choices, ignores, onDemand, messages, Clock.systemUTC(), config);
         var muteGate = new MuteGate(repositories.punishments(), punishments, player -> choices.messages(messages, player), logger);

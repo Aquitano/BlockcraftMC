@@ -8,6 +8,7 @@ import me.blockcraft.common.moderation.PunishmentRepository;
 import me.blockcraft.common.player.PlayerReference;
 import me.blockcraft.system.FakeProxy;
 import me.blockcraft.system.PlayerChoices;
+import me.blockcraft.system.PlayerVisibility;
 import me.blockcraft.system.SystemConfig;
 import me.blockcraft.system.moderation.PunishmentService;
 import org.junit.Rule;
@@ -43,7 +44,8 @@ public class BanDuringLoginIntegrationTest {
         var messages = Messages.load(data, () -> getClass().getResourceAsStream("/messages.yml"));
         var punishments = new PunishmentRepository(db);
         var listener = new LoginListener(this, proxy.server, config, null, null, null,
-                new PunishmentService(proxy.server, punishments, messages, new PlayerChoices(null)), null, null, null, null,
+                new PunishmentService(proxy.server, punishments, messages, new PlayerChoices(null),
+                        new PlayerVisibility(proxy.server)), null, null, null, null,
                 messages, NOPLogger.NOP_LOGGER, null, null, null);
         punishments.ban(banned.getUniqueId(), "Hacking", new PlayerReference("Staff", Optional.empty()), Optional.empty());
 
