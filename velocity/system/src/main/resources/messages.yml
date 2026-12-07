@@ -134,12 +134,12 @@ motd:
     - "<muted>Website <dark>● <accent><website>"
     - "<muted>Shop <dark>● <accent><shop>"
   usage:
-    - "<prefix><error>/motd setdefault \\<motd>"
-    - "<prefix><error>/motd add \\<motd>"
-    - "<prefix><error>/motd del \\<zahl>"
-    - "<prefix><error>/motd clear"
-    - "<prefix><error>/motd list"
-  del-usage: "<prefix><error>/motd del \\<zahl>"
+    - "<prefix><error>Benutze /motd setdefault \\<MOTD>"
+    - "<prefix><error>Benutze /motd add \\<MOTD>"
+    - "<prefix><error>Benutze /motd del \\<Nummer>"
+    - "<prefix><error>Benutze /motd clear"
+    - "<prefix><error>Benutze /motd list"
+  del-usage: "<prefix><error>Benutze /motd del \\<Nummer>"
   del-range: "<prefix><error>/motd del \\<zahl 1-<max>>"
   list-header: "<prefix><dark>----------<primary>Motds<dark>----------"
   list-default: "<prefix><primary>Default-Motd: <muted><motd>"
@@ -178,7 +178,7 @@ moderation:
   error: "<prefix><error>Die Strafe konnte nicht gespeichert werden. Bitte versuche es erneut."
 
 ban:
-  use-strafe: "<prefix><muted>Nutze <accent>/strafe \\<Spieler> \\<Nummer>"
+  use-strafe: "<prefix><error>Benutze /strafe \\<Spieler> [Nummer]"
   notify:
     - "<error><bold>Strafe <arrow><reset><error><player><muted> wurde vom <error>Netzwerk <muted>gesperrt."
     - "<error><bold>Strafe <arrow><reset><muted>Grund: <error><reason>"
@@ -207,13 +207,13 @@ ban:
     - " <muted>oder auf dem TeamSpeak:"
     - " <accent><teamspeak>"
 unban:
-  usage: "<prefix><muted>Ausführung:<error> /unban \\<Spieler>"
+  usage: "<prefix><error>Benutze /unban \\<Spieler>"
   not-banned: "<prefix><muted>Dieser <error>Spieler <muted>ist nicht gebannt."
   done: "<prefix><muted>Der <error>Spieler <muted>wurde entbannt."
   notify:
     - "<error><bold>Strafe <arrow><reset><muted>Der Spieler <accent><player> <muted>wurde von <error><issuer> <muted>entbannt."
 tempban:
-  usage: "<prefix><muted>Ausführung:<error> /tempban \\<Spieler> \\<Dauer> \\<Grund>"
+  usage: "<prefix><error>Benutze /tempban \\<Spieler> \\<Dauer> \\<Grund>"
   unbannable: "<prefix><error>Du kannst diesen Spieler nicht bannen!"
   already-banned: "<prefix><muted>Dieser <error>Spieler <muted>ist bereits gebannt."
   too-long: "<prefix><error>Ein Bann dauert höchstens <accent><days> Tage<error>. Für einen dauerhaften nutze <accent>/strafe<error>."
@@ -223,7 +223,7 @@ tempban:
   done: "<prefix><muted>Der Spieler <error><player><muted> wurde erfolgreich gebannt."
 
 mute:
-  use-strafe: "<prefix><muted>Nutze <accent>/strafe \\<Spieler> \\<Nummer>"
+  use-strafe: "<prefix><error>Benutze /strafe \\<Spieler> [Nummer]"
   notify:
     - "<prefix><muted>Der Spieler <error><player> <muted>wurde gemutet."
     - "<prefix><muted>Grund: <error><reason>"
@@ -253,13 +253,13 @@ mute:
     - " <accent><teamspeak>"
   check-failed: "<prefix><error>Deine Nachricht konnte gerade nicht geprüft werden. Versuche es gleich noch einmal."
 unmute:
-  usage: "<prefix><muted>Ausführung:<error> /unmute \\<Spieler>"
+  usage: "<prefix><error>Benutze /unmute \\<Spieler>"
   not-muted: "<prefix><muted>Dieser <error>Spieler<muted> ist nicht gemutet."
   done: "<prefix><muted>Dieser <error>Spieler <muted>wurde erfolgreich entmutet."
   notify:
     - "<prefix><muted>Der Spieler <error><player> <muted>wurde von <error><issuer> <muted>entmutet."
 tempmute:
-  usage: "<prefix><error>Ausführung: /tempmute \\<Spieler> \\<Dauer> \\<Grund>"
+  usage: "<prefix><error>Benutze /tempmute \\<Spieler> \\<Dauer> \\<Grund>"
   already-muted: "<prefix><error>Dieser Spieler ist bereits gemutet."
   too-long: "<prefix><error>Ein Mute dauert höchstens <accent><days> Tage<error>. Für einen dauerhaften nutze <accent>/strafe<error>."
   units:
@@ -281,7 +281,7 @@ mutelist:
   count: "<prefix><muted>Gemutete Spieler: <accent><count>"
 
 kick:
-  usage: "<prefix><muted>Verwende <error>/kick \\<Spieler> \\<Grund>"
+  usage: "<prefix><error>Benutze /kick \\<Spieler> \\<Grund>"
   offline: "<prefix><muted>Dieser <error>Spieler <muted>ist nicht online."
   done: "<prefix><muted>Du hast den <error>Spieler <muted>erfolgreich vom Netzwerk geworfen."
   notify:
@@ -292,7 +292,7 @@ kick:
     - " <muted>Grund: <white><reason>"
 
 check:
-  usage: "<prefix><muted>Ausführung: <error>/check \\<Spieler>"
+  usage: "<prefix><error>Benutze /check \\<Spieler>"
   banned:
     - "<prefix><dark><strikethrough>---------------------------------"
     - ""
@@ -324,7 +324,7 @@ check:
     - ""
 
 history:
-  usage: "<prefix><muted>Ausführung: <error>/history \\<Spieler>"
+  usage: "<prefix><error>Benutze /history \\<Spieler>"
   header: "<prefix><muted>Strafen von <accent><player><muted>: <accent><bans> <muted>Bans <dark>| <accent><mutes> <muted>Mutes"
   empty: "<prefix><muted>Für <accent><player> <muted>ist keine Strafe gespeichert."
   entry: "<prefix><type> <dark>| <muted><date> <dark>| <accent><issuer> <dark>| <muted><reason> <dark>| <muted><duration><revoked>"
@@ -337,7 +337,7 @@ history:
 
 # The staff audit log; <action> is the logged key such as gamemode.creative or invsee.edit.
 stafflog:
-  usage: "<prefix><muted>Ausführung: <error>/stafflog \\<Spieler> [Seite]"
+  usage: "<prefix><error>Benutze /stafflog \\<Spieler> [Seite]"
   empty: "<prefix><muted>Von oder an <accent><player> <muted>ist keine Team-Aktion gespeichert."
   no-page: "<prefix><error>Diese Seite gibt es nicht. <muted>Seiten: <accent><pages>"
   header: "<prefix><primary>Team-Aktionen von und an <accent><player> <dark>| <muted>Seite <accent><page><muted>/<accent><pages> <dark>| <accent><total> <muted>Einträge"
@@ -396,9 +396,10 @@ strafe:
   list-header: "<error><bold>Strafen <dark>| <muted>/strafe \\<Spieler> \\<Nummer>"
   list-entry: " <accent><number> <dark>| <type> <dark>| <white><reason> <dark>| <muted><duration>"
   list-entry-hover: "<muted>Wählt Strafe <accent><number> <muted>für <accent><player>"
+  offer-gone: "<error><bold>Strafe <arrow><reset><error>Diese Strafauswahl ist abgelaufen oder gilt nicht für dich. <muted>Nutze <accent>/strafe \\<Spieler><muted>."
 
 strike:
-  usage: "<prefix><error>Falsche Benutzung! <muted>Nutze: <accent>/strike \\<Spieler> \\<Grund>"
+  usage: "<prefix><error>Benutze /strike \\<Spieler> \\<Grund>"
   offline: "<prefix><error>Der Spieler ist nicht online!"
   target-needs-permission: "<prefix><error>Du musst der Gruppe von <accent><player><error> die Permission geben: <accent><permission>"
   received: "<prefix><error>Du hast einen <accent><bold>Strike <reset><error>erhalten! <dark>[<accent>#<count><dark>]"
@@ -413,16 +414,16 @@ strikes:
   entry: "<prefix><muted>Grund<number>: <white><reason> <dark>(<muted><issuer><dark>)"
   footer: "<prefix><dark><strikethrough>-----------------------------"
 showstrikes:
-  usage: "<prefix><error>Benutzung: <accent>/showstrikes \\<Spieler>"
+  usage: "<prefix><error>Benutze /showstrikes \\<Spieler>"
 delstrike:
-  usage: "<prefix><error>Benutzung: <accent>/delstrike \\<Spieler>"
+  usage: "<prefix><error>Benutze /delstrike \\<Spieler>"
   none: "<prefix><error>Der Spieler hat keine Strikes!"
   done: "<prefix><muted>Dem Spieler <accent><player><muted> wurde ein Strike entzogen <dark>[<accent>#<number><dark>]"
   received: "<prefix><muted>Dir wurde ein Strike entzogen! <dark>[<accent>#<number><dark>]"
   remaining: "<prefix><muted>Verbleibende Strikes: <accent><remaining>"
 
 warn:
-  usage: "<prefix><error>/warn \\<Spieler> [Grund]"
+  usage: "<prefix><error>Benutze /warn \\<Spieler> [Grund]"
   protected: "<prefix><muted>Du kannst diesen<error> Spieler<muted> nicht warnen."
   offline: "<prefix><muted>Der <error>Spieler<muted> wurde nicht gefunden oder ist offline! "
   offline-click: "<success>Hier klicken<error>, um \"<accent><player><error>\" trotzdem zu warnen."
@@ -438,8 +439,9 @@ warn:
     - "<prefix><error>zu vielen <accent>Warns<error> gebannt <error>werden."
   ban-click: "<success>Hier klicken<error>, um eine Strafe für \"<accent><player><error>\" zu wählen."
   ban-hover: "<success>/strafe <player> öffnen…"
+  uncertain: "<prefix><error>Die Datenbank hat nicht bestätigt, ob der Warn für \"<accent><player><error>\" gespeichert wurde. <muted>Prüfe es mit <accent>/warns get<muted>, bevor du erneut warnst."
 warns:
-  usage: "<prefix><error>/warns \\<clear|get|list> [Spieler]"
+  usage: "<prefix><error>Benutze /warns get \\<Spieler>, /warns list oder /warns clear [Spieler]"
   clear-all-confirm: "<success>Hier klicken<error>, um das Zurücksetzen aller Warns zu bestätigen."
   clear-confirm: "<success>Hier klicken<error>, um das Zurücksetzen der Warns von \"<accent><player><error>\" zu bestätigen."
   clear-hover: "<success>Alle Warns zurücksetzen…"
@@ -461,7 +463,7 @@ werbung:
 tc:
   online-header: "<error>TeamChat <arrow><reset><muted>Im TeamChat sind gerade diese Spieler:"
   online-entry: "<muted>   - <error><player><muted> -<error> <server>"
-  usage: "<error>TeamChat <arrow><reset><muted>Verwende bitte <accent>/tc \\<Nachricht> <muted>um eine Nachricht an alle Team-Mitglieder zu senden."
+  usage: "<error>TeamChat <arrow><reset><error>Benutze /tc \\<Nachricht>, um allen Teammitgliedern zu schreiben."
   format: "<error>TeamChat <arrow><reset><accent><player><reset> (<server>): <primary><message>"
 watch:
   joined: "<prefix><error><player> <muted>ist online: <accent><reports> <muted>offene Reports, <accent><punishments> <muted>Strafen in den letzten <accent><days> <muted>Tagen."
@@ -481,11 +483,59 @@ staff-buttons:
   whois-hover: "<muted>Zeigt <primary>/whois <player>"
   alts: "<dark>[<error>Alts<dark>]"
   alts-hover: "<muted>Zeigt <primary>/alts <player>"
+team-network:
+  header:
+    - ""
+    - "<bullet><primary>DEINE BEFEHLE IM GANZEN NETZWERK <dark>●"
+  entry: "  <primary>/<command> <dark>- <muted><description>"
+  entry-hover: "<muted>Klicke, um den Befehl in die Chatzeile einzutragen"
+  commands:
+    alts: "Zeigt Accounts, die dieselbe Verbindung nutzen"
+    ban: "Verweist auf /strafe, über das Banns laufen"
+    banlist: "Listet die aktiven Banns"
+    bc: "Sendet eine Nachricht an das ganze Netzwerk"
+    cc: "Leert den Chat"
+    chatslow: "Setzt eine Wartezeit zwischen zwei Chatnachrichten"
+    check: "Zeigt, ob ein Spieler gebannt oder gemutet ist"
+    delstrike: "Entfernt einen Strike"
+    event: "Schaltet Netzwerk-Events wie Weihnachten ein oder aus"
+    find: "Zeigt, auf welchem Server ein Spieler ist"
+    globalmute: "Schaltet den Chat für alle Spieler stumm"
+    goto: "Bringt dich auf den Server eines Spielers"
+    history: "Zeigt alle Strafen eines Spielers"
+    kick: "Wirft einen Spieler vom Netzwerk"
+    motd: "Bearbeitet die MOTD der Serverliste"
+    mute: "Verweist auf /strafe, über das Mutes laufen"
+    mutelist: "Listet die aktiven Mutes"
+    rank: "Zeigt oder setzt den Rang eines Spielers"
+    report:
+      notify: "Schaltet deine Meldungen über neue Reports ein oder aus"
+    restart: "Startet das Netzwerk nach einem Countdown neu"
+    servers: "Listet die Server mit Spielern und TPS"
+    showstrikes: "Zeigt die Strikes eines Spielers"
+    setmax: "Zeigt oder setzt die maximale Spielerzahl"
+    stafflog: "Zeigt die Team-Aktionen von und an einem Spieler"
+    strafe: "Bestraft einen Spieler nach dem Strafkatalog"
+    strike: "Gibt einem Spieler einen Strike"
+    support:
+      accept: "Übernimmt den Supportantrag eines Spielers"
+      close: "Beendet den Support für einen Spieler"
+      list: "Listet die offenen Supportanträge"
+    tc: "Schreibt in den Team-Chat"
+    tempban: "Bannt einen Spieler für eine Dauer"
+    tempmute: "Mutet einen Spieler für eine Dauer"
+    unban: "Hebt einen Bann auf"
+    unmute: "Hebt einen Mute auf"
+    warn: "Verwarnt einen Spieler"
+    warns: "Zeigt oder löscht Verwarnungen"
+    wartungen: "Schaltet den Wartungsmodus ein oder aus"
+    werbung: "Zeigt die vom Werbefilter blockierten Nachrichten"
+    whois: "Zeigt alles Wichtige zu einem Spieler"
 freeze:
   quit-punished: "<prefix><error><player> <muted>hat das Netzwerk eingefroren verlassen und wurde automatisch bestraft."
   switch-denied: "<prefix><error>Eingefroren: Du kannst den Server nicht wechseln."
 alts:
-  usage: "<prefix><muted>Ausführung: <error>/alts \\<Spieler>"
+  usage: "<prefix><error>Benutze /alts \\<Spieler>"
   none: "<prefix><muted>Über die Verbindungen von <accent><player> <muted>hat in den letzten <accent><days> <muted>Tagen kein anderer Account gespielt."
   header: "<prefix><accent><count> <muted>Accounts teilen in den letzten <accent><days> <muted>Tagen eine Verbindung mit <accent><player><muted>:"
   entry: "<prefix><bullet><accent><player> <dark>| <muted>zuletzt vor <time><ban-flag><mute-flag>"
@@ -498,11 +548,11 @@ alts:
     - " <muted>Ist das ein Irrtum? Melde dich im Forum:"
     - " <primary><website>/Forum"
 find:
-  usage: "<prefix><muted>Syntax: /find \\<Spieler>"
+  usage: "<prefix><error>Benutze /find \\<Spieler>"
   found: "<prefix><success>Der Spieler befindet sich auf dem Server <accent><server><success>."
   offline: "<prefix><accent>Der Spieler ist nicht online."
 goto:
-  usage: "<prefix><muted>Syntax: /goto \\<Spieler>"
+  usage: "<prefix><error>Benutze /goto \\<Spieler>"
   offline: "<prefix><accent>Der Spieler ist nicht online."
   already: "<prefix><muted>Du bist bereits mit <accent><player> <muted>auf <accent><server><muted>."
   connecting: "<prefix><muted>Verbinde dich mit <accent><server> <muted>zu <accent><player><muted> …"
@@ -518,11 +568,11 @@ globalmute:
   enabled: "<prefix><muted>Der <accent>GlobalMute <muted>wurde <success>aktiviert<muted>."
   disabled: "<prefix><muted>Der <accent>GlobalMute <muted>wurde <error>deaktiviert<muted>."
 chatslow:
-  usage: "<prefix><muted>Verwende <error>/chatslow \\<Sekunden> <muted>oder <error>/chatslow off"
+  usage: "<prefix><error>Benutze /chatslow \\<Sekunden> oder /chatslow off"
   enabled: "<prefix><muted>Der Chat ist <accent>verlangsamt<muted>: eine Nachricht alle <accent><seconds> Sekunden<muted>."
   disabled: "<prefix><muted>Der Chat ist nicht mehr <accent>verlangsamt<muted>."
 bc:
-  usage: "<prefix><muted>Verwende <error>/bc \\<Nachricht>"
+  usage: "<prefix><error>Benutze /bc \\<Nachricht>"
   cooldown: "<prefix><muted>Du kannst diesen Befehl erst wieder in <error><bold><seconds> <reset><muted><unit:'0#Sekunden|1#Sekunde|1<Sekunden'> nutzen!"
   format:
     - ""
@@ -549,7 +599,7 @@ restart:
   kick-screen: "<prefix><muted>Das Netzwerk startet neu und ist gleich wieder da."
   already-pending: "<prefix><error>Ein Neustart läuft bereits."
 rank:
-  usage: "<prefix><muted>Ausführung: <error>/rank \\<Spieler> [Rang] [Dauer]"
+  usage: "<prefix><error>Benutze /rank \\<Spieler> [Rang] [Dauer]"
   current: "<prefix><accent><player> <muted>hat den Rang <accent><rank><muted>."
   current-temporary: "<prefix><accent><player> <muted>hat bis <accent><until> <muted>den Rang <accent><rank><muted>, danach wieder <accent><fallback><muted>."
   done: "<prefix><accent><player> <muted>hat jetzt den Rang <accent><rank><muted>."
@@ -589,7 +639,7 @@ list:
     - " "
     - "<muted><bold><strikethrough>------------  <accent><bold><ip> Netzwerk <dark><bold>- <muted><bold>List <muted><bold><strikethrough>------------"
 whois:
-  usage: "<prefix><muted>Ausführung: <error>/whois \\<Spieler>"
+  usage: "<prefix><error>Benutze /whois \\<Spieler>"
   lines:
     - "<prefix><dark><strikethrough>---------------------------------"
     - "<prefix><muted>Spieler: <accent><player>"
@@ -683,7 +733,7 @@ play:
     story: "<primary>Einsatz"
     replay: "Replay"
 msg:
-  usage: "<prefix><error>Benutze /msg \\<Name> \\<Nachricht>"
+  usage: "<prefix><error>Benutze /msg \\<Spieler> \\<Nachricht>"
   reply-usage: "<prefix><error>Benutze /r \\<Nachricht>"
   self:
     - "<prefix><error>Du kannst dir nicht selbst schreiben. <muted>Dein Echo hat gerade frei."
@@ -698,9 +748,9 @@ msg:
   afk: "<prefix><accent><player> <muted>ist gerade AFK und liest deine Nachricht später."
 ignore:
   usage:
-    - "<prefix><muted>Ignorieren: <accent>/ignore \\<Spieler>"
-    - "<prefix><muted>Nicht mehr ignorieren: <accent>/unignore \\<Spieler>"
-    - "<prefix><muted>Deine Liste: <accent>/ignore list"
+    - "<prefix><error>Benutze /ignore \\<Spieler>, um jemanden zu ignorieren"
+    - "<prefix><error>Benutze /unignore \\<Spieler>, um jemanden nicht mehr zu ignorieren"
+    - "<prefix><error>Benutze /ignore list für deine Liste"
   unknown: "<prefix><error>Den Spieler <accent><player> <error>kennt das Netzwerk nicht."
   self: "<prefix><muted>Manchmal wäre das schön. Geht aber nicht."
   staff: "<prefix><error>Teammitglieder kannst du nicht ignorieren."
@@ -720,7 +770,7 @@ ping:
 online: "<prefix><muted>Es <unit:'0#sind|1#ist|1<sind'> momentan <accent><count> <muted>Spieler online."
 mod: "<prefix><muted>Es <unit:'0#sind|1#ist|1<sind'> <accent><count> <muted><unit:'0#Teammitglieder|1#Teammitglied|1<Teammitglieder'> online."
 seen:
-  usage: "<prefix><muted>Ausführung: <error>/seen \\<Spieler>"
+  usage: "<prefix><error>Benutze /seen \\<Spieler>"
   online: "<prefix><accent><player> <muted>ist gerade online <dark>● <accent><server>"
   offline: "<prefix><accent><player> <muted>war zuletzt vor <accent><time> <muted>online."
 playtime:
@@ -808,8 +858,8 @@ support:
   staff-click: "<primary>Support <arrow><reset><muted>Klicke <accent><bold>HIER<reset><muted> um den Supportantrag zu bearbeiten!"
   staff-click-hover: "<error>Klicke, um den Supportantrag zu bearbeiten."
   staff-footer: "<dark><strikethrough>---------------------------------"
-  accept-usage: "<primary>Support <arrow><reset><error>Bitte verwende: /support accept \\<Spieler>"
-  close-usage: "<primary>Support <arrow><reset><error>Bitte verwende: /support close \\<Spieler>"
+  accept-usage: "<primary>Support <arrow><reset><error>Benutze /support accept \\<Spieler>"
+  close-usage: "<primary>Support <arrow><reset><error>Benutze /support close \\<Spieler>"
   target-offline: "<primary>Support <arrow><reset><error>Der Spieler <accent><player><error> ist nicht online."
   no-request: "<primary>Support <arrow><reset><error>Dieser Spieler hat keinen offenen Supportantrag."
   already-assigned: "<primary>Support <arrow><reset><error>Der Supportantrag des Spielers <accent><player><error> wird bereits von einem anderen Supporter bearbeitet."
@@ -842,11 +892,11 @@ friends:
     - "<primary>Freunde <arrow><reset><muted>Freund entfernen: <accent>/friend remove \\<Spieler>"
     - "<primary>Freunde <arrow><reset><muted>Zeige deine Freunde: <accent>/friends"
     - "<primary>Freunde <arrow><reset><muted>Springe zu einem Freund oder schau zu: <accent>/friend jump \\<Spieler>"
-  usage-add: "<primary>Freunde <arrow><reset><muted>Verwende: <accent>/friend add \\<Spieler>"
-  usage-accept: "<primary>Freunde <arrow><reset><muted>Verwende: <accent>/friend accept \\<Spieler>"
-  usage-deny: "<primary>Freunde <arrow><reset><muted>Verwende: <accent>/friend deny \\<Spieler>"
-  usage-remove: "<primary>Freunde <arrow><reset><muted>Verwende: <accent>/friend remove \\<Spieler>"
-  usage-jump: "<primary>Freunde <arrow><reset><muted>Verwende: <accent>/friend jump \\<Spieler>"
+  usage-add: "<primary>Freunde <arrow><reset><error>Benutze /friend add \\<Spieler>"
+  usage-accept: "<primary>Freunde <arrow><reset><error>Benutze /friend accept \\<Spieler>"
+  usage-deny: "<primary>Freunde <arrow><reset><error>Benutze /friend deny \\<Spieler>"
+  usage-remove: "<primary>Freunde <arrow><reset><error>Benutze /friend remove \\<Spieler>"
+  usage-jump: "<primary>Freunde <arrow><reset><error>Benutze /friend jump \\<Spieler>"
   unknown: "<primary>Freunde <arrow><reset><error>Den Spieler <accent><player> <error>kennt das Netzwerk nicht."
   self: "<primary>Freunde <arrow><reset><muted>Du bist schon dein bester Freund."
   already: "<primary>Freunde <arrow><reset><muted><player> <muted>ist bereits dein Freund."
@@ -898,12 +948,12 @@ party:
     - "<primary>Party <arrow><reset><muted>Übergib die Leitung: <accent>/party promote \\<Spieler>"
     - "<primary>Party <arrow><reset><muted>Bitte um eine Einladung: <accent>/party join \\<Leader>"
     - "<primary>Party <arrow><reset><muted>Party-Chat: <accent>/pc \\<Nachricht>"
-  join-usage: "<primary>Party <arrow><reset><muted>Verwende: <accent>/party join \\<Leader>"
-  invite-usage: "<primary>Party <arrow><reset><muted>Verwende: <accent>/party invite \\<Spieler>"
+  join-usage: "<primary>Party <arrow><reset><error>Benutze /party join \\<Leader>"
+  invite-usage: "<primary>Party <arrow><reset><error>Benutze /party invite \\<Spieler>"
   invite-no-permission: "<primary>Party <arrow><reset><error>Du hast keine Berechtigung, Spieler einzuladen."
-  kick-usage: "<primary>Party <arrow><reset><muted>Verwende: <accent>/party kick \\<Spieler>"
+  kick-usage: "<primary>Party <arrow><reset><error>Benutze /party kick \\<Spieler>"
   kick-no-permission: "<primary>Party <arrow><reset><error>Du hast keine Berechtigung, Spieler zu kicken."
-  promote-usage: "<primary>Party <arrow><reset><muted>Verwende: <accent>/party promote \\<Spieler>"
+  promote-usage: "<primary>Party <arrow><reset><error>Benutze /party promote \\<Spieler>"
   target-offline: "<primary>Party <arrow><reset><error>Dieser Spieler ist nicht online."
   target-not-leader: "<primary>Party <arrow><reset><error>Dieser Spieler ist kein Party-Leader."
   target-in-party: "<primary>Party <arrow><reset><error>Dieser Spieler ist bereits in einer Party."
@@ -953,7 +1003,7 @@ party:
   kicked-leader: "<primary>Party <arrow><reset><success>Du hast <accent><player><success> aus der Party entfernt."
   kicked-members: "<primary>Party <arrow><reset><accent><player><error> wurde aus der Party entfernt."
   chat: "<primary>Party <arrow><reset><error><player><white>: <accent><message>"
-  chat-usage: "<primary>Party <arrow><reset><muted>Bitte gib eine Nachricht ein, um sie an deine Party zu senden."
+  chat-usage: "<primary>Party <arrow><reset><error>Benutze /pc \\<Nachricht>"
   chat-empty: "<primary>Party <arrow><reset><muted>Die Nachricht darf nicht leer sein."
   leader-moved: "<primary>Party <arrow><reset><success>Die Party wechselt zu <accent><server><success>."
   following: "<primary>Party <arrow><reset><success>Du folgst der Party zu <accent><server><success>."
@@ -992,7 +1042,7 @@ welcome:
   anniversary: "<prefix><muted>Heute vor <accent><years> Jahren <muted>warst du zum ersten Mal auf <ip>. Danke, dass du dabei bist! Dein Kuchen-Gadget wartet in den Lobby-Extras."
   anniversary-one: "<prefix><muted>Heute vor <accent>einem Jahr <muted>warst du zum ersten Mal auf <ip>. Danke, dass du dabei bist! Dein Kuchen-Gadget wartet in den Lobby-Extras."
 duel:
-  usage: "<prefix><muted>/duel <Spieler> öffnet die Duellregeln in der Lobby. Im Duellbereich der Lobby reicht ein Schlag mit dem Herausforderungsschwert. /duel cancel bricht deine Einladung ab."
+  usage: "<prefix><error>Benutze /duel \\<Spieler> für die Duellregeln in der Lobby oder /duel cancel, um deine Einladung abzubrechen. Im Duellbereich der Lobby reicht ein Schlag mit dem Herausforderungsschwert."
   unavailable: "<prefix><error>Diesen Spieler kannst du gerade nicht herausfordern."
   self: "<prefix><error>Du kannst dich nicht selbst herausfordern."
   busy:
@@ -1026,7 +1076,7 @@ duel:
     mlgrush: "<duell>MLG Rush"
     throw: "<duell>Wurfschlacht"
 report:
-  usage: "<error>Reports <arrow><reset><muted>Nutze <error>/report [Spieler] [Grund] [Details]"
+  usage: "<error>Reports <arrow><reset><error>Benutze /report \\<Spieler> [Grund] [Details]"
   notify:
     status-on: "<error>Reports <arrow><reset><muted>Notifies: <success>ON"
     status-off: "<error>Reports <arrow><reset><muted>Notifies: <error>OFF"
@@ -1034,7 +1084,7 @@ report:
     already-disabled: "<error>Reports <arrow><reset><muted>Du erhältst bereits keine Report Notifies! (Notifies: <error>OFF<muted>)"
     enabled: "<error>Reports <arrow><reset><muted>Du erhältst nun wieder Report Notifies! (Notifies: <success>ON<muted>)"
     already-enabled: "<error>Reports <arrow><reset><muted>Du erhältst bereits Report Notifies! (Notifies: <success>ON<muted>)"
-    usage: "<error>Reports <arrow><reset><muted>Um die Notifies an oder aus zu schalten <error>/report notify [on|off]"
+    usage: "<error>Reports <arrow><reset><error>Benutze /report notify [on|off], um die Meldungen an- oder auszuschalten"
     failed: "<error>Reports <arrow><reset><error>Die Einstellung konnte nicht gespeichert werden. Bitte versuche es erneut."
   unknown-player: "<error>Reports <arrow><reset><error>Dieser Spieler ist nicht bekannt oder nicht sichtbar."
   self: "<error>Reports <arrow><reset><muted>Du kannst dich nicht selber reporten!"

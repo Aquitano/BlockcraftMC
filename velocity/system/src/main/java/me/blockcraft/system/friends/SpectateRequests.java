@@ -1,54 +1,38 @@
 package me.blockcraft.system.friends;
 
-import com.velocitypowered.api.event.Subscribe;
-import com.velocitypowered.api.event.connection.DisconnectEvent;
-import com.velocitypowered.api.event.player.ServerPostConnectEvent;
 import com.velocitypowered.api.proxy.Player;
-import com.velocitypowered.api.proxy.ServerConnection;
+import com.velocitypowered.api.proxy.server.RegisteredServer;
 import me.blockcraft.common.network.ProxyMessage;
-import me.blockcraft.system.LiveSession;
 import me.blockcraft.system.network.ProxyChannel;
+import me.blockcraft.system.network.ServerDirectory;
 
-import java.util.Map;
 import java.util.UUID;
-import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * Whom a player came to watch. The connection itself says nothing about the reason, so the proxy remembers the
- * friend from the jump until the player arrives on their server and tells the backend there, which is the only
- * moment a game can put the arriving spectator next to them.
+ * Whom a player came to watch. The connection itself says nothing about the reason, so the jump's own transfer
+ * carries the friend until it arrives and then tells the backend there, which is the only moment a game can put the
+ * arriving spectator next to them. The friend is attached before the request starts, so it is told on this arrival and
+ * on no later visit, and Velocity resolves an arriving request right after the player is on the server.
  */
 public final class SpectateRequests {
 
-    private record Intent(UUID friend, String server) {
+    private final ServerDirectory directory;
+
+    public SpectateRequests(ServerDirectory directory) {
+        this.directory = directory;
     }
 
-    private final Map<UUID, Intent> intents = new ConcurrentHashMap<>();
-
-    void watch(Player player, UUID friend, String server) {
-        intents.put(player.getUniqueId(), new Intent(friend, server));
-    }
-
-    @Subscribe
-    public void onServerPostConnect(ServerPostConnectEvent event) {
-        var player = event.getPlayer();
-        var intent = intents.remove(player.getUniqueId());
-        if (intent == null) {
-            return;
-        }
-        player.getCurrentServer()
-                .filter(connection -> connection.getServerInfo().getName().equals(intent.server()))
-                .ifPresent(connection -> tell(connection, intent.friend()));
-    }
-
-    @Subscribe
-    public void onDisconnect(DisconnectEvent event) {
-        if (LiveSession.endedBy(event)) {
-            intents.remove(event.getPlayer().getUniqueId());
-        }
-    }
-
-    private static void tell(ServerConnection connection, UUID friend) {
-        ProxyChannel.send(connection, new ProxyMessage.Spectate(friend));
+    /** Sends the player to the server their friend is on, to watch the round if one is running there. */
+    public ServerDirectory.Outcome jump(Player player, UUID friend, RegisteredServer server) {
+        return directory.join(player, server, ServerDirectory.Access.SEAT, sent -> {
+            if (sent.watching()) {
+                sent.arrivals().getFirst().thenAccept(arrived -> {
+                    if (arrived) {
+                        player.getCurrentServer().filter(connection -> connection.getServerInfo().equals(server.getServerInfo()))
+                                .ifPresent(connection -> ProxyChannel.send(connection, new ProxyMessage.Spectate(friend)));
+                    }
+                });
+            }
+        });
     }
 }

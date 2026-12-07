@@ -188,7 +188,7 @@ public final class ZombiesGame implements RoundHost.Game {
         this.windowSeals = new WindowSeals(plugin, this::arena);
         ChamberQuest.check(config.quest());
         Bukkit.getScheduler().runTaskTimer(plugin, this::tick, 1, 1);
-        arena.labels(messages);
+        arena.labels(messages, this::buysArmor);
     }
 
     public ZombiesConfig config() { return config; }
@@ -361,7 +361,7 @@ public final class ZombiesGame implements RoundHost.Game {
         arena = chosen;
         round.playArea(arena.world(), arena.bounds());
         round.map(arena.name());
-        arena.labels(messages);
+        arena.labels(messages, this::buysArmor);
     }
 
     private void nextWave() {
@@ -755,7 +755,7 @@ public final class ZombiesGame implements RoundHost.Game {
             case INSTANT_KILL -> Material.SKELETON_SKULL;
             case GRENADES -> Material.FIRE_CHARGE;
         }));
-        LocalizedText.follow(item, language -> messages.forLanguage(language).get("powerup." + kind.key()), viewer -> true);
+        LocalizedText.follow(item, language -> messages.forLanguage(language).get("powerup." + kind.key()));
         item.setGlowing(true);
         item.setPersistent(false);
         item.setVelocity(new org.bukkit.util.Vector());
@@ -919,9 +919,11 @@ public final class ZombiesGame implements RoundHost.Game {
         inventory.setLeggings(unbreakable(iron ? Material.IRON_LEGGINGS : Material.DIAMOND_LEGGINGS));
         inventory.setChestplate(unbreakable(iron ? Material.IRON_CHESTPLATE : Material.DIAMOND_CHESTPLATE));
         inventory.setHelmet(unbreakable(iron ? Material.IRON_HELMET : Material.DIAMOND_HELMET));
-        if (survivor.armorMaxed()) {
-            arena.hideStationLabels(StationKind.ARMOR, player, plugin);
-        }
+    }
+
+    private boolean buysArmor(Player player) {
+        var survivor = survivors.get(player.getUniqueId());
+        return survivor == null || !survivor.armorMaxed();
     }
 
     private static ItemStack unbreakable(Material material) {

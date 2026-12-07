@@ -304,12 +304,12 @@ public final class PartyManager {
             proxy.getPlayer(memberId)
                     .filter(member -> !member.getCurrentServer().map(current -> current.getServer().equals(server)).orElse(false))
                     .ifPresent(member -> {
-                        if (!directory.admit(memberId, name)) {
+                        var outcome = directory.join(member, server, ServerDirectory.Access.FOLLOW);
+                        if (outcome == ServerDirectory.Refusal.CLOSED) {
                             member.sendMessage(localized(member).get("party.no-room", place(name, localized(member))));
-                            return;
+                        } else if (outcome instanceof ServerDirectory.Sent) {
+                            member.sendMessage(localized(member).get("party.following", place(name, localized(member))));
                         }
-                        member.sendMessage(localized(member).get("party.following", place(name, localized(member))));
-                        directory.send(member, server);
                     });
         }
     }

@@ -39,6 +39,8 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Consumer;
+import java.util.function.IntConsumer;
+import java.util.function.Supplier;
 
 /**
  * What a round paid and who won it. A game feeds it while the round runs and calls {@link #show()} once at the
@@ -83,7 +85,7 @@ public final class RoundSummary {
     private final Rewards rewards;
     private final StatsRepository stats;
     private final Map<UUID, Score> scores = new LinkedHashMap<>();
-    private final Map<UUID, String> winners = new LinkedHashMap<>();
+    private final Map<UUID, Optional<String>> winners = new LinkedHashMap<>();
     private String opponentWinner;
     private final Set<UUID> resultViewers = new HashSet<>();
     private final OutTitles outTitles = new OutTitles();
@@ -313,7 +315,7 @@ public final class RoundSummary {
     }
 
     public List<String> winnerNames() {
-        return opponentWinner == null ? List.copyOf(winners.values()) : List.of(opponentWinner);
+        return opponentWinner == null ? winners.values().stream().flatMap(Optional::stream).toList() : List.of(opponentWinner);
     }
 
     public void defeatedBy(String opponent) {
@@ -333,7 +335,7 @@ public final class RoundSummary {
     /** Pays the winner and plays their win effect; a win on half a heart or less is a close call. */
     public void awardWin(Player winner) {
         api.settings().get(winner, PlayerSetting.WIN_EFFECT).flatMap(WinEffect::byKey).ifPresent(effect -> effect.play(winner));
-        winners.put(winner.getUniqueId(), winner.getName());
+        winners.put(winner.getUniqueId(), Optional.of(winner.getName()));
         var score = score(winner);
         score.xp += api.xp().award(winner, XpReward.WIN);
         pay(winner, rewards.win());
@@ -344,22 +346,38 @@ public final class RoundSummary {
 
     /** A winner who is not online at the end, such as a teammate away in the rejoin window: the win and its pay, no effect. */
     public void awardWin(UUID winner) {
+        Optional.ofNullable(scores.get(winner)).ifPresent(score -> awardWin(winner, Optional.of(score.name)));
+    }
+
+    /**
+     * As {@link #awardWin(UUID)}, listed among the winners as {@code shownAs}, the name others last saw them under, and
+     * not listed without one. The real name, which the win is booked under, may be one a nick was hiding.
+     */
+    public void awardWin(UUID winner, Optional<String> shownAs) {
         var score = scores.get(winner);
         if (score == null) {
             return;
         }
-        winners.put(winner, score.name);
+        winners.put(winner, shownAs);
         score.xp += api.xp().award(winner, XpReward.WIN);
-        int paid = rewards.win() * coinFactor;
-        if (paid > 0) {
-            Coins.award(durable, winner, score.name, paid);
-            score.coins += paid;
-        }
+        awardCoins(winner, rewards.win());
     }
 
     /** Returns the paid amount, including the round's multiplier, and records it in the recap. */
     public int awardCoins(Player player, int coins) {
         return pay(player, coins);
+    }
+
+    /**
+     * As {@link #awardCoins(Player, int)}, for a participant who is not online when paid, booked under their real name;
+     * nothing for anyone who took no part in the round.
+     */
+    public int awardCoins(UUID participant, int coins) {
+        var score = scores.get(participant);
+        if (score == null) {
+            return 0;
+        }
+        return credit(coins * coinFactor, () -> score, paid -> Coins.award(durable, participant, score.name, paid));
     }
 
     public void show() {
@@ -415,19 +433,19 @@ public final class RoundSummary {
         var score = scores.get(player.getUniqueId());
         var localized = PaperLanguage.messages(messages, player);
         var rewards = score == null ? Optional.<Component>empty() : score.rewards(localized);
-        api.notifications().important(player, resultTitle(localized, winners, winnerNames(), player.getUniqueId(), rewards), sound);
+        api.notifications().important(player, resultTitle(localized, winners.keySet(), winnerNames(), player.getUniqueId(), rewards), sound);
     }
 
     /**
      * Whoever earned something reads what under the result; a winner or a draw without rewards reads nothing more,
      * and anyone else who earned nothing, such as a spectator, reads who won.
      */
-    static Title resultTitle(Messages messages, Map<UUID, String> winners, List<String> names, UUID viewer,
+    static Title resultTitle(Messages messages, Set<UUID> winners, List<String> names, UUID viewer,
                              Optional<Component> rewards) {
         if (names.isEmpty()) {
             return Title.title(messages.get("summary.ending.draw"), rewards.orElse(Component.empty()), RESULT);
         }
-        if (winners.containsKey(viewer)) {
+        if (winners.contains(viewer)) {
             return Title.title(messages.get("summary.ending.win"), rewards.orElse(Component.empty()), RESULT);
         }
         return Title.title(messages.get("summary.ending.finished"),
@@ -549,10 +567,14 @@ public final class RoundSummary {
     }
 
     private int pay(Player player, int coins) {
-        int paid = coins * coinFactor;
+        return credit(coins * coinFactor, () -> score(player), paid -> Coins.award(durable, player, paid));
+    }
+
+    /** Pays {@code paid} into the wallet and the round's score, which the stats and the recap both read. */
+    static int credit(int paid, Supplier<Score> score, IntConsumer wallet) {
         if (paid > 0) {
-            Coins.award(durable, player, paid);
-            score(player).coins += paid;
+            wallet.accept(paid);
+            score.get().coins += paid;
         }
         return Math.max(0, paid);
     }

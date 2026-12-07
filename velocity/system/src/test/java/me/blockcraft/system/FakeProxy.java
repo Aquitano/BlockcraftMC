@@ -20,6 +20,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
+import java.util.function.Consumer;
 
 /**
  * Just enough of the Velocity API for the unit tests: players with a name, id and permissions on a proxy that lists
@@ -33,7 +34,13 @@ public final class FakeProxy {
     private final Map<String, RegisteredServer> servers = new LinkedHashMap<>();
     private final Map<UUID, List<RegisteredServer>> requested = new LinkedHashMap<>();
     private final Map<UUID, CompletableFuture<Boolean>> nextConnections = new LinkedHashMap<>();
+    private final Map<UUID, CompletableFuture<Boolean>> flights = new LinkedHashMap<>();
+    private final Map<UUID, RuntimeException> brokenRequests = new LinkedHashMap<>();
+    private final Map<UUID, Runnable> duringRequests = new LinkedHashMap<>();
+    private final Map<UUID, Runnable> onMessages = new LinkedHashMap<>();
+    private boolean holding;
     private final List<Runnable> scheduled = new ArrayList<>();
+    private final List<Consumer<Player>> disconnectListeners = new ArrayList<>();
 
     private final Scheduler scheduler = (Scheduler) Proxy.newProxyInstance(Scheduler.class.getClassLoader(),
             new Class<?>[]{Scheduler.class}, (proxy, method, args) -> switch (method.getName()) {
@@ -80,7 +87,18 @@ public final class FakeProxy {
                     case "getAppliedResourcePacks" -> List.of();
                     case "playSound" -> null;
                     case "sendPlayerListHeaderAndFooter" -> received.computeIfAbsent(id, key -> new ArrayList<>()).add(args[0]);
-                    case "sendMessage" -> received.computeIfAbsent(id, key -> new ArrayList<>()).add(args[0]);
+                    case "sendMessage" -> {
+                        received.computeIfAbsent(id, key -> new ArrayList<>()).add(args[0]);
+                        Optional.ofNullable(onMessages.remove(id)).ifPresent(Runnable::run);
+                        yield null;
+                    }
+                    case "disconnect" -> {
+                        received.computeIfAbsent(id, key -> new ArrayList<>()).add(args[0]);
+                        online.remove(id);
+                        connections.remove(id);
+                        disconnectListeners.forEach(listener -> listener.accept((Player) proxy));
+                        yield null;
+                    }
                     case "hashCode" -> id.hashCode();
                     case "equals" -> proxy == args[0];
                     default -> throw new AssertionError(method.getName());
@@ -89,24 +107,36 @@ public final class FakeProxy {
         return player;
     }
 
+    /** Runs on every kick, as the proxy's disconnect handlers would. */
+    public void onDisconnect(Consumer<Player> listener) {
+        disconnectListeners.add(listener);
+    }
+
     void leave(Player player) {
         online.remove(player.getUniqueId());
         connections.remove(player.getUniqueId());
     }
 
-    /** Moves the player onto a backend; the connection records every plugin message the proxy sends to that server. */
-    public ServerConnection connect(Player player, String serverName) {
+    /** A backend the proxy knows; it lists whoever is connected to it. */
+    public RegisteredServer register(String serverName) {
         var info = new ServerInfo(serverName, new InetSocketAddress("127.0.0.1", 25566));
-        var registered = servers.computeIfAbsent(serverName, name -> (RegisteredServer) Proxy.newProxyInstance(
+        return servers.computeIfAbsent(serverName, name -> (RegisteredServer) Proxy.newProxyInstance(
                 RegisteredServer.class.getClassLoader(), new Class<?>[]{RegisteredServer.class}, (proxy, method, args) -> switch (method.getName()) {
                     case "getServerInfo" -> info;
-                    case "getPlayersConnected" -> connections.values().stream()
+                    case "getPlayersConnected" -> List.copyOf(connections.values()).stream()
                             .filter(connection -> connection.getServerInfo().getName().equals(name))
                             .map(ServerConnection::getPlayer).toList();
                     case "equals" -> proxy == args[0];
                     case "hashCode" -> info.hashCode();
+                    case "toString" -> name;
                     default -> throw new AssertionError(method.getName());
                 }));
+    }
+
+    /** Moves the player onto a backend; the connection records every plugin message the proxy sends to that server. */
+    public ServerConnection connect(Player player, String serverName) {
+        var registered = register(serverName);
+        var info = registered.getServerInfo();
         var sent = Collections.synchronizedList(new ArrayList<byte[]>());
         var connection = (ServerConnection) Proxy.newProxyInstance(ServerConnection.class.getClassLoader(),
                 new Class<?>[]{ServerConnection.class, Sent.class}, (proxy, method, args) -> switch (method.getName()) {
@@ -147,12 +177,57 @@ public final class FakeProxy {
         return connection;
     }
 
-    private ConnectionRequestBuilder request(UUID player, RegisteredServer target) {
+    /** From now on every connection request stays in flight until the test ends it with {@link #land} or {@link #flight}. */
+    public void holdConnections() {
+        holding = true;
+    }
+
+    /** The player's last connection request, to end it the way the test needs. */
+    public CompletableFuture<Boolean> flight(Player player) {
+        return flights.get(player.getUniqueId());
+    }
+
+    /** The player's request in flight succeeds: the backend lists them, and only then does the request resolve. */
+    public void land(Player player) {
+        connect(player, requested(player).getLast().getServerInfo().getName());
+        flight(player).complete(true);
+    }
+
+    /** The player's next connection request throws before any request exists. */
+    public void breakNextRequest(Player player, RuntimeException failure) {
+        brokenRequests.put(player.getUniqueId(), failure);
+    }
+
+    /** Runs inside the player's next connection request, as Velocity may land them before the caller hears back. */
+    public void duringNextRequest(Player player, Runnable action) {
+        duringRequests.put(player.getUniqueId(), action);
+    }
+
+    /** Runs when the player is next sent a chat message, as another thread may act while the proxy answers them. */
+    public void onNextMessage(Player player, Runnable action) {
+        onMessages.put(player.getUniqueId(), action);
+    }
+
+    /** As Velocity does, a player with a request in flight gets every further request refused. */
+    private synchronized ConnectionRequestBuilder request(UUID player, RegisteredServer target) {
+        var broken = brokenRequests.remove(player);
+        if (broken != null) {
+            throw broken;
+        }
         requested.computeIfAbsent(player, id -> new ArrayList<>()).add(target);
+        var flying = flights.get(player);
+        CompletableFuture<Boolean> flight;
+        if (flying != null && !flying.isDone()) {
+            flight = CompletableFuture.completedFuture(false);
+        } else {
+            flight = Optional.ofNullable(nextConnections.remove(player))
+                    .orElseGet(() -> holding ? new CompletableFuture<>() : CompletableFuture.completedFuture(true));
+            flights.put(player, flight);
+        }
+        Optional.ofNullable(duringRequests.remove(player)).ifPresent(Runnable::run);
         return (ConnectionRequestBuilder) Proxy.newProxyInstance(ConnectionRequestBuilder.class.getClassLoader(),
                 new Class<?>[]{ConnectionRequestBuilder.class}, (proxy, method, args) -> switch (method.getName()) {
-                    case "connectWithIndication" -> Optional.ofNullable(nextConnections.remove(player))
-                            .orElseGet(() -> CompletableFuture.completedFuture(true));
+                    case "connectWithIndication" -> flight;
                     default -> throw new AssertionError(method.getName());
                 });
     }

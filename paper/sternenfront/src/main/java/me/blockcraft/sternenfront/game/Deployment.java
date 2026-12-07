@@ -2,7 +2,6 @@ package me.blockcraft.sternenfront.game;
 
 import me.blockcraft.api.settings.PaperLanguage;
 import me.blockcraft.api.BlockcraftApi;
-import me.blockcraft.api.game.GamePhase;
 import me.blockcraft.api.game.PlayerReset;
 import me.blockcraft.api.menu.Menu;
 import me.blockcraft.api.pack.UiFont;
@@ -153,7 +152,7 @@ public final class Deployment {
      * acknowledged while the server holds them at the camera, fails the movement check every round trip.
      */
     private void watchKiller(Player player, LivingEntity killer, double health) {
-        if (!player.isOnline() || game.phase() != GamePhase.INGAME || !game.isPlaying(player) || !game.choosing(player)) {
+        if (!player.isOnline() || !game.fighting() || !game.isPlaying(player) || !game.choosing(player)) {
             return;
         }
         ghost(player);
@@ -175,7 +174,7 @@ public final class Deployment {
     }
 
     private void settle(Player player) {
-        if (!player.isOnline() || game.phase() != GamePhase.INGAME || !game.isPlaying(player) || !deciding(player)) {
+        if (!player.isOnline() || !game.fighting() || !game.isPlaying(player) || !deciding(player)) {
             return;
         }
         player.teleport(game.map().overview());
@@ -193,6 +192,7 @@ public final class Deployment {
 
     /** The deploy screen, faded in from black: after the intro's black frame, a death without a kill cam or a rejoin. */
     private void openScreen(Player player) {
+        if (!game.fighting()) return;
         presentation.fadeIn(player, () -> beginChoosing(player));
     }
 
@@ -242,7 +242,7 @@ public final class Deployment {
 
     /** Dead and watching from above, unseen and unhurt, with the deploy menu open. */
     void beginChoosing(Player player) {
-        if (!player.isOnline() || game.phase() != GamePhase.INGAME || !game.isPlaying(player)) {
+        if (!player.isOnline() || !game.fighting() || !game.isPlaying(player)) {
             return;
         }
         var fighter = game.fighter(player);
@@ -636,7 +636,7 @@ public final class Deployment {
     }
 
     private boolean deployable(Player player) {
-        return !game.intro().running() && player.isOnline() && !player.isDead() && game.phase() == GamePhase.INGAME && game.isPlaying(player);
+        return !game.intro().running() && player.isOnline() && !player.isDead() && game.fighting() && game.isPlaying(player);
     }
 
     public Location spot(Faction faction, Spawn spawn) {
@@ -683,7 +683,7 @@ public final class Deployment {
     }
 
     private void deploymentFailed(Player player) {
-        if (!player.isOnline() || game.phase() != GamePhase.INGAME || !game.isPlaying(player)) return;
+        if (!player.isOnline() || !game.fighting() || !game.isPlaying(player)) return;
         var fighter = game.fighter(player);
         fighter.choosing(Optional.of(fighter.choosing().orElseGet(this::newChoosing)
                 .retry(game.tick() + game.config().respawn().autoSeconds() * TICKS_PER_SECOND)));
@@ -692,7 +692,7 @@ public final class Deployment {
     }
 
     private boolean enter(Player player, Faction faction, Location spot, Spawn spawn, Optional<Reinforcement> unit) {
-        if (!player.teleport(spot) || game.phase() != GamePhase.INGAME || !game.isPlaying(player) || !player.isOnline()) {
+        if (!player.teleport(spot) || !game.fighting() || !game.isPlaying(player) || !player.isOnline()) {
             return false;
         }
         var messages = game.messages();

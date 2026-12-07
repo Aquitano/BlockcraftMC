@@ -2,7 +2,7 @@ package me.blockcraft.common.db;
 
 import java.sql.SQLException;
 
-public final class DatabaseException extends RuntimeException {
+public sealed class DatabaseException extends RuntimeException permits UncertainCommitException {
 
     DatabaseException(String sql, SQLException cause) {
         super("SQL failed: " + sql, cause);

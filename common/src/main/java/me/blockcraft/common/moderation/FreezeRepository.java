@@ -3,11 +3,16 @@ package me.blockcraft.common.moderation;
 import me.blockcraft.common.db.Database;
 import me.blockcraft.common.player.PlayerReference;
 
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.time.Duration;
 import java.util.Optional;
 import java.util.UUID;
 
 /** Players frozen by staff; the flag follows them across servers until a staff member lifts it. */
 public final class FreezeRepository {
+
+    private static final String ISSUER = "SELECT issuer, issuer_uuid FROM bc_frozen WHERE player_uuid = ?";
 
     private final Database db;
 
@@ -16,8 +21,16 @@ public final class FreezeRepository {
     }
 
     public Optional<PlayerReference> issuer(UUID player) {
-        return db.queryOne("SELECT issuer, issuer_uuid FROM bc_frozen WHERE player_uuid = ?",
-                row -> PunishmentRepository.reference(row, "issuer", "issuer_uuid"), player);
+        return db.queryOne(ISSUER, FreezeRepository::toIssuer, player);
+    }
+
+    /** Fails once the database takes longer than {@code readLimit} to answer, for a caller that must not wait longer. */
+    public Optional<PlayerReference> issuer(UUID player, Duration readLimit) {
+        return db.bounded(readLimit, sql -> sql.queryOne(ISSUER, FreezeRepository::toIssuer, player));
+    }
+
+    private static PlayerReference toIssuer(ResultSet row) throws SQLException {
+        return PunishmentRepository.reference(row, "issuer", "issuer_uuid");
     }
 
     public void freeze(UUID player, PlayerReference issuer) {

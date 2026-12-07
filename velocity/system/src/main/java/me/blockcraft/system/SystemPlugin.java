@@ -43,6 +43,7 @@ import me.blockcraft.system.command.moderation.HistoryCommand;
 import me.blockcraft.system.command.moderation.KickCommand;
 import me.blockcraft.system.command.moderation.PunishmentCommands;
 import me.blockcraft.system.command.moderation.StrafeCommand;
+import me.blockcraft.system.command.moderation.StrafeOffers;
 import me.blockcraft.system.command.moderation.StrikeCommands;
 import me.blockcraft.system.command.moderation.WarnCommands;
 import me.blockcraft.system.command.moderation.WerbungCommand;
@@ -100,6 +101,7 @@ import me.blockcraft.system.listener.LoginListener;
 import me.blockcraft.system.listener.OperationListener;
 import me.blockcraft.system.listener.ProxyMessageListener;
 import me.blockcraft.system.listener.TabHeaderListener;
+import me.blockcraft.system.listener.TeamNetworkListener;
 import me.blockcraft.system.listener.VanishSwitchListener;
 import me.blockcraft.system.listener.WatchListener;
 import me.blockcraft.system.moderation.ModerationActions;
@@ -214,11 +216,11 @@ public final class SystemPlugin {
         onDemand.ifPresent(sleeping -> sleeping.connect(lobby));
         var ranked = new RankedQueue(proxy, directory, lobby, parties, visibility, onDemand,
                 new EloRepository(database, config.ranked().elo()), config.ranked().queue(), messages, logger, Clock.systemUTC(), choices);
-        var punishments = new PunishmentService(proxy, repositories.punishments(), messages, choices);
+        var punishments = new PunishmentService(proxy, repositories.punishments(), messages, choices, visibility);
         var challenges = new DuelChallenges(proxy, directory, lobby, parties, ranked,
                 visibility, choices, ignores, onDemand, messages, Clock.systemUTC(), config);
         var muteGate = new MuteGate(repositories.punishments(), punishments, player -> choices.messages(messages, player), logger);
-        var spectating = new SpectateRequests();
+        var spectating = new SpectateRequests(directory);
         var anniversaries = new Anniversaries(proxy, config.calendar(), database);
         var support = new CommandSupport(visibility, messages, choices::language);
         var networkPack = NetworkPack.start(proxy, config.resourcePack(), dataDirectory, logger, directory::groupOf,
@@ -264,6 +266,7 @@ public final class SystemPlugin {
         events.register(this, afk);
         events.register(this, tabHeader);
         events.register(this, new CommandListener(config, support::messages));
+        events.register(this, new TeamNetworkListener(proxy.getCommandManager(), support::messages));
         events.register(this, new KickListener(lobby, support::messages));
         events.register(this, rejoins);
         events.register(this, ranked);
@@ -275,13 +278,12 @@ public final class SystemPlugin {
         onDemand.ifPresent(sleeping -> events.register(this, sleeping));
         events.register(this, new PartyListener(parties));
         events.register(this, new FriendListener(friends, visibility, logger));
-        events.register(this, spectating);
         events.register(this, new SupportListener(supportSessions, support));
         events.register(this, new WatchListener(this, proxy, repositories.watches(), config.watchRecent(), config.alts().retention(),
                 support, staffButtons, logger));
         events.register(this, new FreezeQuitListener(this, proxy, repositories.frozen(), punishments, moderationActions,
                 config.freeze(), support, staffButtons, logger));
-        events.register(this, new FreezeSwitchListener(repositories.frozen(), support, logger));
+        events.register(this, new FreezeSwitchListener(repositories.frozen(), support, config.playerReadLimit(), logger));
         events.register(this, clientMod);
         events.register(this, new VanishSwitchListener(this, proxy, repositories.vanish(), visibility, logger));
         events.register(this, playtime);
@@ -297,9 +299,11 @@ public final class SystemPlugin {
         register(new HistoryCommand(support, lookup, punishments, config).create());
         var staffActions = new StaffActionRepository(database);
         register(new StaffLogCommand(support, lookup, staffActions, config, staffButtons).create());
-        register(new StrafeCommand(support, moderationActions, config).create());
+        var strafeOffers = new StrafeOffers();
+        register(new StrafeCommand(support, moderationActions, config, strafeOffers).create());
         new StrikeCommands(support, lookup, repositories.strikes(), punishments, config, messages).create().forEach(this::register);
-        new WarnCommands(support, proxy, lookup, visibility, repositories.warns(), config, messages).create().forEach(this::register);
+        new WarnCommands(support, proxy, lookup, visibility, repositories.warns(), config, messages, strafeOffers).create()
+                .forEach(this::register);
         register(new WerbungCommand(support, lookup, repositories.adLog(), messages).create());
 
         register(new TeamChatCommand(support, proxy, messages).create());

@@ -23,7 +23,7 @@ record ReplayConfig(String playbackGroup, Path directory, int historyLimit, long
                 number(strict, "recording.max-duration-minutes", 1, 60) * 1200,
                 number(strict, "recording.max-participants", 1, 64),
                 number(strict, "recording.max-entities", 0, 256),
-                number(strict, "recording.max-chunks", 1, 256),
+                number(strict, "recording.max-chunks", 1, 512),
                 number(strict, "recording.capture-radius", 0, 2),
                 number(strict, "recording.chunks-per-tick", 1, 2),
                 number(strict, "recording.max-block-changes-per-tick", 1, 4096),

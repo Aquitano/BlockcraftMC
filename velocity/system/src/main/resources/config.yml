@@ -9,14 +9,19 @@ database:
   # Connections this server keeps open, and how long a query waits for a free one before it fails.
   pool-size: 10
   connection-timeout-seconds: 5
+  # How long a player waits for each answer of a database check, once it has a connection. A login whose ban checks
+  # run out is refused with the database error screen; a server switch whose freeze check runs out goes ahead. A
+  # hosted database that was asleep wakes while the connection opens, so this only has to cover a slow answer on a
+  # woken one.
+  player-read-timeout-seconds: 5
 
 # Server group players land in; game groups are joined with /play <group>.
 lobby-group: lobby
 
 # Backends announce themselves in bc_servers; the proxy registers them and drops any whose heartbeat is stale. It reads
 # the table again whenever the database announces a server coming, going, changing state or its player count, and
-# every poll-seconds to notice a heartbeat going stale. A player sent to a game holds a seat there for at most
-# seat-seconds, until the server counts them itself.
+# every poll-seconds to notice a heartbeat going stale. A player sent to a game holds a seat there until their
+# connection arrives or fails. A seat kept for a party member lasts seat-seconds after their leader arrived.
 discovery:
   poll-seconds: 5
   stale-seconds: 20
