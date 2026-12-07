@@ -11,7 +11,6 @@ import com.velocitypowered.api.event.player.PlayerChooseInitialServerEvent;
 import com.velocitypowered.api.event.player.ServerPostConnectEvent;
 import com.velocitypowered.api.proxy.Player;
 import com.velocitypowered.api.proxy.ProxyServer;
-import me.blockcraft.common.db.DatabaseException;
 import me.blockcraft.common.message.Language;
 import me.blockcraft.common.message.Messages;
 import me.blockcraft.common.moderation.LoginRepository;
@@ -110,8 +109,9 @@ public final class LoginListener {
             Optional<LoginRepository.Gate> gate;
             try {
                 gate = Optional.of(logins.gate(player.getUniqueId(), address, config.alts().retention()));
-            } catch (DatabaseException e) {
-                // Velocity would log the exception and let the login through, ban check included.
+            } catch (RuntimeException e) {
+                // Velocity would log the exception and let the login through, ban check included. A row the database
+                // returns but the mapping cannot read fails here as well.
                 logger.error("Could not check {} against the database, refusing the login", player.getUsername(), e);
                 gate = Optional.empty();
             }
@@ -155,7 +155,7 @@ public final class LoginListener {
                 } else if (profile.firstSeenVerified()) {
                     anniversaries.arrive(player.getUniqueId(), profile.firstSeen());
                 }
-            } catch (DatabaseException e) {
+            } catch (RuntimeException e) {
                 logger.error("Could not record the login of {}, refusing it", player.getUsername(), e);
                 event.setResult(ComponentResult.denied(loginScreen("login.error")));
             }
