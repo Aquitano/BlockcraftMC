@@ -395,7 +395,8 @@ the feedback. What their comments leave out:
   is, along the hero's heading at that moment, unless the guard goes up first. Switching weapons or guarding cancels the rest of the sweep. A viewer who sees a
   hero's body rig hears the saber's sounds on its torso, because a client drops a sound on an entity it does not draw.
 - A swing on the ground carries the hero up to `heroes.saber.lunge` blocks along their heading, unless they sprint. The
-  step ends short of a wall, a furniture collider, another fighter's body or any drop under the middle of the feet, such
+  server decides it a tick after the swing, because a client sends its swing before that tick's movement, so a hero who
+  jumps as they swing takes no step. The step ends short of a wall, a furniture collider, another fighter's body or any drop under the middle of the feet, such
   as a slab's edge, since a hero who leaves the ground would slide on further. The server sets it as a velocity sized to
   the ground's friction, which GrimAC expects the client to take. The velocity keeps a standing player's small downward
   pull, so the client stays on the ground for the whole step. A swing every `combat.melee.swing-ticks` while walking

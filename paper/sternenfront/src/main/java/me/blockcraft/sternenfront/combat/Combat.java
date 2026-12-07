@@ -51,6 +51,7 @@ public final class Combat {
         private boolean swingHeld;
         private SaberSweep sweep;
         private boolean reverseSwing;
+        private boolean lungeDue;
         private long raiseUntil;
         private boolean guarding;
         private long leapUntil;
@@ -144,6 +145,10 @@ public final class Combat {
 
     public void tick(Player player) {
         var state = state(player);
+        if (state.lungeDue) {
+            state.lungeDue = false;
+            lunge(player);
+        }
         if (state.swingHeld && game.tick() >= state.nextSwing) {
             state.swingHeld = false;
             swing(player);
@@ -238,13 +243,15 @@ public final class Combat {
         state.sweep = new SaberSweep(bladeHeight(player), game.heroes().sabers().colour(player, hero),
                 damage, config.meleeRange(), config.meleeAngle(), config.sweepTicks(), game.tick(), state.reverseSwing);
         state.reverseSwing = !state.reverseSwing;
-        lunge(player);
+        // A client sends its swing before that tick's movement, so a hero who jumps as they swing still stands here.
+        state.lungeDue = true;
         advanceSweep(player, state);
     }
 
     /**
-     * Carries a grounded hero up to {@code heroes.saber.lunge} along their heading, short of walls, bodies and drops. A
-     * sprinter already moves faster than the step would, so chained swings never outpace a sprint.
+     * Carries a grounded hero up to {@code heroes.saber.lunge} along their heading, short of walls, bodies and drops, a
+     * tick after the swing. A sprinter already moves faster than the step would, so chained swings never outpace a
+     * sprint.
      */
     private void lunge(Player player) {
         double distance = game.heroes().config().saber().lunge();
