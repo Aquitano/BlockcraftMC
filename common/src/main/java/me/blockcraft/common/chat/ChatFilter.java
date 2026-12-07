@@ -4,6 +4,7 @@ import me.blockcraft.common.config.YamlFile;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 
 import java.nio.file.Path;
+import java.text.Normalizer;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.List;
@@ -20,6 +21,7 @@ import java.util.stream.Stream;
  * "blockcraft.de" but not "ok.denke". A line is checked as typed and, when its chat renders the sender's colour codes,
  * also as {@link ChatColourCodes} renders it, since players allowed to colour chat would otherwise hide a word from the
  * filter but not from its readers. A line whose codes stay literal is read only as typed, so "L&F2P" is no "l2p".
+ * Lines and lists are compared folded, never sent that way.
  */
 public final class ChatFilter {
 
@@ -32,6 +34,9 @@ public final class ChatFilter {
             "(?<![0-9])((25[0-5]|2[0-4]\\d|[0-1]?\\d{1,2})(?: [.,_] |[.,_])){3}(25[0-5]|2[0-4]\\d|[0-1]?\\d{1,2})(?![0-9])");
 
     private static final Pattern SCHEME = Pattern.compile("^https?://");
+    private static final Pattern UNSEEN = Pattern.compile("[\\p{M}\\p{Cf}\\x{115F}\\x{1160}\\x{3164}\\x{FFA0}]");
+    private static final String LOOK_ALIKES = "аеорсухіјѕԁһӏԛԝАВЕКМНОРСТУХІЈЅαορικνυχεΑΒΕΖΗΙΚΜΝΟΡΤΥΧı";
+    private static final String LATIN = "aeopcyxijsdhlqwabekmhopctyxijsaopikvuxeabezhikmnoptyxi";
 
     private final List<Pattern> ownAddresses;
     private final List<String> blockedWords;
@@ -39,10 +44,10 @@ public final class ChatFilter {
 
     /** {@code ownAddresses} as configured under {@code network}; a website's scheme is not part of what players type. */
     public ChatFilter(Collection<String> ownAddresses, List<String> blockedWords, List<String> advertisementTerms) {
-        this.ownAddresses = ownAddresses.stream().map(address -> SCHEME.matcher(address.toLowerCase(Locale.ROOT).strip()).replaceFirst(""))
+        this.ownAddresses = ownAddresses.stream().map(address -> SCHEME.matcher(folded(address).strip()).replaceFirst(""))
                 .filter(address -> !address.isEmpty()).sorted(Comparator.comparingInt(String::length).reversed()).map(ChatFilter::ownAddress).toList();
-        this.blockedWords = blockedWords.stream().map(word -> word.toLowerCase(Locale.ROOT)).toList();
-        this.advertisementTerms = advertisementTerms.stream().map(term -> term.toLowerCase(Locale.ROOT))
+        this.blockedWords = blockedWords.stream().map(ChatFilter::folded).filter(word -> !word.isEmpty()).toList();
+        this.advertisementTerms = advertisementTerms.stream().map(ChatFilter::folded)
                 .filter(term -> !term.isEmpty()).map(ChatFilter::term).toList();
     }
 
@@ -57,7 +62,7 @@ public final class ChatFilter {
     }
 
     public boolean hasBlockedWord(String text, boolean colourCodesRendered) {
-        return readings(text, colourCodesRendered).anyMatch(lowercase -> blockedWords.stream().anyMatch(lowercase::contains));
+        return readings(text, colourCodesRendered).anyMatch(reading -> blockedWords.stream().anyMatch(reading::contains));
     }
 
     public boolean isAdvertisement(String text, boolean colourCodesRendered) {
@@ -67,7 +72,23 @@ public final class ChatFilter {
 
     private static Stream<String> readings(String text, boolean colourCodesRendered) {
         String shown = colourCodesRendered ? PlainTextComponentSerializer.plainText().serialize(ChatColourCodes.render(text)) : text;
-        return Stream.of(text, shown).distinct().map(reading -> reading.toLowerCase(Locale.ROOT));
+        return Stream.of(text, shown).distinct().map(ChatFilter::folded);
+    }
+
+    /**
+     * Full-width and other compatibility letters as their plain forms, accents and invisible characters dropped,
+     * Cyrillic and Greek letters that look Latin as those, all lower case, and ß as "ss". An umlaut thus counts as its
+     * vowel on both sides, so "hürensohn" hits "hurensohn" and a listed "blödmann" also hits "blodmann"; "ss" keeps
+     * "Spaßtag" from reading as "spast".
+     */
+    private static String folded(String text) {
+        var plain = UNSEEN.matcher(Normalizer.normalize(text, Normalizer.Form.NFKD)).replaceAll("");
+        var latin = new StringBuilder(plain.length());
+        plain.codePoints().forEach(codePoint -> {
+            int lookAlike = LOOK_ALIKES.indexOf(codePoint);
+            latin.appendCodePoint(lookAlike < 0 ? codePoint : LATIN.charAt(lookAlike));
+        });
+        return latin.toString().toLowerCase(Locale.ROOT).replace("ß", "ss");
     }
 
     private String withoutOwnAddresses(String text) {
