@@ -98,8 +98,9 @@ services:
       - replays:/replays
 
   # Every pool open at its maximum: 17 Paper servers with 4 plugin and 3 LuckPerms connections each and the proxy with
-  # 10 and 3 make 132, and each of the 18 keeps one more for LISTEN: 150, past the default of 100. A pool closes a
-  # connection after a minute unused, and a process without players closes its LISTEN connection too.
+  # 10 and 3 make 132, and each of the 18 keeps one more for LISTEN: 150, past the default of 100. A plugin pool
+  # closes a connection after a minute unused, and a quiet process closes its LISTEN connection. LuckPerms' pools keep
+  # an unused connection for Hikari's default of ten minutes.
   postgres:
     <<: *logging
     image: postgres:18-alpine
