@@ -367,8 +367,10 @@ A server announces itself as `BLOCKCRAFT_SERVER_NAME`, falling back to `HOSTNAME
 interface that reaches the database, on its `server-port`. Set the variables when several servers share a host or the
 proxy reaches them through another address.
 
-- A Paper server that cannot reach the database at startup shuts itself down, so the container's restart policy tries
-  again. The proxy does the same.
+- A Paper server that cannot reach the database within a minute of starting shuts itself down, so the container's
+  restart policy tries again. The proxy does the same.
+- No heartbeat can be written while the database is unreachable, so after a failed read the proxy keeps the servers it
+  listed until `stale-seconds` after reads succeed again, unless a server deleted its row on a clean shutdown.
 - If discovery cannot refresh its data for `discovery.max-snapshot-age-seconds`, the proxy stops new joins to discovered
   servers until a poll succeeds. Current connections stay.
 
