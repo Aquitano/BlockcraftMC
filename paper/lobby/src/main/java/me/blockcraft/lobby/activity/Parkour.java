@@ -64,7 +64,7 @@ public final class Parkour implements Listener, AutoCloseable {
         this.messages = messages;
         db = BlockcraftApi.get().database();
         Bukkit.getScheduler().runTaskTimer(plugin, this::tick, 10L, 10L);
-        Bukkit.getScheduler().runTaskTimer(plugin, this::refresh, 20L, 1200L);
+        Bukkit.getScheduler().runTaskTimer(plugin, db.quiet().whileActive(this::refresh), 20L, 1200L);
     }
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)

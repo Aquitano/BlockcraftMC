@@ -20,20 +20,29 @@ public final class Database implements Sql, AutoCloseable {
 
     /**
      * Hikari pings a connection idle for longer than this before lending it, one more round trip per query on a quiet
-     * server; the keepalive already checks idle connections in the background.
+     * server. A connection that died while idle fails that ping and is replaced.
      */
     private static final Duration UNCHECKED_IDLE = Duration.ofSeconds(30);
-    private static final Duration KEEPALIVE = Duration.ofSeconds(60);
+    /**
+     * Idle connections close after this, so the pool is empty a minute or two after the last query: Neon suspends a
+     * compute only after five minutes without a statement or a new login, and every keepalive ping is one.
+     */
+    private static final Duration IDLE_TIMEOUT = Duration.ofSeconds(60);
+    /** A query on a connection that died without a word fails after this, instead of waiting for TCP to give up. */
+    private static final Duration QUERY_DEADLINE = Duration.ofSeconds(60);
 
     private final HikariDataSource dataSource;
+    private final QuietMode quiet;
     private boolean migrated;
     private NotificationListener listener;
 
-    private Database(HikariDataSource dataSource) {
+    private Database(HikariDataSource dataSource, QuietMode quiet) {
         this.dataSource = dataSource;
+        this.quiet = quiet;
     }
 
-    public static Database connect(DatabaseConfig config, String poolName) {
+    /** {@code quiet} tells when this process has no players, so the notification connection may close. */
+    public static Database connect(DatabaseConfig config, String poolName, QuietMode quiet) {
         // Each pool reads this when it is created. The proxy relocates Hikari, so the name follows its package.
         System.setProperty(HikariConfig.class.getPackageName() + ".aliveBypassWindowMs", Long.toString(UNCHECKED_IDLE.toMillis()));
         var hikari = new HikariConfig();
@@ -44,25 +53,34 @@ public final class Database implements Sql, AutoCloseable {
         hikari.setUsername(config.username());
         hikari.setPassword(config.password());
         hikari.setMaximumPoolSize(config.poolSize());
-        hikari.setMinimumIdle(1);
-        hikari.setKeepaliveTime(KEEPALIVE.toMillis());
+        hikari.setMinimumIdle(0);
+        hikari.setIdleTimeout(IDLE_TIMEOUT.toMillis());
+        hikari.setKeepaliveTime(0);
         hikari.setConnectionTimeout(config.connectionTimeout().toMillis());
         hikari.addDataSourceProperty("sslmode", config.sslMode());
         hikari.addDataSourceProperty("reWriteBatchedInserts", "true");
-        return new Database(new HikariDataSource(hikari));
+        hikari.addDataSourceProperty("socketTimeout", Long.toString(QUERY_DEADLINE.toSeconds()));
+        hikari.addDataSourceProperty("ApplicationName", poolName);
+        return new Database(new HikariDataSource(hikari), quiet);
     }
 
     /**
      * Calls {@code onNotify} with the payload of every {@code NOTIFY} on {@code channel}, and {@code resync} once the
-     * channel is listened to and again after every reconnect, as notifications sent in between are lost. Both run on
-     * the listener's thread, one at a time, so a slow callback delays the others.
+     * channel is listened to and again after every reconnect, as notifications sent in between are lost. While the
+     * process is quiet nothing is listened to, and waking up is such a reconnect. Both run on the listener's thread,
+     * one at a time, so a slow callback delays the others.
      */
     public synchronized void listen(String channel, Consumer<String> onNotify, Runnable resync) {
         if (listener == null) {
             String name = dataSource.getPoolName() + " listener";
-            listener = new NotificationListener(this::openUnpooled, LoggerFactory.getLogger(name), name);
+            listener = new NotificationListener(this::openUnpooled, quiet::quiet, LoggerFactory.getLogger(name), name);
         }
         listener.subscribe(channel, onNotify, resync);
+    }
+
+    /** Whether this process is quiet; timers that use the database skip their work while it is. */
+    public QuietMode quiet() {
+        return quiet;
     }
 
     private Connection openUnpooled() throws SQLException {

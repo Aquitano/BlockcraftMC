@@ -21,8 +21,8 @@ import java.util.stream.Collectors;
 /**
  * Availability and population of every server group, read from {@code bc_servers} and {@code bc_server_groups} once
  * for all plugins on this server. Each table is read again when the database announces a change to it, player counts
- * included, and on a timer besides: a crashed server announces nothing, so the servers are re-read often enough to
- * drop it once its heartbeat goes stale.
+ * included, and on a timer besides while this server is active: a crashed server announces nothing, so the servers are
+ * re-read often enough to drop it once its heartbeat goes stale.
  */
 public final class ServerGroups {
 
@@ -64,8 +64,11 @@ public final class ServerGroups {
     public void start(Database database, long serverTicks, long stateTicks) {
         database.listen("bc_servers", server -> refreshServers(), this::refreshServers);
         database.listen("bc_server_groups", group -> refreshStates(), this::refreshStates);
-        tasks.add(Bukkit.getScheduler().runTaskTimerAsynchronously(plugin, this::refreshServers, 0L, serverTicks));
-        tasks.add(Bukkit.getScheduler().runTaskTimerAsynchronously(plugin, this::refreshStates, 0L, stateTicks));
+        var quiet = database.quiet();
+        tasks.add(Bukkit.getScheduler().runTaskTimerAsynchronously(plugin, quiet.whileActive(this::refreshServers),
+                0L, serverTicks));
+        tasks.add(Bukkit.getScheduler().runTaskTimerAsynchronously(plugin, quiet.whileActive(this::refreshStates),
+                0L, stateTicks));
     }
 
     public void stop() {

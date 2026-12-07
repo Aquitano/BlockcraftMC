@@ -66,6 +66,7 @@ import me.blockcraft.common.config.StrictConfig;
 import me.blockcraft.common.db.Database;
 import me.blockcraft.common.db.DatabaseConfig;
 import me.blockcraft.common.db.DatabaseException;
+import me.blockcraft.common.db.QuietMode;
 import me.blockcraft.common.elo.EloRepository;
 import me.blockcraft.common.moderation.SettingsRepository;
 import me.blockcraft.common.moderation.StaffActionRepository;
@@ -82,6 +83,7 @@ import org.bukkit.GameRules;
 import org.bukkit.plugin.java.JavaPlugin;
 
 import java.time.Duration;
+import java.time.Instant;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -118,13 +120,27 @@ public final class BlockcraftApiPlugin extends JavaPlugin {
         if (getServer().getPluginManager().isPluginEnabled("Nexo")) scenery.add(new FurnitureSolids(this));
         var resources = ApiResources.load(getDataPath(), this::getResource);
         var config = resources.config();
+        var quiet = new QuietMode(resources.network().quietAfter());
+        quiet.subscribe(state -> getSLF4JLogger().info(switch (state) {
+            case QUIET -> "Nobody online, leaving the database alone until someone joins";
+            case ACTIVE -> "Someone joined, using the database again";
+        }));
+        // LuckPerms passes group and track changes through online players, so an empty server may have missed some.
+        quiet.subscribe(state -> {
+            if (state == QuietMode.State.ACTIVE) {
+                LuckPermsProvider.get().runUpdateTask();
+            }
+        });
+        getServer().getScheduler().runTaskTimer(this,
+                () -> quiet.observe(!getServer().getOnlinePlayers().isEmpty(), Instant.now()), 20L, 20L);
         var databaseConfig = DatabaseConfig.fromYaml(config.section("database"));
-        database = Database.connect(databaseConfig, getName());
+        database = Database.connect(databaseConfig, getName(), quiet);
         database.migrate();
 
         var servers = new ServerRepository(database);
         var presence = new ServerPresence();
-        heartbeat = new ServerHeartbeat(this, servers, ServerHeartbeat.local(databaseConfig, getServer().getPort()), presence);
+        heartbeat = new ServerHeartbeat(this, servers, ServerHeartbeat.local(databaseConfig, getServer().getPort()),
+                presence, quiet);
         var self = heartbeat.self();
         getSLF4JLogger().info("Announcing as {} (group {}) at {}:{}", self.name(), self.group(), self.host(), self.port());
         var groupStatus = config.section("group-status");
@@ -239,13 +255,13 @@ public final class BlockcraftApiPlugin extends JavaPlugin {
         groups.start(database, groupStatus.integer("refresh-ticks"), groupStatus.integer("states-refresh-ticks"));
         forcedOccasions.follow(database);
         long occasionTicks = resources.network().calendarPollSeconds() * 20L;
-        getServer().getScheduler().runTaskTimerAsynchronously(this, () -> {
+        getServer().getScheduler().runTaskTimerAsynchronously(this, quiet.whileActive(() -> {
             try {
                 forcedOccasions.reload();
             } catch (DatabaseException e) {
                 getSLF4JLogger().warn("Could not read the forced occasions: {}", e.getCause().getMessage());
             }
-        }, occasionTicks, occasionTicks);
+        }), occasionTicks, occasionTicks);
     }
 
     /** Every game server shares these files, so a broken one leaves each game in its own lobby instead of stopping them all. */

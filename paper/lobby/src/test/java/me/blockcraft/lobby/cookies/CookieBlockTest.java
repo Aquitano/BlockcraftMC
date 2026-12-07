@@ -7,6 +7,7 @@ import me.blockcraft.api.pack.ResourcePacks;
 import me.blockcraft.api.settings.PlayerSettings;
 import me.blockcraft.api.task.PlayerTasks;
 import me.blockcraft.common.db.Database;
+import me.blockcraft.common.db.QuietMode;
 import me.blockcraft.common.message.Messages;
 import me.blockcraft.lobby.ChunkTickets;
 import me.blockcraft.lobby.SpotEntities;
@@ -33,6 +34,7 @@ import java.lang.reflect.Proxy;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
+import java.time.Duration;
 import java.util.ArrayDeque;
 import java.util.Arrays;
 import java.util.List;
@@ -57,9 +59,9 @@ public class CookieBlockTest {
         try {
             serverField.set(null, fixture.server);
             var messages = Messages.load(folder.newFolder().toPath(), () -> new ByteArrayInputStream(new byte[0]));
-            var constructor = Database.class.getDeclaredConstructor(HikariDataSource.class);
+            var constructor = Database.class.getDeclaredConstructor(HikariDataSource.class, QuietMode.class);
             constructor.setAccessible(true);
-            var db = constructor.newInstance(fixture.source);
+            var db = constructor.newInstance(fixture.source, new QuietMode(Duration.ZERO));
             var tasks = new PlayerTasks(fixture.plugin, messages);
             var values = Arrays.stream(BlockcraftApi.class.getRecordComponents()).map(component -> switch (component.getName()) {
                 case "playerTasks" -> tasks;

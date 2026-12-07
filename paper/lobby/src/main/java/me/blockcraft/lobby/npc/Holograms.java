@@ -4,6 +4,7 @@ import me.blockcraft.api.display.LocalizedText;
 import me.blockcraft.api.display.Cards;
 import me.blockcraft.api.pack.MenuIcon;
 import me.blockcraft.api.task.Tasks;
+import me.blockcraft.common.db.QuietMode;
 import me.blockcraft.common.message.Language;
 import me.blockcraft.common.message.Messages;
 import net.kyori.adventure.text.Component;
@@ -52,15 +53,18 @@ public final class Holograms implements Listener {
         this.leaderboards = leaderboards;
     }
 
-    /** The places are read off the main thread, the displays are rewritten on it. */
-    public void start(long intervalTicks) {
-        task = Bukkit.getScheduler().runTaskTimerAsynchronously(plugin, () -> {
+    /**
+     * The places are read off the main thread, the displays are rewritten on it. A quiet server reads nothing and
+     * keeps the last ones.
+     */
+    public void start(long intervalTicks, QuietMode quiet) {
+        task = Bukkit.getScheduler().runTaskTimerAsynchronously(plugin, quiet.whileActive(() -> {
             leaderboards.read();
             Tasks.sync(plugin, () -> {
                 Bukkit.getWorlds().forEach(this::refresh);
                 afterRefresh.forEach(Runnable::run);
             });
-        }, 0L, intervalTicks);
+        }), 0L, intervalTicks);
     }
 
     /** Runs on the main thread after every refresh of the boards, for what shows their freshly read places. */

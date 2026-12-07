@@ -9,6 +9,7 @@ import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
 
 import java.nio.file.Path;
+import java.time.Duration;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.Locale;
@@ -20,11 +21,12 @@ import java.util.stream.Stream;
  * {@code network.yml} in a plugin's data folder overrides keys for that plugin, and {@code BLOCKCRAFT_NETWORK_<KEY>}
  * overrides an address everywhere it is set.
  *
- * @param addresses the {@code network} section, by key
- * @param tags      the addresses as unparsed tags and the {@code palette} as parsed ones, resolved in every message
+ * @param addresses  the {@code network} section, by key
+ * @param tags       the addresses as unparsed tags and the {@code palette} as parsed ones, resolved in every message
+ * @param quietAfter how long a process goes without players before it leaves the database alone, or never at zero
  */
 public record NetworkConfig(Map<String, String> addresses, TagResolver tags, NetworkCalendar calendar,
-                            int calendarPollSeconds, EloFormula elo) {
+                            int calendarPollSeconds, EloFormula elo, Duration quietAfter) {
 
     public static final String FILE = "network.yml";
 
@@ -49,6 +51,7 @@ public record NetworkConfig(Map<String, String> addresses, TagResolver tags, Net
         var palette = TagResolver.resolver(Language.GERMAN.paletteCondition(), tags);
         return new NetworkConfig(Collections.unmodifiableMap(addresses), palette, NetworkCalendar.from(calendar),
                 Math.max(1, calendar.integer("poll-seconds")),
-                new EloFormula(strict.integer("elo.start-rating"), strict.integer("elo.k-factor")));
+                new EloFormula(strict.integer("elo.start-rating"), strict.integer("elo.k-factor")),
+                Duration.ofSeconds(strict.integer("quiet-after-seconds")));
     }
 }

@@ -102,6 +102,14 @@ public final class OnDemandServers {
     }
 
     /** After every poll of {@code bc_servers}, once the directory holds what it found. */
+    /**
+     * Whether a group runs, starts or stops. The proxy stays active until none does, since only its discovery polls
+     * put an idle group to sleep.
+     */
+    public boolean anyAwake() {
+        return onDemand.anyAwake();
+    }
+
     public void poll() {
         var seen = new HashMap<String, Observation>();
         for (var group : onDemand.groups()) {

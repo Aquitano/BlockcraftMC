@@ -21,8 +21,8 @@ public final class ServerRepository {
     public record Entry(ServerRecord server, Duration heartbeatAge) {
     }
 
-    private static final String COLUMNS = "name, group_name, host, port, state, online, max_players, tps, mspt, occupancy, "
-            + "trunc(EXTRACT(EPOCH FROM CURRENT_TIMESTAMP - heartbeat))::bigint AS heartbeat_age";
+    private static final String COLUMNS = "name, group_name, host, port, state, online, max_players, tps, mspt, "
+            + "occupancy, quiet, trunc(EXTRACT(EPOCH FROM CURRENT_TIMESTAMP - heartbeat))::bigint AS heartbeat_age";
 
     private final Database db;
 
@@ -30,15 +30,17 @@ public final class ServerRepository {
         this.db = db;
     }
 
-    public void heartbeat(ServerIdentity server, ServerStatus status) {
+    /** A row marked {@code quiet} stays live without further beats. */
+    public void heartbeat(ServerIdentity server, ServerStatus status, boolean quiet) {
         db.update("""
-                INSERT INTO bc_servers (name, group_name, host, port, state, online, max_players, tps, mspt, heartbeat)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
+                INSERT INTO bc_servers
+                    (name, group_name, host, port, state, online, max_players, tps, mspt, quiet, heartbeat)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
                 ON CONFLICT (name) DO UPDATE SET group_name = EXCLUDED.group_name, host = EXCLUDED.host, port = EXCLUDED.port,
                     state = EXCLUDED.state, online = EXCLUDED.online, max_players = EXCLUDED.max_players,
-                    tps = EXCLUDED.tps, mspt = EXCLUDED.mspt, heartbeat = CURRENT_TIMESTAMP""",
+                    tps = EXCLUDED.tps, mspt = EXCLUDED.mspt, quiet = EXCLUDED.quiet, heartbeat = CURRENT_TIMESTAMP""",
                 server.name(), server.group(), server.host(), server.port(),
-                status.state().name(), status.online(), status.maxPlayers(), status.tps(), status.mspt());
+                status.state().name(), status.online(), status.maxPlayers(), status.tps(), status.mspt(), quiet);
     }
 
     /** The proxy's own counts, which the heartbeat leaves alone. */
@@ -56,10 +58,14 @@ public final class ServerRepository {
         });
     }
 
-    /** A row this build cannot read, such as a state it does not know, is left out and its name handed to {@code unreadable}. */
+    /**
+     * Rows with a fresh heartbeat and quiet ones. A row this build cannot read, such as a state it does not know, is
+     * left out and its name handed to {@code unreadable}.
+     */
     public List<ServerRecord> alive(int staleAfterSeconds, Consumer<String> unreadable) {
         var alive = new ArrayList<ServerRecord>();
-        for (var row : db.queryList("SELECT " + COLUMNS + " FROM bc_servers WHERE heartbeat > CURRENT_TIMESTAMP - make_interval(secs => ?)",
+        for (var row : db.queryList("SELECT " + COLUMNS + " FROM bc_servers "
+                        + "WHERE quiet OR heartbeat > CURRENT_TIMESTAMP - make_interval(secs => ?)",
                 result -> Map.entry(result.getString("name"), readable(result)), staleAfterSeconds)) {
             row.getValue().ifPresentOrElse(alive::add, () -> unreadable.accept(row.getKey()));
         }
@@ -88,6 +94,6 @@ public final class ServerRepository {
                 new ServerIdentity(row.getString("name"), row.getString("group_name"), row.getString("host"), row.getInt("port")),
                 new ServerStatus(ServerState.valueOf(row.getString("state")), row.getInt("online"), row.getInt("max_players"),
                         row.getDouble("tps"), row.getDouble("mspt")),
-                row.getInt("occupancy"));
+                row.getInt("occupancy"), row.getBoolean("quiet"));
     }
 }

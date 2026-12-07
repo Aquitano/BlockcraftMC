@@ -51,7 +51,8 @@ public final class ServersCommand {
         var locale = language.locale();
         boolean stale = entry.heartbeatAge().toSeconds() >= config.discovery().staleSeconds();
         var status = entry.server().status();
-        return messages.get(stale ? "servers.entry-stale" : "servers.entry",
+        var key = entry.server().quiet() ? "servers.entry-quiet" : stale ? "servers.entry-stale" : "servers.entry";
+        return messages.get(key,
                 Placeholder.unparsed("server", entry.server().name()),
                 Placeholder.unparsed("group", entry.server().group()),
                 Placeholder.unparsed("state", status.state().name()),

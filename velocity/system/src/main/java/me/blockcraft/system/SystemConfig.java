@@ -140,6 +140,7 @@ public final class SystemConfig {
     private final Duration serverListCache;
     private final NetworkCalendar calendar;
     private final int calendarPollSeconds;
+    private final Duration quietAfter;
     private final Duration privateChatCooldown;
     private final Duration reportCooldown;
     private final Duration broadcastCooldown;
@@ -236,6 +237,7 @@ public final class SystemConfig {
         this.serverListCache = Duration.ofSeconds(Math.max(1, serverList.integer("cache-seconds")));
         this.calendar = shared.calendar();
         this.calendarPollSeconds = shared.calendarPollSeconds();
+        this.quietAfter = shared.quietAfter();
         this.privateChatCooldown = Duration.ofSeconds(Math.max(0, root.integer("private-chat.cooldown-seconds")));
         this.reportCooldown = Duration.ofSeconds(Math.max(0, root.integer("report.cooldown-seconds")));
         this.broadcastCooldown = Duration.ofSeconds(Math.max(0, root.integer("broadcast.cooldown-seconds")));
@@ -411,6 +413,10 @@ public final class SystemConfig {
 
     public int calendarPollSeconds() {
         return calendarPollSeconds;
+    }
+
+    public Duration quietAfter() {
+        return quietAfter;
     }
 
     public synchronized void setMaxPlayers(int maxPlayers) {

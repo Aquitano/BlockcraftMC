@@ -436,12 +436,26 @@ public class DatabaseIntegrationTest {
     }
 
     @Test
+    public void aQuietServerStaysAliveAfterItsHeartbeatGoesStale() {
+        db.migrate();
+        var servers = new ServerRepository(db);
+        var status = new ServerStatus(ServerState.LOBBY, 0, 20, 20, 0);
+        servers.heartbeat(new ServerIdentity("lobby-1", "lobby", "lobby-1", 25565), status, true);
+        servers.heartbeat(new ServerIdentity("lobby-2", "lobby", "lobby-2", 25565), status, false);
+        db.update("UPDATE bc_servers SET heartbeat = CURRENT_TIMESTAMP - INTERVAL '1 hour'");
+
+        var alive = servers.alive(60);
+        assertEquals(List.of("lobby-1"), alive.stream().map(ServerRecord::name).toList());
+        assertTrue(alive.getFirst().quiet());
+    }
+
+    @Test
     public void aServerRowWithAnUnknownStateIsSkippedAndNamed() {
         db.migrate();
         var servers = new ServerRepository(db);
         var status = new ServerStatus(ServerState.LOBBY, 0, 20, 20, 0);
-        servers.heartbeat(new ServerIdentity("lobby-1", "lobby", "lobby-1", 25565), status);
-        servers.heartbeat(new ServerIdentity("lobby-2", "lobby", "lobby-2", 25565), status);
+        servers.heartbeat(new ServerIdentity("lobby-1", "lobby", "lobby-1", 25565), status, false);
+        servers.heartbeat(new ServerIdentity("lobby-2", "lobby", "lobby-2", 25565), status, false);
         db.update("UPDATE bc_servers SET state = 'PAUSED' WHERE name = 'lobby-2'");
 
         var unreadable = new ArrayList<String>();

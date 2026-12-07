@@ -900,6 +900,7 @@ servers:
   header: <prefix><muted><accent><count> <muted>servers registered.
   entry: <prefix><accent><server> <dark>| <muted><group> <dark>| <accent><state> <dark>| <success><online><dark>/<success><max> <dark>| <tps> <muted>TPS <dark>| <mspt> <muted>ms <dark>| <muted>Heartbeat <age> ago
   entry-stale: <prefix><error><server> <dark>| <error><group> <dark>| <error><state> <dark>| <error><online><dark>/<error><max> <dark>| <error>Heartbeat <age> ago
+  entry-quiet: <prefix><accent><server> <dark>| <muted><group> <dark>| <accent><state> <dark>| <success><online><dark>/<success><max> <dark>| <muted>Quiet for <age>
   health:
     good: <success><value>
     warn: <accent><value>

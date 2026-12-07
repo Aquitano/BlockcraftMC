@@ -21,6 +21,7 @@ import me.blockcraft.common.coins.CoinsRepository;
 import me.blockcraft.common.db.Database;
 import me.blockcraft.common.elo.EloRepository;
 import me.blockcraft.common.db.DatabaseException;
+import me.blockcraft.common.db.QuietMode;
 import me.blockcraft.common.ignore.IgnoreRepository;
 import me.blockcraft.common.message.Messages;
 import me.blockcraft.common.moderation.LoginRepository;
@@ -138,6 +139,7 @@ import org.slf4j.Logger;
 import java.nio.file.Path;
 import java.time.Clock;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -176,7 +178,12 @@ public final class SystemPlugin {
     private void enable() {
         var config = SystemConfig.load(dataDirectory.resolve("config.yml"), () -> getClass().getResourceAsStream("/config.yml"));
         var messages = Messages.load(dataDirectory, () -> getClass().getResourceAsStream("/messages.yml"), () -> getClass().getResourceAsStream("/messages.en.yml"), config.networkTags());
-        database = Database.connect(config.database(), "BlockcraftSystem");
+        var quiet = new QuietMode(config.quietAfter());
+        quiet.subscribe(state -> logger.info(switch (state) {
+            case QUIET -> "Nobody online, leaving the database alone until someone joins";
+            case ACTIVE -> "Someone joined, using the database again";
+        }));
+        database = Database.connect(config.database(), "BlockcraftSystem", quiet);
         database.migrate();
         var repositories = ModerationRepositories.create(database);
         var servers = new ServerRepository(database);
@@ -211,6 +218,9 @@ public final class SystemPlugin {
             // Off: no game is shown asleep or starting, whatever an earlier run left in the table.
             proxy.getScheduler().buildTask(this, () -> groupStates.retain(Set.of())).schedule();
         }
+        Runnable countPlayers = () -> quiet.observe(
+                proxy.getPlayerCount() > 0 || onDemand.filter(OnDemandServers::anyAwake).isPresent(), Instant.now());
+        proxy.getScheduler().buildTask(this, countPlayers).repeat(1, TimeUnit.SECONDS).schedule();
         var clientMod = new ClientModGate(config.clientMod(), directory, messages, choices, logger);
         var lobby = new LobbyConnector(directory, parties, config, messages, onDemand, choices, clientMod);
         onDemand.ifPresent(sleeping -> sleeping.connect(lobby));
@@ -272,7 +282,8 @@ public final class SystemPlugin {
         events.register(this, ranked);
         events.register(this, challenges);
         events.register(this, new ProxyMessageListener(proxy, lobby, visibility, choices, afk, friends, tabHeader, logger, () -> pack, challenges));
-        var returning = new ReturningPlayers(addressHasher, repositories.players(), choices, friends, config.serverListCache(), config.serverListFriends(), logger);
+        var returning = new ReturningPlayers(addressHasher, repositories.players(), choices, friends,
+                config.serverListCache(), config.serverListFriends(), quiet, logger);
         events.register(this, new MotdListener(visibility, config, settings, returning, messages, dataDirectory, logger));
         events.register(this, directory);
         onDemand.ifPresent(sleeping -> events.register(this, sleeping));
@@ -370,9 +381,12 @@ public final class SystemPlugin {
 
         var lobbyAlert = new LobbyAlert(proxy, directory, config, messages, incidents, logger);
         var lagAlert = new LagAlert(config, messages, incidents, logger);
-        var discovery = new ServerDiscovery(proxy, servers, directory, lobbyAlert, lagAlert, incidents,
+        var discovery = new ServerDiscovery(proxy, quiet, servers, directory, lobbyAlert, lagAlert, incidents,
                 config.discovery().staleSeconds(), () -> onDemand.ifPresent(OnDemandServers::poll), logger);
-        proxy.getScheduler().buildTask(this, discovery).repeat(config.discovery().pollSeconds(), TimeUnit.SECONDS).schedule();
+        events.register(this, discovery);
+        proxy.getScheduler().buildTask(this, quiet.whileActive(discovery))
+                .repeat(config.discovery().pollSeconds(), TimeUnit.SECONDS)
+                .schedule();
         Runnable discoverNow = () -> proxy.getScheduler().buildTask(this, discovery).schedule();
         database.listen("bc_servers", server -> discoverNow.run(), discoverNow);
         forcedOccasions.follow(database);
@@ -383,8 +397,9 @@ public final class SystemPlugin {
                         logger))
                 .repeat(config.alerts().pollSeconds(), TimeUnit.SECONDS)
                 .schedule();
-        proxy.getScheduler().buildTask(this, new AnticheatBursts(new AnticheatEvidenceRepository(database),
-                        config.alerts().anticheatBurst(), incidents, logger))
+        var anticheatBursts = new AnticheatBursts(new AnticheatEvidenceRepository(database),
+                config.alerts().anticheatBurst(), incidents, logger);
+        proxy.getScheduler().buildTask(this, quiet.whileActive(anticheatBursts))
                 .repeat(config.alerts().pollSeconds(), TimeUnit.SECONDS)
                 .schedule();
         proxy.getScheduler().buildTask(this, tabHeader)
@@ -392,7 +407,7 @@ public final class SystemPlugin {
                 .schedule();
         proxy.getScheduler().buildTask(this, ranked::tick).repeat(1, TimeUnit.SECONDS).schedule();
         proxy.getScheduler().buildTask(this, challenges::tick).repeat(1, TimeUnit.SECONDS).schedule();
-        proxy.getScheduler().buildTask(this, friends::purgeExpiredRequests)
+        proxy.getScheduler().buildTask(this, quiet.whileActive(friends::purgeExpiredRequests))
                 .repeat(config.friends().requestMinutes(), TimeUnit.MINUTES)
                 .schedule();
         proxy.getScheduler().buildTask(this, () -> {
@@ -404,13 +419,13 @@ public final class SystemPlugin {
                 })
                 .repeat(1, TimeUnit.MINUTES)
                 .schedule();
-        proxy.getScheduler().buildTask(this, () -> {
+        proxy.getScheduler().buildTask(this, quiet.whileActive(() -> {
                     try {
                         forcedOccasions.reload();
                     } catch (DatabaseException e) {
                         logger.warn("Could not read the forced occasions", e);
                     }
-                })
+                }))
                 .delay(config.calendarPollSeconds(), TimeUnit.SECONDS)
                 .repeat(config.calendarPollSeconds(), TimeUnit.SECONDS)
                 .schedule();

@@ -26,13 +26,14 @@ waiting-lobby:
 # Balance a player starts with on their first join anywhere on the network.
 starting-coins: 10
 
-# How often this server announces itself to the proxy (bc_servers).
+# How often this server announces itself to the proxy (bc_servers). A quiet server (README, "Quiet mode") announces
+# itself once as quiet and then only when a player arrives or its state changes.
 heartbeat-seconds: 5
 
 # Every group's status (navigator, status signs, player counts) is re-read when the database announces a change to
-# bc_servers or bc_server_groups. A server whose heartbeat is older than stale-seconds counts as offline, as on the
-# proxy, and a crashed one announces nothing, so bc_servers is also re-read every refresh-ticks; bc_server_groups every
-# states-refresh-ticks in case a change went unheard.
+# bc_servers or bc_server_groups. A server whose heartbeat is older than stale-seconds counts as offline unless it is
+# quiet, as on the proxy, and a crashed one announces nothing, so bc_servers is also re-read every refresh-ticks;
+# bc_server_groups every states-refresh-ticks in case a change went unheard. A quiet server skips both re-reads.
 group-status:
   refresh-ticks: 200
   states-refresh-ticks: 1200

@@ -197,7 +197,7 @@ public final class LobbyPlugin extends JavaPlugin {
         var holograms = new Holograms(this, messages, leaderboards);
         var podiums = new Podiums(spotEntities, activityLocations, leaderboards, messages);
         holograms.afterRefresh(podiums::refresh);
-        holograms.start(config.leaderboardRefreshSeconds() * 20L);
+        holograms.start(config.leaderboardRefreshSeconds() * 20L, api.database().quiet());
         closables.add(holograms::stop);
         var ownRadius = yaml.decimal("leaderboards.own-radius");
         var ownPlacings = new OwnPlacings(this, leaderboards, messages, Math.clamp(ownRadius, 2.0, 48.0),

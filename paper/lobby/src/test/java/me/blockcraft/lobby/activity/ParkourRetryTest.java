@@ -8,6 +8,7 @@ import me.blockcraft.api.settings.PlayerSettings;
 import me.blockcraft.common.config.StrictConfig;
 import me.blockcraft.common.config.YamlFile;
 import me.blockcraft.common.db.Database;
+import me.blockcraft.common.db.QuietMode;
 import me.blockcraft.common.message.Messages;
 import me.blockcraft.lobby.config.ActivitiesConfig;
 import org.bukkit.Bukkit;
@@ -28,6 +29,7 @@ import java.lang.reflect.InvocationHandler;
 import java.lang.reflect.Proxy;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
+import java.time.Duration;
 import java.util.Arrays;
 import java.util.Map;
 import java.util.UUID;
@@ -52,9 +54,9 @@ public class ParkourRetryTest {
             var fixture = new Fixture();
             serverField.set(null, fixture.server);
             var messages = Messages.load(folder.newFolder().toPath(), () -> new ByteArrayInputStream(new byte[0]));
-            var constructor = Database.class.getDeclaredConstructor(HikariDataSource.class);
+            var constructor = Database.class.getDeclaredConstructor(HikariDataSource.class, QuietMode.class);
             constructor.setAccessible(true);
-            var db = constructor.newInstance(fixture.source);
+            var db = constructor.newInstance(fixture.source, new QuietMode(Duration.ZERO));
             var values = Arrays.stream(BlockcraftApi.class.getRecordComponents()).map(component -> switch (component.getName()) {
                 case "database" -> db;
                 case "settings" -> new PlayerSettings(fixture.plugin, null, messages);

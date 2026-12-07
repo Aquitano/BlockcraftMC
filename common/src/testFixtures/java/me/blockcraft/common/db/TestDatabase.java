@@ -60,7 +60,16 @@ public final class TestDatabase extends ExternalResource {
     }
 
     public Database connect(String poolName, int poolSize) {
-        return Database.connect(new DatabaseConfig(HOST, port, name, USER, password, "prefer", poolSize, Duration.ofSeconds(30)), poolName);
+        return connect(poolName, poolSize, new QuietMode(Duration.ZERO));
+    }
+
+    public Database connect(String poolName, QuietMode quiet) {
+        return connect(poolName, 4, quiet);
+    }
+
+    private Database connect(String poolName, int poolSize, QuietMode quiet) {
+        var config = new DatabaseConfig(HOST, port, name, USER, password, "prefer", poolSize, Duration.ofSeconds(30));
+        return Database.connect(config, poolName, quiet);
     }
 
     private Connection open(String database) throws SQLException {

@@ -4,6 +4,7 @@ import com.google.common.cache.Cache;
 import com.google.common.cache.CacheBuilder;
 import com.google.common.util.concurrent.UncheckedExecutionException;
 import me.blockcraft.common.db.DatabaseException;
+import me.blockcraft.common.db.QuietMode;
 import me.blockcraft.common.moderation.PlayerRepository;
 import me.blockcraft.common.settings.PlayerSetting;
 import me.blockcraft.system.PlayerChoices;
@@ -20,7 +21,8 @@ import java.util.concurrent.ExecutionException;
 /**
  * Who most likely pings the server list from an address: the account last seen logging in from it, by the keyed hash
  * the alt detection stores, when its player enabled the greeting. Clients ping again and again, so an address's
- * answer is kept for {@code server-list.cache-seconds}.
+ * answer is kept for {@code server-list.cache-seconds}. A quiet proxy greets nobody, as server lists and scanners ping
+ * around the clock and each lookup would wake the database.
  */
 public final class ReturningPlayers {
 
@@ -34,22 +36,27 @@ public final class ReturningPlayers {
     private final PlayerChoices choices;
     private final FriendManager friends;
     private final boolean showFriends;
+    private final QuietMode quiet;
     private final Logger logger;
     private final Cache<String, Optional<Returning>> recent;
 
     public ReturningPlayers(AddressHasher hasher, PlayerRepository players, PlayerChoices choices, FriendManager friends,
-                            Duration remembered, boolean showFriends, Logger logger) {
+                            Duration remembered, boolean showFriends, QuietMode quiet, Logger logger) {
         this.hasher = hasher;
         this.players = players;
         this.choices = choices;
         this.friends = friends;
         this.showFriends = showFriends;
+        this.quiet = quiet;
         this.logger = logger;
         this.recent = CacheBuilder.newBuilder().maximumSize(REMEMBERED_ADDRESSES).expireAfterWrite(remembered).build();
     }
 
     /** Reads the database unless the address pinged within the cache time, so it belongs off the network thread. */
     public Optional<Returning> at(InetAddress address) {
+        if (quiet.quiet()) {
+            return Optional.empty();
+        }
         var hash = hasher.hash(address);
         var key = HexFormat.of().formatHex(hash);
         try {
