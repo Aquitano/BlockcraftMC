@@ -281,7 +281,7 @@ public final class SystemPlugin {
                 support, staffButtons, logger));
         events.register(this, new FreezeQuitListener(this, proxy, repositories.frozen(), punishments, moderationActions,
                 config.freeze(), support, staffButtons, logger));
-        events.register(this, new FreezeSwitchListener(repositories.frozen(), support, logger));
+        events.register(this, new FreezeSwitchListener(repositories.frozen(), support, config.playerReadLimit(), logger));
         events.register(this, clientMod);
         events.register(this, new VanishSwitchListener(this, proxy, repositories.vanish(), visibility, logger));
         events.register(this, playtime);

@@ -8,6 +8,8 @@ import me.blockcraft.system.command.CommandSupport;
 import me.blockcraft.common.moderation.FreezeRepository;
 import org.slf4j.Logger;
 
+import java.time.Duration;
+
 /**
  * Keeps a frozen player on their server. The proxy's own switches (/hub, /play, JoinMe, party and friend jumps) never
  * pass the backend's command filter, so they are refused here. A player without a server yet, such as a login or one
@@ -17,10 +19,13 @@ public final class FreezeSwitchListener {
 
     private final FreezeRepository frozen;
     private final CommandSupport support;
+    private final Duration readLimit;
     private final Logger logger;
 
-    public FreezeSwitchListener(FreezeRepository frozen, CommandSupport support, Logger logger) {
+    /** {@code readLimit} bounds the check, since the switch's seat and request wait on this event until it ends. */
+    public FreezeSwitchListener(FreezeRepository frozen, CommandSupport support, Duration readLimit, Logger logger) {
         this.frozen = frozen;
+        this.readLimit = readLimit;
         this.support = support;
         this.logger = logger;
     }
@@ -33,7 +38,7 @@ public final class FreezeSwitchListener {
         }
         return EventTask.async(() -> {
             try {
-                if (frozen.issuer(player.getUniqueId()).isPresent()) {
+                if (frozen.issuer(player.getUniqueId(), readLimit).isPresent()) {
                     event.setResult(ServerPreConnectEvent.ServerResult.denied());
                     player.sendMessage(support.messages(player).get("freeze.switch-denied"));
                 }
