@@ -1171,26 +1171,29 @@ public final class SternenfrontGame implements RoundHost.Game {
         var field = new LinkedHashMap<LivingEntity, Faction>();
         combatants().forEach(entity -> factionOf(entity).ifPresent(faction -> field.put(entity, faction)));
         int alertCooldown = config.radioCooldownSeconds() * 20;
-        var update = posts.second(field, tick, alertCooldown);
-        update.changes().forEach(this::postChanged);
-        update.alerts().forEach(alert -> round.players().stream()
-                .filter(player -> factionOf(player).filter(alert.defender()::equals).isPresent()).forEach(Sounds.CORE_ALARM::play));
+        guarded("post captures", () -> {
+            var update = posts.second(field, tick, alertCooldown);
+            update.changes().forEach(this::postChanged);
+            update.alerts().forEach(alert -> round.players().stream()
+                    .filter(player -> factionOf(player).filter(alert.defender()::equals).isPresent()).forEach(Sounds.CORE_ALARM::play));
+        });
         if ((tick / TICKS_PER_SECOND) % config.bleedSeconds() == 0) {
-            reinforcements.bleed(posts.owners(), post -> acts.bleedWeight(posts.priority(post)));
+            guarded("bleed", () -> reinforcements.bleed(posts.owners(), post -> acts.bleedWeight(posts.priority(post))));
             dirty = true;
         }
-        field.forEach(this::guardHeadquarters);
-        field.keySet().stream().filter(Player.class::isInstance).map(Player.class::cast).forEach(this::regenerate);
-        round.players().forEach(deployment::showChoosing);
+        guarded("headquarters", () -> field.forEach(this::guardHeadquarters));
+        guarded("regeneration", () -> field.keySet().stream().filter(Player.class::isInstance).map(Player.class::cast)
+                .forEach(this::regenerate));
+        guarded("deploy screens", () -> round.players().forEach(deployment::showChoosing));
         if (phase() == GamePhase.INGAME && reinforcements.exhausted()) {
             endRound(reinforcements.leader());
             return;
         }
-        acts.second(lowestTickets(), tick / TICKS_PER_SECOND).ifPresent(this::actBegins);
-        objective.update(reinforcements, secondsLeft, tick);
+        guarded("acts", () -> acts.second(lowestTickets(), tick / TICKS_PER_SECOND).ifPresent(this::actBegins));
+        guarded("objective", () -> objective.update(reinforcements, secondsLeft, tick));
         if (dirty) {
             dirty = false;
-            refreshAll();
+            guarded("scoreboards", this::refreshAll);
         }
     }
 
