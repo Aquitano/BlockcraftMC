@@ -106,7 +106,6 @@ public class DuelChallengesTest {
     private ProxyMessage.ToBackend arrive(Player player) {
         var old = player.getCurrentServer().orElseThrow();
         var connection = proxy.connect(player, "duell-1");
-        directory.onServerPostConnect(new ServerPostConnectEvent(player, old.getServer()));
         challenges.onConnect(new ServerPostConnectEvent(player, old.getServer()));
         return ProxyMessageCodec.decode(proxy.sentTo(connection).getLast(), ProxyMessage.ToBackend.class).orElseThrow();
     }
@@ -182,7 +181,6 @@ public class DuelChallengesTest {
         assertEquals(ServerDirectory.Refusal.CLOSED, directory.join(stranger, proxy.register("duell-1"), ServerDirectory.Access.SEAT));
         var old = target.getCurrentServer().orElseThrow();
         proxy.connect(target, "duell-1");
-        directory.onServerPostConnect(new ServerPostConnectEvent(target, old.getServer()));
         challenges.onConnect(new ServerPostConnectEvent(target, old.getServer()));
         transfer.complete(true);
         assertEquals("lobby-1", proxy.requested(target).getLast().getServerInfo().getName());

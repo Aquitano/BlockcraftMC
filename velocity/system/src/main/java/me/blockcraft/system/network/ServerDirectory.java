@@ -2,13 +2,14 @@ package me.blockcraft.system.network;
 
 import com.velocitypowered.api.event.Subscribe;
 import com.velocitypowered.api.event.connection.DisconnectEvent;
-import com.velocitypowered.api.event.player.ServerPostConnectEvent;
 import com.velocitypowered.api.proxy.Player;
 import com.velocitypowered.api.proxy.ProxyServer;
 import com.velocitypowered.api.proxy.server.RegisteredServer;
 import me.blockcraft.common.network.ServerRecord;
 import me.blockcraft.common.network.ServerState;
 import me.blockcraft.system.LiveSession;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.NamedTextColor;
 
 import java.time.Duration;
 import java.time.Instant;
@@ -27,14 +28,38 @@ import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Consumer;
 import java.util.function.Function;
+import java.util.function.Predicate;
 import java.util.stream.Stream;
 import java.util.stream.Collectors;
 
 /**
- * The live view of {@code bc_servers} as last read by {@link ServerDiscovery}, and how a group is joined. Players the
- * proxy sends to a game hold a seat there until they arrive, their connection fails or the seat times out, so a burst
- * of joins does not overfill an instance whose heartbeat has not caught up yet. Every change in what it counts goes
- * back to {@code bc_servers}, so status signs and the navigator see the seats as well.
+ * The live view of {@code bc_servers} as last read by {@link ServerDiscovery}, and the only place a player is sent
+ * from. It counts a seat for everyone on the way to a game, so a burst of joins does not overfill an instance whose
+ * heartbeat has not caught up yet. Every change in what it counts goes back to {@code bc_servers}, so status signs
+ * and the navigator see the seats as well.
+ *
+ * <p>A <b>transfer</b> is one player's request to move to one server. {@link #book} and {@link #join} are the only
+ * ways to start one. Under one lock they decide whether the player may go, count the seat and record the transfer as
+ * the one the player has in flight. The call that recorded it then hands that one request to Velocity. So a seat
+ * never exists without its request, and no request starts without having asked for its seat.
+ *
+ * <p>A transfer is in flight from that moment until Velocity resolves its request, because the player arrived, the
+ * backend refused or kicked them, or a timeout or an error ended it, or until the player's connection to the proxy
+ * ends. Velocity cannot cancel a request it has started, which decides the rest:
+ * <ul>
+ * <li>A player has at most one transfer in flight. Every further request for them is refused and changes nothing,
+ * whichever route it comes from. Velocity refuses it too, but only after its pre-connect event, where two requests
+ * can overtake each other.</li>
+ * <li>No clock ends a transfer. Its seat counts for as long as its request can still land, which Velocity bounds with
+ * its own connect and read timeouts.</li>
+ * <li>A transfer that ends gives up the seat it took and nothing else. On arrival the backend already lists the
+ * player, so the count does not dip.</li>
+ * </ul>
+ *
+ * <p>A <b>reservation</b> keeps a seat for a party member whose leader was booked into a game. It belongs to the
+ * leader's transfer: it is given up at once when that transfer fails, holds while the leader is on the way, and
+ * after the leader arrived holds for {@code seatTimeout}, in which the member follows and their own transfer takes
+ * the seat over. A reservation never keeps its member from going elsewhere.
  */
 public final class ServerDirectory {
 
@@ -70,11 +95,22 @@ public final class ServerDirectory {
         THERE
     }
 
-    private enum Entry { SEATED, WATCHING, CLOSED }
+    private enum Admission { SEATED, UNSEATED, WATCHING, CLOSED }
 
     private static final Duration RECONCILE_INTERVAL = Duration.ofMinutes(1);
+    /** Velocity's own line for a second request; it has to come from here, since no second request reaches Velocity. */
+    private static final Component ALREADY_CONNECTING = Component.translatable("velocity.error.already-connecting", NamedTextColor.RED);
 
-    private record Seat(String server, Instant expires) {
+    /** Transfers are told apart by identity, so one that ends can only end itself. */
+    private record Transfer(Player player, RegisteredServer destination, boolean seated, CompletableFuture<Boolean> arrival) {
+
+        String server() {
+            return destination.getServerInfo().getName();
+        }
+    }
+
+    /** {@code expires} is {@link Instant#MAX} while the leader is on the way. */
+    private record Reservation(String server, Transfer leader, Instant expires) {
     }
 
     private final ProxyServer proxy;
@@ -83,7 +119,8 @@ public final class ServerDirectory {
     private final Duration maxSnapshotAge;
     private final InstantSource clock;
     private final Consumer<Map<String, Integer>> publish;
-    private final Map<UUID, Seat> seats = new HashMap<>();
+    private final Map<UUID, Transfer> transfers = new HashMap<>();
+    private final Map<UUID, Reservation> reservations = new HashMap<>();
     private final Map<String, Set<UUID>> privateDuels = new HashMap<>();
     private final Map<String, Integer> published = new HashMap<>();
     private final Set<String> draining = new HashSet<>();
@@ -128,7 +165,7 @@ public final class ServerDirectory {
             published.keySet().removeIf(name -> !servers.containsKey(name) || !previous.containsKey(name)
                     || !previous.get(name).identity().equals(servers.get(name).identity()));
         }
-        expireSeats();
+        expireReservations();
         publishChanges();
     }
 
@@ -161,151 +198,159 @@ public final class ServerDirectory {
 
     /**
      * Sends {@code movers} into a game group together, which fills up one instance before the next: the fullest server
-     * with room for all of them and for {@code followers}, who get a seat each and come after the first mover arrives.
+     * with room for all of them and for {@code followers}. Each follower gets a reservation that belongs to the first
+     * mover's transfer.
      */
     public Outcome book(String group, List<Player> movers, Collection<UUID> followers) {
-        var seated = Stream.concat(movers.stream().map(Player::getUniqueId), followers.stream()).toList();
-        var target = fill(group, seated);
-        if (target.isEmpty()) {
-            return Refusal.CLOSED;
-        }
-        String server = target.get().getServerInfo().getName();
-        if (movers.stream().anyMatch(mover -> isOn(mover, target.get()))) {
-            seated.forEach(id -> release(id, server));
-            return Refusal.THERE;
-        }
-        var arrivals = movers.stream().map(mover -> send(mover, target.get())).toList();
-        arrivals.getFirst().thenAccept(arrived -> {
-            if (!arrived) {
-                followers.forEach(id -> release(id, server));
+        RegisteredServer target;
+        List<Transfer> booked;
+        synchronized (this) {
+            expireReservations();
+            if (inFlight(movers, heading -> groupOf(heading).filter(group::equals).isPresent())) {
+                return Refusal.BUSY;
             }
-        });
-        return new Sent(target.get(), false, arrivals);
+            var open = joinable(group, movers.size() + followers.size()).max(Comparator.comparingInt(this::occupancy))
+                    .flatMap(this::registered);
+            if (open.isEmpty()) {
+                return Refusal.CLOSED;
+            }
+            target = open.get();
+            if (movers.stream().anyMatch(mover -> isOn(mover, target))) {
+                return Refusal.THERE;
+            }
+            booked = movers.stream().map(mover -> depart(mover, target, true)).toList();
+            followers.forEach(follower -> reservations.put(follower,
+                    new Reservation(target.getServerInfo().getName(), booked.getFirst(), Instant.MAX)));
+        }
+        booked.forEach(this::launch);
+        publishChanges();
+        return new Sent(target, false, booked.stream().map(Transfer::arrival).toList());
     }
 
     /** Sends the player to a server they or their party chose by name, such as a friend's or one a JoinMe named. */
     public Outcome join(Player player, RegisteredServer server, Access access) {
-        String name = server.getServerInfo().getName();
-        boolean stale = get(name).isPresent() && getForRouting(name).isEmpty();
-        boolean watching = false;
-        switch (access) {
-            case SEAT -> {
-                var entry = enter(player.getUniqueId(), name);
-                if (entry == Entry.CLOSED) {
-                    return Refusal.CLOSED;
-                }
-                watching = entry == Entry.WATCHING;
+        Admission admission;
+        Transfer transfer;
+        synchronized (this) {
+            expireReservations();
+            String name = server.getServerInfo().getName();
+            if (inFlight(List.of(player), name::equals)) {
+                return Refusal.BUSY;
             }
-            case FOLLOW -> {
-                if (!admit(player.getUniqueId(), name)) {
-                    return Refusal.CLOSED;
-                }
+            admission = admission(player.getUniqueId(), name, access);
+            if (admission == Admission.CLOSED) {
+                return Refusal.CLOSED;
             }
-            case STAFF -> {
-                if (stale) {
-                    return Refusal.CLOSED;
+            transfer = depart(player, server, admission == Admission.SEATED);
+        }
+        launch(transfer);
+        publishChanges();
+        return new Sent(server, admission == Admission.WATCHING, List.of(transfer.arrival()));
+    }
+
+    /**
+     * Whether one of the players is still on their way. Whoever is headed somewhere else than this request asks for
+     * hears so; a request that repeats where they are going anyway needs no answer.
+     */
+    private boolean inFlight(Collection<Player> players, Predicate<String> repeats) {
+        var flying = players.stream().map(player -> transfers.get(player.getUniqueId())).filter(Objects::nonNull).toList();
+        flying.stream().filter(transfer -> !repeats.test(transfer.server()))
+                .forEach(transfer -> transfer.player().sendMessage(ALREADY_CONNECTING));
+        return !flying.isEmpty();
+    }
+
+    private Admission admission(UUID player, String server, Access access) {
+        var record = get(server);
+        if (record.isEmpty()) {
+            return access == Access.SEAT ? Admission.CLOSED : Admission.UNSEATED;
+        }
+        if (!fresh()) {
+            return Admission.CLOSED;
+        }
+        if (access == Access.FREE || access == Access.FOLLOW && record.get().group().equals(lobbyGroup)) {
+            return Admission.UNSEATED;
+        }
+        var seat = seat(player, record.get());
+        return access == Access.STAFF && seat == Admission.CLOSED ? Admission.UNSEATED : seat;
+    }
+
+    /** A duel's arena and a reservation already count their player, so neither asks for room a second time. */
+    private Admission seat(UUID player, ServerRecord record) {
+        var duel = privateDuels.get(record.name());
+        if (duel != null && !duel.contains(player) || draining.contains(record.group())) {
+            return Admission.CLOSED;
+        }
+        if (isWatchable(record.name())) {
+            return Admission.WATCHING;
+        }
+        var reserved = reservations.get(player);
+        boolean counted = duel != null || reserved != null && reserved.server().equals(record.name());
+        boolean open = counted ? record.status().state().acceptsPlayers() : hasRoom(record, 1);
+        return open ? Admission.SEATED : Admission.CLOSED;
+    }
+
+    private Transfer depart(Player player, RegisteredServer destination, boolean seated) {
+        var transfer = new Transfer(player, destination, seated, new CompletableFuture<>());
+        transfers.put(player.getUniqueId(), transfer);
+        reservations.computeIfPresent(player.getUniqueId(),
+                (id, reserved) -> reserved.server().equals(transfer.server()) ? null : reserved);
+        return transfer;
+    }
+
+    /** Velocity reports a failed request to the player itself; one that cannot even be created ends the same way. */
+    private void launch(Transfer transfer) {
+        CompletableFuture<Boolean> request;
+        try {
+            request = transfer.player().createConnectionRequest(transfer.destination()).connectWithIndication();
+        } catch (RuntimeException failure) {
+            request = CompletableFuture.failedFuture(failure);
+        }
+        request.whenComplete((connected, failure) -> end(transfer, failure == null && connected));
+    }
+
+    private void end(Transfer transfer, boolean arrived) {
+        try {
+            synchronized (this) {
+                var id = transfer.player().getUniqueId();
+                if (transfers.get(id) != transfer) {
+                    return;
                 }
-                enter(player.getUniqueId(), name);
+                transfers.remove(id);
+                if (arrived) {
+                    var expires = clock.instant().plus(seatTimeout);
+                    reservations.replaceAll((follower, reserved) -> reserved.leader() == transfer
+                            ? new Reservation(reserved.server(), transfer, expires) : reserved);
+                } else {
+                    reservations.values().removeIf(reserved -> reserved.leader() == transfer);
+                }
+                publishChanges();
             }
-            case FREE -> {
-                if (stale) {
-                    return Refusal.CLOSED;
-                }
+        } finally {
+            transfer.arrival().complete(arrived);
+        }
+    }
+
+    /**
+     * A refused duplicate login fires this event with the account of the session that stays, so a transfer ends only
+     * with the very connection that started it.
+     */
+    @Subscribe
+    public void onDisconnect(DisconnectEvent event) {
+        var player = event.getPlayer();
+        Transfer flying;
+        synchronized (this) {
+            flying = transfers.get(player.getUniqueId());
+            if (LiveSession.endedBy(event, proxy) && reservations.remove(player.getUniqueId()) != null) {
+                publishChanges();
             }
         }
-        return new Sent(server, watching, List.of(send(player, server)));
+        if (flying != null && flying.player() == player) {
+            end(flying, false);
+        }
     }
 
     private static boolean isOn(Player player, RegisteredServer server) {
         return player.getCurrentServer().map(connection -> connection.getServer().equals(server)).orElse(false);
-    }
-
-    private synchronized Optional<RegisteredServer> fill(String group, Collection<UUID> players) {
-        expireSeats();
-        var target = joinable(group, players.size()).max(Comparator.comparingInt(this::occupancy)).flatMap(this::registered);
-        target.ifPresent(server -> {
-            players.forEach(player -> seat(player, server.getServerInfo().getName()));
-            publishChanges();
-        });
-        return target;
-    }
-
-    private synchronized Entry enter(UUID player, String server) {
-        if (privateDuels.containsKey(server) && !privateDuels.get(server).contains(player)) {
-            return Entry.CLOSED;
-        }
-        var record = get(server);
-        if (!fresh() || record.isEmpty() || draining.contains(record.get().group())) {
-            return Entry.CLOSED;
-        }
-        if (isWatchable(server)) {
-            return Entry.WATCHING;
-        }
-        if (privateDuels.getOrDefault(server, Set.of()).contains(player)) {
-            if (!record.get().status().state().acceptsPlayers()) return Entry.CLOSED;
-            seat(player, server);
-            publishChanges();
-            return Entry.SEATED;
-        }
-        expireSeats();
-        var held = seats.get(player);
-        if (held != null && held.server().equals(server)) {
-            return Entry.SEATED;
-        }
-        if (!hasRoom(record.get(), 1)) {
-            return Entry.CLOSED;
-        }
-        seat(player, server);
-        publishChanges();
-        return Entry.SEATED;
-    }
-
-    private synchronized boolean admit(UUID player, String server) {
-        var record = get(server);
-        return record.isEmpty() || fresh() && (record.get().group().equals(lobbyGroup) || enter(player, server) != Entry.CLOSED);
-    }
-
-    private synchronized void release(UUID player, String server) {
-        if (unseat(player, server)) {
-            publishChanges();
-        }
-    }
-
-    private boolean unseat(UUID player, String server) {
-        var held = seats.get(player);
-        return held != null && held.server().equals(server) && seats.remove(player, held);
-    }
-
-    private CompletableFuture<Boolean> send(Player player, RegisteredServer server) {
-        String destination = server.getServerInfo().getName();
-        if (get(destination).isPresent() && getForRouting(destination).isEmpty()) {
-            release(player.getUniqueId(), destination);
-            return CompletableFuture.completedFuture(false);
-        }
-        return player.createConnectionRequest(server).connectWithIndication().handle((connected, error) -> {
-            boolean arrived = error == null && connected;
-            if (!arrived) {
-                release(player.getUniqueId(), server.getServerInfo().getName());
-            }
-            return arrived;
-        });
-    }
-
-    /**
-     * An arrival turns a seat into a connected player and changes no count, so nothing is published. Only after the
-     * switch does the server list the player among its connected ones, so the seat holds until then.
-     */
-    @Subscribe
-    public synchronized void onServerPostConnect(ServerPostConnectEvent event) {
-        var player = event.getPlayer();
-        player.getCurrentServer().ifPresent(connection -> unseat(player.getUniqueId(), connection.getServerInfo().getName()));
-    }
-
-    @Subscribe
-    public synchronized void onDisconnect(DisconnectEvent event) {
-        if (LiveSession.endedBy(event) && seats.remove(event.getPlayer().getUniqueId()) != null) {
-            publishChanges();
-        }
     }
 
     /** Lobbies spread the load: the joinable server with the fewest players. */
@@ -314,7 +359,7 @@ public final class ServerDirectory {
     }
 
     public synchronized Optional<RegisteredServer> balance(String group, Set<String> excludedServers) {
-        expireSeats();
+        expireReservations();
         return joinable(group, 1).filter(server -> !excludedServers.contains(server.name()))
                 .min(Comparator.comparingInt(this::occupancy)).flatMap(this::registered);
     }
@@ -329,7 +374,7 @@ public final class ServerDirectory {
         if (!fresh()) {
             return false;
         }
-        expireSeats();
+        expireReservations();
         var members = servers.values().stream().filter(server -> server.group().equals(group)).toList();
         return !members.isEmpty() && members.stream()
                 .allMatch(server -> server.status().state().acceptsPlayers() && occupancy(server) == 0);
@@ -357,12 +402,12 @@ public final class ServerDirectory {
                 .filter(server -> fresh() && server.group().equals(group) && !draining.contains(group) && hasRoom(server, players));
     }
 
+    /** Keeps an empty server of the group for these players alone, who count there until {@link #releaseDuel}. */
     public synchronized Optional<RegisteredServer> reserveDuel(String group, Set<UUID> players) {
-        expireSeats();
+        expireReservations();
         var server = joinable(group, players.size()).filter(record -> occupancy(record) == 0).findFirst().flatMap(this::registered);
         server.ifPresent(target -> {
             privateDuels.put(target.getServerInfo().getName(), Set.copyOf(players));
-            players.forEach(player -> seat(player, target.getServerInfo().getName()));
             publishChanges();
         });
         return server;
@@ -370,7 +415,6 @@ public final class ServerDirectory {
 
     public synchronized void releaseDuel(String server, Set<UUID> players) {
         if (privateDuels.remove(server, players)) {
-            players.forEach(player -> unseat(player, server));
             publishChanges();
         }
     }
@@ -384,31 +428,33 @@ public final class ServerDirectory {
     }
 
     /**
-     * The heartbeat can be seconds old, while the proxy knows exactly whom it connected there; a seat counts until its
-     * player shows up among those. The row's occupancy column is left out, since it is this count as published before.
+     * The heartbeat can be seconds old, while the proxy knows exactly whom it connected there. Everyone with a seated
+     * transfer, a reservation or a duel on the server counts once, until they show up among those connected. The
+     * row's occupancy column is left out, since it is this count as published before.
      */
     private int occupancy(ServerRecord server) {
         var arrived = registered(server).map(RegisteredServer::getPlayersConnected).orElse(List.of()).stream()
                 .map(Player::getUniqueId).collect(Collectors.toSet());
-        var reserved = new HashSet<>(privateDuels.getOrDefault(server.name(), Set.of()));
-        seats.entrySet().stream().filter(seat -> seat.getValue().server().equals(server.name()))
-                .map(Map.Entry::getKey).forEach(reserved::add);
-        long onTheirWay = reserved.stream().filter(player -> !arrived.contains(player)).count();
+        var expected = new HashSet<>(privateDuels.getOrDefault(server.name(), Set.of()));
+        transfers.values().stream().filter(transfer -> transfer.seated() && transfer.server().equals(server.name()))
+                .forEach(transfer -> expected.add(transfer.player().getUniqueId()));
+        reservations.forEach((player, reserved) -> {
+            if (reserved.server().equals(server.name())) {
+                expected.add(player);
+            }
+        });
+        long onTheirWay = expected.stream().filter(player -> !arrived.contains(player)).count();
         return Math.max(server.status().online(), arrived.size()) + (int) onTheirWay;
     }
 
-    private void seat(UUID player, String server) {
-        seats.put(player, new Seat(server, clock.instant().plus(seatTimeout)));
-    }
-
-    private void expireSeats() {
+    private void expireReservations() {
         var now = clock.instant();
-        if (seats.values().removeIf(seat -> !seat.expires().isAfter(now))) {
+        if (reservations.values().removeIf(reserved -> !reserved.expires().isAfter(now))) {
             publishChanges();
         }
     }
 
-    private void publishChanges() {
+    private synchronized void publishChanges() {
         var changed = new HashMap<String, Integer>();
         for (var server : servers.values()) {
             int count = occupancy(server);
