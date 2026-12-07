@@ -2,7 +2,6 @@ package me.blockcraft.system.command.moderation;
 
 import com.velocitypowered.api.command.BrigadierCommand;
 import com.velocitypowered.api.command.CommandSource;
-import me.blockcraft.common.message.Messages;
 import me.blockcraft.common.moderation.AdLogRepository;
 import me.blockcraft.system.PlayerLookup;
 import me.blockcraft.system.SystemPermissions;
@@ -18,13 +17,11 @@ public final class WerbungCommand {
     private final CommandSupport support;
     private final PlayerLookup lookup;
     private final AdLogRepository adLog;
-    private final Messages messages;
 
-    public WerbungCommand(CommandSupport support, PlayerLookup lookup, AdLogRepository adLog, Messages messages) {
+    public WerbungCommand(CommandSupport support, PlayerLookup lookup, AdLogRepository adLog) {
         this.support = support;
         this.lookup = lookup;
         this.adLog = adLog;
-        this.messages = messages;
     }
 
     public BrigadierCommand create() {

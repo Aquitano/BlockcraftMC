@@ -42,7 +42,6 @@ public final class LobbyQuirks implements Listener, AutoCloseable {
 
     private record Egg(Item item, UUID owner, boolean golden, long expires) { }
 
-    private final Plugin plugin;
     private final ActivitiesConfig config;
     private final Messages messages;
     private final Pets pets;
@@ -52,7 +51,6 @@ public final class LobbyQuirks implements Listener, AutoCloseable {
     private final Map<UUID, Egg> eggs = new HashMap<>();
 
     public LobbyQuirks(Plugin plugin, ActivitiesConfig config, Messages messages, Pets pets, Secrets secrets) {
-        this.plugin = plugin;
         this.config = config;
         this.messages = messages;
         this.pets = pets;

@@ -652,7 +652,6 @@ public final class Deployment {
         if (faction.isEmpty() || !deployable(player)) {
             return;
         }
-        var messages = game.messages(player);
         game.combat().forget(player);
         player.leaveVehicle();
         var spawn = stillOpen(player, faction.get(), wanted);

@@ -449,7 +449,7 @@ public final class CombatFeedback {
         boolean aiming = aiming(player);
         var aim = state.readiness(aiming, aiming && game.lowered(player), tick, raisedTicks)
                 .map(readiness -> (char) (FIRST_READINESS + readiness.ordinal()))
-                .or(() -> aiming ? spreadSize(player, state, tick).map(size -> (char) (FIRST_SPREAD_TICKS + size)) : Optional.empty());
+                .or(() -> aiming ? spreadSize(player).map(size -> (char) (FIRST_SPREAD_TICKS + size)) : Optional.empty());
         if (!state.crosshairChanged(tick, hurt, hurt.isPresent() ? tick + game.combat().hurtTicks(player) : 0, aim)) {
             return;
         }
@@ -471,7 +471,7 @@ public final class CombatFeedback {
                 && HotbarItem.of(player.getInventory().getItemInMainHand(), Blaster.class).isPresent();
     }
 
-    private Optional<Integer> spreadSize(Player player, PlayerFeedback state, long tick) {
+    private Optional<Integer> spreadSize(Player player) {
         var fighter = game.fighter(player);
         return game.factionOf(player).flatMap(fighter::blaster).flatMap(blaster -> {
             double base = game.config().stats(blaster).spread();

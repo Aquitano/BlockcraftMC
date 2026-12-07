@@ -3,7 +3,6 @@ package me.blockcraft.system.command.staff;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.velocitypowered.api.command.BrigadierCommand;
 import com.velocitypowered.api.proxy.ProxyServer;
-import me.blockcraft.common.message.Messages;
 import me.blockcraft.system.ProxySettings;
 import me.blockcraft.system.SystemPermissions;
 import me.blockcraft.system.command.CommandSupport;
@@ -15,13 +14,11 @@ public final class ChatSlowCommand {
     private final CommandSupport support;
     private final ProxyServer proxy;
     private final ProxySettings settings;
-    private final Messages messages;
 
-    public ChatSlowCommand(CommandSupport support, ProxyServer proxy, ProxySettings settings, Messages messages) {
+    public ChatSlowCommand(CommandSupport support, ProxyServer proxy, ProxySettings settings) {
         this.support = support;
         this.proxy = proxy;
         this.settings = settings;
-        this.messages = messages;
     }
 
     public BrigadierCommand create() {

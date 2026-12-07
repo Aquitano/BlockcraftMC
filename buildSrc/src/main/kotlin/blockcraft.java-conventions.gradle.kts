@@ -39,6 +39,10 @@ tasks.compileJava {
             "OptionalNotPresent",
             "StreamResourceLeak",
         )
+        // Mixin handlers must declare every parameter of the method they hook, read or not.
+        if (project.path != ":client") {
+            error("UnusedVariable")
+        }
     }
 }
 

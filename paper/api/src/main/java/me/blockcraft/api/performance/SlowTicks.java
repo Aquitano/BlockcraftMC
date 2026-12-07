@@ -21,6 +21,7 @@ public final class SlowTicks implements Listener {
         event.commit();
     }
 
+    @SuppressWarnings("UnusedVariable") // JFR reads the fields.
     @Enabled(false)
     @Name("blockcraft.SlowTick")
     @StackTrace(false)

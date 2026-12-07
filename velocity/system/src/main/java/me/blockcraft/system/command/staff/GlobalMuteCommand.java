@@ -2,7 +2,6 @@ package me.blockcraft.system.command.staff;
 
 import com.velocitypowered.api.command.BrigadierCommand;
 import com.velocitypowered.api.proxy.ProxyServer;
-import me.blockcraft.common.message.Messages;
 import me.blockcraft.system.ProxySettings;
 import me.blockcraft.system.SystemPermissions;
 import me.blockcraft.system.command.CommandSupport;
@@ -13,13 +12,11 @@ public final class GlobalMuteCommand {
     private final CommandSupport support;
     private final ProxyServer proxy;
     private final ProxySettings settings;
-    private final Messages messages;
 
-    public GlobalMuteCommand(CommandSupport support, ProxyServer proxy, ProxySettings settings, Messages messages) {
+    public GlobalMuteCommand(CommandSupport support, ProxyServer proxy, ProxySettings settings) {
         this.support = support;
         this.proxy = proxy;
         this.settings = settings;
-        this.messages = messages;
     }
 
     public BrigadierCommand create() {

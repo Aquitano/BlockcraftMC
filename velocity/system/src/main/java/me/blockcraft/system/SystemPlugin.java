@@ -315,14 +315,14 @@ public final class SystemPlugin {
         new StrikeCommands(support, lookup, repositories.strikes(), punishments, config, messages).create().forEach(this::register);
         new WarnCommands(support, proxy, lookup, visibility, repositories.warns(), config, messages, strafeOffers).create()
                 .forEach(this::register);
-        register(new WerbungCommand(support, lookup, repositories.adLog(), messages).create());
+        register(new WerbungCommand(support, lookup, repositories.adLog()).create());
 
         register(new TeamChatCommand(support, proxy, messages).create());
         register(new FindCommand(support, lookup).create());
         register(new GotoCommand(support, lookup, directory, messages).create());
         register(new ClearChatCommand(support).create(), "clearchat");
-        register(new GlobalMuteCommand(support, proxy, settings, messages).create());
-        register(new ChatSlowCommand(support, proxy, settings, messages).create());
+        register(new GlobalMuteCommand(support, proxy, settings).create());
+        register(new ChatSlowCommand(support, proxy, settings).create());
         register(new BroadcastCommand(support, proxy, staffActions, config.broadcastCooldown(), messages, logger).create());
         register(new WartungenCommand(this, support, proxy, settings).create());
         register(new RestartCommand(this, support, proxy, messages).create());
