@@ -415,14 +415,15 @@ rounds. `bc_sternenfront_career` keeps every player's total and best round, `car
 
 ## End of a round
 
-The round is decided when a side's last reinforcement falls, the clock runs out or a side has no fighters left. The first
-of these to happen stands; a later one in the same tick or after it changes nothing. The fight then stops where it
-stands for `countdown.hold` seconds: bolts in flight vanish, bots halt, guns and menus are taken away, and nobody takes
-damage, captures, deploys, picks a hero or moves the tickets. A title over the field names the winner and what decided
-it. The result is fixed in that tick: the winning side's roster as it stood then wins, the battle clock stops, and the
-places kept for players away are released. A player who leaves during the hold keeps their seat, score and share of the
-result. After the hold the round closes as before: the result in chat, the recap, the awards and the way back to the lobby.
-A round decided before its battle began, and `countdown.hold: 0`, close at once.
+The round is decided when a side's last reinforcement falls, the clock runs out or a side has no fighters left. The
+first of these to happen stands; a later one in the same tick or after it changes nothing. The fight then stops where it
+stands for `countdown.hold` seconds: bolts in flight and landing craft vanish, screen fades end, bots halt, guns and
+menus are taken away, and nobody takes damage, captures, deploys, picks a hero or moves the tickets. A title over the
+field names the winner and what decided it, and a player who joins during the hold sees it for the time left. The result
+is fixed in that tick: the winning side's roster as it stood then wins, the battle clock stops, and the places kept for
+players away are released. A player who leaves during the hold keeps their seat, score and share of the result. After
+the hold the round closes as before: the result in chat, the recap, the awards and the way back to the lobby. A round
+decided before its battle began, and `countdown.hold: 0`, close at once.
 
 ## Animated bodies
 

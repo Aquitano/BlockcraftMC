@@ -718,6 +718,10 @@ public final class SternenfrontGame implements RoundHost.Game {
                 player.hidePlayer(plugin, other);
             }
         });
+        if (hold.stage() instanceof FieldHold.Holding(var decision, var closesAt)) {
+            player.getInventory().clear();
+            showHold(player, decision.end(), closesAt - tick);
+        }
         refreshAll();
     }
 
@@ -2106,6 +2110,7 @@ public final class SternenfrontGame implements RoundHost.Game {
      */
     private void holdField(RoundEnd end, int holdTicks) {
         round.stop();
+        presentation.close();
         bolts.clear();
         bots.halt();
         for (var player : round.players()) {
@@ -2113,13 +2118,15 @@ public final class SternenfrontGame implements RoundHost.Game {
             lowerAim(player);
             player.getInventory().clear();
         }
-        var times = Title.Times.times(Duration.ofMillis(150), Duration.ofMillis(holdTicks * 50L), Duration.ofMillis(350));
-        for (var player : Bukkit.getOnlinePlayers()) {
-            var localized = messages(player);
-            var details = endDetails(end, localized);
-            BlockcraftApi.get().notifications().important(player,
-                    Title.title(localized.get(end.holdTitleKey(), details), localized.get(end.holdReasonKey(), details), times));
-        }
+        Bukkit.getOnlinePlayers().forEach(player -> showHold(player, end, holdTicks));
+    }
+
+    private void showHold(Player player, RoundEnd end, long ticksLeft) {
+        var localized = messages(player);
+        var details = endDetails(end, localized);
+        var times = Title.Times.times(Duration.ofMillis(150), Duration.ofMillis(ticksLeft * 50L), Duration.ofMillis(350));
+        BlockcraftApi.get().notifications().important(player,
+                Title.title(localized.get(end.holdTitleKey(), details), localized.get(end.holdReasonKey(), details), times));
     }
 
     private TagResolver endDetails(RoundEnd end, Messages localized) {
