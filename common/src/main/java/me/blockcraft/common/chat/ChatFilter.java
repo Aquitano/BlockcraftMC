@@ -10,14 +10,17 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.regex.MatchResult;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
 /**
  * Whether a chat line holds a blocked word or advertises another server, before anyone's bypass is considered. Public
  * chat on the backends and private chat on the proxy check the same lists, each from its plugin's
- * {@code chat-filter.yml}; the network's own addresses never count, though only as typed, so a look-alike of one is
- * still an advertisement. The advertisement terms are loose on purpose to catch obfuscated addresses, so a term that
+ * {@code chat-filter.yml}; the network's own addresses never count, though only as typed and standing apart from
+ * what folding glues to them, so a look-alike of one, or one behind an invisible character, is still an
+ * advertisement. The advertisement terms are loose on purpose to catch obfuscated addresses, so a term that
  * starts or ends with a letter only counts where no further letter is glued to that end: {@code .de} flags
  * "blockcraft.de" but not "ok.denke". A line is checked as typed and, when its chat renders the sender's colour codes,
  * also as {@link ChatColourCodes} renders it, since players allowed to colour chat would otherwise hide a word from the
@@ -37,6 +40,8 @@ public final class ChatFilter {
     private static final Pattern SCHEME = Pattern.compile("^https?://");
     private static final Pattern ELLIPSES = Pattern.compile("[\\x{2025}\\x{2026}\\x{FE19}\\x{FE30}]");
     private static final Pattern UNSEEN = Pattern.compile("[\\p{M}\\p{Cf}\\x{115F}\\x{1160}\\x{3164}\\x{FFA0}]");
+    private static final Pattern GLUED_BEFORE = Pattern.compile("[\\p{L}\\p{N}_-]$");
+    private static final Pattern GLUED_AFTER = Pattern.compile("^(?:[\\p{L}\\p{N}_-]|\\.[\\p{L}\\p{N}])");
     private static final String LOOK_ALIKES = "аеорсухіјѕԁһӏԛԝАВЕКМНОРСТУХІЈЅαορικνυχεΑΒΕΖΗΙΚΜΝΟΡΤΥΧı";
     private static final String LATIN = "aeopcyxijsdhlqwabekmhopctyxijsaopikvuxeabezhikmnoptyxi";
 
@@ -95,10 +100,17 @@ public final class ChatFilter {
     }
 
     private String withoutOwnAddresses(String text) {
+        var rest = text;
         for (Pattern address : ownAddresses) {
-            text = address.matcher(text).replaceAll(" ");
+            var line = rest;
+            rest = address.matcher(line).replaceAll(match -> standsApart(line, match) ? " " : Matcher.quoteReplacement(match.group()));
         }
-        return text;
+        return rest;
+    }
+
+    private static boolean standsApart(String line, MatchResult match) {
+        return !GLUED_BEFORE.matcher(folded(line.substring(0, match.start()))).find()
+                && !GLUED_AFTER.matcher(folded(line.substring(match.end()))).find();
     }
 
     private static List<String> strings(Map<String, Object> root, String key) {

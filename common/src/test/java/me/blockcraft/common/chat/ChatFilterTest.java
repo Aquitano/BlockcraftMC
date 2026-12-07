@@ -85,6 +85,8 @@ public class ChatFilterTest {
         assertFalse(filter.isAdvertisement("kommt auf BlockcraftMC.net", false));
         assertTrue(filter.isAdvertisement("kommt auf blöckcraftmc.net", false));
         assertTrue(filter.isAdvertisement("kommt auf blоckcraftmc.net", false));
+        assertTrue(filter.isAdvertisement("kommt auf evil\u200Bblockcraftmc.net", false));
+        assertTrue(filter.isAdvertisement("kommt auf blockcraftmc.net\u200B.ru", false));
     }
 
     @Test
