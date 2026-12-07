@@ -78,11 +78,11 @@ val downloadBetonQuest = downloadPlugin(
 )
 val downloadLuckPermsPaper = downloadPlugin(
     "LuckPermsPaper",
-    "https://download.luckperms.net/1669/bukkit/loader/LuckPerms-Bukkit-5.5.82.jar",
+    "https://download.luckperms.net/1680/bukkit/loader/LuckPerms-Bukkit-5.5.93.jar",
 )
 val downloadLuckPermsVelocity = downloadPlugin(
     "LuckPermsVelocity",
-    "https://download.luckperms.net/1669/velocity/LuckPerms-Velocity-5.5.82.jar",
+    "https://download.luckperms.net/1680/velocity/LuckPerms-Velocity-5.5.93.jar",
 )
 
 // The Paper server the image in docker/paper is built from, for the catalog's version and build, checked against the
