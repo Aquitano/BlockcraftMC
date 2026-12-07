@@ -37,10 +37,11 @@ final class OutageHold {
     }
 
     /**
-     * What the directory lists after a successful read: the servers read {@code alive} and the ones held.
+     * What the directory lists after a successful read: the servers read {@code alive} and the ones held. A server in
+     * {@code notHeld}, such as an unreadable row or a quiet server that left its ping unanswered, is never held.
      * {@code rows} names every server that still has a row and is read only while a missing server could be held.
      */
-    List<ServerRecord> list(List<ServerRecord> alive, Set<String> unreadable, Supplier<Set<String>> rows) {
+    List<ServerRecord> list(List<ServerRecord> alive, Set<String> notHeld, Supplier<Set<String>> rows) {
         var now = clock.instant();
         if (readFailed) {
             readFailed = false;
@@ -48,7 +49,7 @@ final class OutageHold {
         }
         var aliveNames = alive.stream().map(ServerRecord::name).collect(Collectors.toSet());
         var missing = listed.values().stream()
-                .filter(server -> !aliveNames.contains(server.name()) && !unreadable.contains(server.name())).toList();
+                .filter(server -> !aliveNames.contains(server.name()) && !notHeld.contains(server.name())).toList();
         var listing = new ArrayList<>(alive);
         if (!missing.isEmpty() && now.isBefore(holdUntil)) {
             var present = rows.get();

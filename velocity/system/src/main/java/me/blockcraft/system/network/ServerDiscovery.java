@@ -27,6 +27,7 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 /**
  * Mirrors {@code bc_servers} into the proxy's server list: backends appear when their heartbeat does and vanish
@@ -89,9 +90,12 @@ public final class ServerDiscovery implements Runnable {
         List<ServerRecord> listing;
         var unreadable = new HashSet<String>();
         try {
-            alive = answering(servers.alive(staleSeconds, unreadable::add), await);
+            var read = servers.alive(staleSeconds, unreadable::add);
+            alive = answering(read, await);
             warnUnreadable(unreadable);
-            listing = hold.list(alive, unreadable, () -> servers.all().stream()
+            var silent = read.stream().filter(server -> !alive.contains(server)).map(ServerRecord::name);
+            var notHeld = Stream.concat(unreadable.stream(), silent).collect(Collectors.toSet());
+            listing = hold.list(alive, notHeld, () -> servers.all().stream()
                     .map(entry -> entry.server().name()).collect(Collectors.toSet()));
         } catch (DatabaseException e) {
             hold.readFailed();
