@@ -132,7 +132,6 @@ public final class BlockcraftCorePlugin extends JavaPlugin {
         var historySettings = AnticheatHistory.Settings.from(anticheat);
         var evidence = new AnticheatEvidenceRepository(api.database());
         anticheatHistory = new AnticheatHistory(evidence, historySettings, getSLF4JLogger());
-        getServer().getScheduler().runTaskTimer(this, anticheatHistory::maintain, 1L, 1200L);
         if (pluginManager.isPluginEnabled("GrimAC")) {
             // Grim ships its API in alpha builds; a change there must cost the notices, not core's moderation.
             try {

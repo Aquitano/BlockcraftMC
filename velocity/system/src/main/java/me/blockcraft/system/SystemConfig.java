@@ -75,6 +75,10 @@ public final class SystemConfig {
     public record Alts(Duration retention, boolean blockBannedAlts, int purgeHour) {
     }
 
+    /** How much of {@code bc_anticheat_evidence} the hourly prune keeps. */
+    public record AnticheatHistory(int days, int maxEntries) {
+    }
+
     /** {@code quitPunishment} is a {@code /strafe} catalogue number, 0 for none. */
     public record Freeze(int quitPunishment, Duration quitGrace) {
     }
@@ -116,6 +120,7 @@ public final class SystemConfig {
     private final int staffLogPageSize;
     private final Duration watchRecent;
     private final Alts alts;
+    private final AnticheatHistory anticheatHistory;
     private final Freeze freeze;
     private final int tabRefreshSeconds;
     private final JoinMe joinMe;
@@ -201,6 +206,9 @@ public final class SystemConfig {
         var alts = root.section("alts");
         this.alts = new Alts(Duration.ofDays(Math.max(1, alts.integer("retention-days"))), alts.flag("block-banned-alts"),
                 alts.integer("purge-hour"));
+        var anticheat = root.section("anticheat");
+        this.anticheatHistory = new AnticheatHistory(Math.clamp(anticheat.integer("history-days"), 1, 30),
+                Math.clamp(anticheat.integer("history-max-entries"), 100, 100_000));
         var freeze = root.section("freeze");
         this.freeze = new Freeze(freeze.integer("quit-punishment"), Duration.ofSeconds(freeze.integer("quit-grace-seconds")));
         this.tabRefreshSeconds = root.integer("tab.refresh-seconds");
@@ -310,6 +318,10 @@ public final class SystemConfig {
 
     public Alts alts() {
         return alts;
+    }
+
+    public AnticheatHistory anticheatHistory() {
+        return anticheatHistory;
     }
 
     public Freeze freeze() {

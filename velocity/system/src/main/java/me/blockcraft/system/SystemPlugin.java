@@ -374,9 +374,12 @@ public final class SystemPlugin {
         proxy.getScheduler().buildTask(this, new HostMemory(config.alerts(), incidents, logger))
                 .repeat(config.alerts().pollSeconds(), TimeUnit.SECONDS)
                 .schedule();
-        proxy.getScheduler().buildTask(this, new AnticheatBursts(new AnticheatEvidenceRepository(database),
-                        config.alerts().anticheatBurst(), incidents, logger))
+        var anticheatEvidence = new AnticheatEvidenceRepository(database);
+        proxy.getScheduler().buildTask(this, new AnticheatBursts(anticheatEvidence, config.alerts().anticheatBurst(), incidents, logger))
                 .repeat(config.alerts().pollSeconds(), TimeUnit.SECONDS)
+                .schedule();
+        proxy.getScheduler().buildTask(this, () -> pruneAnticheatEvidence(anticheatEvidence, config.anticheatHistory()))
+                .repeat(1, TimeUnit.HOURS)
                 .schedule();
         proxy.getScheduler().buildTask(this, tabHeader)
                 .repeat(config.tabRefreshSeconds(), TimeUnit.SECONDS)
@@ -443,6 +446,14 @@ public final class SystemPlugin {
             logger.info("Purged {} address hashes older than {} days", removed, retention.toDays());
         } catch (DatabaseException e) {
             logger.warn("Could not purge expired address hashes", e);
+        }
+    }
+
+    private void pruneAnticheatEvidence(AnticheatEvidenceRepository evidence, SystemConfig.AnticheatHistory history) {
+        try {
+            evidence.prune(history.days(), history.maxEntries());
+        } catch (DatabaseException e) {
+            logger.warn("Could not prune the anticheat evidence", e);
         }
     }
 
