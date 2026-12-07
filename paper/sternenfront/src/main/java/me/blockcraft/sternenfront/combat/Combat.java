@@ -137,6 +137,7 @@ public final class Combat {
             var state = state(player);
             state.sweep = null;
             state.swingHeld = false;
+            state.lungeDue = false;
             state.raiseUntil = game.tick() + GUARD_AFTER_CLICK_TICKS;
             state.guard.tick(game.tick(), true);
             player.startUsingItem(EquipmentSlot.HAND);
@@ -147,7 +148,9 @@ public final class Combat {
         var state = state(player);
         if (state.lungeDue) {
             state.lungeDue = false;
-            lunge(player);
+            if (wieldsBlade(player)) {
+                lunge(player);
+            }
         }
         if (state.swingHeld && game.tick() >= state.nextSwing) {
             state.swingHeld = false;
