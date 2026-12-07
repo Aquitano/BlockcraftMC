@@ -13,8 +13,8 @@ import java.util.List;
 /**
  * The held gun in the screen's bottom-right corner, in the pixels of the pack's {@code blockcraft:zombies/weapon} font:
  * the gun's side on dark glass, the rounds in its clip over its reserve, and a bar that shows the clip, or the reload
- * while one runs, drawn twice as large where the GUI has room beside the hotbar. The panel's origin is its top-right
- * corner, so every glyph lies left of it and below it.
+ * while one runs, drawn twice as large on a GUI at least 854 wide (see {@link Corner#BOTTOM_RIGHT_DOUBLED}). The
+ * panel's origin is its top-right corner, so every glyph lies left of it and below it.
  */
 final class WeaponPanel {
 
