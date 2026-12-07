@@ -1,6 +1,7 @@
 package me.blockcraft.sternenfront.game;
 
 import me.blockcraft.api.BlockcraftApi;
+import me.blockcraft.api.coins.Coins;
 import me.blockcraft.api.config.BundledDefaults;
 import me.blockcraft.api.game.Arena;
 import me.blockcraft.api.game.Ballot;
@@ -2096,7 +2097,7 @@ public final class SternenfrontGame implements RoundHost.Game {
     private void endRound(Optional<Faction> won, RoundEnd.Cause cause) {
         var end = new RoundEnd(won, cause);
         int holdTicks = loop == null ? 0 : config.holdSeconds() * TICKS_PER_SECOND;
-        if (phase() != GamePhase.INGAME || !hold.decide(end, roster, tick, holdTicks)) {
+        if (phase() != GamePhase.INGAME || !hold.decide(decision(end), tick, holdTicks)) {
             return;
         }
         winner = won;
@@ -2106,6 +2107,13 @@ public final class SternenfrontGame implements RoundHost.Game {
         }
         analytics.roundEnded(map.name(), botDifficulty.key(), won, sides);
         hold.close(tick).ifPresentOrElse(this::closeRound, () -> holdField(end, holdTicks));
+    }
+
+    private FieldHold.Decision decision(RoundEnd end) {
+        var present = new HashMap<UUID, FieldHold.Names>();
+        Bukkit.getOnlinePlayers().forEach(player -> present.put(player.getUniqueId(),
+                new FieldHold.Names(player.getName(), BlockcraftApi.get().realName(player))));
+        return FieldHold.Decision.of(end, roster, tally.awards(), present);
     }
 
     /**
@@ -2179,9 +2187,7 @@ public final class SternenfrontGame implements RoundHost.Game {
             fighter.choosing(Optional.empty());
             fighter.hero(Optional.empty());
         });
-        var awards = tally.awards();
-        awards.forEach(award -> Optional.ofNullable(Bukkit.getPlayer(award.winner()))
-                .ifPresent(player -> summary.awardCoins(player, config.rewards().award())));
+        decision.honours().forEach(this::payAward);
         tally.lines().forEach((id, line) -> Optional.ofNullable(Bukkit.getPlayer(id)).ifPresent(player -> {
             summary.note(player, messages(player).get("recap.battle", Formatter.number("points", line.points()),
                     Formatter.number("captures", line.count(RoundTally.Deed.CAPTURE))));
@@ -2189,18 +2195,30 @@ public final class SternenfrontGame implements RoundHost.Game {
                     "recap.deed." + deed.name().toLowerCase(Locale.ROOT), Formatter.number("count", line.count(deed)))));
         }));
         round.end();
-        announce(awards);
+        announce(decision.honours());
         career.close(tally.lines());
         refreshAll();
     }
 
-    private void announce(List<RoundTally.Award> awards) {
-        if (!awards.isEmpty()) {
+    /** A winner who left during the hold is paid as at a close without one, booked under their real name. */
+    private void payAward(FieldHold.Honour honour) {
+        int coins = config.rewards().award();
+        var id = honour.award().winner();
+        Optional.ofNullable(Bukkit.getPlayer(id)).ifPresentOrElse(player -> summary.awardCoins(player, coins), () -> {
+            if (coins > 0) {
+                Coins.award(plugin, id, honour.winner().real(), coins);
+            }
+        });
+    }
+
+    private void announce(List<FieldHold.Honour> honours) {
+        if (!honours.isEmpty()) {
             PaperLanguage.broadcast(language -> messages.forLanguage(language).get("awards.title"));
         }
-        for (var award : awards) {
-            Optional.ofNullable(Bukkit.getPlayer(award.winner())).ifPresent(player -> PaperLanguage.broadcast(language -> messages.forLanguage(language).get("awards." + award.key(),
-                    Placeholder.unparsed("player", player.getName()), Formatter.number("value", award.value()))));
+        for (var honour : honours) {
+            var award = honour.award();
+            PaperLanguage.broadcast(language -> messages.forLanguage(language).get("awards." + award.key(),
+                    Placeholder.unparsed("player", honour.winner().shown()), Formatter.number("value", award.value())));
         }
     }
 

@@ -23,12 +23,16 @@ public class FieldHoldTest {
     private final FieldHold hold = new FieldHold();
     private final Map<UUID, Faction> roster = new HashMap<>(Map.of(CLONE, Faction.KOLONIEN, DROID, Faction.HEGEMONIE));
 
+    private FieldHold.Decision decided(RoundEnd end) {
+        return FieldHold.Decision.of(end, roster, List.of(), Map.of());
+    }
+
     @Test
     public void theFightStopsWhenDecidedAndTheRoundClosesOnceAfterTheHold() {
         assertTrue(hold.fighting());
-        assertTrue(hold.decide(REPUBLIC_ON_TICKETS, roster, 100, 60));
+        assertTrue(hold.decide(decided(REPUBLIC_ON_TICKETS), 100, 60));
 
-        var decision = new FieldHold.Decision(REPUBLIC_ON_TICKETS, List.of(CLONE));
+        var decision = new FieldHold.Decision(REPUBLIC_ON_TICKETS, List.of(CLONE), List.of());
         assertFalse(hold.fighting());
         assertEquals(new FieldHold.Holding(decision, 160), hold.stage());
         assertEquals(Optional.empty(), hold.close(159));
@@ -39,33 +43,44 @@ public class FieldHoldTest {
 
     @Test
     public void withoutAHoldTheRoundClosesInTheTickItIsDecided() {
-        assertTrue(hold.decide(REPUBLIC_ON_TICKETS, roster, 100, 0));
+        assertTrue(hold.decide(decided(REPUBLIC_ON_TICKETS), 100, 0));
 
-        assertEquals(Optional.of(new FieldHold.Decision(REPUBLIC_ON_TICKETS, List.of(CLONE))), hold.close(100));
+        assertEquals(Optional.of(new FieldHold.Decision(REPUBLIC_ON_TICKETS, List.of(CLONE), List.of())), hold.close(100));
     }
 
     @Test
     public void aSecondEndInTheSameTickOrDuringTheHoldLeavesTheFirstStanding() {
-        assertTrue(hold.decide(REPUBLIC_ON_TICKETS, roster, 100, 60));
+        assertTrue(hold.decide(decided(REPUBLIC_ON_TICKETS), 100, 60));
 
-        assertFalse(hold.decide(SEPARATISTS_DESERTED, roster, 100, 60));
-        assertFalse(hold.decide(SEPARATISTS_DESERTED, roster, 130, 0));
+        assertFalse(hold.decide(decided(SEPARATISTS_DESERTED), 100, 60));
+        assertFalse(hold.decide(decided(SEPARATISTS_DESERTED), 130, 0));
         assertEquals(Optional.empty(), hold.close(130));
         assertEquals(REPUBLIC_ON_TICKETS, hold.close(160).orElseThrow().end());
-        assertFalse(hold.decide(SEPARATISTS_DESERTED, roster, 161, 0));
+        assertFalse(hold.decide(decided(SEPARATISTS_DESERTED), 161, 0));
     }
 
     @Test
     public void aWinnerWhoLeavesTheRosterDuringTheHoldStillWins() {
-        assertTrue(hold.decide(REPUBLIC_ON_TICKETS, roster, 100, 60));
+        assertTrue(hold.decide(decided(REPUBLIC_ON_TICKETS), 100, 60));
         roster.remove(CLONE);
 
         assertEquals(List.of(CLONE), hold.close(160).orElseThrow().winners());
     }
 
     @Test
+    public void aBattleAwardStaysWithAWinnerWhoWasThereAtTheDecisionAndPassesOverOneWhoWasAway() {
+        var mvp = new RoundTally.Award("mvp", CLONE, 40);
+        var sharpshooter = new RoundTally.Award("sharpshooter", DROID, 3);
+        var clone = new FieldHold.Names("Blitz", "Mara");
+
+        var decision = FieldHold.Decision.of(REPUBLIC_ON_TICKETS, roster, List.of(mvp, sharpshooter), Map.of(CLONE, clone));
+
+        assertEquals(List.of(new FieldHold.Honour(mvp, clone)), decision.honours());
+    }
+
+    @Test
     public void aDrawHasNoWinners() {
-        assertTrue(hold.decide(DRAW_ON_TIME, roster, 100, 0));
+        assertTrue(hold.decide(decided(DRAW_ON_TIME), 100, 0));
 
         assertEquals(List.of(), hold.close(100).orElseThrow().winners());
     }
