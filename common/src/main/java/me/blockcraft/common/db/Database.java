@@ -78,6 +78,11 @@ public final class Database implements Sql, AutoCloseable {
         listener.subscribe(channel, onNotify, resync);
     }
 
+    /** Whether this process is quiet; timers that use the database skip their work while it is. */
+    public QuietMode quiet() {
+        return quiet;
+    }
+
     private Connection openUnpooled() throws SQLException {
         var properties = new Properties();
         properties.putAll(dataSource.getDataSourceProperties());

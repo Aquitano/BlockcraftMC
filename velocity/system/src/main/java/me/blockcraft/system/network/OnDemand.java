@@ -91,6 +91,10 @@ public final class OnDemand {
         return groups.keySet();
     }
 
+    public synchronized boolean anyAwake() {
+        return groups.values().stream().anyMatch(group -> group.state != GroupState.ASLEEP);
+    }
+
     /**
      * A player wants into {@code group}, which has no room for them. Empty if on-demand cannot help: the group runs,
      * and is only full or playing a round.

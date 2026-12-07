@@ -181,9 +181,6 @@ public final class SystemPlugin {
             case QUIET -> "Nobody online, leaving the database alone until someone joins";
             case ACTIVE -> "Someone joined, using the database again";
         }));
-        proxy.getScheduler().buildTask(this, () -> quiet.observe(proxy.getPlayerCount() > 0, Instant.now()))
-                .repeat(1, TimeUnit.SECONDS)
-                .schedule();
         database = Database.connect(config.database(), "BlockcraftSystem", quiet);
         database.migrate();
         var repositories = ModerationRepositories.create(database);
@@ -219,6 +216,9 @@ public final class SystemPlugin {
             // Off: no game is shown asleep or starting, whatever an earlier run left in the table.
             proxy.getScheduler().buildTask(this, () -> groupStates.retain(Set.of())).schedule();
         }
+        Runnable countPlayers = () -> quiet.observe(
+                proxy.getPlayerCount() > 0 || onDemand.filter(OnDemandServers::anyAwake).isPresent(), Instant.now());
+        proxy.getScheduler().buildTask(this, countPlayers).repeat(1, TimeUnit.SECONDS).schedule();
         var clientMod = new ClientModGate(config.clientMod(), directory, messages, choices, logger);
         var lobby = new LobbyConnector(directory, parties, config, messages, onDemand, choices, clientMod);
         onDemand.ifPresent(sleeping -> sleeping.connect(lobby));
@@ -378,7 +378,9 @@ public final class SystemPlugin {
         var lagAlert = new LagAlert(config, messages, incidents, logger);
         var discovery = new ServerDiscovery(proxy, servers, directory, lobbyAlert, lagAlert, incidents,
                 config.discovery().staleSeconds(), () -> onDemand.ifPresent(OnDemandServers::poll), logger);
-        proxy.getScheduler().buildTask(this, discovery).repeat(config.discovery().pollSeconds(), TimeUnit.SECONDS).schedule();
+        proxy.getScheduler().buildTask(this, quiet.whileActive(discovery))
+                .repeat(config.discovery().pollSeconds(), TimeUnit.SECONDS)
+                .schedule();
         Runnable discoverNow = () -> proxy.getScheduler().buildTask(this, discovery).schedule();
         database.listen("bc_servers", server -> discoverNow.run(), discoverNow);
         forcedOccasions.follow(database);
@@ -389,8 +391,9 @@ public final class SystemPlugin {
                         logger))
                 .repeat(config.alerts().pollSeconds(), TimeUnit.SECONDS)
                 .schedule();
-        proxy.getScheduler().buildTask(this, new AnticheatBursts(new AnticheatEvidenceRepository(database),
-                        config.alerts().anticheatBurst(), incidents, logger))
+        var anticheatBursts = new AnticheatBursts(new AnticheatEvidenceRepository(database),
+                config.alerts().anticheatBurst(), incidents, logger);
+        proxy.getScheduler().buildTask(this, quiet.whileActive(anticheatBursts))
                 .repeat(config.alerts().pollSeconds(), TimeUnit.SECONDS)
                 .schedule();
         proxy.getScheduler().buildTask(this, tabHeader)
@@ -398,7 +401,7 @@ public final class SystemPlugin {
                 .schedule();
         proxy.getScheduler().buildTask(this, ranked::tick).repeat(1, TimeUnit.SECONDS).schedule();
         proxy.getScheduler().buildTask(this, challenges::tick).repeat(1, TimeUnit.SECONDS).schedule();
-        proxy.getScheduler().buildTask(this, friends::purgeExpiredRequests)
+        proxy.getScheduler().buildTask(this, quiet.whileActive(friends::purgeExpiredRequests))
                 .repeat(config.friends().requestMinutes(), TimeUnit.MINUTES)
                 .schedule();
         proxy.getScheduler().buildTask(this, () -> {
@@ -410,13 +413,13 @@ public final class SystemPlugin {
                 })
                 .repeat(1, TimeUnit.MINUTES)
                 .schedule();
-        proxy.getScheduler().buildTask(this, () -> {
+        proxy.getScheduler().buildTask(this, quiet.whileActive(() -> {
                     try {
                         forcedOccasions.reload();
                     } catch (DatabaseException e) {
                         logger.warn("Could not read the forced occasions", e);
                     }
-                })
+                }))
                 .delay(config.calendarPollSeconds(), TimeUnit.SECONDS)
                 .repeat(config.calendarPollSeconds(), TimeUnit.SECONDS)
                 .schedule();

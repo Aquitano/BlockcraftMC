@@ -38,7 +38,8 @@ public final class NetworkChat {
             }
         }, this::refresh);
         long ticks = Math.max(1, backstop.toMillis() / 50);
-        plugin.getServer().getScheduler().runTaskTimerAsynchronously(plugin, this::refresh, 0L, ticks);
+        plugin.getServer().getScheduler()
+                .runTaskTimerAsynchronously(plugin, database.quiet().whileActive(this::refresh), 0L, ticks);
     }
 
     public boolean globalMute() {

@@ -249,13 +249,13 @@ public final class BlockcraftApiPlugin extends JavaPlugin {
         groups.start(database, groupStatus.integer("refresh-ticks"), groupStatus.integer("states-refresh-ticks"));
         forcedOccasions.follow(database);
         long occasionTicks = resources.network().calendarPollSeconds() * 20L;
-        getServer().getScheduler().runTaskTimerAsynchronously(this, () -> {
+        getServer().getScheduler().runTaskTimerAsynchronously(this, quiet.whileActive(() -> {
             try {
                 forcedOccasions.reload();
             } catch (DatabaseException e) {
                 getSLF4JLogger().warn("Could not read the forced occasions: {}", e.getCause().getMessage());
             }
-        }, occasionTicks, occasionTicks);
+        }), occasionTicks, occasionTicks);
     }
 
     /** Every game server shares these files, so a broken one leaves each game in its own lobby instead of stopping them all. */

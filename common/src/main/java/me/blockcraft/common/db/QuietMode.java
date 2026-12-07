@@ -34,6 +34,15 @@ public final class QuietMode {
         observers.add(observer);
     }
 
+    /** {@code task} for a timer: it is skipped while the process is quiet. */
+    public Runnable whileActive(Runnable task) {
+        return () -> {
+            if (!quiet()) {
+                task.run();
+            }
+        };
+    }
+
     /** Whether a player is here, or on the way in, at {@code now}. */
     public synchronized void observe(boolean occupied, Instant now) {
         if (occupied) {

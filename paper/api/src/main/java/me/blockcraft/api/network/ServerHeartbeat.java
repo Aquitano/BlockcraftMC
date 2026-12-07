@@ -81,11 +81,7 @@ public final class ServerHeartbeat implements Listener {
     @EventHandler
     public void onServerLoad(ServerLoadEvent event) {
         if (interval != null && loaded.compareAndSet(false, true)) {
-            beats.scheduleWithFixedDelay(() -> {
-                if (!quiet.quiet()) {
-                    beat();
-                }
-            }, 0L, interval.toMillis(), TimeUnit.MILLISECONDS);
+            beats.scheduleWithFixedDelay(quiet.whileActive(this::beat), 0L, interval.toMillis(), TimeUnit.MILLISECONDS);
         }
     }
 

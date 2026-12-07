@@ -44,7 +44,8 @@ public final class ReplayPlugin extends JavaPlugin {
             getServer().getServicesManager().register(ReplayRecording.class, recorder, this, ServicePriority.Normal);
             getServer().getPluginManager().registerEvents(recorder, this);
         }
-        getServer().getScheduler().runTaskTimer(this, service::maintenance, 20L, config.cleanupInterval().toSeconds() * 20);
+        var maintenance = BlockcraftApi.get().database().quiet().whileActive(service::maintenance);
+        getServer().getScheduler().runTaskTimer(this, maintenance, 20L, config.cleanupInterval().toSeconds() * 20);
     }
 
     @Override
