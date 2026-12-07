@@ -7,7 +7,6 @@ import com.velocitypowered.api.event.connection.DisconnectEvent;
 import com.velocitypowered.api.event.player.ServerPostConnectEvent;
 import com.velocitypowered.api.proxy.Player;
 import com.velocitypowered.api.proxy.ProxyServer;
-import com.velocitypowered.api.proxy.server.RegisteredServer;
 import me.blockcraft.common.duel.DuelRules;
 import me.blockcraft.common.message.Messages;
 import me.blockcraft.common.network.ProxyMessage;
@@ -34,6 +33,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -211,16 +211,15 @@ public final class DuelChallenges {
         }
         challenge.server = server.get().getServerInfo().getName();
         challenge.expires = clock.instant().plusSeconds(settings.transferSeconds());
-        transfer(challenge, challenge.sender, server.get());
-        transfer(challenge, challenge.target, server.get());
-    }
-
-    private void transfer(Challenge challenge, Player player, RegisteredServer server) {
-        challenge.transfers++;
-        if (directory.join(player, server, ServerDirectory.Access.SEAT) instanceof ServerDirectory.Sent sent) {
-            sent.arrivals().getFirst().thenAccept(arrived -> transferred(challenge, player, arrived));
+        var players = List.of(challenge.sender, challenge.target);
+        if (directory.join(players, server.get(), ServerDirectory.Access.SEAT) instanceof ServerDirectory.Sent sent) {
+            challenge.transfers = players.size();
+            for (int i = 0; i < players.size(); i++) {
+                var player = players.get(i);
+                sent.arrivals().get(i).thenAccept(arrived -> transferred(challenge, player, arrived));
+            }
         } else {
-            transferred(challenge, player, false);
+            cancel(challenge);
         }
     }
 

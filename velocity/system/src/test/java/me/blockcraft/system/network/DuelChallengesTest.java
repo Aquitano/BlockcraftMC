@@ -187,6 +187,17 @@ public class DuelChallengesTest {
     }
 
     @Test
+    public void aChallengerStillOnTheirWayElsewhereCancelsTheDuelWithoutSendingTheOpponent() {
+        var setup = invite();
+        proxy.deferNextConnection(sender);
+        assertTrue(directory.join(sender, proxy.register("lobby-1"), ServerDirectory.Access.FREE) instanceof ServerDirectory.Sent);
+        challenges.answer(target, "accept", setup.ticket().toString());
+        assertTrue(proxy.requested(target).isEmpty());
+        assertEquals(List.of("lobby-1"), proxy.requested(sender).stream().map(server -> server.getServerInfo().getName()).toList());
+        assertTrue(directory.join(stranger, proxy.register("duell-1"), ServerDirectory.Access.SEAT) instanceof ServerDirectory.Sent);
+    }
+
+    @Test
     public void theChallengerLearnsWhyNoDuelStartsAndHowLongTheCooldownLasts() {
         challenges.request(sender, "Sender");
         assertEquals(messages.get("duel.self"), proxy.received(sender).getLast());

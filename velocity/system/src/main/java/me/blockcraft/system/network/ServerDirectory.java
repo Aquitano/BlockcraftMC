@@ -14,6 +14,7 @@ import net.kyori.adventure.text.format.NamedTextColor;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.InstantSource;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -229,23 +230,31 @@ public final class ServerDirectory {
 
     /** Sends the player to a server they or their party chose by name, such as a friend's or one a JoinMe named. */
     public Outcome join(Player player, RegisteredServer server, Access access) {
-        Admission admission;
-        Transfer transfer;
+        return join(List.of(player), server, access);
+    }
+
+    /** Sends all of the players or none of them, such as a duel's pair to the arena kept for them. */
+    public Outcome join(List<Player> players, RegisteredServer server, Access access) {
+        List<Admission> admissions;
+        List<Transfer> departed;
         synchronized (this) {
             expireReservations();
             String name = server.getServerInfo().getName();
-            if (inFlight(List.of(player), name::equals)) {
+            if (inFlight(players, name::equals)) {
                 return Refusal.BUSY;
             }
-            admission = admission(player.getUniqueId(), name, access);
-            if (admission == Admission.CLOSED) {
+            admissions = players.stream().map(player -> admission(player.getUniqueId(), name, access)).toList();
+            if (admissions.contains(Admission.CLOSED)) {
                 return Refusal.CLOSED;
             }
-            transfer = depart(player, server, admission == Admission.SEATED);
+            departed = new ArrayList<>();
+            for (int i = 0; i < players.size(); i++) {
+                departed.add(depart(players.get(i), server, admissions.get(i) == Admission.SEATED));
+            }
         }
-        launch(transfer);
+        departed.forEach(this::launch);
         publishChanges();
-        return new Sent(server, admission == Admission.WATCHING, List.of(transfer.arrival()));
+        return new Sent(server, admissions.contains(Admission.WATCHING), departed.stream().map(Transfer::arrival).toList());
     }
 
     /**
