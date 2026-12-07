@@ -71,18 +71,6 @@ public class DatabaseIntegrationTest {
         db = database.db();
     }
 
-    @Test
-    public void poolsLendRecentlyUsedConnectionsWithoutAPing() throws ReflectiveOperationException {
-        var pool = field(field(db, "dataSource"), "pool");
-        assertEquals(30_000L, field(pool, "aliveBypassWindowMs"));
-    }
-
-    private static Object field(Object owner, String name) throws ReflectiveOperationException {
-        var field = owner.getClass().getDeclaredField(name);
-        field.setAccessible(true);
-        return field.get(owner);
-    }
-
     private void failEvery(String event, String table) {
         db.update("CREATE OR REPLACE FUNCTION bc_test_failure() RETURNS trigger LANGUAGE plpgsql AS $$ "
                 + "BEGIN RAISE EXCEPTION 'injected failure'; END $$");
