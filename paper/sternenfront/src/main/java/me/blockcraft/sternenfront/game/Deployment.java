@@ -192,6 +192,7 @@ public final class Deployment {
 
     /** The deploy screen, faded in from black: after the intro's black frame, a death without a kill cam or a rejoin. */
     private void openScreen(Player player) {
+        if (!game.fighting()) return;
         presentation.fadeIn(player, () -> beginChoosing(player));
     }
 
