@@ -424,8 +424,11 @@ that names a target.
 kicks or bans anyone, and staff decide with the usual tools. Grim still pulls a player back from a move it rejects,
 cancels hits past its own limit, and disconnects a client that stops answering it or floods packets.
 
-`grim/punishments.yml` is staged into `plugins/GrimAC` at every start, so an edit in a container is gone after the next
-one. BlockcraftCore turns its `[staff] %vl%` lines into one staff notice on the whole network for everyone with
+`grim/punishments.yml` and `grim/config.yml` are staged into `plugins/GrimAC` at every start, so an edit in a container
+is gone after the next one. The config is Grim's bundled default except that TimerLimit never sets anyone back: a
+server that stalls past about a second takes the packets that queued meanwhile at once, and TimerLimit then flags every
+player (Grim issue #3044), which rubberbanded players after every freeze of the swapping host. BlockcraftCore turns
+its `[staff] %vl%` lines into one staff notice on the whole network for everyone with
 `blockcraft.core.anticheat.notify`.
 
 `owner` negates `grim.alerts`, `grim.exempt`, `grim.disabled`, `grim.nosetback` and `grim.nomodifypacket`, and the
@@ -435,7 +438,9 @@ own knockback, spectator and staff flight, `/speed` and teleports need no exempt
 
 To update Grim, change both `grimac` in `gradle/libs.versions.toml` and the Modrinth version id in `build.gradle.kts`'s
 `downloadGrimAC`, then run `./gradlew stagePlugins` and restart the game servers. Core compiles against that same jar,
-so a change in Grim's API shows up as a build error.
+so a change in Grim's API shows up as a build error. When the new jar's `config/en.yml` has a higher `config-version`,
+copy it over `grim/config.yml`, keep the header and add `setbackvl: -1` under `TimerLimit` again: Grim replaces an older
+config with its own default and drops keys that default lacks, which would bring the setbacks back.
 
 ## Shared modules and upgrades
 

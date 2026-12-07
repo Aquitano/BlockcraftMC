@@ -114,9 +114,9 @@ val downloadPaper = tasks.register("downloadPaper") {
 
 // Lays out build/docker for docker-compose.yml: build/docker/paper/<module>/<module>.jar (one directory per plugin,
 // so a compose service lists the ones it runs, LuckPerms, ViaVersion and GrimAC among them), build/docker/velocity/<module>.jar
-// with LuckPerms, ranks.json.gz next to LuckPerms on both sides, Grim's punishments.yml in its data directory, the
-// resource pack in the proxy plugin's data directory, build/docker/paper-server with the Paper jar the image is built
-// from, and build/docker/waker/waker.jar for the on-demand waker.
+// with LuckPerms, ranks.json.gz next to LuckPerms on both sides, Grim's punishments.yml and config.yml in its data
+// directory, the resource pack in the proxy plugin's data directory, build/docker/paper-server with the Paper jar the
+// image is built from, and build/docker/waker/waker.jar for the on-demand waker.
 val nexoJar = providers.gradleProperty("nexoJar").orElse(providers.environmentVariable("BLOCKCRAFT_NEXO_JAR"))
     .filter { it.isNotBlank() }
 val stageNexo = tasks.register<Sync>("stageNexo") {
@@ -163,7 +163,8 @@ tasks.register<Sync>("stagePlugins") {
         into("paper/grimac")
         rename { "GrimAC.jar" }
     }
-    from("grim/punishments.yml") {
+    from("grim") {
+        include("punishments.yml", "config.yml")
         into("paper/grimac/GrimAC")
     }
     from(downloadBetterModel) {
