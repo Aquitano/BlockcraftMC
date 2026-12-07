@@ -220,6 +220,7 @@ public final class SternenfrontGame implements RoundHost.Game {
     private boolean dealingHeadshot;
     private UUID selfExplosion;
     private final FieldHold hold = new FieldHold();
+    private final Map<UUID, String> shownOnLeaving = new HashMap<>();
     /** Who started the round for which faction; a win counts for those of them still in it, also while away. */
     private final Map<UUID, Faction> roster = new HashMap<>();
     private final Map<UUID, Blaster> lastBolt = new HashMap<>();
@@ -743,9 +744,12 @@ public final class SternenfrontGame implements RoundHost.Game {
         minimap.forget(player);
         killFeed.forget(player.getUniqueId());
         speeders.forget(player.getUniqueId());
-        if (holding() && round.isPlaying(player)) {
-            leaveDecided(player);
-            return;
+        if (holding()) {
+            shownOnLeaving.put(player.getUniqueId(), player.getName());
+            if (round.isPlaying(player)) {
+                leaveDecided(player);
+                return;
+            }
         }
         if (round.stepOut(player, this::forfeited)) {
             refreshAll();
@@ -2108,8 +2112,7 @@ public final class SternenfrontGame implements RoundHost.Game {
     }
 
     private FieldHold.Decision decision(RoundEnd end) {
-        var present = new HashMap<UUID, String>();
-        Bukkit.getOnlinePlayers().forEach(player -> present.put(player.getUniqueId(), player.getName()));
+        var present = Set.copyOf(Bukkit.getOnlinePlayers().stream().map(Player::getUniqueId).toList());
         return FieldHold.Decision.of(end, roster, tally.awards(), present);
     }
 
@@ -2198,21 +2201,23 @@ public final class SternenfrontGame implements RoundHost.Game {
     }
 
     /** A winner who left during the hold is paid as at a close without one, and the coins count toward their round. */
-    private void payAward(FieldHold.Honour honour) {
+    private void payAward(RoundTally.Award award) {
         int coins = config.rewards().award();
-        var id = honour.award().winner();
+        var id = award.winner();
         Optional.ofNullable(Bukkit.getPlayer(id)).ifPresentOrElse(player -> summary.awardCoins(player, coins),
                 () -> summary.awardCoins(id, coins));
     }
 
-    private void announce(List<FieldHold.Honour> honours) {
+    /** Each winner under the name others see now, or saw last if they left during the hold. */
+    private void announce(List<RoundTally.Award> honours) {
         if (!honours.isEmpty()) {
             PaperLanguage.broadcast(language -> messages.forLanguage(language).get("awards.title"));
         }
-        for (var honour : honours) {
-            var award = honour.award();
-            PaperLanguage.broadcast(language -> messages.forLanguage(language).get("awards." + award.key(),
-                    Placeholder.unparsed("player", honour.shown()), Formatter.number("value", award.value())));
+        for (var award : honours) {
+            var shown = Optional.ofNullable(Bukkit.getPlayer(award.winner())).map(Player::getName)
+                    .or(() -> Optional.ofNullable(shownOnLeaving.get(award.winner())));
+            shown.ifPresent(name -> PaperLanguage.broadcast(language -> messages.forLanguage(language).get("awards." + award.key(),
+                    Placeholder.unparsed("player", name), Formatter.number("value", award.value()))));
         }
     }
 

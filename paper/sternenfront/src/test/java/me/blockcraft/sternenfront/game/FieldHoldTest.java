@@ -6,6 +6,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 import static org.junit.Assert.assertEquals;
@@ -24,7 +25,7 @@ public class FieldHoldTest {
     private final Map<UUID, Faction> roster = new HashMap<>(Map.of(CLONE, Faction.KOLONIEN, DROID, Faction.HEGEMONIE));
 
     private FieldHold.Decision decided(RoundEnd end) {
-        return FieldHold.Decision.of(end, roster, List.of(), Map.of());
+        return FieldHold.Decision.of(end, roster, List.of(), Set.of());
     }
 
     @Test
@@ -71,11 +72,10 @@ public class FieldHoldTest {
     public void aBattleAwardStaysWithAWinnerWhoWasThereAtTheDecisionAndPassesOverOneWhoWasAway() {
         var mvp = new RoundTally.Award("mvp", CLONE, 40);
         var sharpshooter = new RoundTally.Award("sharpshooter", DROID, 3);
-        var clone = "Blitz";
 
-        var decision = FieldHold.Decision.of(REPUBLIC_ON_TICKETS, roster, List.of(mvp, sharpshooter), Map.of(CLONE, clone));
+        var decision = FieldHold.Decision.of(REPUBLIC_ON_TICKETS, roster, List.of(mvp, sharpshooter), Set.of(CLONE));
 
-        assertEquals(List.of(new FieldHold.Honour(mvp, clone)), decision.honours());
+        assertEquals(List.of(mvp), decision.honours());
     }
 
     @Test

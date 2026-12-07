@@ -3,6 +3,7 @@ package me.blockcraft.sternenfront.game;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -20,20 +21,16 @@ final class FieldHold {
 
     record Closed(Decision decision) implements Stage { }
 
-    /** An award and its winner's name as others see it. */
-    record Honour(RoundTally.Award award, String shown) { }
-
     /**
      * The end, who wins it and the battle awards, as the round stood in the tick it was decided; leaving during the hold
      * changes none of them. An award counts only for a winner who was there to receive it, as at a close without a hold.
      */
-    record Decision(RoundEnd end, List<UUID> winners, List<Honour> honours) {
+    record Decision(RoundEnd end, List<UUID> winners, List<RoundTally.Award> honours) {
 
-        static Decision of(RoundEnd end, Map<UUID, Faction> roster, List<RoundTally.Award> awards, Map<UUID, String> present) {
+        static Decision of(RoundEnd end, Map<UUID, Faction> roster, List<RoundTally.Award> awards, Set<UUID> present) {
             var winners = end.winner().map(faction -> roster.entrySet().stream()
                     .filter(entry -> entry.getValue() == faction).map(Map.Entry::getKey).toList()).orElse(List.of());
-            var honours = awards.stream().filter(award -> present.containsKey(award.winner()))
-                    .map(award -> new Honour(award, present.get(award.winner()))).toList();
+            var honours = awards.stream().filter(award -> present.contains(award.winner())).toList();
             return new Decision(end, winners, honours);
         }
     }
