@@ -5,7 +5,11 @@ import java.util.Optional;
 /** Who won a round and what ended it. */
 record RoundEnd(Optional<Faction> winner, Cause cause) {
 
-    enum Cause { TICKETS, TIME, DESERTED }
+    enum Cause {
+        TICKETS, TIME, DESERTED,
+        /** Nobody plays in the round any more, so the bots fighting on decide nothing. */
+        ABANDONED
+    }
 
     /** The clock ran out, though a death since the last check may already have spent a side's last reinforcement. */
     static RoundEnd atClockExpiry(Reinforcements reinforcements) {
@@ -32,6 +36,7 @@ record RoundEnd(Optional<Faction> winner, Cause cause) {
             case TICKETS -> winner.isPresent() ? "tickets" : "draw-tickets";
             case TIME -> winner.isPresent() ? "time" : "draw-time";
             case DESERTED -> "deserted";
+            case ABANDONED -> "abandoned";
         };
     }
 }

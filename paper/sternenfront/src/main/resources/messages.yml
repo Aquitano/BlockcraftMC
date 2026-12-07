@@ -648,6 +648,7 @@ round:
     deserted: "<prefix><primary>Sieg für <faction><primary>! <loser> <muted>hat keine Kämpfer mehr."
     draw-tickets: "<prefix><muted>Unentschieden. Beide Fraktionen haben ihre Verstärkung zugleich aufgebraucht."
     draw-time: "<prefix><muted>Unentschieden. Die Zeit ist um, und beide Fraktionen haben gleich viel Verstärkung."
+    abandoned: "<prefix><muted>Kein Spieler ist mehr in der Runde. Sie endet ohne Sieger."
   hold:
     win: "<primary>Sieg für <faction><primary>!"
     draw: "<muted>Unentschieden"
@@ -657,6 +658,7 @@ round:
       deserted: "<loser> <muted>hat keine Kämpfer mehr"
       draw-tickets: "<muted>Beide Fraktionen ohne Verstärkung"
       draw-time: "<muted>Die Zeit ist um, Gleichstand"
+      abandoned: "<muted>Kein Spieler mehr in der Runde"
   totals: "<prefix><muted>Verstärkung am Ende <dark>· <kolonien> <accent><kolonien-left> <dark>· <hegemonie> <accent><hegemonie-left>"
   ends-banner: "<accent>Noch <minutes> Min. <dark>· <standing>"
   ahead: "<success>Wir führen <accent><own>:<enemy>"

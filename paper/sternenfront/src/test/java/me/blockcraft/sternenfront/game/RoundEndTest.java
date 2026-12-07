@@ -17,6 +17,7 @@ public class RoundEndTest {
         assertEquals("round.end.deserted", new RoundEnd(republic, RoundEnd.Cause.DESERTED).key());
         assertEquals("round.end.draw-tickets", new RoundEnd(Optional.empty(), RoundEnd.Cause.TICKETS).key());
         assertEquals("round.end.draw-time", new RoundEnd(Optional.empty(), RoundEnd.Cause.TIME).key());
+        assertEquals("round.end.abandoned", new RoundEnd(Optional.empty(), RoundEnd.Cause.ABANDONED).key());
     }
 
     @Test

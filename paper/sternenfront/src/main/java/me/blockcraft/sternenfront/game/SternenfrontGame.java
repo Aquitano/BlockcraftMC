@@ -787,7 +787,15 @@ public final class SternenfrontGame implements RoundHost.Game {
         if (!bots.enabled() && faction.isPresent() && teams.members(faction.get()).isEmpty()) {
             endRound(Optional.of(faction.get().enemy()), RoundEnd.Cause.DESERTED);
         }
+        endIfAbandoned();
         refreshAll();
+    }
+
+    /** With bots fighting on, a round that nobody plays in or may still rejoin ends without a winner. */
+    private void endIfAbandoned() {
+        if (bots.enabled() && roster.isEmpty()) {
+            endRound(Optional.empty(), RoundEnd.Cause.ABANDONED);
+        }
     }
 
     private void leave(Player player) {
@@ -806,6 +814,7 @@ public final class SternenfrontGame implements RoundHost.Game {
             roster.remove(player.getUniqueId());
             Arrays.stream(Faction.values()).filter(faction -> !bots.enabled() && teams.members(faction).isEmpty()).findFirst()
                     .ifPresent(faction -> endRound(Optional.of(faction.enemy()), RoundEnd.Cause.DESERTED));
+            endIfAbandoned();
         }
         if (phase() == GamePhase.LOBBY) teamRoster.refresh();
         refreshAll();
