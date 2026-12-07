@@ -405,6 +405,18 @@ public class ServerDirectoryTest {
     }
 
     @Test
+    public void aGroupWithAMemberAlreadyOnTheServerIsRefusedAsAWhole() {
+        var directory = directoryOf(game("quicksg-1", 0, 2));
+        var there = player();
+        var coming = player();
+        fake.connect(there, "quicksg-1");
+
+        assertEquals(Refusal.THERE, directory.join(List.of(coming, there), server("quicksg-1"), Access.SEAT));
+        assertTrue(fake.requested(coming).isEmpty());
+        assertTrue(fake.requested(there).isEmpty());
+    }
+
+    @Test
     public void everyWayARequestEndsWithoutArrivalFreesItsSeatAndLetsThePlayerTryAgain() {
         var directory = directoryOf(game("quicksg-1", 1, 2));
         fake.connect(player(), "quicksg-1");

@@ -251,7 +251,10 @@ public final class ServerDirectory {
         return join(List.of(player), server, access);
     }
 
-    /** Sends all of the players or none of them, such as a duel's pair to the arena kept for them. */
+    /**
+     * Sends all of the players or none of them, such as a duel's pair to the arena kept for them. A pair with one of
+     * them on the server already is refused, since that one would never arrive there.
+     */
     public Outcome join(List<Player> players, RegisteredServer server, Access access) {
         return carryOut(placeOn(players, server, access));
     }
@@ -262,6 +265,9 @@ public final class ServerDirectory {
         var flying = inFlight(players);
         if (!flying.isEmpty()) {
             return busy(flying, name::equals);
+        }
+        if (players.size() > 1 && players.stream().anyMatch(player -> isOn(player, server))) {
+            return Decision.refused(Refusal.THERE);
         }
         var admissions = players.stream().map(player -> admission(player.getUniqueId(), name, access)).toList();
         if (admissions.contains(Admission.CLOSED)) {
