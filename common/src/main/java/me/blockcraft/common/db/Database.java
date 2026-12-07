@@ -18,12 +18,12 @@ import java.util.function.Function;
 
 public final class Database implements Sql, AutoCloseable {
 
-    /**
-     * Hikari pings a connection idle for longer than this before lending it, one more round trip per query on a quiet
-     * server; the keepalive already checks idle connections in the background.
-     */
-    private static final Duration UNCHECKED_IDLE = Duration.ofSeconds(30);
     private static final Duration KEEPALIVE = Duration.ofSeconds(60);
+    /**
+     * A pooled connection whose server vanished without closing it fails a read after this, instead of holding its
+     * thread until the kernel gives up retransmitting. No statement of the plugins waits this long for an answer.
+     */
+    private static final Duration READ_TIMEOUT = Duration.ofSeconds(30);
 
     private final HikariDataSource dataSource;
     private boolean migrated;
@@ -34,8 +34,6 @@ public final class Database implements Sql, AutoCloseable {
     }
 
     public static Database connect(DatabaseConfig config, String poolName) {
-        // Each pool reads this when it is created. The proxy relocates Hikari, so the name follows its package.
-        System.setProperty(HikariConfig.class.getPackageName() + ".aliveBypassWindowMs", Long.toString(UNCHECKED_IDLE.toMillis()));
         var hikari = new HikariConfig();
         hikari.setPoolName(poolName);
         hikari.setJdbcUrl(config.jdbcUrl());
@@ -48,6 +46,7 @@ public final class Database implements Sql, AutoCloseable {
         hikari.setKeepaliveTime(KEEPALIVE.toMillis());
         hikari.setConnectionTimeout(config.connectionTimeout().toMillis());
         hikari.addDataSourceProperty("sslmode", config.sslMode());
+        hikari.addDataSourceProperty("socketTimeout", Long.toString(READ_TIMEOUT.toSeconds()));
         hikari.addDataSourceProperty("reWriteBatchedInserts", "true");
         return new Database(new HikariDataSource(hikari));
     }
