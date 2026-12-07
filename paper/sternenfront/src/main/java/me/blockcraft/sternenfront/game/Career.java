@@ -1,5 +1,6 @@
 package me.blockcraft.sternenfront.game;
 
+import me.blockcraft.api.BlockcraftApi;
 import me.blockcraft.api.settings.PaperLanguage;
 import me.blockcraft.api.task.Tasks;
 import me.blockcraft.common.db.Database;
@@ -98,7 +99,7 @@ public final class Career {
             return;
         }
         var fought = Map.copyOf(lines);
-        Tasks.async(plugin, () -> bank(round), before -> before.forEach((id, standing) ->
+        Tasks.async(plugin, BlockcraftApi.get().writes().retrying(() -> bank(round)), before -> before.forEach((id, standing) ->
                 Optional.ofNullable(Bukkit.getPlayer(id)).ifPresent(player -> report(player, fought.get(id), standing))), () -> { });
     }
 
