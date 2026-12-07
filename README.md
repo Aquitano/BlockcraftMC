@@ -213,7 +213,7 @@ start, from the migrations in `SharedSchema`. Production runs it in one of two p
 
 - The `postgres` container, as `.env.example` sets up. Its password is `DB_PASSWORD`.
 - A hosted one such as Neon. Add `docker-compose.hosted-db.yml` to `COMPOSE_FILE` and set `DB_HOST`, `DB_NAME`,
-  `DB_USER`, `DB_PASSWORD` and `DB_SSL_MODE=require` in `.env`. The `postgres` container then never starts, and
+  `DB_USER`, `DB_PASSWORD` and `DB_SSL_MODE=verify-full` in `.env`. The `postgres` container then never starts, and
   Compose hands the settings to every plugin (`BLOCKCRAFT_DB_*`) and to LuckPerms (`LUCKPERMS_DATA_*`).
 
 For a hosted database:

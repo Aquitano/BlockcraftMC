@@ -6,7 +6,8 @@ import java.time.Duration;
 
 /**
  * The {@code database} section of a config.yml; {@code BLOCKCRAFT_DB_*} environment variables override it.
- * {@code sslMode} is PostgreSQL's {@code sslmode}: {@code prefer} for the local database, {@code require} for a hosted one.
+ * {@code sslMode} is PostgreSQL's {@code sslmode}: {@code prefer} for the local database, {@code verify-full} for a
+ * hosted one.
  */
 public record DatabaseConfig(String host, int port, String database, String username, String password, String sslMode,
                              int poolSize, Duration connectionTimeout) {

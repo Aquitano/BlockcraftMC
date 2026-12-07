@@ -3,6 +3,7 @@ package me.blockcraft.common.db;
 import com.zaxxer.hikari.HikariConfig;
 import com.zaxxer.hikari.HikariDataSource;
 import org.postgresql.Driver;
+import org.postgresql.ssl.DefaultJavaSSLFactory;
 import org.slf4j.LoggerFactory;
 
 import java.sql.Connection;
@@ -46,6 +47,11 @@ public final class Database implements Sql, AutoCloseable {
         hikari.setKeepaliveTime(KEEPALIVE.toMillis());
         hikari.setConnectionTimeout(config.connectionTimeout().toMillis());
         hikari.addDataSourceProperty("sslmode", config.sslMode());
+        if (config.sslMode().startsWith("verify-")) {
+            // pgjdbc's own factory wants a root.crt file, while a hosted database's certificate chains to a root the
+            // JVM already trusts.
+            hikari.addDataSourceProperty("sslfactory", DefaultJavaSSLFactory.class.getName());
+        }
         hikari.addDataSourceProperty("socketTimeout", Long.toString(READ_TIMEOUT.toSeconds()));
         hikari.addDataSourceProperty("reWriteBatchedInserts", "true");
         return new Database(new HikariDataSource(hikari));
