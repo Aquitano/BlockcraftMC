@@ -1,0 +1,63 @@
+package me.blockcraft.common.moderation;
+
+import me.blockcraft.common.db.Database;
+import me.blockcraft.common.settings.PlayerSetting;
+
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.time.Duration;
+import java.util.Optional;
+import java.util.UUID;
+
+/** Every timestamp is written and read on the database clock, so the proxy's own clock never shifts a login time. */
+public final class PlayerRepository {
+
+    private static final String COLUMNS = "uuid, name, first_seen, last_seen, playtime_seconds";
+
+    private final Database db;
+
+    public PlayerRepository(Database db) {
+        this.db = db;
+    }
+
+    /** Called when a session ends, which is the last moment the player was seen. */
+    public void addPlaytime(UUID player, long seconds) {
+        db.update("UPDATE bc_players SET playtime_seconds = playtime_seconds + ?, last_seen = NOW() WHERE uuid = ?", seconds, player);
+    }
+
+    public Optional<KnownPlayer> byName(String name) {
+        return db.queryOne("SELECT " + COLUMNS + " FROM bc_players WHERE name = ?::citext ORDER BY last_seen DESC LIMIT 1",
+                PlayerRepository::map, name);
+    }
+
+    public Optional<KnownPlayer> byUuid(UUID player) {
+        return db.queryOne("SELECT " + COLUMNS + " FROM bc_players WHERE uuid = ?", PlayerRepository::map, player);
+    }
+
+    /** The account that most recently logged in from the address, by the hash {@code bc_player_addresses} keeps of it. */
+    public Optional<KnownPlayer> lastSeenOn(byte[] addressHash) {
+        return db.queryOne("SELECT " + COLUMNS + " FROM bc_players WHERE uuid = (SELECT player_uuid FROM bc_player_addresses "
+                + "WHERE address_hash = ? ORDER BY last_seen DESC LIMIT 1)", PlayerRepository::map, addressHash);
+    }
+
+    public record ReturningPlayer(UUID uuid, String name, Optional<String> greeting) { }
+
+    public Optional<ReturningPlayer> returningOn(byte[] addressHash) {
+        return db.queryOne("""
+                SELECT p.uuid, p.name, s.value
+                FROM bc_players p
+                LEFT JOIN bc_player_settings s ON s.player_uuid = p.uuid AND s.setting = ?
+                WHERE p.uuid = (SELECT player_uuid FROM bc_player_addresses WHERE address_hash = ? ORDER BY last_seen DESC LIMIT 1)
+                """, row -> new ReturningPlayer(row.getObject("uuid", UUID.class), row.getString("name"),
+                        Optional.ofNullable(row.getString("value"))), PlayerSetting.SERVER_LIST_GREETING.key(), addressHash);
+    }
+
+    private static KnownPlayer map(ResultSet row) throws SQLException {
+        return new KnownPlayer(
+                row.getObject("uuid", UUID.class),
+                row.getString("name"),
+                row.getTimestamp("first_seen").toInstant(),
+                row.getTimestamp("last_seen").toInstant(),
+                Duration.ofSeconds(row.getLong("playtime_seconds")));
+    }
+}

@@ -1,0 +1,571 @@
+prefix: "<ttt>TTT <dark>» <reset>"
+game-name: "<ttt>TTT"
+
+commands:
+  start:
+    description: "Shorten the lobby countdown"
+  forcemap:
+    description: "Pick the map for the next round"
+  setup:
+    description: "Set the TTT lobby spawn point"
+  stats:
+    description: "Show a player's stats"
+  top:
+    description: "Show the top 10 in a category"
+  tc:
+    description: "Message the other traitors"
+
+join:
+  introduction: "<prefix><muted>There are traitors among you. Find them before they find you, and don't kill innocents."
+
+roles:
+  traitor: "Traitor"
+  detective: "Detective"
+  innocent: "Innocent"
+  title: "<role>"
+  assigned: "<prefix><muted>You are <role><muted>."
+  goal:
+    traitor: "<muted>Eliminate all innocents and detectives."
+    detective: "<muted>Find the traitors. Everyone trusts you."
+    innocent: "<muted>Survive and find the traitors."
+  goal-tasks:
+    traitor: "<muted>Eliminate all innocents and detectives. Find sabotage options in the shop."
+    detective: "<muted>Find the traitors. Complete all team tasks to win."
+    innocent: "<muted>Complete all team tasks to win. Check your book for objectives."
+  partners: "<prefix><muted>Your fellow traitors<dark>: <error><players> <dark>· <muted>Chat with <accent>/tc"
+  alone: "<prefix><muted>You're the only traitor. Good luck."
+  detectives: "<prefix><muted>Detective<dark>: <accent><players>"
+  detective-cap: "<arrow><primary>Detective's cap"
+
+item:
+  shop: "<arrow><role>-Shop"
+  tasks: "<arrow><primary>Tasks and directions"
+  vote: "Vote"
+
+vote:
+  title: "<arrow><ttt>TTT <dark>· <muted>Vote"
+  map: "<arrow><primary><map>"
+  builders: "<bullet><muted>Built by <accent><builders>"
+  chance: "random choice"
+  result:
+    - "<prefix><muted>You'll play on <accent><map><muted>."
+  unavailable: "<prefix><error>Couldn't load a map. The round will restart shortly."
+  preparing: "<prefix><muted>The map is being prepared. The round will start shortly."
+
+round:
+  preparation: "<prefix><muted>Search the chests before roles are assigned."
+  preparation-tasks: "<prefix><muted>Search the chests before roles and tasks are assigned."
+  winner:
+    traitors: "<prefix><error>The traitors won!"
+    innocents: "<prefix><success>The innocents won!"
+    chores: "<prefix><success>All tasks are complete. The innocents won!"
+  too-few: "<prefix><error>Too many players left before roles were assigned."
+  draw: "<prefix><muted>The round ended without a winner."
+  traitors: "<prefix><muted>The traitors were<dark>: <error><players>"
+  reopening: "<prefix><muted>The lobby for the next round opens in <accent><seconds> <muted>seconds."
+  reopened: "<prefix><muted>The lobby is open. Vote for the next map!"
+
+timer:
+  preparation: "<ttt>Roles in <dark>● <white><time>"
+  round: "<ttt>Time remaining <dark>● <white><time>"
+
+karma:
+  team-kill: "<prefix><error>You killed someone on your own team! <muted>Karma<dark>: <error>-<lost> <dark>(<white><karma><dark>)"
+
+ender-chest:
+  locked: "<error>The ender chest opens once roles are assigned."
+  empty: "<error>The ender chest is empty."
+  taken: "<muted>You took the <accent>iron sword <muted>from the ender chest."
+
+tester:
+  label: "<ttt>Traitor tester"
+  not-ready: "<error>The tester works once roles are assigned."
+  cooldown: "<error>The tester is busy for another <seconds> seconds."
+  outside: "<muted>Stand inside the tester."
+  entered: "<prefix><accent><player> <muted>entered the traitor tester."
+  trap:
+    traitors-only: "<error>Only traitors can use this button."
+    used: "<error>The traitor trap was already used this round."
+    sprung: "<muted>The traitor trap is open."
+
+traitor-door:
+  locked: "<error>This door won't budge."
+
+channel:
+  progress: "<work> <success><done><dark><rest>"
+  interrupted: "<error>Interrupted<dark>: <muted><work>"
+  left: "<error>Too far away<dark>: <muted><work>"
+
+corpse:
+  unknown: "<muted>Unidentified body"
+  known: "<prefix><muted>This is <white><player><muted>, <role><muted>."
+  foreign-dna: "<prefix><muted>You found foreign DNA on <white><player><muted>. It doesn't match a known player."
+  no-killer: "<prefix><muted>You found no foreign DNA on <white><player><muted>."
+  age: "<prefix><muted>They died about <accent><min> to <max> seconds <muted>ago."
+
+chat:
+  traitor: "<error><bold>[TRAITOR]</bold>"
+  usage: "<prefix><error>Use /tc \\<message>"
+  not-traitor: "<prefix><error>Only living traitors can use this chat."
+
+stats:
+  header: "<muted>Stats for <accent><player>"
+  lines:
+    - "<arrow><primary>Wins<dark>: <muted><wins>"
+    - "<arrow><primary>Losses<dark>: <muted><losses>"
+    - "<arrow><primary>Deaths<dark>: <muted><deaths>"
+    - "<arrow><primary>Kills<dark>: <muted><kills>"
+    - "<arrow><primary>Points<dark>: <muted><points>"
+top:
+  separator: "<muted><strikethrough>---------------------------------"
+  first: "<accent><bold>#1 <reset><primary><name><muted> ( <white><value><muted> )"
+  entry: "<reset>#<rank> <primary><name> <muted>( <white><value><muted> )"
+menu:
+  stats:
+    title: "<arrow><ttt>TTT <dark>· <muted>Stats"
+    player: "<accent><player>"
+    player-lore:
+      - "<arrow><primary>Wins<dark>: <muted><wins>"
+      - "<arrow><primary>Losses<dark>: <muted><losses>"
+      - "<arrow><primary>Deaths<dark>: <muted><deaths>"
+      - "<arrow><primary>Kills<dark>: <muted><kills>"
+      - "<arrow><primary>Points<dark>: <muted><points>"
+    global: "<arrow><primary>Global Stats"
+  global-stats:
+    title: "<arrow><ttt>TTT <dark>· <muted>Global Stats"
+    wins: "<arrow><primary>Wins"
+    deaths: "<arrow><primary>Deaths"
+    kills: "<arrow><primary>Kills"
+    losses: "<arrow><primary>Losses"
+    points: "<arrow><primary>Points"
+
+scoreboard:
+  title: "<ttt><bold>TTT"
+  title-tasks: "<ttt><bold>TTT 2"
+  chores: "<muted><icon:map> NEXT OBJECTIVE"
+  map-vote: "Voting in progress"
+  role: "<muted><icon:mode> ROLE"
+  no-role: "<muted>Awaiting assignment"
+  role-points: "<role> <dark>· <accent><points> <muted>points"
+  partners: "<muted><icon:opponent> TRAITOR"
+  partner-alive: "<success><player>"
+  partner-dead: "<dark><strikethrough><player></strikethrough>"
+  partner-separator: "<dark>, "
+  partner-none: "<muted>You're alone"
+  karma: "<muted><icon:profile> KARMA"
+  winner:
+    traitors: "<error>Traitor"
+    innocents: "<success>Innocents"
+
+
+shop:
+  title: "<arrow><ttt>TTT <dark>· <muted>Shop"
+  price: "<bullet><muted>Price<dark>: <accent><price> points"
+  buy: "<click>Buy"
+  missing: "<bullet><error>You need <points> more points"
+  balance: "<arrow><primary>Your points<dark>: <accent><points>"
+  too-expensive: "<error>You need <points> more points."
+  bought: "<muted>Purchased<dark>: <accent><item>"
+  earned: "<muted>You now have <accent><points> points<muted>."
+  owned: "<error>You already have that."
+  no-room: "<error>There is no room here. Place it on clear ground."
+  fake-chest-own: "<muted>That trap is for the others."
+  radar-expired: "<muted>Your radar has expired."
+  radar-distance: "<muted>Radar<dark>: <accent><distance> blocks"
+  golden-sword-wrong: "<prefix><error>That wasn't a traitor. The golden sword turns against you."
+  mask:
+    worn: "<muted>You're wearing someone else's face. It won't last long."
+    fallen: "<muted>Your mask fell off. You look like yourself again."
+    no-face: "<error>You can't take this body's face anymore."
+  lighter:
+    burned: "<muted>The body burned. Its evidence is gone."
+  time-bomb:
+    title: "<arrow><ttt>TTT <dark>· <muted>Time bomb"
+    timer: "<error><bold><seconds>"
+    armed: "<prefix><muted>The bomb is ticking. <accent><seconds> seconds<muted> left. Cut the <accent><wire> <muted>wire."
+    wire: "<arrow><muted>Wire<dark>: <accent><wire>"
+    cut: "<click>Cut"
+    defused: "<success>Defused. That was close."
+    wrong: "<error>Wrong wire!"
+    wires:
+      red: "red"
+      blue: "blue"
+      yellow: "yellow"
+      green: "green"
+      white: "white"
+      black: "black"
+      purple: "purple"
+  bear-trap:
+    set: "<muted>The bear trap is set."
+    caught: "<error>You stepped into a bear trap!"
+  poison:
+    done: "<muted>The healing station is poisoned. It still looks the same."
+    nothing: "<error>Use the poison on a healing station that hasn't been poisoned yet."
+  jammer:
+    started: "<muted>The jammer is active for <accent><seconds> seconds<muted>. It blocks signals near you."
+    stopped: "<muted>Your jammer has shut off."
+    static: "<muted>Static<dark>: <error>jammed"
+    blocked: "<error>Something is jamming this device. It only shows static."
+  taser:
+    hit: "<muted>You tased <accent><player><muted>."
+    hit-you: "<error><player> tased you! <muted>You briefly cannot fight back."
+  motion-sensor:
+    title: "<arrow><ttt>TTT <dark>· <muted>Motion sensor"
+    set: "<muted>The motion sensor now logs who passes by."
+    entry: "<white><player> <dark>· <muted><minutes>:<seconds> ago"
+    nobody: "<muted>No one has passed by yet."
+  mine-detector:
+    found: "<muted>Mine detector<dark>: <accent><traps> <muted>nearby"
+  defibrillator:
+    work: "<success>Reviving"
+    traitor: "<error>The defibrillator won't work on this body."
+    too-late: "<error>Too late. This player has been dead too long."
+    failed: "<error>The revival failed."
+    revived: "<prefix><accent><medic> <muted>revived <white><player><muted>!"
+  crime-camera:
+    nothing: "<error>The camera didn't record this death."
+  items:
+    medipack:
+      name: "<success>Medipack"
+      lore:
+        - "<bullet><muted>Restores five hearts."
+    radar:
+      name: "<accent>Radar"
+      lore:
+        - "<bullet><muted>Points to the nearest target"
+        - "<muted>for one minute."
+    creeper-arrows:
+      name: "<success>Creeper arrows"
+      lore:
+        - "<bullet><muted>A creeper starts hissing where they land."
+    landmine:
+      name: "<error>Land mine"
+      lore:
+        - "<bullet><muted>Explodes when a non-traitor steps on it."
+    spoofer:
+      name: "<accent>Tester spoofer"
+      lore:
+        - "<bullet><muted>The tester marks you innocent"
+        - "<muted>the next time you use it."
+    fake-chest:
+      name: "<error>Fake chest"
+      lore:
+        - "<bullet><muted>Explodes when opened by"
+        - "<muted>anyone except a traitor."
+    heal-station:
+      name: "<success>Healing station"
+      lore:
+        - "<bullet><muted>Heals everyone standing nearby"
+        - "<muted>for one minute."
+    dna-scanner:
+      name: "<accent>DNA scanner"
+      lore:
+        - "<bullet><muted>Checks a body for foreign DNA"
+        - "<muted>and estimates the time of death."
+    golden-sword:
+      name: "<primary>Golden sword"
+      lore:
+        - "<bullet><muted>Kills a traitor in one hit."
+        - "<bullet><error>Hit anyone else and you die."
+    knife:
+      name: "<error>Knife"
+      lore:
+        - "<bullet><muted>A backstab kills instantly."
+        - "<bullet><muted>A frontal hit barely hurts."
+    mask:
+      name: "<accent>Mask"
+      lore:
+        - "<bullet><muted>Take a body's face and"
+        - "<muted>wear its name for a short time."
+    lighter:
+      name: "<error>Lighter"
+      lore:
+        - "<bullet><muted>Burn a body before anyone"
+        - "<muted>learns who it was."
+    time-bomb:
+      name: "<error>Time bomb"
+      lore:
+        - "<bullet><muted>Ticks loudly and explodes unless"
+        - "<muted>someone cuts the right wire."
+    silenced-pistol:
+      name: "<error>Suppressed pistol"
+      lore:
+        - "<bullet><muted>A few shots that barely"
+        - "<muted>make a sound."
+    bear-trap:
+      name: "<error>Bear trap"
+      lore:
+        - "<bullet><muted>Snaps shut and holds anyone"
+        - "<muted>who steps on it. Traitors can pass safely."
+    poison:
+      name: "<error>Poison"
+      lore:
+        - "<bullet><muted>Use it to make a healing station"
+        - "<muted>do damage instead of healing."
+    jammer:
+      name: "<accent>Jammer"
+      lore:
+        - "<bullet><muted>Jams radar, sensors, mine detectors,"
+        - "<muted>cameras, and testers near you."
+    motion-sensor:
+      name: "<accent>Motion sensor"
+      lore:
+        - "<bullet><muted>Logs who passes by."
+        - "<bullet><muted>Click it to see the list."
+    taser:
+      name: "<accent>Taser"
+      lore:
+        - "<bullet><muted>Briefly immobilizes a suspect."
+        - "<muted>They can't attack or shoot."
+    defibrillator:
+      name: "<success>Defibrillator"
+      lore:
+        - "<bullet><muted>Brings an innocent back"
+        - "<muted>if they died recently."
+    vest:
+      name: "<primary>Protective vest"
+      lore:
+        - "<bullet><muted>Take less damage until"
+        - "<muted>the end of the round."
+    mine-detector:
+      name: "<accent>Mine detector"
+      lore:
+        - "<bullet><muted>Hold it to find nearby"
+        - "<muted>mines, traps, and bombs."
+    crime-camera:
+      name: "<accent>Crime scene camera"
+      lore:
+        - "<bullet><muted>Use on a body to see their final"
+        - "<muted>seconds. Faces are hidden."
+
+
+tasks:
+  chores:
+    bell:
+      name: "Ring the bell"
+      where: "Bell tower"
+    vigil:
+      name: "Keep vigil"
+      where: "Crypt"
+    oven:
+      name: "Bake bread"
+      where: "Bakery"
+    forge:
+      name: "Stoke the forge"
+      where: "Smithy"
+    well:
+      name: "Draw water"
+      where: "Village well"
+    hay:
+      name: "Turn the hay"
+      where: "Hayloft"
+    organ:
+      name: "Tune the organ"
+      where: "Organ loft"
+    chronicle:
+      name: "Sort the chronicles"
+      where: "Library"
+    ledger:
+      name: "Check the ledger"
+      where: "Council hall"
+    potion:
+      name: "Mix a healing potion"
+      where: "Apothecary"
+    millwork:
+      name: "Adjust the millstone"
+      where: "Mill"
+    grain:
+      name: "Bring grain to the mill"
+      where: "Barn"
+      destination: "Mill"
+      cargo: "Grain sack"
+    letter:
+      name: "Bring the deed to the abbot"
+      where: "Town hall"
+      destination: "Abbot's office"
+      cargo: "Deed"
+    herbs:
+      name: "Bring herbs to the inn's kitchen"
+      where: "Herb garden"
+      destination: "Inn kitchen"
+      cargo: "Bundle of herbs"
+    stone:
+      name: "Bring stone to the abbey wall"
+      where: "Quarry"
+      destination: "Abbey wall"
+      cargo: "Rubble stone"
+    horseshoe:
+      name: "Bring horseshoes to the stable"
+      where: "Smithy"
+      destination: "Stable"
+      cargo: "Horseshoes"
+    anker:
+      name: "Forge an anchor"
+      where: "Canal forge"
+    trank:
+      name: "Brew a healing potion"
+      where: "Alchemist's room"
+    spielwerk:
+      name: "Tune the chimes"
+      where: "Music room"
+    seekarten:
+      name: "Sort the nautical charts"
+      where: "Chart room"
+    zollbuch:
+      name: "Check the customs ledger"
+      where: "Customs house"
+    kran:
+      name: "Adjust the cargo crane"
+      where: "Warehouse"
+    leuchtfeuer:
+      name: "Light the beacon"
+      where: "Harbor fortress"
+    glocke:
+      name: "Ring the harbor bell"
+      where: "Cathedral square"
+    netze:
+      name: "Mend the nets"
+      where: "Fishers' quay"
+    kerzen:
+      name: "Light the candles"
+      where: "Cathedral"
+    raeuchern:
+      name: "Smoke fish"
+      where: "Smokehouse"
+    fracht:
+      name: "Bring cargo to the warehouse"
+      where: "East quay"
+      destination: "Warehouse"
+      cargo: "Cargo barrel"
+    fang:
+      name: "Bring the catch to the smokehouse"
+      where: "Fishing pier"
+      destination: "Smokehouse"
+      cargo: "Fresh catch"
+    brief:
+      name: "Deliver the customs letter"
+      where: "Scribe's office"
+      destination: "Trading office"
+      cargo: "Customs letter"
+    wein:
+      name: "Bring wine to the tavern"
+      where: "Vaulted cellar"
+      destination: "Taproom"
+      cargo: "Wine bottle"
+    seil:
+      name: "Bring rope to the north quay"
+      where: "Ropeworks"
+      destination: "North quay bollard"
+      cargo: "Rope"
+  bar: "<success>Innocent tasks <dark>● <white><percent>%"
+  focus: "<accent><name><newline><navigation>"
+  navigation:
+    location: "<muted><where> <dark>· <white><distance> blocks<vertical>"
+    above: "<dark> · <accent>above"
+    below: "<dark> · <accent>below"
+    level: ""
+  menu:
+    title: "<arrow><ttt>TTT 2 <dark>· <muted>Team tasks"
+    hint: "<muted>View team tasks and choose your next objective."
+    recommended: "<muted>Part of your suggested route"
+    select: "<click>Set as next objective"
+  marker:
+    chore: "<accent><bold>!"
+    deliver: "<success><bold>?"
+    repair: "<error><bold>!"
+    door: "<error>☠"
+    trap: "<error><bold>⚠"
+  hint:
+    chore: "<right>Start task"
+    deliver: "<right>Deliver cargo"
+    repair: "<right>Repair"
+    door: "<right>Open secret door"
+    trap: "<right>Trigger the tester trap"
+  not-yet: "<muted>Tasks appear when roles are assigned."
+  not-yours: "<muted>You have no open task here."
+  already-done: "<muted>Already complete."
+  generator: "<muted>The generator is running."
+  cargo-taken: "<muted>Picked up. Take the cargo to <accent><destination><muted>."
+  cargo-carrying: "<muted>You're already carrying that."
+  cargo-missing: "<error>Pick up the cargo first<dark>: <muted><where>"
+  done: "<success>Complete<dark>: <muted><chore>"
+  sidebar:
+    progress: "<muted>Your contribution<dark>: <success><done> tasks"
+    traitor: "<error>Eliminate innocents"
+    sabotage-ready: "<muted>Sabotage<dark>: <success>ready"
+    sabotage-wait: "<muted>Sabotage<dark>: <accent><seconds>s"
+  game-title: "<arrow><ttt>TTT <dark>· <muted><how>"
+  games:
+    organ:
+      how: "Repeat the melody"
+      key: "<muted>Key"
+      listen: "<arrow><primary>Round <accent><round><dark>/<muted><rounds> <dark>· <muted>Listen"
+      repeat: "<arrow><primary>Round <accent><round><dark>/<muted><rounds> <dark>· <success>Your turn"
+    potion:
+      how: "Follow the brewing recipe"
+      step: "<muted>Step <primary><step>"
+      done: "<success>✔ <ingredient>"
+    chronicle:
+      how: "Sort the volumes"
+      book: "<primary>Volume <accent><volume>"
+      placed: "<success>In the right place"
+    ledger:
+      how: "Cross out mistakes"
+      hint: "<primary>Cross out the wrong totals"
+      entry: "<muted><first> <op> <second> <dark>= <accent><result>"
+      struck: "<error><st><first> <op> <second> = <result>"
+    millwork:
+      how: "Stop gold on green"
+      notch: "<success>Notch"
+      marker: "<accent>Gear"
+      gear: "<success>Gear fitted"
+      gap: "<error>Gear missing"
+    forge:
+      how: "Keep heat in the green"
+      bellows: "<click>Bellows"
+      heat: "<accent>Heat"
+      band: "<success>Correct temperature"
+      progress: "<muted>Embers"
+  sabotage:
+    resting: "<error>Ready again in <seconds> seconds"
+    resting-lore: "<bullet><error>Ready again in <seconds> seconds"
+    ready: "<click>Sabotage"
+    locked: "<error>The door is locked."
+    kinds:
+      blackout:
+        name: "<error>Blackout"
+        lore:
+          - "<bullet><muted>The lights go out, leaving everyone"
+          - "<muted>except you in the dark."
+          - "<bullet><muted>Repair it at the generator."
+      doors:
+        name: "<error>Lock doors"
+        lore:
+          - "<bullet><muted>Every door shuts and stays"
+          - "<muted>locked briefly."
+      tester:
+        name: "<error>Jam tester"
+        lore:
+          - "<bullet><muted>The tester stops working"
+          - "<muted>until someone repairs it."
+    started:
+      blackout:
+        title: "<error>Blackout"
+        hint: "<muted>Repair the generator at <error><bold>!"
+      doors:
+        title: "<error>Doors locked"
+        hint: "<muted>They'll open again shortly."
+      tester:
+        title: "<error>Tester jammed"
+        hint: "<muted>Repair it at <error><bold>!"
+    bar: "<sabotage> <dark>● <muted><seconds>s"
+    ended:
+      blackout: "<success>Power restored."
+      doors: "<success>The doors are open again."
+      tester: "<success>The tester is working again."
+    mending:
+      blackout: "<accent>Repair generator"
+      tester: "<accent>Repair tester"
+    where:
+      blackout: "Generator"
+      tester: "Tester"

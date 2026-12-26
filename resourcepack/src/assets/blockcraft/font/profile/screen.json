@@ -1,0 +1,103 @@
+{
+  "providers": [
+    {
+      "type": "bitmap",
+      "file": "blockcraft:font/profile/book.png",
+      "height": 232,
+      "ascent": 23,
+      "chars": [
+        "\ue000"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "blockcraft:font/profile/games.png",
+      "height": 232,
+      "ascent": 23,
+      "chars": [
+        "\ue001"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "blockcraft:font/profile/details.png",
+      "height": 232,
+      "ascent": 23,
+      "chars": [
+        "\ue002"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "blockcraft:font/profile/flags.png",
+      "height": 12,
+      "ascent": -78,
+      "chars": [
+        "\ue003\ue004"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "blockcraft:font/profile/card_3.png",
+      "height": 17,
+      "ascent": -4,
+      "chars": [
+        "\ue010"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "blockcraft:font/profile/card_4.png",
+      "height": 17,
+      "ascent": -22,
+      "chars": [
+        "\ue014"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "blockcraft:font/profile/card_5.png",
+      "height": 17,
+      "ascent": -22,
+      "chars": [
+        "\ue015"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "blockcraft:font/profile/card_3.png",
+      "height": 17,
+      "ascent": -40,
+      "chars": [
+        "\ue016"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "blockcraft:font/profile/card_4.png",
+      "height": 17,
+      "ascent": -58,
+      "chars": [
+        "\ue01a"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "blockcraft:font/profile/card_5.png",
+      "height": 17,
+      "ascent": -58,
+      "chars": [
+        "\ue01b"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "blockcraft:font/profile/card_3.png",
+      "height": 17,
+      "ascent": -76,
+      "chars": [
+        "\ue01c"
+      ]
+    }
+  ]
+}

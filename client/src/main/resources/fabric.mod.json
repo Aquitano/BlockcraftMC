@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "id": "blockcraft",
+  "version": "${version}",
+  "name": "Blockcraft",
+  "description": "Shooting for Blockcraft's Clone Wars.",
+  "environment": "client",
+  "entrypoints": {
+    "client": ["me.blockcraft.client.BlockcraftClient"]
+  },
+  "mixins": ["blockcraft.mixins.json"],
+  "accessWidener": "blockcraft.classtweaker",
+  "depends": {
+    "fabricloader": ">=${loader}",
+    "minecraft": "${minecraft}",
+    "java": ">=25",
+    "fabric-api": ">=${fabricApi}"
+  }
+}

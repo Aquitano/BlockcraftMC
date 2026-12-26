@@ -1,0 +1,236 @@
+prefix: "<endergames>EnderGames <dark>» <reset>"
+game-name: "<endergames>EnderGames"
+
+commands:
+  start:
+    description: "Shorten the lobby countdown"
+  stats:
+    description: "Show a player's stats"
+  top:
+    description: "Show the top 10 in a category"
+
+join:
+  introduction: "<prefix><muted>Choose a kit and survive in a fresh world. <endergames>Ender chests <muted>move around, and players swap places."
+
+lobby:
+  world-loading: "<prefix><muted>The world is being generated. The round will start when it's ready."
+  world-ready: "<prefix><success>The world is ready."
+
+round:
+  kit: "<prefix><muted>Your kit is <endergames><kit><muted>."
+  subtitle: "<muted>Loot the chests <dark>· <endergames>then jump down"
+  winner: "<prefix><primary><player> <primary>won EnderGames!"
+  winner-left: "<prefix><primary><player> <primary>is the last player left and wins!"
+  draw: "<prefix><error>Time's up. It's a draw!"
+  no-survivor: "<prefix><error>Nobody survived. It's a draw!"
+
+protection:
+  ends-in: "<prefix><muted>Protection ends in <accent><seconds><muted> seconds!"
+  ends-in-second: "<prefix><muted>Protection ends in <accent>1<muted> second!"
+  over: "<prefix><error>Protection has ended!"
+  fight: "<error>Protection ended <dark>● <primary>Fight!"
+
+start-island:
+  warning: "<prefix><muted>The starting island crumbles in <accent><seconds><muted> seconds. Jump before it falls!"
+  crumbled: "<prefix><muted>The starting island has crumbled."
+  floating: "<prefix><muted>You're floating down."
+
+border:
+  shrinking: "<prefix><error>The border is shrinking! <muted>It will stop <accent><radius><muted> blocks from the center."
+
+swap:
+  broadcast: "<prefix><endergames><first> <muted>and <endergames><second> <muted>swapped places!"
+  you: "<endergames>Swapped with <dark>● <primary><player>"
+
+timer:
+  protection: "<endergames>Protection <dark>● <white><seconds>s"
+  round: "<endergames>Time remaining <dark>● <white><time>"
+
+tracker:
+  found: "<primary><player> <arrow><primary><distance><muted> blocks"
+  kit-found: "<primary><player> <dark>· <endergames><kit> <arrow><primary><distance><muted> blocks"
+  empty: "<muted>No opponent in range"
+
+ability:
+  headshot: "<success>Headshot <dark>● <primary><player>"
+  kangaroo-weak: "<error>Too weak to jump"
+  thor-no-target: "<error>No target in range"
+  teleporter: "<success>Healed <dark>● <muted>Invulnerable for <seconds>s"
+
+kit:
+  selected: "<success>Kit <white><kit> <success>selected"
+  none: "<muted>No kit"
+  thor:
+    name: "Thor"
+    item: "<endergames>Thor's hammer"
+    contents:
+      - "<arrow><muted>Thor's hammer"
+    ability:
+      - "<bullet><right>Cast lightning"
+      - "<bullet><muted>Immune to lightning"
+  tracker:
+    name: "Tracker"
+    item: "<endergames>Tracking compass"
+    contents:
+      - "<arrow><muted>Tracking compass"
+    ability:
+      - "<bullet><muted>Tracks the closest opponent"
+      - "<bullet><muted>and reveals their kit"
+  barbar:
+    name: "Barbarian"
+    contents:
+      - "<arrow><muted>Wooden sword"
+      - "<arrow><muted>Leather armor"
+    ability:
+      - "<bullet><muted>No special ability, just courage"
+  bogenschuetze:
+    name: "Archer"
+    contents:
+      - "<arrow><muted>Bow"
+      - "<arrow><muted>16 arrows"
+    ability:
+      - "<bullet><muted>Headshots deal extra damage without a helmet"
+  holzfaeller:
+    name: "Lumberjack"
+    contents:
+      - "<arrow><muted>Wooden axe with Sharpness I"
+    ability:
+      - "<bullet><muted>Fells entire trees in one chop"
+      - "<bullet><muted>Crafted axes get Sharpness I"
+  jaeger:
+    name: "Hunter"
+    contents:
+      - "<arrow><muted>Stone sword"
+    ability:
+      - "<bullet><muted>Animals drop cooked meat"
+  enderman:
+    name: "Enderman"
+    contents:
+      - "<arrow><muted>5 ender pearls"
+    ability:
+      - "<bullet><muted>No damage from ender pearls"
+      - "<bullet><muted>Gain pearls with each kill"
+  bomber:
+    name: "Bomber"
+    contents:
+      - "<arrow><muted>5 TNT"
+      - "<arrow><muted>Flint and steel"
+    ability:
+      - "<bullet><muted>Immune to explosions"
+  vampir:
+    name: "Vampire"
+    contents:
+      - "<arrow><muted>Nothing but thirst"
+    ability:
+      - "<bullet><muted>Heal with every kill"
+      - "<bullet><muted>Killing a player restores full health"
+  kaenguru:
+    name: "Kangaroo"
+    contents:
+      - "<arrow><muted>Strong legs"
+    ability:
+      - "<bullet><muted>Press Space to double jump"
+      - "<bullet><muted>Requires at least 4 hearts"
+  spinne:
+    name: "Spider"
+    contents:
+      - "<arrow><muted>16 cobwebs"
+      - "<arrow><muted>Black cap"
+    ability:
+      - "<bullet><muted>Gain cobwebs with each kill"
+  stomper:
+    name: "Stomper"
+    contents:
+      - "<arrow><muted>Heavy boots"
+    ability:
+      - "<bullet><muted>Land on opponents to deal your fall damage"
+      - "<bullet><muted>while taking at most 2 hearts yourself"
+  skorpion:
+    name: "Scorpion"
+    contents:
+      - "<arrow><muted>Green leather tunic"
+    ability:
+      - "<bullet><muted>Hits poison opponents"
+      - "<bullet><muted>Immune to poison"
+  teleporter:
+    name: "Teleporter"
+    contents:
+      - "<arrow><muted>2 ender pearls"
+    ability:
+      - "<bullet><muted>Swap places to heal to full health"
+      - "<bullet><muted>and gain brief invulnerability"
+  berserker:
+    name: "Berserker"
+    contents:
+      - "<arrow><muted>Nothing but rage"
+    ability:
+      - "<bullet><muted>Gain resistance after each kill"
+      - "<bullet><muted>Consecutive kills strengthen it"
+  angsthase:
+    name: "Scaredy-Cat"
+    contents:
+      - "<arrow><muted>Wooden sword with Knockback II"
+    ability:
+      - "<bullet><muted>Gain speed when hit"
+  suppenmeister:
+    name: "Soup Master"
+    contents:
+      - "<arrow><muted>6 mushroom stews"
+    ability:
+      - "<bullet><muted>Stew instantly heals 3.5 hearts"
+
+item:
+  kits: "Kits"
+  tracker:
+    name: "<primary>Compass"
+    lore: "<bullet><muted>Track nearby players"
+
+stats:
+  header: "<muted>Stats for <accent><player>"
+  lines:
+    - "<arrow><primary>Wins<dark>: <muted><wins>"
+    - "<arrow><primary>Losses<dark>: <muted><losses>"
+    - "<arrow><primary>Deaths<dark>: <muted><deaths>"
+    - "<arrow><primary>Kills<dark>: <muted><kills>"
+    - "<arrow><primary>Points<dark>: <muted><points>"
+
+top:
+  separator: "<muted><strikethrough>---------------------------------"
+  first: "<accent><bold>#1 <reset><primary><name><muted> ( <white><value><muted> )"
+  entry: "<reset>#<rank> <primary><name> <muted>( <white><value><muted> )"
+
+menu:
+  kits:
+    title: "<arrow><endergames>EnderGames <dark>· <muted>Kits"
+    entry: "<endergames><kit>"
+    selected: "<success>Selected for this round"
+    owned: "<success>Unlocked"
+    select: "<left>Select"
+    locked: "<accent><price> Coins <dark>· <muted>Unlock permanently"
+    buy: "<left>Unlock"
+  stats:
+    title: "<arrow><endergames>EnderGames <dark>· <muted>Stats"
+    player: "<accent><player>"
+    player-lore:
+      - "<arrow><primary>Wins<dark>: <muted><wins>"
+      - "<arrow><primary>Losses<dark>: <muted><losses>"
+      - "<arrow><primary>Deaths<dark>: <muted><deaths>"
+      - "<arrow><primary>Kills<dark>: <muted><kills>"
+      - "<arrow><primary>Points<dark>: <muted><points>"
+    global: "<arrow><primary>Global Stats"
+  global-stats:
+    title: "<arrow><endergames>EnderGames <dark>· <muted>Global Stats"
+    wins: "<arrow><primary>Wins"
+    deaths: "<arrow><primary>Deaths"
+    kills: "<arrow><primary>Kills"
+    losses: "<arrow><primary>Losses"
+    points: "<arrow><primary>Points"
+
+scoreboard:
+  title: "<endergames><bold>EnderGames"
+  map: "Random World"
+  kit: "<muted><icon:kit> KIT"
+  kills: "<muted><icon:kills> KILLS"
+  world: "<muted><icon:map> WORLD"
+  world-ready: "<success>Ready"
+  world-loading: "<muted>Generating"

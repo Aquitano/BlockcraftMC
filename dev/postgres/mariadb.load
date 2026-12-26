@@ -1,0 +1,58 @@
+-- Copies the MariaDB database from before the switch into a PostgreSQL database whose tables the plugins have already
+-- created (README.md beside this file). pgloader fills in {{MARIADB_URL}} and {{POSTGRES_URL}} from the environment.
+--
+-- pgloader loads everything into a schema `mariadb` first. Afterwards every table that also exists in `public` is
+-- emptied and filled from it, column by column under the shared names, so a column or table only MariaDB had is left
+-- behind in `mariadb` for a look before it is dropped. MariaDB kept UUIDs as text, which the copy casts to uuid.
+LOAD DATABASE
+    FROM {{MARIADB_URL}}
+    INTO {{POSTGRES_URL}}
+
+WITH include drop, create tables, create no indexes, no foreign keys, reset no sequences
+
+-- MariaDB hands out TIMESTAMP and DATETIME values in the network's zone, so PostgreSQL reads them in the same one.
+SET PostgreSQL PARAMETERS timezone = 'Europe/Berlin'
+
+EXCLUDING TABLE NAMES MATCHING 'bc_schema_migrations', ~/^luckperms_/
+
+ALTER SCHEMA 'blockcraft' RENAME TO 'mariadb'
+
+AFTER LOAD DO
+    $$ DO $copy$
+       DECLARE
+           shared record;
+           columns text;
+           selected text;
+       BEGIN
+           FOR shared IN
+               SELECT source.table_name FROM information_schema.tables source
+               JOIN information_schema.tables target ON target.table_name = source.table_name AND target.table_schema = 'public'
+               WHERE source.table_schema = 'mariadb'
+               ORDER BY EXISTS (SELECT 1 FROM pg_constraint WHERE contype = 'f'
+                                AND conrelid = format('public.%I', source.table_name)::regclass)
+           LOOP
+               SELECT string_agg(format('%I', source.column_name), ', ' ORDER BY source.ordinal_position),
+                      string_agg(format(CASE WHEN target.udt_name = 'uuid' THEN '%I::uuid' ELSE '%I' END, source.column_name), ', '
+                                 ORDER BY source.ordinal_position)
+               INTO columns, selected
+               FROM information_schema.columns source
+               JOIN information_schema.columns target ON target.table_schema = 'public'
+                   AND target.table_name = source.table_name AND target.column_name = source.column_name
+               WHERE source.table_schema = 'mariadb' AND source.table_name = shared.table_name;
+               EXECUTE format('TRUNCATE public.%I CASCADE', shared.table_name);
+               EXECUTE format('INSERT INTO public.%I (%s) SELECT %s FROM mariadb.%I',
+                              shared.table_name, columns, selected, shared.table_name);
+           END LOOP;
+       END $copy$; $$,
+    $$ DO $identities$
+       DECLARE identity record;
+       BEGIN
+           FOR identity IN SELECT table_name, column_name FROM information_schema.columns
+                           WHERE table_schema = 'public' AND is_identity = 'YES' LOOP
+               EXECUTE format('SELECT setval(pg_get_serial_sequence(%L, %L), COALESCE(max(%I), 0) + 1, false) FROM public.%I',
+                              format('public.%I', identity.table_name), identity.column_name, identity.column_name,
+                              identity.table_name);
+           END LOOP;
+       END $identities$; $$,
+    -- pgloader adds its schema to the database's search_path, which the plugins must not see.
+    $$ DO $search_path$ BEGIN EXECUTE format('ALTER DATABASE %I RESET search_path', current_database()); END $search_path$; $$;

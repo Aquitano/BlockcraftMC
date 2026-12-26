@@ -1,0 +1,128 @@
+prefix: "<quicksg>QuickSG <dark>» <reset>"
+game-name: "<quicksg>QuickSG"
+
+commands:
+  start:
+    description: "Start the round"
+  stats:
+    description: "Show a player's stats"
+  setup:
+    description: "Set QuickSG locations"
+  top:
+    description: "Show the top 10 in a category"
+
+join:
+  introduction: "<prefix><muted>Choose a kit, gather loot, and survive. <quicksg>No teams. <muted>No time for handshakes either."
+
+protection:
+  ends-in: "<prefix><muted>Protection ends in <accent><seconds><muted> seconds!"
+  ends-in-second: "<prefix><muted>Protection ends in <accent>1<muted> second!"
+  over: "<prefix><error>Protection has ended!"
+  fight: "<error>Protection ended <dark>● <primary>Fight!"
+
+game:
+  draw: "<prefix><accent>It's a draw! <muted>Nobody won the round."
+
+
+timer:
+  protection: "<quicksg>Protection <dark>● <white><seconds>s"
+  round: "<quicksg>Time remaining <dark>● <white><time>"
+
+tracker:
+  found: "<primary><player> <arrow><primary><distance><muted> blocks"
+  empty: "<muted>No opponent in range"
+
+consume:
+  food:
+    - "<success>Hunger restored"
+    - "<success>Hunger restored <dark>· <muted>Your last meal? Let's hope not."
+    - "<success>Hunger restored <dark>· <muted>No tip for the compass."
+    - "<success>Hunger restored <dark>· <muted>The cake isn't your teammate."
+  heart: "<success>+1 heart for this round"
+  level: "<success>+1 enchantment level"
+
+stats:
+  header: "<muted>Stats for <accent><player>"
+  lines:
+    - "<arrow><primary>Wins<dark>: <muted><wins>"
+    - "<arrow><primary>Losses<dark>: <muted><losses>"
+    - "<arrow><primary>Deaths<dark>: <muted><deaths>"
+    - "<arrow><primary>Kills<dark>: <muted><kills>"
+    - "<arrow><primary>Points<dark>: <muted><points>"
+
+top:
+  separator: "<muted><strikethrough>---------------------------------"
+  first: "<accent><bold>#1 <reset><primary><name><muted> ( <white><value><muted> )"
+  entry: "<reset>#<rank> <primary><name> <muted>( <white><value><muted> )"
+
+kit:
+  selected: "<white><kit> <success>selected"
+  starter:
+    name: "Starter Kit"
+    contents:
+      - "<arrow><muted>1 wooden sword"
+  bow:
+    name: "Bow Kit"
+    contents:
+      - "<arrow><muted>1 bow"
+      - "<arrow><muted>12 arrows"
+  hearts:
+    name: "Extra Hearts Kit"
+    contents:
+      - "<arrow><muted>3 extra hearts"
+  chain:
+    name: "Chainmail Kit"
+    contents:
+      - "<arrow><muted>1 chainmail helmet"
+      - "<arrow><muted>1 chainmail leggings"
+      - "<arrow><muted>1 chainmail boots"
+  diamond:
+    name: "Diamond Kit"
+    contents:
+      - "<arrow><muted>1 diamond chestplate"
+      - "<arrow><muted>1 wooden sword"
+
+menu:
+  kits:
+    title: "<arrow><quicksg>QuickSG <dark>· <muted>Your Starting Kit"
+    selected: "<success>Selected for this round"
+    owned: "<success>Unlocked"
+    select: "<left>Select"
+    locked: "<accent><price> Coins <dark>· <muted>Unlock permanently"
+    buy: "<left>Unlock"
+    entry: "<quicksg><kit>"
+  stats:
+    title: "<arrow><quicksg>QuickSG <dark>· <muted>Stats"
+    player: "<accent><player>"
+    player-lore:
+      - "<arrow><primary>Wins<dark>: <muted><wins>"
+      - "<arrow><primary>Losses<dark>: <muted><losses>"
+      - "<arrow><primary>Deaths<dark>: <muted><deaths>"
+      - "<arrow><primary>Kills<dark>: <muted><kills>"
+    global: "<arrow><primary>Global Stats"
+  global-stats:
+    title: "<arrow><quicksg>QuickSG <dark>· <muted>Global Stats"
+    wins: "<arrow><primary>Wins"
+    deaths: "<arrow><primary>Deaths"
+    kills: "<arrow><primary>Kills"
+    losses: "<arrow><primary>Losses"
+    points: "<arrow><primary>Points"
+
+item:
+  kits: "Kits"
+  level-up:
+    name: "<accent>+1 enchantment level"
+    lore: "<bullet><right>Use"
+  heart:
+    name: "<accent>+1 heart"
+    lore: "<bullet><right>Use"
+  full-food:
+    name: "<accent>Full hunger"
+    lore: "<bullet><muted>Restore your hunger instantly!"
+  tracker:
+    name: "<primary>Compass"
+    lore: "<bullet><muted>Track nearby players"
+
+scoreboard:
+  title: "<quicksg><bold>QuickSG"
+  kit: "<muted><icon:kit> KIT"

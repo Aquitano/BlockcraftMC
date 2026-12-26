@@ -1,0 +1,53 @@
+prefix: "<primary>Mission <dark>» <reset>"
+game-name: "<primary>Mission"
+commands:
+  start:
+    description: "Shorten the lobby countdown"
+  stats:
+    description: "Show a player's stats"
+  top:
+    description: "Show the top 10 in a category"
+join:
+  introduction: "<prefix><muted>A mission for up to four players."
+lobby:
+  previous: "<prefix><muted>Your last decision: <accent><choice>"
+  resume: "<prefix><muted>Your last mission is unfinished: <white><stage>"
+  chapter: "<prefix><muted>Your next chapter: <white><number>. <chapter>"
+campaign:
+  chapter: "<prefix><muted>You're playing chapter <number>: <white><chapter><muted>."
+  resumed: "<prefix><muted>The mission continues from the last stage you reached."
+  unsaved: "<prefix><error>Couldn't save your mission result."
+  unreadable: "<prefix><error>Couldn't load your mission. <muted>The countdown will restart."
+  unreachable: "<prefix><error>Couldn't load the next chapter."
+travel:
+  loading: "<muted>Chapter <number> <dark>· <muted>Loading …"
+menu:
+  stats:
+    title: "<arrow><primary>Mission <dark>· <muted>Stats"
+    player: "<accent><player>"
+    player-lore:
+      - "<arrow><primary>Missions completed<dark>: <muted><wins>"
+    global: "<arrow><primary>Global stats"
+  global-stats:
+    title: "<arrow><primary>Mission <dark>· <muted>Global stats"
+    wins: "<arrow><primary>Missions completed"
+dialogue:
+  hint:
+    advance: "Shift: continue"
+    close: "Shift: close"
+    choose: "Choose with a number key or scroll, confirm with Shift"
+    watching: "<player> is answering"
+stage:
+  done: "<primary>Mission <dark>● <white>Complete"
+fallen: "<prefix><error>You fell. <muted>You're back at the rally point."
+vote:
+  cast: "<prefix><accent><player> <muted>votes for <white><choice> <dark>(<votes>/<members>)"
+  decided: "<prefix><muted>The squad decided: <accent><choice>"
+rejoin:
+  stage: "<prefix><muted>Welcome back. Your squad is here: <white><stage>"
+  choice: "<prefix><muted>While you were away, the squad decided: <accent><choice>"
+cutscene:
+  loading: "<muted>Loading scene …"
+  skip:
+    hint: "Hold Shift to skip"
+    holding: "Skip: <holding> of <viewers> holding Shift"

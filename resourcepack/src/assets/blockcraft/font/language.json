@@ -1,0 +1,36 @@
+{
+  "providers": [
+    {
+      "type": "bitmap",
+      "file": "blockcraft:font/language/de.png",
+      "ascent": 23,
+      "height": 160,
+      "chars": [
+        "\ue001"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "blockcraft:font/language/en.png",
+      "ascent": 23,
+      "height": 160,
+      "chars": [
+        "\ue002"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "blockcraft:font/language/footer.png",
+      "ascent": -41,
+      "height": 114,
+      "chars": ["\ue003"]
+    },
+    {
+      "type": "bitmap",
+      "file": "blockcraft:font/language/back.png",
+      "ascent": -41,
+      "height": 16,
+      "chars": ["\ue004\ue005"]
+    }
+  ]
+}

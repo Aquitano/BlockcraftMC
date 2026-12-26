@@ -1,0 +1,89 @@
+# The example mission's texts. Every key the core says itself, such as the vote's lines, comes from its messages.yml.
+prefix: "<primary>Beispiel <dark>» <reset>"
+game-name: "<primary>Beispiel-Einsatz"
+
+join:
+  introduction: "<prefix><muted>Der Beispiel-Einsatz des Story-Kerns: sprechen, ein Ziel erreichen, eine Stelle halten und abstimmen."
+
+item:
+  compass: "<arrow><primary>Peilgerät"
+
+npc:
+  mara:
+    name: "<primary>Funkerin Mara"
+    role: "<right>Sprechen"
+
+chapter:
+  signal: "Das Signal"
+  relief: "Die Ablösung"
+
+stage:
+  briefing: "<primary>Ziel <dark>● <white>Sprich mit Funkerin Mara"
+  signal: "<primary>Ziel <dark>● <white>Folge dem Peilgerät zur Signalstelle"
+  hold: "<primary>Ziel <dark>● <white>Haltet die Signalstelle, bis das Signal steht"
+  report: "<primary>Ziel <dark>● <white>Zurück zu Mara und stimmt ab"
+  ending: "<primary>Einsatz <dark>● <white>Abschluss"
+  debrief: "<primary>Ziel <dark>● <white>Melde dich bei Funkerin Mara"
+
+stage-start:
+  briefing: "<prefix><muted>Funkerin Mara wartet ein paar Schritte vor euch."
+  signal: "<prefix><muted>Neues Ziel: die Signalstelle. Euer Peilgerät zeigt die Richtung."
+  hold: "<prefix><muted>Das Signal baut sich nur auf, solange jemand von euch an der Stelle steht."
+  report: "<prefix><success>Das Signal steht. <muted>Zurück zu Mara."
+  debrief: "<prefix><muted>Ihr seid bei der Ablösung angekommen. Mara wartet auf euch."
+
+choice:
+  stay: "Die Stellung halten"
+  leave: "Abrücken"
+
+ending:
+  stay:
+    title: "<primary>Die Stellung hält"
+    subtitle: "<muted>Ende A: Der Trupp bleibt"
+    summary: "<prefix><muted>Ihr bleibt an der Signalstelle, bis die Ablösung kommt."
+  leave:
+    title: "<primary>Abmarsch"
+    subtitle: "<muted>Ende B: Der Trupp zieht weiter"
+    summary: "<prefix><muted>Das Signal sendet weiter, und ihr seid schon auf dem Weg."
+  relieved:
+    title: "<primary>Abgelöst"
+    subtitle: "<muted>Ende: Die Signalstelle ist übergeben"
+    summary: "<prefix><muted>Die Ablösung übernimmt die Signalstelle."
+
+cutscene:
+  speaker:
+    mara: "Funkerin Mara"
+  arrival:
+    "1": "Da seid ihr ja. Ich habe schon auf euch gewartet."
+    "2": "Kommt her, dann erkläre ich euch, was zu tun ist."
+
+conversation:
+  speaker:
+    mara: Funkerin Mara
+  mara:
+    line:
+      greeting: Gut, dass ihr da seid. Unsere Signalstelle ist ausgefallen, und ohne
+        sie hört uns niemand.
+      task: Geht zur Signalstelle und bleibt dort, bis das Signal steht. Es baut sich
+        nur auf, solange jemand von euch dort ist.
+      go: Dann los. Euer Peilgerät zeigt euch den Weg.
+      underway: Die Signalstelle liegt östlich von hier. Folgt dem Peilgerät.
+      holding: Was macht ihr hier? Das Signal baut sich nicht von allein auf!
+      report: 'Das Signal steht, gute Arbeit. Jetzt müsst ihr entscheiden: Haltet
+        ihr die Stellung, oder rückt ihr ab?'
+      noted: Eure Stimme ist notiert. Sobald der ganze Trupp abgestimmt hat, geht
+        es weiter.
+      waiting: Ich warte, bis der ganze Trupp abgestimmt hat.
+      decidedStay: Dann bleibt ihr. Ich melde es der Ablösung.
+      decidedLeave: Dann rückt ihr ab. Guten Weg.
+      relievedStay: Ihr habt die Stellung gehalten, bis die Ablösung kam. Das vergesse
+        ich euch nicht.
+      relievedLeave: Ihr seid abgerückt, und das Signal lief trotzdem weiter. Die
+        Ablösung übernimmt ab hier.
+      relieved: Die Ablösung ist da. Sie übernimmt die Signalstelle.
+    answer:
+      askTask: Was genau sollen wir tun?
+      ready: Wir sind bereit.
+      chooseStay: Wir halten die Stellung.
+      chooseLeave: Wir rücken ab.
+      dismiss: Verstanden.

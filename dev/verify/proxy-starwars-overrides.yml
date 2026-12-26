@@ -1,0 +1,6 @@
+# The game server takes the first join as group lobby, which the proxy offers the base pack alone: without the Star Wars
+# archive a Sternenfront or story screen draws shifted and without its art. The proxy warns that it does not know
+# resource-pack.groups.lobby, as it does for every group its bundled config does not list, and offers the pack anyway.
+resource-pack:
+  groups:
+    lobby: [starwars]

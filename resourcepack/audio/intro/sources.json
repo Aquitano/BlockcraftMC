@@ -1,0 +1,30 @@
+{
+  "voices": {
+    "kolonien": "commander",
+    "hegemonie": "tactician"
+  },
+  "briefings": {
+    "kolonien": {
+      "message": "intro.briefing.kolonien",
+      "faction": "kolonien",
+      "sound": "intro_briefing_kolonien",
+      "event": "sternenfront.intro.briefing.kolonien",
+      "direction": "[commanding]",
+      "seed": 1,
+      "duration_ticks": 51,
+      "sha256": "619cc361d851fc71db20fb146908feb759b689330d1e2c5604f8ee3f71198fee",
+      "text_sha256": "cd18a78b295c84970a6047d99d74958a2ef25d51c575f729e1ebd84f02272cbb"
+    },
+    "hegemonie": {
+      "message": "intro.briefing.hegemonie",
+      "faction": "hegemonie",
+      "sound": "intro_briefing_hegemonie",
+      "event": "sternenfront.intro.briefing.hegemonie",
+      "direction": "",
+      "seed": 1,
+      "duration_ticks": 63,
+      "sha256": "5e6d203828d94ff36e32908e8016669b50ce308accfa57ae84504429b4745d23",
+      "text_sha256": "2979805b88074e15318f02073e9bd059660be29a005f4b3874b7695722fc33c4"
+    }
+  }
+}

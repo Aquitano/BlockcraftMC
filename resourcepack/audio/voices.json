@@ -1,0 +1,66 @@
+{
+  "engine": "ElevenLabs",
+  "model": "eleven_v4",
+  "roles": {
+    "clone": {
+      "voice": "Harry - Fierce Warrior",
+      "voice_id": "SOYHLrjzK2X1ezoPC6cr",
+      "settings": {
+        "stability": 0.35,
+        "similarity_boost": 0.8,
+        "use_speaker_boost": true
+      },
+      "filter": [
+        "highpass=f=140:p=2",
+        "lowpass=f=7000:p=2",
+        "equalizer=f=2800:t=q:w=1.4:g=2.5",
+        "acompressor=threshold=0.12:ratio=3:attack=3:release=60:makeup=1.5"
+      ]
+    },
+    "commander": {
+      "voice": "Adam - Dominant, Firm",
+      "voice_id": "pNInz6obpgDQGcFmaJgB",
+      "settings": {
+        "stability": 0.4,
+        "similarity_boost": 0.8,
+        "use_speaker_boost": true
+      },
+      "filter": [
+        "highpass=f=140:p=2",
+        "lowpass=f=7000:p=2",
+        "equalizer=f=2800:t=q:w=1.4:g=2.5",
+        "acompressor=threshold=0.12:ratio=3:attack=3:release=60:makeup=1.5"
+      ]
+    },
+    "droid": {
+      "voice": "Callum - Husky Trickster",
+      "voice_id": "N2lVS1w4EtoT3dr4eOWO",
+      "settings": {
+        "stability": 0.5,
+        "similarity_boost": 0.8,
+        "use_speaker_boost": true
+      },
+      "filter": [
+        "asetrate=25440",
+        "aresample=24000",
+        "aecho=0.8:0.55:5:0.4",
+        "highpass=f=260:p=2",
+        "lowpass=f=6000:p=2",
+        "acompressor=threshold=0.1:ratio=4:attack=2:release=40:makeup=2"
+      ]
+    },
+    "tactician": {
+      "voice": "Daniel - Steady Broadcaster",
+      "voice_id": "onwK4e9ZLuTAKqWW03F9",
+      "settings": {
+        "stability": 0.6,
+        "similarity_boost": 0.8,
+        "use_speaker_boost": true
+      },
+      "filter": [
+        "aecho=0.75:0.5:3:0.35",
+        "highpass=f=120:p=2"
+      ]
+    }
+  }
+}

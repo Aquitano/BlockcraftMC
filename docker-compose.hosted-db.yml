@@ -1,0 +1,13 @@
+# A hosted PostgreSQL such as Neon instead of the postgres service, layered over docker-compose.prod.yml (README,
+# "Database"). docker-compose.yml hands DB_HOST, DB_NAME, DB_USER and DB_SSL_MODE from .env to every plugin and
+# LuckPerms, and docker-compose.prod.yml DB_PASSWORD; this file only checks that .env sets them.
+x-hosted-database:
+  - ${DB_HOST:?set DB_HOST in .env}
+  - ${DB_NAME:?set DB_NAME in .env}
+  - ${DB_USER:?set DB_USER in .env}
+  - ${DB_SSL_MODE:?set DB_SSL_MODE in .env}
+
+services:
+  # A profile no command enables keeps it from starting with the rest.
+  postgres:
+    profiles: [local-database]

@@ -1,0 +1,7 @@
+{
+  "pack": {
+    "description": "Keeps the overworld's distance haze off a Sternenfront battlefield and keeps bolt hits from moving players",
+    "min_format": 121,
+    "max_format": 121
+  }
+}

@@ -1,0 +1,156 @@
+prefix: "<skywars>SkyWars <dark>» <reset>"
+game-name: "<skywars>SkyWars"
+
+commands:
+  start:
+    description: "Shorten the lobby countdown"
+  forcemap:
+    description: "Pick the map for the next round"
+  stats:
+    description: "Show a player's stats"
+  top:
+    description: "Show the top 10 in a category"
+
+join:
+  introduction: "<prefix><muted>Everyone starts on their own island. Loot chests, build bridges to the middle, and knock your opponents into the void."
+
+round:
+  kit: "<prefix><muted>Your kit is <skywars><kit><muted>."
+  subtitle: "<muted>The cages are about to open"
+  start: "<prefix><muted>The cages are open. Look for the best loot in the <skywars>middle<muted>."
+  winner: "<prefix><primary><player> <primary>won SkyWars!"
+  winner-left: "<prefix><primary><player> <primary>is the last player left and wins!"
+  draw: "<prefix><error>Time's up. It's a draw!"
+  no-survivor: "<prefix><error>Nobody survived. It's a draw!"
+
+refill:
+  soon: "<prefix><muted>Chests refill in <accent><seconds><muted> seconds."
+  done: "<prefix><success>All chests have been refilled!"
+
+border:
+  shrinking: "<prefix><error>The border is shrinking! <muted>It will stop <accent><radius><muted> blocks from the center."
+
+build:
+  too-high: "<prefix><error>You can't build that high."
+
+timer:
+  round: "<skywars>Time remaining <dark>● <white><time>"
+
+map:
+  wolkenhain:
+    name: "Cloud Grove"
+    lore:
+      - "<bullet><muted>Green islands with oak trees"
+      - "<bullet><muted>among white clouds"
+  frostspitze:
+    name: "Frost Peak"
+    lore:
+      - "<bullet><muted>Snow, spruce trees, and icicles"
+      - "<bullet><muted>above the frozen void"
+  wuestenwind:
+    name: "Desert Wind"
+    lore:
+      - "<bullet><muted>Sand, cacti, and palm trees"
+      - "<bullet><muted>on terracotta islands"
+
+vote:
+  title: "<arrow><skywars>SkyWars <dark>· <muted>Vote"
+  map: "<arrow><primary><map>"
+  chance: "random choice"
+  result:
+    - "<prefix><muted>You'll play on <accent><map><muted>."
+
+kit:
+  selected: "<success>Kit <white><kit> <success>selected"
+  standard:
+    name: "Standard"
+    contents:
+      - "<arrow><muted>Wooden sword"
+      - "<arrow><muted>Wooden pickaxe"
+  bauarbeiter:
+    name: "Builder"
+    contents:
+      - "<arrow><muted>Stone pickaxe"
+      - "<arrow><muted>64 bricks"
+  bogenschuetze:
+    name: "Archer"
+    contents:
+      - "<arrow><muted>Bow"
+      - "<arrow><muted>12 arrows"
+  ritter:
+    name: "Knight"
+    contents:
+      - "<arrow><muted>Chainmail chestplate"
+      - "<arrow><muted>Chainmail leggings"
+  enderman:
+    name: "Enderman"
+    contents:
+      - "<arrow><muted>2 ender pearls"
+  bomber:
+    name: "Bomber"
+    contents:
+      - "<arrow><muted>3 TNT"
+      - "<arrow><muted>Flint and steel"
+  fischer:
+    name: "Fisher"
+    contents:
+      - "<arrow><muted>Fishing rod"
+      - "<arrow><muted>16 snowballs"
+  heiler:
+    name: "Healer"
+    contents:
+      - "<arrow><muted>2 splash potions of healing"
+      - "<arrow><muted>Golden apple"
+
+item:
+  kits: "Kits"
+  vote: "Vote"
+
+stats:
+  header: "<muted>Stats for <accent><player>"
+  lines:
+    - "<arrow><primary>Wins<dark>: <muted><wins>"
+    - "<arrow><primary>Losses<dark>: <muted><losses>"
+    - "<arrow><primary>Deaths<dark>: <muted><deaths>"
+    - "<arrow><primary>Kills<dark>: <muted><kills>"
+    - "<arrow><primary>Points<dark>: <muted><points>"
+
+top:
+  separator: "<muted><strikethrough>---------------------------------"
+  first: "<accent><bold>#1 <reset><primary><name><muted> ( <white><value><muted> )"
+  entry: "<reset>#<rank> <primary><name> <muted>( <white><value><muted> )"
+
+menu:
+  kits:
+    title: "<arrow><skywars>SkyWars <dark>· <muted>Kits"
+    entry: "<skywars><kit>"
+    selected: "<success>Selected for this round"
+    owned: "<success>Unlocked"
+    select: "<left>Select"
+    locked: "<accent><price> Coins <dark>· <muted>Unlock permanently"
+    buy: "<left>Unlock"
+  stats:
+    title: "<arrow><skywars>SkyWars <dark>· <muted>Stats"
+    player: "<accent><player>"
+    player-lore:
+      - "<arrow><primary>Wins<dark>: <muted><wins>"
+      - "<arrow><primary>Losses<dark>: <muted><losses>"
+      - "<arrow><primary>Deaths<dark>: <muted><deaths>"
+      - "<arrow><primary>Kills<dark>: <muted><kills>"
+      - "<arrow><primary>Points<dark>: <muted><points>"
+    global: "<arrow><primary>Global Stats"
+  global-stats:
+    title: "<arrow><skywars>SkyWars <dark>· <muted>Global Stats"
+    wins: "<arrow><primary>Wins"
+    deaths: "<arrow><primary>Deaths"
+    kills: "<arrow><primary>Kills"
+    losses: "<arrow><primary>Losses"
+    points: "<arrow><primary>Points"
+
+scoreboard:
+  title: "<skywars><bold>SkyWars"
+  map-vote: "Voting in progress"
+  kit: "<muted><icon:kit> KIT"
+  kills: "<muted><icon:kills> KILLS"
+  refill: "<muted><icon:time> REFILL"
+  refilled: "<muted>Complete"

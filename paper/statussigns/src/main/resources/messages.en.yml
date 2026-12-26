@@ -1,0 +1,14 @@
+prefix: "<primary><ip> <dark>» <reset>"
+commands:
+  createsign:
+    description: "Creates a game status sign"
+sign:
+  name: "<name>"
+  players: "<muted><online><dark>/<muted><max> online"
+  click: "<muted>Click: <success>Join"
+  first: "<muted>Click: <accent>Be first!"
+  retry: "<muted>Check again"
+createsign:
+  usage: '<prefix><accent>/createsign <success>\<Group>'
+  not-a-sign: "<prefix><error>Look at a standing or wall sign. Hanging signs are unsupported."
+  created: "<prefix><muted>Created a status sign for <accent><name><muted>."
