@@ -61,5 +61,7 @@ configurations.named("testImplementation") {
 
 tasks.withType<Test>().configureEach {
     useJUnit()
+    // Many tests read files of other folders, such as resourcepack/src, that Gradle does not know as their inputs.
+    outputs.doNotCacheIf("tests read undeclared files") { true }
     inputs.property("databaseTestPort", providers.environmentVariable("BLOCKCRAFT_TEST_DB_PORT").orElse("disabled"))
 }
