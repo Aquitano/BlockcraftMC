@@ -114,7 +114,8 @@ public final class Combat {
                 followUpsLeft = 0;
             }
             case ToClient.WeaponState state -> correct(state);
-            case ToClient.Stopped stopped -> effects.stop(stopped.sequence(), stopped.distance());
+            case ToClient.Bolt bolt -> arsenal.ifPresent(known -> effects.launched(bolt, known.look()));
+            case ToClient.Stopped stopped -> effects.stop(stopped.bolt(), stopped.distance());
             case ToClient.Deflected deflected -> glows.deflected(deflected);
             case ToClient.Impact impact -> glows.impact(impact);
             case ToClient.ForceLightning lightning -> glows.lightning(lightning);

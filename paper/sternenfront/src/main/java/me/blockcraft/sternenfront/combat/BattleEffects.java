@@ -1,6 +1,7 @@
 package me.blockcraft.sternenfront.combat;
 
 import me.blockcraft.api.scenery.FurnitureSolids;
+import me.blockcraft.sternenfront.appearance.Displays;
 import me.blockcraft.sternenfront.game.Blaster;
 import me.blockcraft.sternenfront.game.Faction;
 import me.blockcraft.sternenfront.game.SoundCue;
@@ -81,6 +82,15 @@ public final class BattleEffects {
 
     private record Tether(Player player, Location anchor, long until) { }
 
+    /** Where a shot's barrel ends, and how large its flash shows there, none at 0. */
+    public record Muzzle(Location at, float flash) {
+
+        /** A barrel at {@code at} that shows no flash of its own. */
+        public static Muzzle dark(Location at) {
+            return new Muzzle(at, 0);
+        }
+    }
+
     private final SternenfrontGame game;
     private final PresentationConfig config;
     private final Flares flares;
@@ -118,22 +128,28 @@ public final class BattleEffects {
         return blasters;
     }
 
-    public void fire(LivingEntity actor, Faction faction, Blaster blaster, Vector direction, double heat) {
+    /**
+     * A shot leaves {@code actor}'s barrel, with sparks and, from a hot one, smoke. Every mod draws its flash from the
+     * {@link Muzzle} this returns, so the flash's model is hidden from every player and only recordings show it.
+     */
+    public Muzzle fire(LivingEntity actor, Faction faction, Blaster blaster, Vector direction, double heat) {
+        var muzzle = muzzle(actor, direction);
         if (!enabled) {
-            return;
+            return Muzzle.dark(muzzle);
         }
         blasters.fired(actor, game.tick());
-        var muzzle = muzzle(actor, direction);
-        if (muzzle.getBlock().isPassable()) {
-            var flash = config.muzzleFlash();
-            boolean heavy = blaster.isLongRifle() || blaster.profile() == Blaster.REPEATER;
-            // The barrel sits under a block from the eyes, where even a small flash covers the shooter's aim.
-            flashSparing(actor, faction, muzzle, heavy ? flash.heavyScale() : flash.scale(), flash.ticks());
-            spawnForOthers(actor, muzzle, Particle.ELECTRIC_SPARK, 0.04, 0.03);
-            if (heat > HOT_BARREL) {
-                spawnForOthers(actor, muzzle, Particle.WHITE_SMOKE, 0.03, 0.01);
-            }
+        if (!muzzle.getBlock().isPassable()) {
+            return Muzzle.dark(muzzle);
         }
+        var flash = config.muzzleFlash();
+        boolean heavy = blaster.isLongRifle() || blaster.profile() == Blaster.REPEATER;
+        float scale = heavy ? flash.heavyScale() : flash.scale();
+        flares.flash(flashModel(faction), muzzle, scale, flash.ticks(), shown -> Displays.onlyRecorded(game.plugin(), shown));
+        spawnForOthers(actor, muzzle, Particle.ELECTRIC_SPARK, 0.04, 0.03);
+        if (heat > HOT_BARREL) {
+            spawnForOthers(actor, muzzle, Particle.WHITE_SMOKE, 0.03, 0.01);
+        }
+        return new Muzzle(muzzle, scale);
     }
 
     private void flashSparing(LivingEntity owner, Faction faction, Location at, float scale, int ticks) {
@@ -381,17 +397,14 @@ public final class BattleEffects {
     }
 
     /**
-     * The long rifle's hit arrives at once, so what shows it is a line from the barrel that thins away. A shooter whose
-     * client drew its own line does not get this one.
+     * The long rifle's hit arrives at once, so what shows it is a line from the barrel that thins away. Every mod draws
+     * its own, so this one is hidden from every player and only recordings show it.
      */
-    public void tracer(LivingEntity shooter, Vector direction, ItemStack bolt, float modelLength, Location end, boolean drawn) {
+    public void tracer(LivingEntity shooter, Vector direction, ItemStack bolt, float modelLength, Location end) {
         if (enabled) {
             var from = muzzle(shooter, direction);
-            flares.beam(bolt, from, end, config.bolt().width(), (float) from.distance(end) / modelLength, TRACER_TICKS, shown -> {
-                if (drawn && shooter instanceof Player player) {
-                    player.hideEntity(game.plugin(), shown);
-                }
-            });
+            flares.beam(bolt, from, end, config.bolt().width(), (float) from.distance(end) / modelLength, TRACER_TICKS,
+                    shown -> Displays.onlyRecorded(game.plugin(), shown));
         }
     }
 

@@ -14,6 +14,7 @@ import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
+import org.bukkit.util.Vector;
 
 import java.util.Arrays;
 import java.util.HashSet;
@@ -24,8 +25,9 @@ import java.util.stream.Collectors;
 
 /**
  * The game's side of the client mod's channels: it reads what the mod sends and tells it the arsenal, each new life,
- * how its gun stands after the shots it reported and where their bolts stopped. A heavy's siege mode changes how its gun fires, so a player's arsenal
- * is sent again with each life and when a siege starts and ends.
+ * how its gun stands after the shots it reported, every other bolt in range and where each bolt it draws stopped. A
+ * heavy's siege mode changes how its gun fires, so a player's arsenal is sent again with each life and when a siege
+ * starts and ends.
  */
 public final class ClientLink {
 
@@ -79,8 +81,8 @@ public final class ClientLink {
         var weapons = Arrays.stream(Blaster.values()).filter(blaster -> blaster != Blaster.SPEEDER_CANNON)
                 .collect(Collectors.toMap(Blaster::id, blaster -> weapon(player, blaster)));
         var bolt = game.effects().config().bolt();
-        var look = new ToClient.Look(bolt.width(), bolt.length(), Bolts.MODEL_LENGTH, bolt.ownTrailSize(), (float) bolt.trailStep(),
-                game.effects().config().muzzleFlash().ticks(), BattleEffects.TRACER_TICKS);
+        var look = new ToClient.Look(bolt.width(), bolt.length(), Bolts.MODEL_LENGTH, bolt.ownTrailSize(), bolt.trailSize(),
+                (float) bolt.trailStep(), bolt.farEvery(), game.effects().config().muzzleFlash().ticks(), BattleEffects.TRACER_TICKS);
         send(player, new ToClient.Arsenal(weapons, game.config().heat(), look));
     }
 
@@ -105,14 +107,55 @@ public final class ClientLink {
     public void life(Player player, Fighter fighter, Faction faction) {
         logTally(player, fighter);
         arsenal(player);
-        var bolt = faction == Faction.KOLONIEN ? PackModel.STERNENFRONT_BOLT_KOLONIEN : PackModel.STERNENFRONT_BOLT_HEGEMONIE;
-        send(player, new ToClient.Life(fighter.spreadSeed(), fighter.shots().expected(), bolt.key(),
-                "blockcraft:sternenfront/fx/flash_" + faction.key(), faction.bolt().asRGB()));
+        send(player, new ToClient.Life(fighter.spreadSeed(), fighter.shots().expected(), boltModel(faction), flashModel(faction),
+                faction.bolt().asRGB()));
     }
 
     /** Where the bolt of {@code shooter}'s shot numbered {@code sequence} stopped, so their mod's drawing stops there too. */
     public void stopped(Player shooter, int sequence, double distance) {
         send(shooter, new ToClient.Stopped(sequence, (float) distance));
+    }
+
+    /**
+     * Bolt {@code id} of {@code faction}, launched by {@code shooter} from {@code from} along {@code direction}: every mod
+     * whose player is within {@link #EFFECT_RANGE} of its first {@code length} blocks draws it, except the shooter's when
+     * it {@code drew} the bolt already. Returns the players told, who are to hear where it stopped.
+     */
+    List<Player> bolt(int id, LivingEntity shooter, boolean drew, Location from, Vector direction, BattleEffects.Muzzle muzzle,
+                      double speed, double length, boolean hitscan, Faction faction) {
+        var start = from.toVector();
+        var line = direction.clone().normalize();
+        var barrel = muzzle.at().toVector().subtract(start);
+        var bytes = Codec.encode(new ToClient.Bolt(id, shooter.getEntityId(), from.getX(), from.getY(), from.getZ(),
+                (float) line.getX(), (float) line.getY(), (float) line.getZ(),
+                (float) barrel.getX(), (float) barrel.getY(), (float) barrel.getZ(), (float) speed, (float) length, hitscan,
+                boltModel(faction), faction.bolt().asRGB(), flashModel(faction), muzzle.flash()));
+        var viewers = from.getWorld().getPlayers().stream()
+                .filter(viewer -> !(drew && viewer.equals(shooter)) && near(viewer.getEyeLocation().toVector(), start, line, length))
+                .toList();
+        viewers.forEach(viewer -> viewer.sendPluginMessage(game.plugin(), Channels.STATE, bytes));
+        return viewers;
+    }
+
+    /** Whether {@code eye} is within {@link #EFFECT_RANGE} of the line {@code length} blocks long from {@code start} along {@code line}. */
+    static boolean near(Vector eye, Vector start, Vector line, double length) {
+        var toEye = eye.clone().subtract(start);
+        double along = Math.clamp(toEye.dot(line), 0, length);
+        return toEye.subtract(line.clone().multiply(along)).lengthSquared() <= EFFECT_RANGE * EFFECT_RANGE;
+    }
+
+    /** Where bolt {@code id} stopped, for each of {@code viewers}, whose mods were told of it. */
+    void stopped(List<Player> viewers, int id, double distance) {
+        var bytes = Codec.encode(new ToClient.Stopped(id, (float) distance));
+        viewers.forEach(viewer -> viewer.sendPluginMessage(game.plugin(), Channels.STATE, bytes));
+    }
+
+    private static String boltModel(Faction faction) {
+        return (faction == Faction.KOLONIEN ? PackModel.STERNENFRONT_BOLT_KOLONIEN : PackModel.STERNENFRONT_BOLT_HEGEMONIE).key();
+    }
+
+    private static String flashModel(Faction faction) {
+        return "blockcraft:sternenfront/fx/flash_" + faction.key();
     }
 
     /** A bolt met {@code blocker}'s lit blade at {@code at}: every mod in range flashes it in the blade's colour. */

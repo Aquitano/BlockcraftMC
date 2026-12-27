@@ -14,6 +14,8 @@ final class Tuning {
     static final float BOLT_TRAIL_TICKS = 0.45f;
     static final float BOLT_TRAIL_MAX_BLOCKS = 2.5f;
     static final int BOLT_TRAIL_ALPHA = 110;
+    /** The most bolts the server tells of that are drawn at once; one launched beyond it is left out. */
+    static final int MAX_BOLTS = 64;
 
     /**
      * A line of light seen within this cosine of its own direction also shows as a round light at each end, growing to
